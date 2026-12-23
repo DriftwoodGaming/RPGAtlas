@@ -1,9 +1,11 @@
 /* RPGAtlas — src/shared/audio-deck.ts
    The streamed-audio deck (Phase 6 Stage D): plays imported OGG/MP3/WAV
-   library assets over the SAME WebAudio mixer the procedural chiptunes use
-   (js/sfx.js exposes its buses via Sfx.getBuses()). The procedural paths are
-   untouched — sfx.js routes any "asset:" reference here through the
-   window.AtlasAudioDeck handshake and does everything else exactly as before.
+   library assets over the SAME WebAudio mixer the built-in sounds use
+   (js/sfx.js exposes its buses via Sfx.getBuses()). sfx.js routes any
+   "asset:" reference here through the window.AtlasAudioDeck handshake and
+   plays the built-in effects, jingles and songs itself. Background sounds
+   all live here, built-in ("builtin:rain") and imported alike, so one list
+   of layers fades and diffs together.
 
    Channels:
    - BGM  — a two-slot crossfade deck of looping <audio> elements
@@ -28,7 +30,7 @@
 
 import { Sfx } from "./deps.js";
 import { assetUrl, assetUrlSync, libraryMetas } from "./asset-library";
-import { ambienceDiff, type AmbienceLayer } from "./audio-math";
+import { ambienceDiff, isBuiltinSound, type AmbienceLayer } from "./audio-math";
 
 export { ambienceDiff, panGainForTile, type AmbienceLayer } from "./audio-math";
 
@@ -77,11 +79,14 @@ function playElement(el: HTMLAudioElement): void {
   });
 }
 
-interface Slot {
+interface Playing {
   key: string;
-  el: HTMLAudioElement;
   gain: GainNode;
   pan?: StereoPannerNode;
+  halt: () => void;
+}
+interface Slot extends Playing {
+  el: HTMLAudioElement;
 }
 
 /** Playback options shared by the streamed channels (M4·B): `pitch` is a
@@ -113,40 +118,64 @@ function makeSlot(
   el.loop = loop;
   applyPitch(el, opts.pitch);
   const src = actx.createMediaElementSource(el);
+  const out = connectSource(actx, bus, src, level, opts.pan);
+  playElement(el);
+  const halt = () => {
+    el.pause();
+    el.src = "";
+  };
+  return { key, el, halt, ...out };
+}
+
+/** source → level → (pan) → bus. */
+function connectSource(
+  actx: AudioContext,
+  bus: AudioNode,
+  src: AudioNode,
+  level: number,
+  panTo?: number,
+): { gain: GainNode; pan?: StereoPannerNode } {
   const gain = actx.createGain();
   gain.gain.value = level;
   src.connect(gain);
   let tail: AudioNode = gain;
   let pan: StereoPannerNode | undefined;
-  if (opts.pan && actx.createStereoPanner) {
+  if (panTo && actx.createStereoPanner) {
     pan = actx.createStereoPanner();
-    pan.pan.value = Math.max(-1, Math.min(1, opts.pan));
+    pan.pan.value = Math.max(-1, Math.min(1, panTo));
     tail.connect(pan);
     tail = pan;
   }
   tail.connect(bus);
-  playElement(el);
-  return { key, el, gain, pan };
+  return { gain, pan };
 }
 
-function fadeSlot(actx: AudioContext, slot: Slot, to: number, ms: number, thenStop: boolean): void {
+/** A built-in background sound: a rendered loop, started somewhere inside it so two
+ *  visits to a map don't open on the same gust. */
+function makeLoop(actx: AudioContext, bus: AudioNode, buf: AudioBuffer, key: string, opts: SlotOpts): Playing {
+  const src = actx.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  if (opts.pitch != null) src.playbackRate.value = Math.max(0.1, Math.min(4, Number(opts.pitch) || 1));
+  const out = connectSource(actx, bus, src, 0, opts.pan);
+  src.start(0, Math.random() * buf.duration);
+  return { key, halt: () => src.stop(), ...out };
+}
+
+function fadeSlot(actx: AudioContext, slot: Playing & { el?: HTMLAudioElement }, to: number, ms: number, thenStop: boolean): void {
   const t = actx.currentTime;
   const dur = Math.max(0.01, ms / 1000);
   slot.gain.gain.cancelScheduledValues(t);
   slot.gain.gain.setValueAtTime(slot.gain.gain.value, t);
   slot.gain.gain.linearRampToValueAtTime(to, t + dur);
   if (thenStop) {
-    const el = slot.el;
-    el.dataset.dead = "1";
-    setTimeout(() => {
-      el.pause();
-      el.src = "";
-    }, ms + 60);
+    if (slot.el) slot.el.dataset.dead = "1";
+    setTimeout(slot.halt, ms + 60);
   }
 }
 
 let bgmSlot: Slot | null = null;
-const bgsSlots = new Map<string, Slot & { vol: number }>();
+const bgsSlots = new Map<string, Playing & { vol: number }>();
 let meSlot: Slot | null = null;
 // Looking up a sound's URL is asynchronous, so by the time it arrives a newer
 // request may have replaced this one. Each channel numbers its requests, and a
@@ -230,6 +259,7 @@ export function stopBgm(opts: { fadeMs?: number } = {}): void {
 /** Reconcile the looping ambience layers with a map's wanted list. `fadeMs`
  *  overrides the 500 ms default (M4·B Fadeout BGS). */
 export async function setAmbience(layers: AmbienceLayer[], opts: { fadeMs?: number } = {}): Promise<void> {
+  if (!Sfx.getBuses) return; // a game server plays no audio
   const fade = opts.fadeMs == null ? 500 : Math.max(0, opts.fadeMs);
   const request = ++ambienceRequest;
   const current = Array.from(bgsSlots.values(), (s) => ({ key: s.key, vol: s.vol }));
@@ -247,14 +277,14 @@ export async function setAmbience(layers: AmbienceLayer[], opts: { fadeMs?: numb
     fadeSlot(actx, slot, vol, fade, false);
   }
   for (const { key, vol, pitch, pan } of start) {
-    const url = await urlFor(key);
+    const buf = isBuiltinSound(key) ? await Sfx.ambience(key) : null;
+    const url = buf ? null : await urlFor(key);
     if (request !== ambienceRequest) return; // the newer list starts what it needs
-    if (!url) {
-      console.warn("[audio] missing ambience asset " + key);
+    if (!buf && !url) {
+      console.warn("[audio] missing ambience sound " + key);
       continue;
     }
-    const slot = makeSlot(actx, bgs, url, key, true, 0, { pitch, pan }) as Slot & { vol: number };
-    slot.vol = vol;
+    const slot = { ...(buf ? makeLoop(actx, bgs, buf, key, { pitch, pan }) : makeSlot(actx, bgs, url!, key, true, 0, { pitch, pan })), vol };
     bgsSlots.set(key, slot);
     fadeSlot(actx, slot, vol, fade, false);
   }
@@ -263,10 +293,11 @@ export async function setAmbience(layers: AmbienceLayer[], opts: { fadeMs?: numb
 /** One-shot jingle on the ME bus. Default: duck the BGM bus to 20% and
  *  restore (the Phase 6 behavior, byte-identical). `interrupt: true` (M4·B,
  *  MZ ME semantics) PAUSES a streamed BGM element instead and resumes it when
- *  the jingle ends; a procedural chiptune still ducks (it has no position to
- *  pause — spec-logged). */
+ *  the jingle ends; a built-in song still ducks. Built-in jingles and effects
+ *  are handed to sfx.js, which ducks the music itself. */
 export async function playMe(key: string, opts: SlotOpts & { interrupt?: boolean; vol?: number } = {}): Promise<void> {
   const request = ++meRequest;
+  if (Sfx.isBuiltin && Sfx.isBuiltin(key)) return void Sfx.playAt(key, opts.pan, opts.vol, opts.pitch);
   const url = await urlFor(key);
   if (!url || request !== meRequest) return;
   const { actx, me, bgm } = Sfx.getBuses();
@@ -363,9 +394,9 @@ export async function playSound(key: string, opts: { pan?: number; vol?: number;
   src.start();
 }
 
-/** Stop every playing streamed SE (M4·B, RM 251). Procedural SEs are
- *  fire-and-forget blips and are not tracked. */
+/** Stop every playing sound effect, imported and built-in (M4·B, RM 251). */
 export function stopSe(): void {
+  if (Sfx.stopSe) Sfx.stopSe();
   for (const src of activeSes) {
     try { src.stop(); } catch { /* already ended */ }
   }

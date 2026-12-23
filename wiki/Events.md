@@ -235,8 +235,10 @@ Each of these targets one hero or the **Entire Party**.
 |---|---|
 | **Start Battle** | Begin a fight with a troop; choose escape allowed and what losing does. |
 | **Open Shop** | Open a buy/sell shop stocked with chosen goods. |
-| **Play Sound** | Play a procedural sound effect. |
-| **Change Music** | Switch the background music theme. |
+| **Play Sound** | Play one of the built-in sound effects, or your own. Volume, pitch, pan, and **Positional** (louder up close) work for both. |
+| **Change Music** | Crossfade to another song. |
+| **Background Sound** | Start or stop a sound that loops under the music, such as rain or waves. |
+| **Play Jingle** | Play a short tune, such as *Quest complete*. The music steps back until it ends. |
 | **Play Animation** | Play a [battle animation](The-Database#animations) over the player, this event, or the screen center. |
 
 ### Scene control

@@ -12,6 +12,9 @@ import { describe, expect, it } from "vitest";
 import {
   SAMPLE_MAPS, SHARED_LEGEND, buildSampleMap,
 } from "../src/editor/map-editor/sample-map-data";
+import { loadSound } from "./load-sound";
+
+const sound = loadSound();
 
 // Real tile keys, in definition order (index = tile id, so "empty" is 0 —
 // exactly how Assets.T is built from the tiles array).
@@ -20,7 +23,7 @@ const tileKeys = [...assetsSrc.matchAll(/defTile\("([a-z0-9_]+)"/g)].map((m) => 
 const T: Record<string, number> = {};
 tileKeys.forEach((k, i) => { T[k] = i; });
 
-const MUSIC_THEMES = new Set(["title", "town", "field", "cave", "battle", "gameover"]);
+const MUSIC_THEMES = new Set(sound.SoundSongs.THEMES.map((s) => s.key));
 
 describe("sample-map library", () => {
   it("found the real tile table in js/assets.js", () => {
@@ -51,6 +54,7 @@ describe("sample-map library", () => {
       it("has a description and a built-in music theme", () => {
         expect(def.desc.length).toBeGreaterThan(10);
         expect(MUSIC_THEMES.has(def.music), `music "${def.music}"`).toBe(true);
+        if (def.sound) expect(sound.SoundAmbience.has("builtin:" + def.sound[0]), def.sound[0]).toBe(true);
       });
 
       it("is rectangular with every character in the legend", () => {

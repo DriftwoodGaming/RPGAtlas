@@ -20,7 +20,7 @@ can publish it as the project's **GitHub Wiki** (or any Markdown site).
 | `The-Database.md` | Every database tab explained |
 | `Battles-and-States.md` | Combat, enemies, troops, states |
 | `Characters-and-Custom-Assets.md` | Character Generator, custom art |
-| `Audio.md` | Procedural music & SFX |
+| `Audio.md` | Built-in music, sound effects, background sounds |
 | `Message-Text-Codes.md` | Icons, colors, variables in dialogue |
 | `Plugins.md` | Extending the engine with JavaScript |
 | `Publishing-Your-Game.md` | Exporting EXE/HTML and distribution |

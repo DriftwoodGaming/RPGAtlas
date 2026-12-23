@@ -47,7 +47,15 @@ export const $ = (id: any): any => document.getElementById(id);
         if (onchange) onchange(obj[key]);
       },
     });
-    for (const o of options) s.appendChild(h("option", { value: o.v }, o.l));
+    // Options that name a `group` sit under that heading in the list.
+    let home = s, heading: any = null;
+    for (const o of options) {
+      if ((o.group || null) !== heading) {
+        heading = o.group || null;
+        home = heading ? s.appendChild(h("optgroup", { label: heading })) : s;
+      }
+      home.appendChild(h("option", { value: o.v }, o.l));
+    }
     s.value = String(obj[key] == null ? "" : obj[key]);
     return s;
   }
@@ -93,32 +101,33 @@ export const $ = (id: any): any => document.getElementById(id);
     return o;
   }
   export const DIR_OPTS = [{ v: 0, l: "Down" }, { v: 1, l: "Left" }, { v: 2, l: "Right" }, { v: 3, l: "Up" }];
-  export const SE_NAMES = ["cursor", "ok", "cancel", "buzzer", "hit", "crit", "magic", "heal", "item", "chest", "door", "levelup", "save", "escape", "miss", "encounter", "gameover"];
-  // Imported library audio (Phase 6) joins the pickers behind the procedural
-  // entries: bgm-kind assets in music selects, se/me-kind in SE selects,
+  // The built-in sounds and songs, by their plain names and under headings, then the
+  // project's own audio: bgm-kind assets in music selects, se/me-kind in SE selects,
   // bgs-kind (and bgm) in ambience-layer rows.
+  const builtinOpts = (list: any[], group?: string) =>
+    (list || []).map((s: any) => ({ v: s.key, l: s.label, group: group || s.group }));
   const audioAssetOpts = (kinds: string[]) =>
     libraryMetas()
       .filter((m: any) => m.type === "audio" && kinds.includes(m.kind || "se"))
-      .map((m: any) => ({ v: m.key, l: "♪ " + m.name }));
+      .map((m: any) => ({ v: m.key, l: "♪ " + m.name, group: "Your own audio" }));
   export const MUSIC_OPTS = () =>
     [{ v: "none", l: "(none)" }]
-      .concat(Sfx.THEMES.map((t: any) => ({ v: t, l: t })))
+      .concat(builtinOpts(Sfx.THEME_LIST, "Built-in music"))
       .concat(audioAssetOpts(["bgm"]));
   export const SE_OPTS = () => {
-    const o: any = SE_NAMES.map((n) => ({ v: n, l: n })).concat(audioAssetOpts(["se", "me"]));
+    const o: any = builtinOpts(Sfx.SOUNDS).concat(builtinOpts(Sfx.JINGLES, "Jingles"), audioAssetOpts(["se", "me"]));
     o.stringValues = true;
     return o;
   };
   export const BGS_OPTS = () => {
-    const o: any = audioAssetOpts(["bgs", "bgm"]);
+    const o: any = builtinOpts(Sfx.AMBIENCE, "Built-in").concat(audioAssetOpts(["bgs", "bgm"]));
     o.stringValues = true;
     return o;
   };
-  // Jingle/ME pickers (Project Compass M4·B): me-kind assets first, the rest
-  // of the imported audio after them.
+  // Jingle/ME pickers (Project Compass M4·B): the built-in jingles, then me-kind
+  // assets, then the rest of the imported audio.
   export const ME_OPTS = () => {
-    const o: any = audioAssetOpts(["me"]).concat(audioAssetOpts(["se", "bgm", "bgs"]));
+    const o: any = builtinOpts(Sfx.JINGLES, "Built-in").concat(audioAssetOpts(["me"]), audioAssetOpts(["se", "bgm", "bgs"]));
     o.stringValues = true;
     return o;
   };

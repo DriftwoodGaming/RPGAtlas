@@ -236,12 +236,18 @@ const RA = {
     { key: "ok", label: "Confirm / OK", def: "ok" },
     { key: "cancel", label: "Cancel", def: "cancel" },
     { key: "buzzer", label: "Buzzer (invalid)", def: "buzzer" },
-    { key: "equip", label: "Equip / buy item", def: "item" },
+    { key: "menu", label: "Open the menu", def: "open" },
+    { key: "equip", label: "Put on gear", def: "equip" },
+    { key: "shop", label: "Buy / sell", def: "coin" },
     { key: "heal", label: "Use recovery item", def: "heal" },
     { key: "save", label: "Save / load game", def: "save" },
     { key: "encounter", label: "Battle start", def: "encounter" },
     { key: "escape", label: "Escape battle", def: "escape" },
-    { key: "levelup", label: "Level up / victory", def: "levelup" },
+    { key: "miss", label: "Attack misses", def: "miss" },
+    { key: "enemydown", label: "Enemy defeated", def: "enemydown" },
+    { key: "allydown", label: "Party member falls", def: "allydown" },
+    { key: "victory", label: "Battle won", def: "victory" },
+    { key: "levelup", label: "Level up", def: "levelup" },
     { key: "gameover", label: "Game over", def: "gameover" },
   ],
   defaultSounds() {
@@ -250,6 +256,17 @@ const RA = {
     return o;
   },
   defaultMusic() { return { title: "title", battle: "battle" }; },
+  // Some moments used to share one sound and now have their own. A project that had chosen
+  // its own sound for the shared one keeps hearing it in both places; one that never
+  // touched it gets the new defaults.
+  splitSystemSounds(sounds) {
+    const s = Object.assign({}, sounds);
+    if (s.shop == null && s.equip === "item") delete s.equip;
+    if (s.shop == null && s.equip) s.shop = s.equip;
+    if (s.menu == null && s.ok && s.ok !== "ok") s.menu = s.ok;
+    if (s.victory == null && s.levelup && s.levelup !== "levelup") s.victory = s.levelup;
+    return s;
+  },
   // Online multiplayer settings (Project Beacon MP7·A). Additive + inert at its
   // default: `enabled:false` keeps `multiplayerEnabled()` false, so a project
   // that never opts in renders byte-identically (no "Play Together" title entry,
@@ -713,7 +730,7 @@ const RA = {
     if (sys.windowOpacity == null) sys.windowOpacity = 93;
     sys.windowColor = RA.normalizeWindowColor(sys.windowColor);
     sys.hudDesign = RA.normalizeHudDesign(sys.hudDesign);
-    sys.sounds = Object.assign(RA.defaultSounds(), sys.sounds || {});
+    sys.sounds = Object.assign(RA.defaultSounds(), RA.splitSystemSounds(sys.sounds));
     sys.music = Object.assign(RA.defaultMusic(), sys.music || {});
     // v3 input bindings (keyboard + gamepad, remappable). Backfill per action so a partial
     // author override survives while new/missing actions gain defaults.
@@ -1046,6 +1063,7 @@ const DataDefaults = (() => {
   function buildVillage() {
     const m = newMap(1, "Meridian Village", 24, 17, T.grass);
     m.music = "town";
+    m.ambience = [{ key: "builtin:forest", vol: 0.3 }]; // birds
     // scattered flora
     const r = (() => { let s = 99; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
     for (let y = 0; y < 17; y++) for (let x = 0; x < 24; x++) {
@@ -1217,6 +1235,7 @@ const DataDefaults = (() => {
   function buildCave() {
     const m = newMap(2, "Whispering Cave", 16, 12, T.cavefloor);
     m.music = "cave";
+    m.ambience = [{ key: "builtin:cave", vol: 0.7 }];
     m.encounters = { troops: [1, 2, 5, 6, 7, 8, 9, 10, 11], rate: 14 };
     // walls
     fillRect(m, "decor", 0, 0, 15, 0, T.cavewall);
@@ -1453,13 +1472,14 @@ const DataDefaults = (() => {
       // primitives. `at` is in ticks (60/s); effect durations in ms.
       animations: [
         { id: 1, name: "Slash", target: "target", items: [
-          { at: 0, type: "sound", se: "hit" },
+          { at: 0, type: "sound", se: "slash" },
           { at: 0, type: "particles", kind: "hit", shape: "burst", count: 12, radius: 44, size: 7, duration: 420 },
           { at: 4, type: "flash", anchor: "target", color: "#ffffff", opacity: 0.85, duration: 200 },
         ] },
         { id: 2, name: "Fire Burst", target: "target", items: [
           { at: 0, type: "sound", se: "magic" },
           { at: 0, type: "projectile", color: "#ff9d36", size: 10, duration: 330 },
+          { at: 18, type: "sound", se: "fire" },
           { at: 20, type: "particles", kind: "fire", shape: "burst", count: 18, radius: 54, size: 8, duration: 520 },
           { at: 22, type: "flash", anchor: "screen", color: "#ff8830", opacity: 0.25, duration: 260 },
           { at: 22, type: "shake", power: 4, speed: 6, duration: 18 },

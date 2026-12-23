@@ -2,9 +2,8 @@
    Regenerates the bundled "Driftwood Starter" asset pack (Phase 6 Stage E):
    real PNG/WAV files rendered from the engine's own procedural generators, so
    the pack is license-clean (project-generated, CC0-dedicated) and works
-   offline. Images render through js/assets.js inside headless Chromium (the
-   repo's Playwright dependency); audio is synthesized directly in Node as
-   16-bit PCM WAV. Output: img/packs/driftwood-starter/* + img/packs/index.json.
+   offline. Images render through js/assets.js and audio through js/sfx.js inside
+   headless Chromium (the repo's Playwright dependency). Output: img/packs/driftwood-starter/* + img/packs/index.json.
 
    Run: node scripts/build-starter-pack.mjs
    GPL-3.0-or-later (see LICENSE). */
@@ -99,124 +98,53 @@ async function renderImages() {
 }
 
 // ---------------------------------------------------------------------------
-// Audio: 16-bit PCM WAV chiptunes in plain Node
+// Audio via js/sound-*.js + js/sfx.js, played by the engine itself
 // ---------------------------------------------------------------------------
 
-const RATE = 22050;
+const RATE = 24000;
 
+/** 16-bit mono PCM WAV. */
 function wav(samples) {
-  const n = samples.length;
-  const buf = Buffer.alloc(44 + n * 2);
-  buf.write("RIFF", 0);
-  buf.writeUInt32LE(36 + n * 2, 4);
-  buf.write("WAVE", 8);
-  buf.write("fmt ", 12);
-  buf.writeUInt32LE(16, 16);
-  buf.writeUInt16LE(1, 20);
-  buf.writeUInt16LE(1, 22);
-  buf.writeUInt32LE(RATE, 24);
-  buf.writeUInt32LE(RATE * 2, 28);
-  buf.writeUInt16LE(2, 32);
-  buf.writeUInt16LE(16, 34);
-  buf.write("data", 36);
-  buf.writeUInt32LE(n * 2, 40);
-  for (let i = 0; i < n; i++) {
-    buf.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(samples[i] * 32767))), 44 + i * 2);
-  }
+  const buf = Buffer.alloc(44 + samples.length * 2);
+  buf.write("RIFF", 0); buf.writeUInt32LE(36 + samples.length * 2, 4); buf.write("WAVEfmt ", 8);
+  buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(RATE, 24); buf.writeUInt32LE(RATE * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34);
+  buf.write("data", 36); buf.writeUInt32LE(samples.length * 2, 40);
+  samples.forEach((v, i) => buf.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), 44 + i * 2));
   return buf;
 }
 
-const noteFreq = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
-function mulberry(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Additive square/triangle voice with linear decay, mixed into `mix`. */
-function tone(mix, startSec, durSec, freq, vol, shape) {
-  const start = Math.floor(startSec * RATE);
-  const n = Math.min(mix.length - start, Math.floor(durSec * RATE));
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE;
-    const phase = (t * freq) % 1;
-    const raw = shape === "triangle" ? 1 - 4 * Math.abs(phase - 0.5) : phase < 0.5 ? 1 : -1;
-    mix[start + i] += raw * vol * (1 - i / n);
-  }
-}
-
-/** Seeded 16-step chiptune loop in a pentatonic scale (same spirit as the
- *  engine's generative themes, but bounced to a fixed loop). */
-function themeLoop({ seconds, tempo, root, scale, seed, lead, density, drums }) {
-  const mix = new Float64Array(Math.floor(seconds * RATE));
-  const step = 60 / tempo / 2;
-  const steps = Math.floor(seconds / step);
-  const rng = mulberry(seed);
-  let pos = scale.length;
-  const prog = [0, 0, -4, -2];
-  for (let s = 0; s < steps; s++) {
-    const t = s * step;
-    if (s % 4 === 0) tone(mix, t, step * 3, noteFreq(root - 12 + prog[Math.floor(s / 16) % 4]), 0.16, "triangle");
-    if (drums && s % 4 === 0) {
-      const start = Math.floor(t * RATE);
-      const rn = mulberry(s + 1);
-      for (let i = 0; i < RATE * 0.05 && start + i < mix.length; i++) mix[start + i] += (rn() * 2 - 1) * 0.12 * (1 - i / (RATE * 0.05));
-    }
-    if (rng() < density) {
-      const move = Math.floor(rng() * 5) - 2;
-      pos = Math.max(0, Math.min(scale.length * 2 - 1, pos + move));
-      const deg = scale[pos % scale.length] + 12 * Math.floor(pos / scale.length);
-      tone(mix, t, step * 1.6, noteFreq(root + 12 + deg), 0.11, lead);
-    }
-  }
-  // Gentle loop seam: fade the last 30ms into the first 30ms level.
-  const seam = Math.floor(RATE * 0.03);
-  for (let i = 0; i < seam; i++) mix[mix.length - seam + i] *= 1 - i / seam;
-  return mix;
-}
-
-function rainLoop(seconds) {
-  const mix = new Float64Array(Math.floor(seconds * RATE));
-  const rng = mulberry(777);
-  let lp = 0;
-  for (let i = 0; i < mix.length; i++) {
-    lp += ((rng() * 2 - 1) - lp) * 0.25; // one-pole low-pass noise
-    mix[i] = lp * 0.5;
-  }
-  // droplets
-  for (let d = 0; d < seconds * 14; d++) {
-    const at = Math.floor(rng() * (mix.length - RATE * 0.02));
-    for (let i = 0; i < RATE * 0.015; i++) mix[at + i] += Math.sin(i / 18) * 0.12 * (1 - i / (RATE * 0.015));
-  }
-  const seam = Math.floor(RATE * 0.05);
-  for (let i = 0; i < seam; i++) {
-    const w = i / seam;
-    mix[i] = mix[i] * w + mix[mix.length - seam + i] * (1 - w);
-  }
-  return mix;
-}
-
-function fanfare() {
-  const mix = new Float64Array(Math.floor(1.8 * RATE));
-  const notes = [60, 64, 67, 72, 72, 71, 72];
-  const at = [0, 0.12, 0.24, 0.36, 0.72, 0.84, 0.96];
-  notes.forEach((n, i) => {
-    tone(mix, at[i], i >= 4 ? 0.5 : 0.16, noteFreq(n), 0.2, "square");
-    tone(mix, at[i], i >= 4 ? 0.5 : 0.16, noteFreq(n - 12), 0.1, "triangle");
-  });
-  return mix;
-}
-
-function chime() {
-  const mix = new Float64Array(Math.floor(0.5 * RATE));
-  tone(mix, 0, 0.5, noteFreq(84), 0.18, "triangle");
-  tone(mix, 0.06, 0.44, noteFreq(88), 0.12, "triangle");
-  return mix;
+async function renderAudio() {
+  const scripts = ["sound-core", "sound-effects", "sound-ambience", "sound-instruments", "sound-songs", "sfx"]
+    .map((name) => readFileSync(join(root, "js", name + ".js"), "utf8"));
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  await page.addScriptTag({ content: scripts.join("\n") });
+  const render = (name, bars) => page.evaluate(async ({ name, bars, rate }) => {
+    // Songs: `bars` bars from where the song repeats, with what follows them faded into
+    // the beginning, so the file loops without a gap. The rest is taken whole.
+    const FADE = 0.15;
+    const song = bars && window.SoundSongs.compile(name);
+    const from = song ? song.loopAt : 0, seconds = song ? bars * song.barSeconds : 0;
+    const full = await window.Sfx.renderToBuffer(name, song ? from + seconds + FADE + 0.05 : 0, !song);
+    const length = Math.round((song ? seconds + FADE : full.duration) * rate);
+    const off = new OfflineAudioContext(1, length, rate), src = off.createBufferSource();
+    src.buffer = full; src.connect(off.destination); src.start(0, from);
+    const out = Array.from((await off.startRendering()).getChannelData(0));
+    if (!song) return out;
+    const tail = out.splice(Math.round(seconds * rate));
+    tail.forEach((v, i) => { const w = i / tail.length; out[i] = out[i] * w + v * (1 - w); });
+    return out;
+  }, { name, bars, rate: RATE });
+  const audio = [
+    ["driftwood-theme", "bgm", await render("sea", 16)],
+    ["deepwood-theme", "bgm", await render("forest", 8)],
+    ["rain-ambience", "bgs", await render("builtin:rain")],
+    ["victory-fanfare", "me", await render("victory")],
+    ["signal-chime", "se", await render("notify")],
+  ];
+  await browser.close();
+  return audio;
 }
 
 // ---------------------------------------------------------------------------
@@ -236,14 +164,7 @@ for (const [rel, dataUrl] of Object.entries(images)) {
   files.push({ type, name, url: "driftwood-starter/" + type + "." + file });
 }
 
-const audio = [
-  ["driftwood-theme", "bgm", themeLoop({ seconds: 7.5, tempo: 104, root: 60, scale: [0, 2, 4, 7, 9], seed: 23, lead: "square", density: 0.6 })],
-  ["deepwood-theme", "bgm", themeLoop({ seconds: 7.5, tempo: 84, root: 55, scale: [0, 3, 5, 7, 10], seed: 11, lead: "triangle", density: 0.5 })],
-  ["rain-ambience", "bgs", rainLoop(6)],
-  ["victory-fanfare", "me", fanfare()],
-  ["signal-chime", "se", chime()],
-];
-for (const [name, kind, samples] of audio) {
+for (const [name, kind, samples] of await renderAudio()) {
   writeFileSync(join(outDir, "audio." + name + ".wav"), wav(samples));
   files.push({ type: "audio", name, kind, url: "driftwood-starter/audio." + name + ".wav" });
 }
@@ -254,7 +175,7 @@ try { index = JSON.parse(readFileSync(registryPath, "utf8")); } catch { /* first
 const pack = {
   id: "driftwood-starter",
   name: "Driftwood Starter",
-  desc: "HD-2D-ready terrain recolors, four generated villagers, three battlers, and a small chiptune soundtrack (two loops, rain ambience, a victory fanfare, and a chime). Generated from RPGAtlas's own procedural art — CC0, no attribution needed.",
+  desc: "HD-2D-ready terrain recolors, four generated villagers, three battlers, and a small soundtrack (two looping songs, rain, a victory fanfare, and a chime). Generated from RPGAtlas's own art and sound — CC0, no attribution needed.",
   license: "CC0",
   version: 1,
   files,

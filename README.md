@@ -147,7 +147,7 @@ plus an icon toolbar with everything one click away.
 | **System tab** | Game screen width/height, UI area size, screen scale, message & menu fonts, font size, window color and opacity, remappable system sounds & music themes, side-view or front-view battles, start-transparent player |
 | **States** | Poison / stun / regen-style battle effects with per-turn HP %, act restriction, duration and battle-end removal; skills can inflict or cure them |
 | **Plugin Manager** | Project-embedded JavaScript with boot, map-load and per-frame hooks |
-| **Audio Manager** | Preview every procedural sound effect and music theme |
+| **Audio Manager** | Listen to every built-in song, sound effect and background sound |
 | **Event Searcher** | Find message text or event names, or see everywhere a switch, variable, item, map… is used |
 | **Check My Project** | Find deleted maps, stuck events, and other mistakes, with a click to go and fix each one |
 | **Playtest Inspector** | Watch and change switches and variables while your game is running |
@@ -230,7 +230,7 @@ Return to Title · Script (JS)
 - 182 map tiles, 48 people, 14 walking creatures, 26 battle monsters and 19 painted battle/title scenes built in
 - Pooled combat particles for movement, impacts, skills, magic, healing, guarding, states, and defeats
 - Configurable class traits for stats, resistances, skill bonuses, equipment, and combat rules
-- Shops with buy/sell, procedural chiptune music & sound effects
+- Shops with buy/sell, 17 built-in songs, 8 jingles, over 70 sound effects and 12 background sounds, all made by the engine itself
 - Presentation is project-driven: screen size, UI area, scale, fonts, font size, window color and opacity
   all come from the Database System tab
 
@@ -326,7 +326,7 @@ automatically — autosaves, save slots, and bundled plugins are all carried for
 
 ```
 index.html        editor shell          js/assets.js       procedural tiles/sprites/battlers
-play.html         player shell          js/sfx.js          procedural SFX + generative music
+play.html         player shell          js/sfx.js          sound player (sounds and songs: js/sound-*.js)
 css/editor.css    editor theme          js/data.js         schema, defaults, sample game
 css/play.css      game windows          src/engine/        player runtime (TS modules)
 docs-site/        rendered docs         src/editor/        editor (TS modules)

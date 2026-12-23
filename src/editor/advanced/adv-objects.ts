@@ -12,7 +12,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { RA, editorState as S, curMap, t } from "../editor-state";
-import { h } from "../dom";
+import { h, BGS_OPTS } from "../dom";
 import { touch } from "../persistence";
 import { pushUndo } from "../map-editor/history";
 import { runAct } from "../workspace";
@@ -177,7 +177,7 @@ function transferInspector(m: any, z: MapZone): HTMLElement[] {
 function soundInspector(m: any, z: MapZone): HTMLElement[] {
   const sd = z.sound || (z.sound = { key: "", vol: 1, falloff: "none" });
   const key = h("input", {
-    type: "text", value: sd.key || "", placeholder: "asset:audio/…", class: "adv-prop-input", spellcheck: "false",
+    type: "text", value: sd.key || "", placeholder: "builtin:rain", class: "adv-prop-input", spellcheck: "false", list: "adv-zone-sounds",
     onchange(e: any) { commit("Edit zone", () => { sd.key = e.target.value.trim(); }); },
   }) as HTMLInputElement;
   const vol = h("input", {
@@ -191,8 +191,9 @@ function soundInspector(m: any, z: MapZone): HTMLElement[] {
     h("option", { value: "linear", selected: sd.falloff === "linear" ? "selected" : null }, t("Linear (by distance)")),
   ) as HTMLSelectElement;
   return [
-    h("div", { class: "adv-prop-note dim" }, t("Loops an imported ambience while the player is inside.")) as HTMLElement,
+    h("div", { class: "adv-prop-note dim" }, t("Loops a background sound while the player is inside.")) as HTMLElement,
     labeled("Audio key", key),
+    h("datalist", { id: "adv-zone-sounds" }, ...BGS_OPTS().map((o: any) => h("option", { value: o.v }, o.l))) as HTMLElement,
     labeled("Volume", vol),
     labeled("Falloff", falloff),
   ];

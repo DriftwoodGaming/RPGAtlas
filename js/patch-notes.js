@@ -5,6 +5,27 @@
 export const PATCH_NOTES = [
   {
     date: "December 23, 2026",
+    title: "All-new music and sound",
+    summary:
+      "Every built-in song and sound effect has been made again from scratch, there are many more of them, and your maps can now have rain, birds or waves in the background.",
+    items: [
+      "17 full songs in place of the 6 beepy ones. New: boss, castle, temple, forest, desert, snow, tavern, sea, night, mystery and sorrow.",
+      "8 short jingles, such as Victory!, Quest complete and Good night's rest. The music steps back while one plays.",
+      "74 sound effects in place of 17: doors, coins, footsteps, swords, bows, fire, ice, thunder, healing, roars and more.",
+      "12 background sounds that loop under the music, such as rain, wind, river, ocean, forest and fire. Add them in Map Properties ▸ Background sounds, or with the Background Sound event command.",
+      "The Audio Manager (Tools menu) has tabs for Music, Sound effects, Background sounds and Your own audio, and a Stop everything button.",
+      "Skills and weapons without an animation pick a sound that fits them. Misses, defeated enemies and fallen heroes are heard too.",
+      "Rain, storms and snow can be heard on maps with no background sound. Switch this off with Hear the weather in Database ▸ System ▸ Audio.",
+      "After a battle, the map's song goes on from where it stopped.",
+      "Opening the menu, buying and selling, and winning a battle have their own sounds in Database ▸ System ▸ Audio. Sounds you picked yourself are kept.",
+      "Volume, pitch, pan and crossfade in Play Sound and Change Music now work for built-in sounds, not only imported ones.",
+      "Many loud sounds at once no longer crackle.",
+      "Fixed: the Sound step in Set Move Route showed a list of unreadable names.",
+      "Older games play the new sounds by themselves; nothing needs changing. The Driftwood Starter pack has new audio: click Reinstall in Asset Browser ▸ Packs to get it.",
+    ],
+  },
+  {
+    date: "December 23, 2026",
     title: "All-new art, and a folder for your own",
     summary:
       "Every built-in tile, character, monster and background has been drawn again, there are many more of them, and you can add your own by pasting files into a folder.",

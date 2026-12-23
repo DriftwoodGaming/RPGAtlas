@@ -7,6 +7,12 @@
 
 import { isAssetKey } from "./asset-library";
 
+/** Built-in background sounds are "builtin:rain" and so on, beside "asset:audio/…". */
+export const BUILTIN_PREFIX = "builtin:";
+export function isBuiltinSound(key: unknown): key is string {
+  return typeof key === "string" && key.startsWith(BUILTIN_PREFIX);
+}
+
 export interface AmbienceLayer {
   key: string;
   vol?: number;
@@ -37,7 +43,7 @@ export function ambienceDiff(
 ): { start: { key: string; vol: number; pitch?: number; pan?: number }[]; stop: string[]; retune: { key: string; vol: number }[] } {
   const want = new Map<string, { vol: number; pitch?: number; pan?: number }>();
   for (const l of wanted || []) {
-    if (l && isAssetKey(l.key)) {
+    if (l && (isAssetKey(l.key) || isBuiltinSound(l.key))) {
       want.set(l.key, {
         vol: l.vol == null ? 1 : Math.max(0, Math.min(1, l.vol)),
         ...(l.pitch != null ? { pitch: l.pitch } : {}),

@@ -80,3 +80,11 @@ describe("panGainForTile", () => {
     expect(panGainForTile(2, 0, 3).vol).toBeCloseTo(0.5, 5);
   });
 });
+
+describe("built-in background sounds in the layer list", () => {
+  it("start, retune and stop like imported ones; unknown references are dropped", () => {
+    expect(ambienceDiff([], [{ key: "builtin:rain", vol: 0.5 }, { key: "rain" }]).start).toEqual([{ key: "builtin:rain", vol: 0.5 }]);
+    expect(ambienceDiff([{ key: "builtin:rain", vol: 1 }], [{ key: "builtin:rain", vol: 0.5 }]).retune).toEqual([{ key: "builtin:rain", vol: 0.5 }]);
+    expect(ambienceDiff([{ key: "builtin:rain", vol: 1 }], []).stop).toEqual(["builtin:rain"]);
+  });
+});

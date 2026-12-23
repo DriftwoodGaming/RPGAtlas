@@ -139,7 +139,8 @@ function eventPage(overrides) {
     id: 4, name: "Driftwood Shore", width: W, height: H,
     layers: { ground, decor, decor2: new Array(size).fill(0), over: new Array(size).fill(0) },
     heights, shadows: new Array(size).fill(0), passOv: new Array(size).fill(0),
-    music: "field",
+    music: "sea",
+    ambience: [{ key: "builtin:ocean", vol: 0.55 }],
     encounters: { troops: [], rate: 0 },
     lights: [
       { rx: 4, ry: 6.5, color: "#ffcc88", radius: 260 },

@@ -85,7 +85,7 @@ retrying a failed download) is always safe.
 
 - **Driftwood Starter** ships with RPGAtlas (CC0 — generated from the
   engine's own procedural art): terrain recolors, four villagers, three
-  battlers, two chiptune loops, rain ambience, a victory fanfare, and a
+  battlers, two looping songs, rain, a victory fanfare, and a
   chime.
 - **World Map Deluxe** is a CC0, hand-painted overworld tileset with 48 matching
   48×48 tiles: sixteen seamless terrains, a complete sixteen-piece road, bridge,

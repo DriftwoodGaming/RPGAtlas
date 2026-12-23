@@ -137,14 +137,15 @@ import { subTabs } from "../database/shared";
     const n = w * h;
     const id = RA.nextId(S.proj.maps);
     
-    let music = "field";
-    if (opts.theme === "grassland" || opts.theme === "swamp") music = "town";
-    if (opts.theme === "cave") music = "cave";
+    const [music, background] = (({
+      cave: ["cave", "cave"], desert: ["desert", "wind"], snow: ["snow", "wind"], swamp: ["mystery", "swamp"],
+    }) as Record<string, string[]>)[opts.theme] || ["field", "forest"];
     
     const m: any = {
       id, name: opts.name || ("Random Map " + id), width: w, height: h,
       tilesetId: (S.proj.tilesets && S.proj.tilesets[0]) ? S.proj.tilesets[0].id : 1,
       music,
+      ambience: [{ key: "builtin:" + background, vol: 0.4 }],
       encounters: { troops: [], rate: 0 },
       layers: {
         ground: new Array(n).fill(0),
@@ -658,7 +659,7 @@ import { subTabs } from "../database/shared";
         h("button", { class: "mini", onclick() { if (pick.id) { encTroops.push(pick.id); redrawTroops(); } } }, "+ add")));
     }
     redrawTroops();
-    // Ambience layers (Phase 6): looping imported audio mixed on the bgs bus.
+    // Ambience layers (Phase 6): looping background sounds mixed on the bgs bus.
     const amb: any[] = (m.ambience || []).map((l: any) => ({ key: l.key, vol: l.vol == null ? 1 : l.vol }));
     const ambBox = h("div", { class: "minilist" });
     function redrawAmbience() {
@@ -670,14 +671,11 @@ import { subTabs } from "../database/shared";
           nIn(l, "vol", 0, 1, 0.05),
           h("button", { class: "mini", onclick() { amb.splice(amb.indexOf(l), 1); redrawAmbience(); } }, "✕")));
       });
-      const opts = BGS_OPTS();
       ambBox.appendChild(h("div", { class: "minirow" },
         h("button", { class: "mini", onclick() {
-          if (!opts.length) { alert("Import ambience audio (OGG/MP3/WAV) in Tools ▸ Asset Browser first."); return; }
-          amb.push({ key: opts[0].v, vol: 1 });
+          amb.push({ key: "builtin:rain", vol: 0.6 });
           redrawAmbience();
-        } }, "+ add layer"),
-        opts.length ? null : h("span", { class: "dim" }, " (no imported BGS/BGM audio yet)")));
+        } }, "+ add sound")));
     }
     redrawAmbience();
     // Region encounter pools (Phase 5): region id → troop list that replaces
@@ -768,7 +766,7 @@ import { subTabs } from "../database/shared";
         field("Name", tIn(work, "name")),
         row(field("Width", nIn(work, "width", 5, 200)), field("Height", nIn(work, "height", 5, 200))),
         row(field("Tileset", sel(work, "tilesetId", dbOpts(tilesets))), field("Music", sel(work, "music", MUSIC_OPTS()))),
-        h("div", { class: "fld" }, h("span", null, "Ambience layers (looping imported audio, crossfaded on transfer)"), ambBox),
+        h("div", { class: "fld" }, h("span", null, "Background sounds (rain, birds, waves… they loop under the music)"), ambBox),
         row(field("Loop left ↔ right (walk off one edge, appear on the other)", chk(loopW, "h")),
           field("Loop top ↕ bottom", chk(loopW, "v"))),
         h("div", { class: "fld" }, h("span", null, "Backdrop picture (shows through empty parts of the map)"),

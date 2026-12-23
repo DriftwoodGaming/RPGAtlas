@@ -42,6 +42,7 @@ import { getFormula, mzDamageValue, mzHitRoll } from "../../shared/formula.js";
 import { useItemOn, iconEntryHtml, bar } from "./menus.js";
 import { gaugeColors } from "../state/player-options.js";
 import { createBattleFx } from "./battle-fx.js";
+import { skillSound, weaponSound } from "../../shared/sound-picks.js";
 import { playAnimation } from "../../shared/anim-player.js";
 import { playMe } from "../../shared/audio-deck.js";
 import { resolvePlaybackSheet } from "../../shared/asset-library.js";
@@ -122,7 +123,8 @@ export const Battle: any = {
         ? proj.system.battleSystem
         : "turn";
     const prevScene = ctx.scene,
-      prevMusic = Music.current;
+      prevMusic = Music.current,
+      prevMusicAt = Music.position ? Music.position() : null;
     ctx.scene = "battle";
     Music.play(sysBgm("battle"));
 
@@ -818,6 +820,7 @@ export const Battle: any = {
       refreshEnemies();
       if (wasAlive && !en.alive) {
         onEnemyKilled(en.d.id);
+        sysSe("enemydown");
         burst(target, "death", { count: 22, radius: 62, duration: 650 });
         floatText(target, "DEFEATED", "death");
       }
@@ -1496,6 +1499,7 @@ export const Battle: any = {
                     physToHit(a, t) !== "hit"
                   ) {
                     floatText(sprs[t.i], "MISS", "state");
+                    sysSe("miss");
                     await say(
                       a.name +
                         (skill ? "'s " + skill.name : "'s attack") +
@@ -1509,6 +1513,7 @@ export const Battle: any = {
                   // Magic evade (M3·B mev) — gated on the target's trait.
                   if (skill && skill.type !== "phys" && magicEvaded(t)) {
                     floatText(sprs[t.i], "MISS", "state");
+                    sysSe("miss");
                     await say(t.d.name + " evades " + skill.name + "!", 550);
                     continue;
                   }
@@ -1532,10 +1537,7 @@ export const Battle: any = {
                     });
                     if (skill.type === "phys")
                       dmg = applyRowScale(dmg, rowDealtScale(rowOf(a)));
-                    if (!anim)
-                      Sfx.play(
-                        critical ? "crit" : skill.type === "phys" ? "hit" : "magic",
-                      );
+                    if (!anim) Sfx.play(skillSound(skill, critical));
                   } else {
                     critical =
                       (!skill || skill.type === "phys") &&
@@ -1544,7 +1546,8 @@ export const Battle: any = {
                           (1 - effSum(t, "special", "critEvade") / 100);
                     if (!skill) {
                       dmg = variance(bStat(a, "atk") * 2 - bStat(t, "def") * 1.2);
-                      if (!anim) Sfx.play(critical ? "crit" : "hit");
+                      if (!anim)
+                        Sfx.play(weaponSound(RA.byId(proj.weapons || [], a.weaponId), critical));
                     } else if (skill.type === "phys") {
                       dmg = variance(
                         ((Number(skill.power) || 0) +
@@ -1552,7 +1555,7 @@ export const Battle: any = {
                           bStat(t, "def") * 1.2) *
                           skillPowerRate(a, skill),
                       );
-                      if (!anim) Sfx.play("crit");
+                      if (!anim) Sfx.play(skillSound(skill, critical));
                     } else {
                       dmg = variance(
                         ((Number(skill.power) || 0) +
@@ -1560,7 +1563,7 @@ export const Battle: any = {
                           bStat(t, "mdf") * 1.5) *
                           skillPowerRate(a, skill),
                       );
-                      if (!anim) Sfx.play("magic");
+                      if (!anim) Sfx.play(skillSound(skill));
                     }
                     if (critical) dmg = Math.max(1, Math.floor(dmg * 1.5));
                     // M3·B: the enemy's element/pdr/mdr/guard rates fold into
@@ -1662,7 +1665,7 @@ export const Battle: any = {
                     : livingP()
                   : [c.target];
               const healAnim = animById(c.skill.animationId);
-              if (!healAnim) Sfx.play("heal");
+              if (!healAnim) Sfx.play(skillSound(c.skill));
               actorStep(a);
               if (!healAnim) castFx(actorElement(a), c.skill, targets.length);
               if (healAnim)
@@ -1919,6 +1922,7 @@ export const Battle: any = {
               physToHit(en, t) !== "hit"
             ) {
               floatText(actorElement(t), "EVADED", "state");
+              sysSe("miss");
               await say(
                 en.d.name +
                   (c.skill ? " uses " + c.skill.name : " attacks") +
@@ -1937,6 +1941,7 @@ export const Battle: any = {
               magicEvaded(t)
             ) {
               floatText(actorElement(t), "EVADED", "state");
+              sysSe("miss");
               await say(
                 en.d.name + " uses " + c.skill.name + " — " + t.name + " evades!",
                 550,
@@ -1989,7 +1994,7 @@ export const Battle: any = {
               }
               if (c.skill.type === "phys")
                 dmg = applyRowScale(dmg, rowTakenScale(rowOf(t)));
-              if (!enemyAnim) Sfx.play(c.skill.type === "phys" ? "hit" : "magic");
+              if (!enemyAnim) Sfx.play(skillSound(c.skill));
               if (enemyAnim) {
                 await playBattleAnim(enemyAnim, sprs[en.i], [actorElement(t)]);
               } else {
@@ -2068,6 +2073,7 @@ export const Battle: any = {
             if (t.hp <= 0) {
               burst(actorElement(t), "death", { count: 20, radius: 55 });
               floatText(actorElement(t), "FALLEN", "death");
+              sysSe("allydown");
             }
             win.classList.remove("shake");
             void win.offsetWidth;
@@ -2589,7 +2595,7 @@ export const Battle: any = {
         // sting, exactly as before.
         const victoryJingle = jingleKey("victory");
         if (victoryJingle) void playMe(victoryJingle);
-        else if (victoryJingle == null) sysSe("levelup");
+        else if (victoryJingle == null) sysSe("victory");
         const lines: any[] = [];
         await say(
           "Victory!  +" + exp + " EXP, +" + gold + " " + proj.system.currency +
@@ -2656,8 +2662,13 @@ export const Battle: any = {
       }
       win.remove();
       ctx.scene = prevScene;
-      if (result !== "lose")
-        Music.play(prevMusic || (ctx.map && ctx.map.music) || "none");
+      if (result !== "lose") {
+        // The map's song picks up where the battle cut in, instead of its opening
+        // bars after every fight. (Same song all along: nothing to pick up.)
+        const back = prevMusic || (ctx.map && ctx.map.music) || "none";
+        const resume = back === prevMusic && back !== Music.current && prevMusicAt;
+        Music.play(back, undefined, resume ? { seek: resume } : undefined);
+      }
     }
     return result || "win";
   },

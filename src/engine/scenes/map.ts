@@ -41,6 +41,7 @@ import { makeCam, pickTile } from "../../shared/hd-camera.js";
 import { updatePresentation, tickTimer, resetScroll } from "./presentation-runtime.js";
 import { fadeTo } from "../message.js";
 import { render } from "../render-glue.js";
+import { watchWeather } from "./ambience.js";
 import { toggleHud } from "../hud.js";
 import {
   refreshAllPages,
@@ -234,6 +235,8 @@ export function update(): void {
   if (ctx.scene !== "map" || ctx.menuOpen) {
     return;
   }
+
+  watchWeather();
 
   const p = G.player;
   // Presentation layer (Project Compass M2·A): advance picture/tint/scroll
