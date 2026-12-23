@@ -376,7 +376,8 @@ import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
       return;
     }
     LAST_DRAW.set(g.canvas, now);
-    const rects = dirty.slice();
+    // One cell wider: tiles draw their edges to match the cells beside them.
+    const rects = dirty.map((r) => ({ x1: r.x1 - 1, y1: r.y1 - 1, x2: r.x2 + 1, y2: r.y2 + 1 }));
     for (const c of [last.hoverCell, v.hoverCell]) {
       if (c) rects.push({ x1: c.x, y1: c.y, x2: c.x, y2: c.y });
     }

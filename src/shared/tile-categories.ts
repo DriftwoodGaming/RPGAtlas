@@ -13,6 +13,8 @@ export interface TileMeta {
   name?: string;
   terrain?: boolean;
   pass?: boolean;
+  /** Set by the built-in art, which knows its own group. */
+  category?: string;
 }
 
 export type TileCategory =
@@ -33,6 +35,7 @@ const KEY_RULES: Array<[TileCategory, RegExp]> = [
  *  "terrain" unless their key matches a more specific bucket (water, floor). */
 export function categoryOf(meta: TileMeta | null | undefined): TileCategory {
   if (!meta) return "other";
+  if (meta.category) return meta.category as TileCategory;
   const key = (meta.key || "").toLowerCase();
   for (const [cat, re] of KEY_RULES) {
     if (re.test(key)) return cat;

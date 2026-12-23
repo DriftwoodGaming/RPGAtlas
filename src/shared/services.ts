@@ -33,7 +33,7 @@ export interface StorageDriver {
 export interface AssetMeta {
   /** "asset:<type>/<name>" — stable id, unique across the library. */
   key: string;
-  type: "characters" | "facesets" | "enemies" | "tilesets" | "audio";
+  type: "characters" | "facesets" | "enemies" | "tilesets" | "pictures" | "audio";
   /** Slug ([a-z0-9._-]), unique within `type`; suffix conventions
    *  (".pass"/".terrain" tiles) keep working. */
   name: string;
@@ -46,7 +46,7 @@ export interface AssetMeta {
   addedAt: number;
   /** Blob MIME type (survives stores that strip it, e.g. base64 IPC). */
   mime?: string;
-  /** Audio role: "bgm" | "bgs" | "me" | "se". */
+  /** Audio role: "bgm" | "bgs" | "me" | "se". Pictures: "battleback" or none. */
   kind?: string;
   /** Image dimensions. */
   w?: number;

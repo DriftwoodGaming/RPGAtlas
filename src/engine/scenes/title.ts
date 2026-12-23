@@ -2,8 +2,7 @@
    The title scene, extracted verbatim from the js/engine.js monolith
    (Phase 1 Stage B): new-game state reset, the return-to-title flow (fade,
    UI teardown), the title screen (name, "made with RPGAtlas" sub, New Game /
-   Continue / Options menu), and the procedural canvas backdrop (hills,
-   pines, stars, compass-rose watermark). Logic unchanged; mutable engine
+   Continue / Options menu), and the title backdrop picture. Logic unchanged; mutable engine
    state goes through the shared context. Self-installs fns.toTitle for the
    pause menu's return-to-title item. GPL-3.0-or-later (see LICENSE). */
 
@@ -11,6 +10,7 @@
 
 import { Assets, Music } from "../../shared/deps.js";
 import { el, esc, sysBgm } from "../util.js";
+import { resolvePictureSrc } from "./presentation-runtime.js";
 import { UIStack, removeUI, showList } from "../ui-stack.js";
 import { ctx, fns } from "../state/engine-context.js";
 import { G, makeActor } from "../state/game-state.js";
@@ -163,53 +163,27 @@ export async function showTitle(): Promise<void> {
     }
   }
 }
+/** The title picture: the project's own (Database > System) or the built-in
+ *  sunrise valley, scaled to cover the screen. */
 function drawTitleBackdrop(): void {
   const g = ctx.g2d;
-  const grad = g.createLinearGradient(0, 0, 0, ctx.SCREEN_H);
-  grad.addColorStop(0, "#1a2340");
-  grad.addColorStop(1, "#2c4a3a");
-  g.fillStyle = grad;
-  g.fillRect(0, 0, ctx.SCREEN_W, ctx.SCREEN_H);
-  // procedural hills + trees
-  g.fillStyle = "#22382c";
-  g.beginPath();
-  g.moveTo(0, ctx.SCREEN_H);
-  for (let x = 0; x <= ctx.SCREEN_W; x += 40) {
-    g.lineTo(x, ctx.SCREEN_H - 90 - 40 * Math.sin(x / 130));
-  }
-  g.lineTo(ctx.SCREEN_W, ctx.SCREEN_H);
-  g.fill();
-  for (let i = 0; i < 9; i++) {
-    const x = 40 + i * 88,
-      y = ctx.SCREEN_H - 60 - 30 * Math.sin(x / 130);
-    Assets.drawTile(g, Assets.T.pine, x, y - 30);
-  }
-  g.fillStyle = "rgba(255,255,230,0.85)";
-  for (let i = 0; i < 40; i++) {
-    g.fillRect((i * 211) % ctx.SCREEN_W, (i * 137) % (ctx.SCREEN_H - 200), 2, 2);
-  }
-  // faint compass-rose watermark (the RPGAtlas motif)
-  g.save();
-  g.translate(ctx.SCREEN_W - 120, 130);
-  g.globalAlpha = 0.16;
-  g.strokeStyle = g.fillStyle = "#ffe2a0";
-  g.lineWidth = 2;
-  g.beginPath();
-  g.arc(0, 0, 70, 0, 6.2832);
-  g.stroke();
-  g.beginPath();
-  g.arc(0, 0, 56, 0, 6.2832);
-  g.stroke();
-  for (let i = 0; i < 4; i++) {
-    g.beginPath();
-    g.moveTo(0, -64);
-    g.lineTo(9, 0);
-    g.lineTo(0, 64);
-    g.lineTo(-9, 0);
-    g.closePath();
-    g.fill();
-    g.rotate(Math.PI / 4);
-    g.globalAlpha = i % 2 === 0 ? 0.09 : 0.16; // diagonals fainter than cardinals
-  }
-  g.restore();
+  const cover = (img: any, w: number, h: number, smooth: boolean) => {
+    const k = Math.max(ctx.SCREEN_W / w, ctx.SCREEN_H / h);
+    g.imageSmoothingEnabled = smooth;
+    g.drawImage(img, (ctx.SCREEN_W - w * k) / 2, (ctx.SCREEN_H - h * k) / 2, w * k, h * k);
+    // A soft shade behind the name and the menu keeps both easy to read.
+    const veil = g.createLinearGradient(0, 0, 0, ctx.SCREEN_H);
+    veil.addColorStop(0, "rgba(16,10,40,0.38)");
+    veil.addColorStop(0.45, "rgba(16,10,40,0)");
+    veil.addColorStop(1, "rgba(10,10,30,0.45)");
+    g.fillStyle = veil;
+    g.fillRect(0, 0, ctx.SCREEN_W, ctx.SCREEN_H);
+  };
+  const scene = Assets.sceneCanvas("title");
+  cover(scene, scene.width, scene.height, false);
+  const src = resolvePictureSrc(String(ctx.proj.system.titlePicture || ""));
+  if (!src) return;
+  const img = new Image();
+  img.onload = () => { if (ctx.scene === "title") cover(img, img.naturalWidth, img.naturalHeight, true); };
+  img.src = src;
 }

@@ -85,6 +85,13 @@ export function createThreeRenderer(): any {
     [T.window, T.lava, T.lava_rock, T.crystals, T.crystalfloor, T.torch].filter((v: any) => v != null),
   );
 
+  // Built-in tiles past the first 58 get their ids per project, so ask Assets.
+  const matOf = (id: number) => {
+    const A = (window as any).Assets;
+    return (A && A.tileMaterial && A.tileMaterial(id)) || null;
+  };
+  const isWaterTile = (id: number) => WATER_TILES.has(id) || !!matOf(id)?.water;
+
   // ---------------------------- shaders ----------------------------
   // Verbatim from js/renderer.js (see header) — do not "modernize" these while
   // the parity goldens gate the port.
@@ -1162,8 +1169,8 @@ export function createThreeRenderer(): any {
     for (let ty = ty0; ty < ty1; ty++) {
       for (let tx = tx0; tx < tx1; tx++) {
         const ids = [tileAt(L.ground, tx, ty), tileAt(L.decor, tx, ty), tileAt(L.decor2, tx, ty)].map(TID);
-        const isSpec = ids.some((id) => SPEC_TILES.has(id));
-        const isEmis = ids.some((id) => EMIS_TILES.has(id));
+        const isSpec = ids.some((id) => SPEC_TILES.has(id) || matOf(id)?.water || matOf(id)?.shiny);
+        const isEmis = ids.some((id) => EMIS_TILES.has(id) || matOf(id)?.glow);
         if (!isSpec && !isEmis) continue;
         if (isEmis) glows = true;
         const px0 = tx * TILE - ch.x,
@@ -1438,7 +1445,7 @@ export function createThreeRenderer(): any {
         const ground = map.layers && map.layers.ground;
         const isWater = (tx: number, ty: number) =>
           !!ground && tx >= 0 && ty >= 0 && tx < mapW && ty < mapH &&
-          WATER_TILES.has(TID(ground[ty * mapW + tx]));
+          isWaterTile(TID(ground[ty * mapW + tx]));
         // foam at corners that touch any non-water tile
         const foamAt = (cx: number, cy: number) =>
           isWater(cx - 1, cy - 1) && isWater(cx, cy - 1) && isWater(cx - 1, cy) && isWater(cx, cy) ? 0 : 1;

@@ -26,8 +26,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import type { AssetMeta, AssetStore } from "./services";
+import { tileId } from "./tile-flags";
 
-export const IMAGE_ASSET_TYPES = ["characters", "facesets", "enemies", "tilesets"] as const;
+export const IMAGE_ASSET_TYPES = ["characters", "facesets", "enemies", "tilesets", "pictures"] as const;
 export const ASSET_TYPES = [...IMAGE_ASSET_TYPES, "audio"] as const;
 export type AssetType = AssetMeta["type"];
 
@@ -135,25 +136,43 @@ export interface CatalogEntry {
   name: string;
 }
 
-function scanCommands(commands: any[] | undefined, hit: (key: any) => void): void {
-  for (const c of commands || []) {
-    if (!c) continue;
-    if (c.t === "text" && c.face) hit(c.face);
-    if (c.t === "se" && c.name) hit(c.name); // Play Sound
-    if (c.t === "music" && c.theme) hit(c.theme); // Change Music
-    if (c.t === "choices") for (const b of c.branches || []) scanCommands(b, hit);
-    else if (c.t === "if") {
-      scanCommands(c.then, hit);
-      scanCommands(c.else, hit);
-    } else if (c.t === "loop") scanCommands(c.body, hit);
+/** Visit every place in the project that holds an `asset:` key. Walks the whole
+ *  document, so a new command or field that names art is covered the day it is
+ *  added. Skipped: `assets` (the tile registry lists every tile, used or not)
+ *  and number arrays (tile layers, which refer to art by id). */
+function eachAssetRef(project: any, visit: (holder: any, field: string | number, key: string) => void): void {
+  const walk = (node: any) => {
+    if (Array.isArray(node)) {
+      if (typeof node[0] === "number") return;
+      node.forEach((value, i) => (isAssetKey(value) ? visit(node, i, value) : walk(value)));
+    } else if (node && typeof node === "object") {
+      for (const field of Object.keys(node)) {
+        if (isAssetKey(node[field])) visit(node, field, node[field]);
+        else walk(node[field]);
+      }
+    }
+  };
+  for (const part of Object.keys(project || {})) {
+    if (part !== "assets") walk(project[part]);
   }
 }
 
-/** Every `asset:` key the project references, across all Phase ≤ 6 surfaces:
- *  actor/event/vehicle charsets (with same-named faceset pairing via
- *  `catalog`), text faces, enemy sprites, painted tiles (via the
- *  proj.assets.tiles key→id registry), map music + ambience layers, system
- *  sounds, playSE/playMusic command args, and animation flipbook sheets.
+/** Every tile array of a map: the four classic layers plus any extra ones. */
+function tileArrays(map: any): number[][] {
+  const out: number[][] = Object.values(map.layers || {});
+  const add = (layers: any[]) => {
+    for (const layer of layers || []) {
+      if (Array.isArray(layer.data)) out.push(layer.data);
+      if (Array.isArray(layer.children)) add(layer.children);
+    }
+  };
+  add(map.layersAdv);
+  return out;
+}
+
+/** Every `asset:` key the project uses: anything a page, command, map or
+ *  Database entry names (a character brings its same-named faceset along, via
+ *  `catalog`), plus painted tiles through the proj.assets.tiles key→id registry.
  *  Pure — feeds export embedding, the browser's used/unused badges, rename
  *  rewrites, and delete warnings. */
 export function usedAssetKeys(project: any, catalog: CatalogEntry[] = []): Set<string> {
@@ -175,29 +194,7 @@ export function usedAssetKeys(project: any, catalog: CatalogEntry[] = []): Set<s
     }
   };
 
-  for (const actor of project.actors || []) hit(actor.charset);
-  for (const enemy of project.enemies || []) hit(enemy.sprite);
-  for (const anim of project.animations || []) {
-    for (const item of anim.items || []) hit(item.sheet);
-  }
-  const vehicles = (project.system && project.system.vehicles) || {};
-  for (const t of Object.keys(vehicles)) {
-    if (vehicles[t] && vehicles[t].charset) hit(vehicles[t].charset);
-  }
-  const sounds = (project.system && project.system.sounds) || {};
-  for (const k of Object.keys(sounds)) hit(sounds[k]);
-  for (const ce of project.commonEvents || []) scanCommands(ce.commands, hit);
-  for (const dialogue of project.dialogues || []) {
-    for (const speaker of dialogue.speakers || []) hit(speaker.portrait);
-    for (const node of dialogue.nodes || []) {
-      hit(node.portrait);
-      hit(node.voice);
-      scanCommands(node.commands, hit);
-    }
-  }
-  for (const troop of project.troops || []) {
-    for (const page of troop.pages || []) scanCommands(page.commands, hit);
-  }
+  eachAssetRef(project, (_holder, _field, key) => hit(key));
 
   // Painted tiles reference by numeric id; proj.assets.tiles is the
   // key → id registry bindExternalAssets maintains. Invert it once.
@@ -205,19 +202,13 @@ export function usedAssetKeys(project: any, catalog: CatalogEntry[] = []): Set<s
   const tileIds = (project.assets && project.assets.tiles) || {};
   for (const key of Object.keys(tileIds)) tileKeyById.set(Number(tileIds[key]), key);
 
-  for (const map of project.maps || []) {
-    if (map.music) hit(map.music);
-    for (const layer of (map.ambience as any[]) || []) if (layer) hit(layer.key);
-    for (const layerCells of Object.values(map.layers || {})) {
-      for (const id of (layerCells as any[]) || []) {
-        const key = tileKeyById.get(Number(id));
-        if (key) used.add(key);
-      }
-    }
-    for (const event of map.events || []) {
-      for (const page of event.pages || []) {
-        hit(page.charset);
-        scanCommands(page.commands, hit);
+  if (tileKeyById.size) {
+    for (const map of project.maps || []) {
+      for (const cells of tileArrays(map)) {
+        for (const raw of cells || []) {
+          const key = raw && tileKeyById.get(tileId(raw));
+          if (isAssetKey(key)) used.add(key);
+        }
       }
     }
   }
@@ -230,58 +221,11 @@ export function usedAssetKeys(project: any, catalog: CatalogEntry[] = []): Set<s
  *  the project; returns the number of replaced references. */
 export function rewriteAssetKey(project: any, oldKey: string, newKey: string): number {
   let count = 0;
-  const swap = (obj: any, field: string) => {
-    if (obj && obj[field] === oldKey) {
-      obj[field] = newKey;
-      count++;
-    }
-  };
-  const swapCommands = (commands: any[] | undefined) => {
-    for (const c of commands || []) {
-      if (!c) continue;
-      if (c.t === "text") swap(c, "face");
-      if (c.t === "se") swap(c, "name");
-      if (c.t === "music") swap(c, "theme");
-      if (c.t === "choices") for (const b of c.branches || []) swapCommands(b);
-      else if (c.t === "if") {
-        swapCommands(c.then);
-        swapCommands(c.else);
-      } else if (c.t === "loop") swapCommands(c.body);
-    }
-  };
-
-  for (const actor of project.actors || []) swap(actor, "charset");
-  for (const enemy of project.enemies || []) swap(enemy, "sprite");
-  for (const anim of project.animations || []) for (const item of anim.items || []) swap(item, "sheet");
-  const vehicles = (project.system && project.system.vehicles) || {};
-  for (const t of Object.keys(vehicles)) swap(vehicles[t], "charset");
-  const sounds = (project.system && project.system.sounds) || {};
-  for (const k of Object.keys(sounds)) {
-    if (sounds[k] === oldKey) {
-      sounds[k] = newKey;
-      count++;
-    }
-  }
-  for (const ce of project.commonEvents || []) swapCommands(ce.commands);
-  for (const dialogue of project.dialogues || []) {
-    for (const speaker of dialogue.speakers || []) swap(speaker, "portrait");
-    for (const node of dialogue.nodes || []) {
-      swap(node, "portrait");
-      swap(node, "voice");
-      swapCommands(node.commands);
-    }
-  }
-  for (const troop of project.troops || []) for (const page of troop.pages || []) swapCommands(page.commands);
-  for (const map of project.maps || []) {
-    swap(map, "music");
-    for (const layer of (map.ambience as any[]) || []) swap(layer, "key");
-    for (const event of map.events || []) {
-      for (const page of event.pages || []) {
-        swap(page, "charset");
-        swapCommands(page.commands);
-      }
-    }
-  }
+  eachAssetRef(project, (holder, field, key) => {
+    if (key !== oldKey) return;
+    holder[field] = newKey;
+    count++;
+  });
   const tileIds = project.assets && project.assets.tiles;
   if (tileIds && Object.prototype.hasOwnProperty.call(tileIds, oldKey)) {
     tileIds[newKey] = tileIds[oldKey];
@@ -462,7 +406,7 @@ function detectType(item: ImportItem): AssetType {
   const mime = item.blob.type || "";
   if (mime.startsWith("audio/")) return "audio";
   if (/\.(ogg|mp3|wav|m4a|flac)$/i.test(item.name)) return "audio";
-  throw new Error("Image imports need a target type (characters/facesets/enemies/tilesets): " + item.name);
+  throw new Error("Image imports need a target type (characters/facesets/enemies/tilesets/pictures): " + item.name);
 }
 
 async function domProbe(blob: Blob, meta: AssetMeta): Promise<void> {
