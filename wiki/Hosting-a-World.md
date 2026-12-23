@@ -179,7 +179,7 @@ When you host a world, you have the tools to keep it friendly:
 ## Which should I choose?
 
 - **Just curious how Play Together feels?** Try the co-op demo on Driftwood's free relay —
-  no setup at all, though the demo's shared battle still needs a server you run (see
+  no setup at all, shared battle included (see
   **[Making Your Game Multiplayer](Making-Your-Game-Multiplayer)**).
 - **Want friends to play *your* game together?** Run the one-command friend-room server
   (Option 1 above) with your project and put its address in **Play server address**. Rooms,

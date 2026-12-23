@@ -1,6 +1,6 @@
 # Co-op battles in Cloudflare friend rooms: design
 
-Status: **option B chosen and built** (2026-12-23), not yet deployed to `beacon.rpgatlas.app`: see
+Status: **option B chosen, built and deployed** to `beacon.rpgatlas.app` (2026-12-23): see
 [Deploy steps](#deploy-steps-for-driftwood). Closes deferral D-9E-D1 (`docs/mp-9-spec.md`).
 
 **Choice: option B, one private copy of the engine per room.** It isolates rooms by
@@ -160,10 +160,14 @@ As on Node, events and battles run on the game's **start map only**. Persistent 
 
 ## Deploy steps for Driftwood
 
-Nothing here has been run. Deploying **closes every open room** on the relay; players can rejoin
-with the same code. The game stored in KV does not need to change.
+Run on 2026-12-23: version `b47c4e9f-1ec2-4be6-acd9-029151456441` replaced
+`fbb89067-448e-4a53-a3a3-40ea4b931367`. Two rooms of two players each won the Practice Dummy fight at
+the same time on the live relay. The steps below are for next time.
 
-1. Merge this branch, then from the repo root:
+Deploying **closes every open room** on the relay; players can rejoin with the same code. The game
+stored in KV does not need to change.
+
+1. From the repo root, on `main` (run `npx wrangler login` first if the sign-in has expired):
 
    ```powershell
    cd server
@@ -182,9 +186,6 @@ with the same code. The game stored in KV does not need to change.
    npx wrangler kv key put --binding=GAME project --path ../Atlas_Quest_Coop.json --remote
    ```
 
-5. Once it works, update the two places in `wiki/Making-Your-Game-Multiplayer.md` that say the free
-   relay is walk-and-chat only, and the matching line in `wiki/Hosting-a-World.md` ("the demo's
-   shared battle still needs a server you run"), then run `node scripts/build-docs-site.mjs`.
 
 **To undo:** `npx wrangler rollback` returns to the previous version. Or set `ENGINE_ROOMS` to
 `"off"` in `server/wrangler.jsonc` and deploy again.

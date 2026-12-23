@@ -45,15 +45,13 @@ node scripts/build-coop-demo.mjs      # writes Atlas_Quest_Coop.json
 - **Driftwood's free relay** *(live!).* The free relay is a Beacon server Driftwood runs,
   and it hosts this very demo game — you run nothing at all: just **Play Together ▸ Create
   Room** for a code, and friends **Join a Room**. You'll need RPGAtlas **2.0.1 or newer**
-  (older versions can't reach Cloudflare-hosted play servers). One honest limit for now:
-  free-relay rooms are for meeting up — walking, waving, partying up, chatting. For the
-  Practice Dummy *battle*, use the run-your-own server above. (A play server hosts one game —
+  (older versions can't reach Cloudflare-hosted play servers). You can walk, wave, chat,
+  team up, and fight the Practice Dummy together there. (A play server hosts one game —
   the relay runs the demo, so your *own* game still needs its own server; see **Play server
   address** below.)
 
 Either way, the flow is: **Play Together → Create Room** (share the code) → a friend picks
-**Join a Room** and enters it. You're both on the shore in seconds. On your own server, open
-the 💬 panel, **Team Up**, and take on the Practice Dummy together. See
+**Join a Room** and enters it. You're both on the shore in seconds. Open the 💬 panel, **Team Up**, and take on the Practice Dummy together. See
 **[Hosting a World](Hosting-a-World)** for a bigger, persistent world.
 
 ---
@@ -181,9 +179,8 @@ A player who isn't in a party gets their **own** private battle, exactly as in a
 > - **Friend rooms you host on Cloudflare** — also on by default. The one difference: Script
 >   commands are skipped there, because Cloudflare blocks them. (Persistent worlds on Cloudflare
 >   are still walk-and-chat.)
-> - **Driftwood's free relay** is live, but its demo rooms are walk-and-chat only until the relay
->   itself is updated. Your own game's battles run on a server hosting *your* project — the
->   one-liner in the demo section.
+> - **Driftwood's free relay** — the demo's Practice Dummy battle works there too. Your own
+>   game's battles run on a server hosting *your* project — the one-liner in the demo section.
 > - **Online battles start from Battle *events*** — fights you place with the Battle command
 >   (an action-trigger monster, a boss, a cutscene fight). Random step encounters (a map's
 >   walk-around encounter list) **don't fire on a server yet** — they stay single-player for
