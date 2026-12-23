@@ -25,6 +25,7 @@ const EMPTY_KEY = "atlas.fakehost.empty"; // string[] of folders with no game (N
 const FILES_KEY = "atlas.fakehost.assetfiles"; // { [root]: { [relPath]: { data, mtimeMs } } }
 const CACHE_KEY = "atlas.fakehost.assetcache"; // { [root]: { [hash]: data(base64) } }
 const INDEX_KEY = "atlas.fakehost.assetindex"; // { [root]: libraryJson }
+const BOOK_KEY = "atlas.fakehost.importbook"; // { [root]: importsJson }
 const GLOBAL_KEY = "atlas.fakehost.global"; // { metas: AssetMeta[], blobs: { [key]: base64 } } — legacy bridge
 const LAUNCH_KEY = "atlas.fakehost.launch"; // string: the project path the "exe" was launched with (H5·A)
 
@@ -42,7 +43,7 @@ const MIME_BY_EXT: Record<string, string> = {
 function mimeForRel(rel: string): string | undefined {
   return MIME_BY_EXT[(rel.split(".").pop() || "").toLowerCase()];
 }
-const ASSET_TYPES = ["characters", "facesets", "enemies", "tilesets", "audio"];
+const ASSET_TYPES = ["characters", "facesets", "enemies", "tilesets", "pictures", "audio"];
 const IMAGE_EXTS = ["png", "webp", "jpg", "jpeg"];
 const AUDIO_EXTS = ["ogg", "mp3", "wav", "m4a", "flac"];
 function b64Len(data: string): number {
@@ -256,6 +257,12 @@ function makeFakeHost(): FakeHost {
       setFiles(all);
       return relPath;
     },
+    async assetReplace(root, relPath, dataBase64) {
+      const all = files();
+      if (!all[root]?.[relPath]) throw new ProjectHostError("MISSING");
+      all[root][relPath] = { data: dataBase64, mtimeMs: Date.now() };
+      setFiles(all);
+    },
     async assetWriteCache(root, hash, dataBase64) {
       const all = cache();
       const rootCache = all[root] || (all[root] = {});
@@ -296,6 +303,31 @@ function makeFakeHost(): FakeHost {
         rootFiles[readmeRel] = { data: btoa("RPGAtlas assets readme"), mtimeMs: Date.now() };
         setFiles(all);
       }
+    },
+
+    async importEnsure() {
+      /* the fake file system has no empty folders */
+    },
+    async importReveal() {
+      /* no OS file manager under test */
+    },
+    async importScan(root) {
+      const rootFiles = files()[root] || {};
+      return Object.keys(rootFiles)
+        .filter((rel) => rel.startsWith("import-assets/"))
+        .map((rel) => ({
+          relPath: rel.slice("import-assets/".length),
+          size: b64Len(rootFiles[rel].data),
+          mtimeMs: rootFiles[rel].mtimeMs,
+        }));
+    },
+    async importBookRead(root) {
+      return readJson<Record<string, string>>(BOOK_KEY, {})[root] ?? "{}";
+    },
+    async importBookWrite(root, json) {
+      const all = readJson<Record<string, string>>(BOOK_KEY, {});
+      all[root] = json;
+      writeJson(BOOK_KEY, all);
     },
 
     // --- H4·A legacy global-library bridge ---------------------------------
@@ -375,7 +407,7 @@ function makeFakeHost(): FakeHost {
     },
     reset() {
       try {
-        for (const k of [DOCS_KEY, RECENTS_KEY, EMPTY_KEY, FILES_KEY, CACHE_KEY, INDEX_KEY, GLOBAL_KEY, LAUNCH_KEY]) {
+        for (const k of [DOCS_KEY, RECENTS_KEY, EMPTY_KEY, FILES_KEY, CACHE_KEY, INDEX_KEY, BOOK_KEY, GLOBAL_KEY, LAUNCH_KEY]) {
           localStorage.removeItem(k);
         }
       } catch {

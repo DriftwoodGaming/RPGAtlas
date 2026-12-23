@@ -51,6 +51,7 @@ internal static class RPGAtlasEngine
         { ".jpg",  "image/jpeg" },
         { ".jpeg", "image/jpeg" },
         { ".gif",  "image/gif" },
+        { ".bmp",  "image/bmp" },
         { ".ico",  "image/x-icon" },
         { ".wav",  "audio/wav" },
         { ".ogg",  "audio/ogg" },
@@ -62,6 +63,16 @@ internal static class RPGAtlasEngine
     };
 
     private static string _staticRoot;
+
+    // The drop folder for people's own art. It sits next to this program, not
+    // inside the built editor, so an update never touches it.
+    private const string ImportDir = "import-assets";
+    private static readonly string[] ImportSubdirs =
+    {
+        "tilesets", "actors", "faces", "enemies", "battlebacks", "pictures",
+        "icons", "autotiles", "animations", "music", "ambience", "sounds",
+    };
+    private static string _importRoot;
 
     private static int Main(string[] args)
     {
@@ -147,6 +158,8 @@ internal static class RPGAtlasEngine
     private static int RunStaticServer(string staticRoot, bool openBrowser)
     {
         _staticRoot = staticRoot;
+        _importRoot = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ImportDir);
+        EnsureImportFolders();
 
         HttpListener listener = null;
         int port = 0;
@@ -189,6 +202,12 @@ internal static class RPGAtlasEngine
         try
         {
             string relative = Uri.UnescapeDataString(context.Request.Url.AbsolutePath).TrimStart('/');
+            if (relative == ImportDir || relative.StartsWith(ImportDir + "/", StringComparison.Ordinal))
+            {
+                ServeImports(context, relative.Substring(ImportDir.Length).TrimStart('/'));
+                return;
+            }
+
             string fullPath = Path.GetFullPath(Path.Combine(_staticRoot, relative.Replace('/', Path.DirectorySeparatorChar)));
 
             // Refuse anything that escapes the served folder.
@@ -221,6 +240,73 @@ internal static class RPGAtlasEngine
         catch
         {
             try { WriteStatus(context, 500, "Server error"); } catch { }
+        }
+    }
+
+    /* The import-assets folder, for src/editor/tools/import-folder.ts:
+       GET  import-assets/?list=json   every file in it, with size and date
+       GET  import-assets/<file>       one file
+       POST import-assets/?open=1      show the folder in Explorer (needs the
+            X-RPGAtlas header, which other web sites cannot send) */
+    private static void ServeImports(HttpListenerContext context, string relative)
+    {
+        if (context.Request.HttpMethod == "POST")
+        {
+            if (relative.Length > 0 || context.Request.Headers["X-RPGAtlas"] != "1")
+            {
+                WriteStatus(context, 403, "Forbidden");
+                return;
+            }
+            EnsureImportFolders();
+            Process.Start("explorer.exe", "\"" + _importRoot + "\"");
+            WriteStatus(context, 200, "OK");
+            return;
+        }
+        if (relative.Length == 0)
+        {
+            StringBuilder json = new StringBuilder("[");
+            if (Directory.Exists(_importRoot)) ListImports(new DirectoryInfo(_importRoot), "", 0, json);
+            byte[] body = Encoding.UTF8.GetBytes(json.Append("]").ToString());
+            context.Response.ContentType = "application/json; charset=utf-8";
+            context.Response.Headers["Cache-Control"] = "no-store";
+            context.Response.ContentLength64 = body.Length;
+            context.Response.OutputStream.Write(body, 0, body.Length);
+            context.Response.OutputStream.Close();
+            return;
+        }
+        string root = Path.GetFullPath(_importRoot) + Path.DirectorySeparatorChar;
+        string file = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
+        if (!file.StartsWith(root, StringComparison.OrdinalIgnoreCase)) WriteStatus(context, 403, "Forbidden");
+        else if (File.Exists(file)) ServeFile(context, file);
+        else WriteStatus(context, 404, "Not found");
+    }
+
+    private static void EnsureImportFolders()
+    {
+        try
+        {
+            foreach (string sub in ImportSubdirs) Directory.CreateDirectory(Path.Combine(_importRoot, sub));
+        }
+        catch { /* a read-only copy still works, only without the drop folder */ }
+    }
+
+    private static readonly DateTime Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    private static void ListImports(DirectoryInfo dir, string prefix, int depth, StringBuilder json)
+    {
+        foreach (FileInfo file in dir.GetFiles())
+        {
+            if (file.Name.StartsWith(".")) continue;
+            if (json.Length > 1) json.Append(',');
+            json.Append("{\"relPath\":\"").Append((prefix + file.Name).Replace("\\", "\\\\").Replace("\"", "\\\""))
+                .Append("\",\"size\":").Append(file.Length)
+                .Append(",\"mtimeMs\":").Append((long)(file.LastWriteTimeUtc - Epoch).TotalMilliseconds).Append('}');
+        }
+        if (depth >= 5) return;
+        foreach (DirectoryInfo sub in dir.GetDirectories())
+        {
+            if (sub.Name.StartsWith(".") || (sub.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+            ListImports(sub, prefix + sub.Name + "/", depth + 1, json);
         }
     }
 

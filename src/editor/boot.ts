@@ -50,6 +50,7 @@ import { markEditorBooted } from "./project-manager/project-context";
 import { migrateGlobalLibraryAssets, showLegacyMigrationNotice } from "./project-manager/legacy-assets";
 // Project Harbor H4·B: auto-discover files copied into the project's assets/ folder.
 import { installProjectScanFocus, runProjectScan } from "./tools/project-scan";
+import { watchImportFolder } from "./tools/import-folder";
 // Side effect: registers window.AtlasAudioDeck so imported audio previews
 // (Audio Manager, command "▶ test" buttons) play in the editor too.
 import "../shared/audio-deck";
@@ -294,6 +295,7 @@ export async function bootWithProject(project: any) {
     void activeManagerHost().ensureAssetsReadme(folderRoot).catch(() => {});
     void runProjectScan();
   }
+  watchImportFolder(); // the import-assets drop folder (desktop and local browser)
   // Boot-to-interactive mark (Phase 7 Stage A): read by the load-time budget
   // e2e; performance.now() is relative to navigation start.
   (window as any).RPGATLAS_BOOT_MS = performance.now();

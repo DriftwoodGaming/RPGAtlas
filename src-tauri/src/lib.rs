@@ -16,6 +16,7 @@ use tauri_plugin_dialog::DialogExt;
 // lands this phase — H2 consumes these. See docs/harbor-1-spec.md.
 mod project;
 mod project_assets;
+mod project_imports;
 mod project_paths;
 // Project Harbor (H5·A/H5·B): launch-from-a-project plumbing — capture the initial
 // argv path + the take_launch_path command, plus the single-instance open event.
@@ -552,10 +553,16 @@ pub fn run() {
             project_assets::project_asset_index_write,
             project_assets::project_asset_read,
             project_assets::project_asset_write_inplace,
+            project_assets::project_asset_replace,
             project_assets::project_asset_write_cache,
             project_assets::project_asset_delete_cache,
             project_assets::project_assets_scan,
             project_assets::project_ensure_assets_readme,
+            project_imports::project_import_ensure,
+            project_imports::project_import_reveal,
+            project_imports::project_import_scan,
+            project_imports::project_import_book_read,
+            project_imports::project_import_book_write,
             launch::take_launch_path
         ])
         .run(tauri::generate_context!())

@@ -507,6 +507,35 @@ export async function importAssets(items: ImportItem[], opts: ImportOptions = {}
   return results;
 }
 
+/** Give an asset new content while everything that uses it stays as it is (the
+ *  picture was changed in the import-assets folder). Returns the new meta. */
+export async function replaceAsset(
+  key: string,
+  blob: Blob,
+  extra: Record<string, any> = {},
+  opts: ImportOptions = {},
+): Promise<AssetMeta | null> {
+  const old = metas.find((m) => m.key === key);
+  if (!store || !old) return null;
+  const next: AssetMeta = {
+    ...old,
+    hash: await sha256Hex(blob),
+    bytes: blob.size,
+    mime: blob.type || old.mime,
+    mtimeMs: undefined,
+    meta: { ...old.meta, ...extra },
+  };
+  await (opts.probe || domProbe)(blob, next);
+  if (store.replace) await store.replace(next, blob);
+  else await store.put(next, blob);
+  metas = metas.map((m) => (m.key === key ? next : m));
+  const url = urls.get(key);
+  if (next.type !== "audio") makeUrl(key, blob);
+  else if (url) { URL.revokeObjectURL(url); urls.delete(key); } // fetched again when next played
+  publish();
+  return next;
+}
+
 /** Delete an asset (store + catalog + published entries). */
 export async function removeAsset(key: string): Promise<void> {
   if (!store) return;

@@ -48,6 +48,9 @@ function makeHost() {
     async assetWriteCache(_root, hash, dataBase64) {
       cache.set(hash, dataBase64);
     },
+    async assetReplace(_root, relPath, dataBase64) {
+      files.set(relPath, { data: dataBase64, mtimeMs: 2 });
+    },
     async assetDeleteCache(_root, hash) {
       cache.delete(hash);
     },
