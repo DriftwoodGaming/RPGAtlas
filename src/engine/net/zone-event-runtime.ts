@@ -53,10 +53,15 @@ import {
   gainExp,
   sanitizeEquipment,
   invCount,
+  initQuestRuntime,
+  Quests,
+  evaluateQuestFailures,
 } from "../state/game-state.js";
 import { compareVariable, clamp } from "../util.js";
-import { Interp, initInterpServices } from "../interpreter/interp.js";
+import { initInterpServices } from "../interpreter/interp.js";
+import { ServerInterp, reportEventError } from "./server-interp.js";
 import { registerBuiltinCommands } from "../interpreter/commands/index.js";
+import { stopTimer, tickTimer } from "../scenes/presentation-runtime.js";
 import { scriptApi } from "../script-api.js";
 import {
   createPresentationPort,
@@ -64,15 +69,18 @@ import {
   beginBlocking,
   endBlocking,
   autoResolveDirectivesFor,
+  resolvePendingWithEscape,
+  emitDirectiveTimed,
+  escapeValueOf,
   type InterpOrigin,
 } from "../../shared/sim/directives.js";
 import { leaveParty, requestPartyInvite } from "../../shared/sim/party.js";
 import { withdrawParticipant } from "../../shared/sim/coop-battle.js";
 import { createHeadlessBattle } from "./battle-runtime.js";
-import { pumpTickTimers, waitTicks, tickTweenTicks } from "../../shared/sim/timers.js";
+import { clearTickTimers, pumpTickTimers, waitTicks, tickTweenTicks } from "../../shared/sim/timers.js";
 import { DIR_OFFSET, isPassable, type MapCollision } from "../../shared/sim/collision.js";
 import { advanceRoute, eventMayStep, type RouteOps } from "../../shared/move-route.js";
-import type { JsonValue, PlayerId } from "../../shared/net/protocol.js";
+import type { Directive, DirectiveReplyValue, JsonValue, PlayerId } from "../../shared/net/protocol.js";
 import type { World } from "../../shared/sim/world.js";
 import type {
   ZoneRuntime,
@@ -82,6 +90,10 @@ import type {
 
 /* ── interpreter execution contexts (map.ts PLAYER_CTX / WORLD_CTX) ──────── */
 const WORLD_CTX: InterpOrigin = { playerId: null };
+
+/** How long a message from a world event waits for players who don't answer:
+ *  30 seconds, the same patience a shared battle has. */
+const WORLD_ASK_TIMEOUT_TICKS = 30 * 60;
 
 /* ── page resolution (headless port of scenes/map-runtime.ts) ───────────── */
 
@@ -176,6 +188,26 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
   const mapId = rtx.mapId;
   const collision: MapCollision = rtx.collision;
   const outbox = rtx.outbox;
+  /** Set by stop(). A run still unwinding after that must not touch the world:
+   *  the next room may already be using it. */
+  let stopped = false;
+
+  // onLeave answers whatever a leaving player had open, but their event carries
+  // on and can ask again. Nobody would ever answer that, and the event would
+  // block the map for good, so it takes the default answer straight away.
+  // Battle questions are left alone: they have a deadline, which paces the fight.
+  const deliver = world.directives.send;
+  if (deliver) {
+    world.directives.send = (pid, frame) => {
+      const battle = frame.directive.kind === "battleJoin" || frame.directive.kind === "battleCmd";
+      if (!battle && !world.roster.players.has(pid as PlayerId)) {
+        resolvePendingWithEscape(world, frame.id);
+      } else {
+        deliver(pid, frame);
+      }
+    };
+  }
+
   const parallels = world.parallels;
   const commonParallels = world.commonParallels;
 
@@ -325,6 +357,11 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
 
   /* ── blocking interpreter runs (map.ts runEventBlocking / common events) ── */
 
+  // Every run is started fire-and-forget, so a rejection that escaped here would
+  // be unhandled and end the worker (the whole room). ServerInterp contains
+  // throwing commands; these boundaries catch whatever fails around them, and
+  // always release the players the run paused.
+
   async function runEventBlocking(rt: any, origin: InterpOrigin, faceTo?: { x: number; y: number }): Promise<void> {
     if (ctx.blockingRun) return;
     const participants = participantsOf(world, origin);
@@ -333,12 +370,17 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
     if (origin.playerId != null && faceTo) rt.dir = dirTo(rt.x, rt.y, faceTo.x, faceTo.y);
     const facedDir = rt.dir;
     try {
-      await new Interp(rt, undefined, undefined, origin).runList(rt.page.commands);
+      try {
+        await new ServerInterp(rt, undefined, undefined, origin).runList(rt.page.commands);
+      } finally {
+        rt.locked = false;
+        if (rt.dir === facedDir) rt.dir = (rt.page && rt.page.dir) || 0;
+        refreshAllPages();
+      }
+    } catch (e) {
+      reportEventError("map " + mapId + ", event " + rt.ev.id, e);
     } finally {
-      rt.locked = false;
-      if (rt.dir === facedDir) rt.dir = (rt.page && rt.page.dir) || 0;
-      refreshAllPages();
-      endBlocking(world, participants);
+      if (!stopped) endBlocking(world, participants);
     }
   }
 
@@ -347,10 +389,15 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
     const participants = participantsOf(world, origin);
     beginBlocking(world, participants);
     try {
-      await new Interp(null, undefined, undefined, origin).callCommonEvent(commonEvent.id);
+      try {
+        await new ServerInterp(null, undefined, undefined, origin).callCommonEvent(commonEvent.id);
+      } finally {
+        refreshAllPages();
+      }
+    } catch (e) {
+      reportEventError("map " + mapId + ", common event " + commonEvent.id, e);
     } finally {
-      refreshAllPages();
-      endBlocking(world, participants);
+      if (!stopped) endBlocking(world, participants);
     }
   }
 
@@ -371,13 +418,29 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
         commonParallels.get(ce.id)
       ) continue;
       commonParallels.set(ce.id, true);
-      void new Interp(null, undefined, undefined, WORLD_CTX)
+      void new ServerInterp(null, undefined, undefined, WORLD_CTX)
         .callCommonEvent(ce.id)
+        .catch((e) => reportEventError("map " + mapId + ", common event " + ce.id, e))
         .finally(async () => {
+          if (stopped) return;
           await waitTicks(world, 3);
           commonParallels.set(ce.id, false);
         });
     }
+  }
+  /** Common event whose Start Timer ran out and that has not run yet (0 = none). */
+  let timerDue = 0;
+  /** Count the room's timer down (map.ts update) and run its common event at 0.
+   *  The map scene drops the event if another one is running at that moment.
+   *  Here that other event may be a different player's, so it waits its turn. */
+  function updateTimer(): void {
+    timerDue = tickTimer() || timerDue;
+    if (!timerDue || ctx.blockingRun) return;
+    const id = timerDue;
+    timerDue = 0;
+    void new ServerInterp(null, undefined, undefined, WORLD_CTX)
+      .callCommonEvent(id)
+      .catch((e) => reportEventError("map " + mapId + ", common event " + id, e));
   }
   function commonEventEnabled(ce: any): boolean {
     return !ce.switchId || !!G.switches[ce.switchId];
@@ -442,7 +505,36 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
 
   /* ── the injected service surface (headless EngineServices) ─────────────── */
 
-  const presentation = createPresentationPort(world);
+  /** Resolves once a player is on this map (at once if one already is), or
+   *  when the zone stops. */
+  function somebodyHere(): Promise<void> {
+    if (world.roster.players.size || stopped) return Promise.resolve();
+    return new Promise((resolve) => {
+      const timer = {
+        left: Infinity, resolve,
+        step: () => { if (world.roster.players.size) timer.left = 0; },
+      };
+      world.tickTimers.push(timer);
+    });
+  }
+
+  /** Put a world event's message or question to everyone on the map (§C3.1:
+   *  one directive each, join on all replies). An empty map keeps it for the
+   *  first player to arrive. The first real answer counts; someone who leaves
+   *  or never answers doesn't get to choose for the rest. */
+  async function askEveryone(directive: Directive): Promise<DirectiveReplyValue> {
+    await somebodyHere();
+    let answer: DirectiveReplyValue | null = null;
+    await Promise.all(
+      Array.from(world.roster.players.keys(), async (pid) => {
+        const value = await emitDirectiveTimed(world, pid, directive, WORLD_ASK_TIMEOUT_TICKS);
+        if (!answer && world.roster.players.has(pid)) answer = value;
+      }),
+    );
+    return answer || escapeValueOf(directive);
+  }
+
+  const presentation = createPresentationPort(world, askEveryone);
   // MP9·E (D-9E-2): the headless shared-battle runner replaces the D-8-6
   // Battle stub — co-op AND N=1 solo battles run server-side. The runner reads
   // the acting player lazily (the closure resolves at Battle.run time, inside
@@ -450,14 +542,14 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
   const battleSvc = createHeadlessBattle(world, () => currentActorPid);
   const noop = (): void => {};
   const asyncNoop = async (): Promise<void> => {};
-  const questsStub: any = {
-    start: noop, complete: () => null, fail: noop, status: () => "inactive",
-    advanceObjective: noop, setObjective: noop,
-  };
-  const audioStub: any = { playMe: noop, bgmPosition: () => 0, stopSe: noop, applyAmbience: noop };
+  const audioStub: any = { play: noop, stop: noop, playMe: noop, bgmPosition: () => 0, stopSe: noop, applyAmbience: noop };
 
   if (!servicesInstalled) {
     servicesInstalled = true;
+    // Conditions and scripts read the game-state quest exports directly, so
+    // those must exist here too. On a server this builds headless-env's
+    // stand-in, and the services below hand out the same object.
+    initQuestRuntime();
     registerBuiltinCommands();
   }
   // (Re)install the service surface each factory call — one runtime is live at a
@@ -468,7 +560,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
     presentation,
     // state ops
     refreshAllPages,
-    evaluateQuestFailures: noop,
+    evaluateQuestFailures,
     addInv, makeActor, param, expForLevel, gainExp, sanitizeEquipment,
     clamp, rnd: (n: number) => world.rnd(n),
     getProj: () => world.proj,
@@ -494,7 +586,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
     },
     // scripting (headless script-api)
     scriptApi,
-    Quests: questsStub,
+    Quests,
     // headless no-ops: a server renders nothing, plays no audio, runs no
     // shops/menus this slice (deviation D-8-6, battles un-stubbed at MP9·E).
     // Present so the audited command handlers never throw on a missing service.
@@ -545,6 +637,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
       // runtime advances the engine layer, then propagates world effects.
       for (const rt of world.evRTs) { rt.prx = rt.rx; rt.pry = rt.ry; }
       pumpTickTimers(world);
+      updateTimer();
       // day/night page refresh (map.ts update())
       const band = timeBandOf(G.timeOfDay);
       if (band !== world.lastTimeBand) {
@@ -576,9 +669,11 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
         }
         if (rt.page.trigger === "parallel" && rt.page.commands.length && !parallels.get(rt)) {
           parallels.set(rt, true);
-          void new Interp(rt, undefined, undefined, WORLD_CTX)
+          void new ServerInterp(rt, undefined, undefined, WORLD_CTX)
             .runList(rt.page.commands)
+            .catch((e) => reportEventError("map " + mapId + ", event " + rt.ev.id, e))
             .finally(async () => {
+              if (stopped) return;
               await waitTicks(world, 3);
               parallels.set(rt, false);
             });
@@ -695,6 +790,19 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
     },
 
     stop(): void {
+      // End every run now, not just the ticking: the new epoch makes them all
+      // stale, and answering their questions and timers lets each one unwind.
+      stopped = true;
+      ctx.runEpoch = (ctx.runEpoch || 0) + 1;
+      for (const p of Array.from(world.directives.pending.values())) {
+        // A battle answered with defaults would fight on, so it is just dropped.
+        if (p.directive.kind === "battleJoin" || p.directive.kind === "battleCmd") world.directives.pending.delete(p.id);
+        else resolvePendingWithEscape(world, p.id);
+      }
+      clearTickTimers(world);
+      stopTimer();
+      world.blocking.clear();
+      world.coopBattle.active = null;
       parallels.clear();
       commonParallels.clear();
       world.evRTs = [];

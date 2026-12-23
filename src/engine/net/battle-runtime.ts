@@ -73,7 +73,7 @@ import {
   currencyRewardTotals,
 } from "../state/game-state.js";
 import { getFormula, mzDamageValue, mzHitRoll, mzApplyVariance } from "../../shared/formula.js";
-import { Interp } from "../interpreter/interp.js";
+import { ServerInterp } from "./server-interp.js";
 import {
   rowOf,
   rowDealtScale,
@@ -148,8 +148,8 @@ function rebuildBattler(lo: BattlerLoadout): any {
   return a;
 }
 
-/** currencyName without RA.typeList (absent from the headless shim): the same
- *  read for a MIGRATED project, whose currencyTypes list always exists. */
+/** game-state's currencyName, tolerant of a project that names no currency
+ *  unit or has no currencyTypes list. */
 function currencyLabel(proj: any, cid: number): string {
   if (cid <= 1) return (proj.system && proj.system.currency) || "Gold";
   const types = proj.system && proj.system.types;
@@ -930,7 +930,7 @@ export function createHeadlessBattle(
       return out;
     }
 
-    /* ── troop battle-event pages (real Interp, trigger origin) ──────────── */
+    /* ── troop battle-event pages (real interpreter, trigger origin) ──────────── */
     const pageRTs = makeTroopPageRTs(troop.pages || []);
     function troopPageView(atTurnEnd?: boolean): any {
       return {
@@ -952,7 +952,7 @@ export function createHeadlessBattle(
       for (const rt of pageRTs) {
         if (!livingE().length || !livingP().length) return;
         if (troopPageShouldFire(rt, troopPageView(atTurnEnd))) {
-          await new Interp(null, undefined, undefined, TRIGGER_CTX).runList(rt.page.commands || []);
+          await new ServerInterp(null, undefined, undefined, TRIGGER_CTX).runList(rt.page.commands || []);
         }
       }
     }
@@ -1161,7 +1161,7 @@ export function createHeadlessBattle(
             }
           }
           if (skill && skill.commonEventId) {
-            await new Interp(null, undefined, undefined, TRIGGER_CTX).callCommonEvent(
+            await new ServerInterp(null, undefined, undefined, TRIGGER_CTX).callCommonEvent(
               Number(skill.commonEventId),
             );
           }
@@ -1224,7 +1224,7 @@ export function createHeadlessBattle(
             await applySkillExtras(c.skill, t, a);
           }
           if (c.skill.commonEventId) {
-            await new Interp(null, undefined, undefined, TRIGGER_CTX).callCommonEvent(
+            await new ServerInterp(null, undefined, undefined, TRIGGER_CTX).callCommonEvent(
               Number(c.skill.commonEventId),
             );
           }

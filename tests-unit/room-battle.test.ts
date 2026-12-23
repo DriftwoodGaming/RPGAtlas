@@ -218,4 +218,54 @@ describe("MP9·E E2·b engine friend room in a worker (D-9E-1, F-1 fix)", () => 
     server.shutdown();
     server = null;
   }, 30000);
+
+  it("quest conditions, quest scripts and broken commands never end the worker", async () => {
+    // Before the fix each of these three ended the worker thread, and the room
+    // with it, or cut the event short.
+    const say = (text: string) => ({ t: "text", text });
+    const project = {
+      ...PROJECT,
+      quests: [{ id: 1, name: "Shells", objectives: [] }],
+      maps: [{
+        ...PROJECT.maps[0],
+        events: [{
+          ...PROJECT.maps[0].events[0],
+          pages: [{
+            ...PROJECT.maps[0].events[0].pages[0],
+            commands: [
+              { t: "if", cond: { kind: "quest", questId: 1, status: "active" }, then: [], else: [say("quest")] },
+              { t: "script", code: "game.setSwitch(3, true); game.setVar(4, 7);" },
+              { t: "if", cond: { kind: "var", id: 4, cmp: "==", val: 7 }, then: [say("script")], else: [] },
+              { t: "if", cond: { kind: "var", id: 4, cmp: "??", val: 7 }, then: [], else: [] }, // throws
+              { t: "shake", duration: 10, wait: true }, // held its player for good
+              say("broken"),
+            ],
+          }],
+        }],
+      }],
+    };
+    server = new BeaconServer({
+      project,
+      seed: 7,
+      roomSimFactory: workerRoomFactory({
+        entry: workerEntry, projectJson: JSON.stringify(project), limits: DEFAULT_LIMITS, seed: 7,
+      }),
+    });
+    const a = await joinRoom(server, "Ada");
+    await until(() => a.conn.last("snapshot"));
+    const answer = makeAnswerer();
+    const heard = () => a.conn.directives("message").map((m: any) => m.directive.text);
+    // Twice: the second run proves the room outlived the first.
+    for (const round of [1, 2]) {
+      a.conn.recv({ t: "input", seq: round, intent: { k: "act" } });
+      await until(() => {
+        void answer(a.conn, "a", "message", () => ({ kind: "message", done: true }));
+        return heard().length === round * 3;
+      });
+      await sleep(50); // let the last reply release the player
+    }
+    expect(heard()).toEqual(["quest", "script", "broken", "quest", "script", "broken"]);
+    server.shutdown();
+    server = null;
+  }, 30000);
 });

@@ -14,11 +14,17 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { runInNewContext } from "node:vm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Zone, type ZoneOutbox } from "../server/src/core/zone";
 import { createZoneEventRuntime, engineDefaultWorld } from "../server/src/node/engine-zone";
 import { DEFAULT_WORLD_LIMITS } from "../server/src/core/config";
 import { decodeServerMessage, type ClientMessage } from "../src/shared/net/protocol";
+import { evaluateQuestFailures, Quests, skillBlocked } from "../src/engine/state/game-state";
+import { MAX_RUN_FAILURES } from "../src/engine/net/server-interp";
+import { RA } from "../src/shared/deps";
 
 /* ── project + event builders ────────────────────────────────────────────── */
 
@@ -224,5 +230,197 @@ describe("per-zone engine event runtime (D-8-0)", () => {
     bare.tick();
     expect(cap.shared).toHaveLength(0); // no interpreter ran
     bare.stop();
+  });
+});
+
+/* ── quests + broken commands: an event must not take the room down ──────── */
+
+// An operator nothing recognizes makes compareVariable throw: a real throwing
+// command, not a stub.
+const BROKEN = { t: "if", cond: { kind: "var", id: 1, val: 0, cmp: "??" }, then: [], else: [] };
+const say = (text: string) => ({ t: "text", text });
+
+describe("events survive quests and broken commands on the server", () => {
+  let errors: ReturnType<typeof vi.spyOn>;
+  const rejections: unknown[] = [];
+  const onRejection = (e: unknown) => { rejections.push(e); };
+  beforeEach(() => {
+    rejections.length = 0;
+    process.on("unhandledRejection", onRejection);
+    errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(async () => {
+    await flush();
+    process.off("unhandledRejection", onRejection);
+    errors.mockRestore();
+    // What killed a room worker: a rejection nobody handled.
+    expect(rejections).toEqual([]);
+  });
+
+  /** Player 9 presses OK on an action event holding `commands`. */
+  async function act(commands: any[], extra: any = {}): Promise<{ zone: Zone; cap: Captured }> {
+    const project = { ...makeProject([ev(2, 5, 5, [page({ commands })])]), ...extra };
+    const h = mkZone(project);
+    h.zone.admit(9, "Ada", "", 5, 6, 3, false);
+    h.zone.frame(9, input({ k: "act" }));
+    await flush();
+    return h;
+  }
+  const texts = (cap: Captured) => directivesTo(cap, 9).map((m) => m.directive.text);
+  function dismissLast(h: { zone: Zone; cap: Captured }): Promise<unknown> {
+    const last = directivesTo(h.cap, 9).pop();
+    h.zone.frame(9, { t: "reply", id: last.id, value: { kind: "message", done: true } });
+    return flush();
+  }
+  const blocked = () => (engineDefaultWorld as any).blocking.size;
+
+  it("a quest condition reads \"not active\", and the event carries on", async () => {
+    const h = await act(
+      [
+        { t: "if", cond: { kind: "quest", questId: 1, status: "active" }, then: [say("active")], else: [say("not yet")] },
+        say("after"),
+      ],
+      { quests: [{ id: 1, name: "Shells", objectives: [] }] },
+    );
+    expect(texts(h.cap)).toEqual(["not yet"]);
+    await dismissLast(h);
+    expect(texts(h.cap)).toEqual(["not yet", "after"]);
+    await dismissLast(h);
+    expect(blocked()).toBe(0);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("quest commands and every quest script call are safe", async () => {
+    const h = await act(
+      [
+        { t: "questStart", questId: 1 },
+        { t: "questAdvanceObj", questId: 1, objIndex: 0, amount: 1 },
+        { t: "questSetObj", questId: 1, objIndex: 0, value: 1 },
+        { t: "questComplete", questId: 1 },
+        { t: "questFail", questId: 1 },
+        {
+          t: "script",
+          code: `game.startQuest(1); game.advanceQuestObjective(1, 0, 1); game.setQuestObjective(1, 0, 1);
+                 game.completeQuest(1); game.failQuest(1); game.abandonQuest(1);
+                 game.setVar(1, game.questStatus(1) + "/" + game.quest(1).status + "/" + game.quest(99));`,
+        },
+        say("after"),
+      ],
+      { quests: [{ id: 1, name: "Shells", objectives: [] }] },
+    );
+    expect(texts(h.cap)).toEqual(["after"]);
+    expect((engineDefaultWorld as any).g.vars[1]).toBe("inactive/inactive/null");
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("a script runs past game.setSwitch and game.setVar", async () => {
+    const h = await act([
+      { t: "script", code: "game.setSwitch(3, true); game.setVar(4, 7); game.setSwitch(5, true);" },
+      say("after"),
+    ]);
+    const g = (engineDefaultWorld as any).g;
+    expect([g.switches[3], g.vars[4], g.switches[5]]).toEqual([true, 7, true]);
+    expect(texts(h.cap)).toEqual(["after"]);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("script code and commands share one quest stand-in", async () => {
+    await act([say("hi")]);
+    expect(Quests.status(1)).toBe("inactive");
+    expect(evaluateQuestFailures()).toBeUndefined();
+  });
+
+  it("sound and music commands are silent, not errors", async () => {
+    const h = await act([{ t: "se", name: "chime" }, { t: "music", theme: "town" }, say("after")]);
+    expect(texts(h.cap)).toEqual(["after"]);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("a throwing command is logged and skipped; the message after it appears and the player is released", async () => {
+    const h = await act([BROKEN, say("after")]);
+    expect(texts(h.cap)).toEqual(["after"]);
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(String(errors.mock.calls[0][0])).toMatch(/map 1.*event 2.*"if"/);
+    expect(blocked()).toBe(1);
+    await dismissLast(h);
+    expect(blocked()).toBe(0);
+    // Still a working room: the same event runs again (and is not logged twice).
+    h.zone.frame(9, input({ k: "act" }, 2));
+    await flush();
+    expect(texts(h.cap)).toEqual(["after", "after"]);
+    expect(errors).toHaveBeenCalledTimes(1);
+  });
+
+  it("a failure outside any command is caught at every run boundary, and players are released", async () => {
+    // Not a real array, so seeking the jump's label throws in runList itself,
+    // where no command is there to contain it.
+    const outside = { length: 1, 0: { t: "jump", name: "nowhere" } };
+    const project = makeProject([
+      ev(2, 5, 5, [page({ commands: outside })]),
+      ev(3, 3, 3, [page({ trigger: "parallel", commands: outside })]),
+      ev(4, 8, 7, [page({ commands: [say("still here")] })]),
+    ]);
+    project.commonEvents = [
+      { id: 1, name: "par", trigger: "parallel", commands: outside },
+      { id: 2, name: "auto", trigger: "auto", switchId: 1, commands: outside },
+    ];
+    const { zone: z, cap } = mkZone(project);
+    z.admit(9, "Ada", "", 5, 6, 3, false);
+    z.frame(9, input({ k: "act" }));
+    await flush();
+    expect(blocked()).toBe(0);
+    await step(3);
+    (engineDefaultWorld as any).g.switches[1] = true;
+    await step(2);
+    (engineDefaultWorld as any).g.switches[1] = false;
+    await step(2);
+    const where = errors.mock.calls.map((c: unknown[]) => String(c[0]));
+    for (const name of ["event 2", "event 3", "common event 1", "common event 2"])
+      expect(where).toContain("Event error (map 1, " + name + "):");
+    expect(blocked()).toBe(0);
+    z.admit(8, "Bo", "", 8, 8, 3, false); // stands south of event 4, facing it
+    z.frame(8, input({ k: "act" }));
+    await flush();
+    expect(directivesTo(cap, 8).map((m) => m.directive.text)).toEqual(["still here"]);
+  });
+
+  it("a loop whose way out is broken gives up and releases the player", async () => {
+    const h = await act([{ t: "loop", body: [{ t: "if", cond: BROKEN.cond, then: [{ t: "breakLoop" }] }] }]);
+    await step(2);
+    expect(blocked()).toBe(0);
+    expect(errors.mock.calls.length).toBeLessThanOrEqual(MAX_RUN_FAILURES);
+    h.zone.frame(9, input({ k: "act" }, 2));
+    await flush();
+    expect(blocked()).toBe(0);
+  });
+
+  it("throwing autorun, parallel and common events leave the zone running", async () => {
+    const project = makeProject([
+      ev(1, 2, 2, [page({ trigger: "auto", commands: [BROKEN, { t: "switch", id: 1, val: true }, { t: "selfsw", key: "A", val: true }] }), page({ cond: { selfSw: "A" } })]),
+      ev(3, 3, 3, [page({ trigger: "parallel", commands: [BROKEN, { t: "var", id: 2, op: "add", val: 1 }] })]),
+    ]);
+    project.commonEvents = [
+      { id: 1, name: "auto", trigger: "auto", switchId: 1, commands: [BROKEN, { t: "switch", id: 1, val: false }, { t: "switch", id: 2, val: true }] },
+      { id: 2, name: "par", trigger: "parallel", commands: [BROKEN, { t: "var", id: 3, op: "add", val: 1 }] },
+    ];
+    const { cap } = mkZone(project);
+    await step(30);
+    const g = (engineDefaultWorld as any).g;
+    expect(cap.shared).toContainEqual(["switch:2", true]);
+    expect(g.vars[2]).toBeGreaterThan(1); // re-armed, not run once
+    expect(g.vars[3]).toBeGreaterThan(1);
+    expect(blocked()).toBe(0);
+  });
+
+  it("a granted-skill-type class can be checked without a types list (RA.typeList)", async () => {
+    await act([say("hi")], { classes: [{ id: 1, traits: [{ type: "skill", key: "addType:magic", value: 1 }] }], states: [] });
+    const hero = { classId: 1, states: [] };
+    expect(skillBlocked(hero, { id: 1, type: "phys" })).toBe(true);
+    expect(skillBlocked(hero, { id: 2, type: "magic" })).toBe(false);
+    // The headless list must stay the one js/data.js ships.
+    const source = readFileSync(join(__dirname, "..", "js", "data.js"), "utf8");
+    const real = runInNewContext(source.slice(0, source.indexOf("const DataDefaults")) + "\nRA;");
+    expect(real).toBeTruthy();
+    expect(RA.typeList({}, "skillTypes")).toEqual(JSON.parse(JSON.stringify(real.typeList({}, "skillTypes"))));
   });
 });

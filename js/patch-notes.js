@@ -5,6 +5,24 @@
 export const PATCH_NOTES = [
   {
     date: "December 23, 2026",
+    title: "Online rooms no longer close or freeze during events",
+    summary:
+      "On a play server you host yourself, a quest check, a sound or a broken command could close the room for everyone, and some screen effects froze the player. Now the event carries on.",
+    items: [
+      "Fixed: a quest condition, or a Play Sound or Play Music command, in an event on the start map closed the whole room.",
+      "Fixed: scripts that call game.setSwitch or game.setVar stopped right after that line on a play server.",
+      "Fixed: Shake Screen, Flash Screen, Tint Screen, Move Picture and Tint Picture with “wait” on, and Scroll Map, froze the player for good on a play server. They now last as long as you set.",
+      "Fixed: a message in an Autorun or Parallel event was never shown on a play server, and an Autorun one stopped every other event on its map. Now everyone on the map sees it, and the event goes on when they have all closed it (or after 30 seconds).",
+      "Fixed: Start Timer never counted down on a play server, so its common event never ran.",
+      "Fixed: a player who left in the middle of an event could stop everyone else on that map from starting events.",
+      "If a command fails on a play server, it is skipped, the rest of the event still runs, and the problem is written to the server's log.",
+      "Good to know: quests don't run on play servers yet. There, every quest counts as not started. Quests in single-player are unchanged.",
+      "Screen effects and the countdown clock from events on a play server keep their timing, but online players don't see them yet.",
+      "If you host your own server, build it again to get these fixes.",
+    ],
+  },
+  {
+    date: "December 23, 2026",
     title: "Co-op battles in Cloudflare friend rooms",
     summary:
       "If you host your game's friend rooms on Cloudflare, your players can now team up and fight shared battles there, just like on the Node server.",

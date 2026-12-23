@@ -12,8 +12,8 @@
 
    What the server needs is small and DOM-free: the event interpreter reads
    `RA.byId` (common events / dialogues / records), the day/night + trait math
-   helpers, and `commonEventEnabled`; it never renders. So the RA here is a
-   faithful HEADLESS re-implementation of exactly those helpers (identical
+   helpers, type lists, and `commonEventEnabled`; it never renders. So the RA here
+   is a faithful HEADLESS re-implementation of exactly those helpers (identical
    semantics to js/data.js — the same source this project ships), and Assets /
    Music / Sfx are inert stubs (a server plays no audio, resolves no sprites).
    tests/mp-commands.test.js proves the engine slice bundles + runs against a
@@ -25,6 +25,9 @@
 // server-side interpreter reaches (byId + trait/element math + commonEvent
 // gating + clone + a no-op migrateProject, since a project is already migrated
 // by the time it is handed to a zone).
+//
+// Left out on purpose: TRAIT_SPECIALS. Only game-state's traitDescription reads
+// it, for the status menu, and no server code calls that.
 const RA: any = {
   byId(arr: any, id: any) {
     return arr ? arr.find((e: any) => e && e.id === id) || null : null;
@@ -63,6 +66,20 @@ const RA: any = {
     if (!commonEvent) return false;
     return !commonEvent.switchId || !!(switches && switches[commonEvent.switchId]);
   },
+  // skillBlocked reads "skillTypes" (a class that grants skill types). The
+  // fallback covers a game file saved before type lists existed; it is
+  // js/data.js's own default, held equal by tests-unit/zone-event-runtime.test.ts.
+  typeList(p: any, kind: string) {
+    const types = p && p.system && p.system.types;
+    if (types && Array.isArray(types[kind]) && types[kind].length) return types[kind];
+    return kind === "skillTypes"
+      ? [
+          { key: "phys", name: "Physical" },
+          { key: "magic", name: "Magical" },
+          { key: "heal", name: "Heal" },
+        ]
+      : [];
+  },
   // A project reaching a zone is already migrated (the directory loads game
   // JSON the editor wrote); identity keeps the shim honest and DOM-free.
   migrateProject(p: any) {
@@ -84,6 +101,38 @@ const Assets: any = {
 };
 const noAudio: any = { play: () => {}, stop: () => {} };
 
+// Quests do not run on a server yet. js/quests.js pays rewards into G.gold,
+// G.party and G.inv, which on a server belong to no player, and no frame or
+// snapshot carries quest state to clients. So this stand-in for its factory
+// answers as if no quest has started and no quest can: reads are honest, writes
+// report failure, nothing throws. game-state's initQuestRuntime() installs it.
+const RPGAtlasQuests: any = {
+  create(deps: any) {
+    const def = (id: any) => deps.RA.byId((deps.getProj() || {}).quests, id);
+    const refuse = () => false;
+    return {
+      Quests: {
+        status: () => "inactive",
+        get: (id: any) => (def(id) ? { def: def(id), state: null, status: "inactive" } : null),
+        start: refuse,
+        complete: refuse,
+        fail: refuse,
+        lock: refuse,
+        abandon: refuse,
+        advanceObjective: refuse,
+        setObjective: refuse,
+        objectiveDisplay: () => [],
+        failSummary: () => "",
+      },
+      questState: () => null,
+      objectiveDone: refuse,
+      evaluateQuestFailures: () => {},
+      noteBattleFailure: () => {},
+      onEnemyKilled: () => {},
+    };
+  },
+};
+
 const RPGAtlasDeps: any = {
   Assets,
   RA,
@@ -97,6 +146,7 @@ const RPGAtlasDeps: any = {
 const g = globalThis as any;
 if (typeof g.window === "undefined") g.window = g;
 if (!g.window.RPGAtlasDeps) g.window.RPGAtlasDeps = RPGAtlasDeps;
+if (!g.window.RPGAtlasQuests) g.window.RPGAtlasQuests = RPGAtlasQuests;
 if (typeof g.location === "undefined") g.location = { search: "" };
 
 export {};
