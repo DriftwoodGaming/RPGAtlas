@@ -88,6 +88,7 @@ beforeEach(() => {
   world.g.timeOfDay = 12; world.blocking.clear(); world.tickTimers = []; world.roster.players.clear();
   world.directives.pending.clear(); world.pictures.clear(); world.tick = 0;
   world.tintTween = null; world.scrollTween = null;
+  world.timer = { running: false, frames: 0, common: 0 };
 });
 afterEach(() => { if (zone) { zone.stop(); zone = null; } });
 
@@ -350,5 +351,69 @@ describe("messages from events that belong to nobody reach everyone on the map",
     act(8, 4);
     await flush();
     expect([heard(8), heard(9)]).toEqual([["just you"], []]);
+  });
+});
+
+describe("Start Timer counts down on a server", () => {
+  const timer = { t: "timer", op: "start", seconds: 1, common: 1 };
+  const onZero = (commands: any[]) => ({ commonEvents: [{ id: 1, name: "time's up", trigger: "none", commands }] });
+
+  it("runs its common event when the time is up, once", async () => {
+    mkZone({ 2: [page([timer, sw(1)])] }, undefined, onZero([{ t: "var", id: 1, op: "add", val: 1 }]));
+    act(9, 2);
+    await flush();
+    expect(on(1)).toBe(true); // starting it does not pause the event
+    await step(59);
+    expect(world.g.vars[1] || 0).toBe(0);
+    await step(1);
+    expect(world.g.vars[1]).toBe(1);
+    await step(70);
+    expect(world.g.vars[1]).toBe(1);
+  });
+
+  it("Stop Timer stops it", async () => {
+    mkZone({ 2: [page([timer])], 4: [page([{ t: "timer", op: "stop" }])] }, undefined, onZero([sw(1)]));
+    act(9, 2);
+    await step(30);
+    act(8, 4);
+    await step(60);
+    expect(on(1)).toBe(false);
+  });
+
+  it("keeps going when the player who started it leaves", async () => {
+    mkZone({ 2: [page([timer])] }, undefined, onZero([sw(1)]));
+    act(9, 2);
+    await step(10);
+    zone!.remove(9, true);
+    await step(50);
+    expect(on(1)).toBe(true);
+  });
+
+  it("running out during someone's event waits for that event, and is not lost", async () => {
+    mkZone({ 2: [page([timer])], 4: [page([{ t: "wait", frames: 80 }, sw(2)])] }, undefined, onZero([sw(1)]));
+    act(9, 2);
+    await flush();
+    act(8, 4);
+    await step(79);
+    expect([on(1), on(2)]).toEqual([false, false]);
+    await step(3);
+    expect([on(1), on(2)]).toEqual([true, true]);
+  });
+
+  it("its message reaches everyone on the map", async () => {
+    mkZone({ 2: [page([timer])] }, undefined, onZero([say("Time's up!")]));
+    act(9, 2); act(8, 4);
+    await step(61);
+    expect([8, 9].map((pid) => directives(pid).map((m) => m.directive.text))).toEqual([["Time's up!"], ["Time's up!"]]);
+  });
+
+  it("a room that closes takes its timer with it", async () => {
+    mkZone({ 2: [page([timer])] }, undefined, onZero([sw(1)]));
+    act(9, 2);
+    await step(10);
+    zone!.stop();
+    mkZone({ 2: [page([])] }, undefined, onZero([sw(1)]));
+    await step(70);
+    expect(on(1)).toBe(false);
   });
 });

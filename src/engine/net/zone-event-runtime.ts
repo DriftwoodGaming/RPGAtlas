@@ -61,6 +61,7 @@ import { compareVariable, clamp } from "../util.js";
 import { initInterpServices } from "../interpreter/interp.js";
 import { ServerInterp, reportEventError } from "./server-interp.js";
 import { registerBuiltinCommands } from "../interpreter/commands/index.js";
+import { stopTimer, tickTimer } from "../scenes/presentation-runtime.js";
 import { scriptApi } from "../script-api.js";
 import {
   createPresentationPort,
@@ -427,6 +428,20 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
         });
     }
   }
+  /** Common event whose Start Timer ran out and that has not run yet (0 = none). */
+  let timerDue = 0;
+  /** Count the room's timer down (map.ts update) and run its common event at 0.
+   *  The map scene drops the event if another one is running at that moment.
+   *  Here that other event may be a different player's, so it waits its turn. */
+  function updateTimer(): void {
+    timerDue = tickTimer() || timerDue;
+    if (!timerDue || ctx.blockingRun) return;
+    const id = timerDue;
+    timerDue = 0;
+    void new ServerInterp(null, undefined, undefined, WORLD_CTX)
+      .callCommonEvent(id)
+      .catch((e) => reportEventError("map " + mapId + ", common event " + id, e));
+  }
   function commonEventEnabled(ce: any): boolean {
     return !ce.switchId || !!G.switches[ce.switchId];
   }
@@ -622,6 +637,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
       // runtime advances the engine layer, then propagates world effects.
       for (const rt of world.evRTs) { rt.prx = rt.rx; rt.pry = rt.ry; }
       pumpTickTimers(world);
+      updateTimer();
       // day/night page refresh (map.ts update())
       const band = timeBandOf(G.timeOfDay);
       if (band !== world.lastTimeBand) {
@@ -784,6 +800,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
         else resolvePendingWithEscape(world, p.id);
       }
       clearTickTimers(world);
+      stopTimer();
       world.blocking.clear();
       world.coopBattle.active = null;
       parallels.clear();
