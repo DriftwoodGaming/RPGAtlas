@@ -5,6 +5,9 @@
    finishes after its authored duration, on a clock of its own, and a player who
    leaves (or a room that closes) mid-wait leaves nothing behind.
 
+   Also here: what an event with no player of its own (autorun, parallel) does
+   when it needs a screen. Everyone on the map gets the message.
+
    Real zone + real interpreter, manual ticks, no sockets: the fast pool.
    GPL-3.0-or-later (see LICENSE). */
 
@@ -29,7 +32,7 @@ let zone: Zone | null = null;
 let sends: Array<{ pid: number; frame: string }> = [];
 
 /** A zone whose events are `{ id: pages }`, event N on tile (N*2, 5). */
-function mkZone(events: Record<number, any[]>, onTransfer?: (pid: number) => void): Zone {
+function mkZone(events: Record<number, any[]>, onTransfer?: (pid: number) => void, extra: any = {}): Zone {
   sends = [];
   const outbox: ZoneOutbox = {
     send: (pid, frame) => { sends.push({ pid, frame }); },
@@ -45,7 +48,7 @@ function mkZone(events: Record<number, any[]>, onTransfer?: (pid: number) => voi
       events: Object.entries(events).map(([id, pages]) => ({ id: Number(id), name: "ev" + id, x: Number(id) * 2, y: 5, pages })),
     }],
     animations: [{ id: 1, name: "Spark", items: [{ at: 10, type: "shake", duration: 20 }] }],
-    commonEvents: [], assets: { tiles: {} }, autotiles: [],
+    commonEvents: [], assets: { tiles: {} }, autotiles: [], ...extra,
   };
   zone = new Zone(1, project, outbox, {
     limits: DEFAULT_WORLD_LIMITS, seed: 1, world: engineDefaultWorld, runtimeFactory: createZoneEventRuntime,
@@ -228,5 +231,124 @@ describe("leaving mid-wait leaves nothing running", () => {
     await flush();
     expect([on(1), on(2)]).toEqual([false, true]);
     expectNothingRunning();
+  });
+});
+
+describe("messages from events that belong to nobody reach everyone on the map", () => {
+  /** An autorun that runs once: `commands`, then switch 1. */
+  const intro = (commands: any[]) => [
+    page([...commands, sw(1), { t: "selfsw", key: "A", val: true }], { trigger: "auto" }),
+    page([], { cond: { selfSw: "A" } }),
+  ];
+  const join = (pid: number, id = 4) => zone!.admit(pid, "P" + pid, "", id * 2, 6, 3, false);
+  const heard = (pid: number) => directives(pid).map((m) => m.directive.text);
+  async function reply(pid: number, value: any = { kind: "message", done: true }): Promise<void> {
+    zone!.frame(pid, { t: "reply", id: directives(pid).pop().id, value });
+    await flush();
+  }
+
+  it("everyone sees an autorun message, and the event goes on once all have closed it", async () => {
+    mkZone({ 2: intro([say("Welcome"), say("Have fun")]), 4: [page([sw(3)])] });
+    join(8); join(9, 6);
+    await step(2);
+    expect([heard(8), heard(9)]).toEqual([["Welcome"], ["Welcome"]]);
+    await reply(8);
+    expect(heard(8)).toEqual(["Welcome"]); // 9 is still reading
+    await reply(9);
+    expect([heard(8), heard(9)]).toEqual([["Welcome", "Have fun"], ["Welcome", "Have fun"]]);
+    await reply(8); await reply(9);
+    expect(on(1)).toBe(true);
+    await step(1);
+    act(8, 4); // this used to be blocked for good
+    await flush();
+    expect(on(3)).toBe(true);
+  });
+
+  it("a player who is away holds the event for 30 seconds at most", async () => {
+    mkZone({ 2: intro([say("Welcome")]) });
+    join(8); join(9, 6);
+    await step(1);
+    await reply(8);
+    for (let i = 0; i < 1799; i++) zone!.tick();
+    await flush();
+    expect(on(1)).toBe(false);
+    zone!.tick();
+    await flush();
+    expect(on(1)).toBe(true);
+  });
+
+  it("nobody waits for a player who leaves", async () => {
+    mkZone({ 2: intro([say("Welcome")]) });
+    join(8); join(9, 6);
+    await step(1);
+    await reply(8);
+    zone!.remove(9, true);
+    await flush();
+    expect(on(1)).toBe(true);
+  });
+
+  it("a question goes to everyone and the first answer counts", async () => {
+    mkZone({ 2: intro([{ t: "choices", options: ["a", "b", "c"], branches: [[sw(11)], [sw(12)], [sw(13)]] }]) });
+    join(7, 5); join(8); join(9, 6);
+    await step(1);
+    zone!.remove(7, true); // leaving is not an answer
+    await flush();
+    await reply(9, { kind: "choices", choice: 2 });
+    await reply(8, { kind: "choices", choice: 1 });
+    expect([on(11), on(12), on(13)]).toEqual([false, false, true]);
+  });
+
+  it("on an empty map the message waits for the first player to arrive", async () => {
+    mkZone({ 2: intro([say("Welcome")]) });
+    await step(20);
+    expect(on(1)).toBe(false);
+    join(8);
+    await step(2);
+    expect(heard(8)).toEqual(["Welcome"]);
+    await reply(8);
+    expect(on(1)).toBe(true);
+  });
+
+  it("a room that closes while its map is empty leaves nothing running", async () => {
+    mkZone({ 2: intro([say("Welcome")]) });
+    await step(5);
+    zone!.stop();
+    zone = null;
+    await flush();
+    expect(on(1)).toBe(false);
+    expectNothingRunning();
+  });
+
+  it("\"Show to: Everyone\" sends each player one copy, not two", async () => {
+    mkZone({ 2: intro([{ ...say("Welcome"), to: "all" }]) });
+    join(8); join(9, 6);
+    await step(1);
+    expect([heard(8), heard(9)]).toEqual([["Welcome"], ["Welcome"]]);
+  });
+
+  it("parallel events, autorun common events and dialogues do the same", async () => {
+    mkZone(
+      { 2: [page([say("parallel")], { trigger: "parallel" })] },
+      undefined,
+      {
+        dialogues: [{ id: 1, startNodeId: 1, speakers: [], nodes: [{ id: 1, kind: "line", text: "dialogue", nextId: 0 }] }],
+        commonEvents: [{ id: 1, name: "c", trigger: "auto", commands: [say("common"), { t: "dialogue", dialogueId: 1 }] }],
+      },
+    );
+    join(8); join(9, 6);
+    await step(1);
+    for (const pid of [8, 9]) expect(heard(pid).sort()).toEqual(["common", "parallel"]);
+    for (const pid of [8, 9])
+      for (const d of directives(pid)) zone!.frame(pid, { t: "reply", id: d.id, value: { kind: "message", done: true } });
+    await flush();
+    for (const pid of [8, 9]) expect(heard(pid)).toContain("dialogue");
+  });
+
+  it("a message from a player's own event still goes to that player only", async () => {
+    mkZone({ 4: [page([say("just you")])] });
+    join(9, 6);
+    act(8, 4);
+    await flush();
+    expect([heard(8), heard(9)]).toEqual([["just you"], []]);
   });
 });

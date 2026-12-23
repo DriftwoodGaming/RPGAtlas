@@ -384,7 +384,15 @@ export interface PresentationPort {
   ): Promise<void>;
 }
 
-export function createPresentationPort(world: World): PresentationPort {
+/** `askWorld` answers directives from a WORLD context (autorun, parallel: no
+ *  player of their own). A server passes one, because its world has many
+ *  players; without it they go to the one default player, as in solo. */
+export function createPresentationPort(
+  world: World,
+  askWorld?: (directive: Directive) => Promise<DirectiveReplyValue>,
+): PresentationPort {
+  const worldAsk = (origin: InterpOrigin | undefined) =>
+    askWorld && origin && origin.playerId == null ? askWorld : null;
   /** Emit to every participant and join on all replies (C3.1). The answering
    *  value is the origin player's reply when the origin is a player context,
    *  else the first participant's — one target either way until MP4. */
@@ -392,6 +400,8 @@ export function createPresentationPort(world: World): PresentationPort {
     origin: InterpOrigin | undefined,
     directive: Directive,
   ): Promise<DirectiveReplyValue> {
+    const askAll = worldAsk(origin);
+    if (askAll) return askAll(directive);
     const targets = participantsOf(world, origin);
     if (targets.length === 1) return emitDirective(world, targets[0], directive);
     const replies = await Promise.all(targets.map((pid) => emitDirective(world, pid, directive)));
@@ -409,7 +419,8 @@ export function createPresentationPort(world: World): PresentationPort {
       // origin's reply — so the event never hangs on an absent peer. Solo has no
       // peers, so this collapses to the single local message (byte-identical).
       const { to, ...rest } = d;
-      if (to === "all") {
+      // (askWorld already reaches everyone, so it needs no second copy.)
+      if (to === "all" && !worldAsk(origin)) {
         const originPid = origin && origin.playerId != null ? origin.playerId : DEFAULT_PLAYER;
         for (const pid of roomPlayersOf(world)) {
           if (pid === originPid) continue;

@@ -12,6 +12,7 @@ export const PATCH_NOTES = [
       "Fixed: a quest condition, or a Play Sound or Play Music command, in an event on the start map closed the whole room.",
       "Fixed: scripts that call game.setSwitch or game.setVar stopped right after that line on a play server.",
       "Fixed: Shake Screen, Flash Screen, Tint Screen, Move Picture and Tint Picture with “wait” on, and Scroll Map, froze the player for good on a play server. They now last as long as you set.",
+      "Fixed: a message in an Autorun or Parallel event was never shown on a play server, and an Autorun one stopped every other event on its map. Now everyone on the map sees it, and the event goes on when they have all closed it (or after 30 seconds).",
       "Fixed: a player who left in the middle of an event could stop everyone else on that map from starting events.",
       "If a command fails on a play server, it is skipped, the rest of the event still runs, and the problem is written to the server's log.",
       "Good to know: quests don't run on play servers yet. There, every quest counts as not started. Quests in single-player are unchanged.",

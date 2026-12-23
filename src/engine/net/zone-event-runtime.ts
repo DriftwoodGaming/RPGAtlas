@@ -69,7 +69,8 @@ import {
   endBlocking,
   autoResolveDirectivesFor,
   resolvePendingWithEscape,
-  DEFAULT_PLAYER,
+  emitDirectiveTimed,
+  escapeValueOf,
   type InterpOrigin,
 } from "../../shared/sim/directives.js";
 import { leaveParty, requestPartyInvite } from "../../shared/sim/party.js";
@@ -78,7 +79,7 @@ import { createHeadlessBattle } from "./battle-runtime.js";
 import { clearTickTimers, pumpTickTimers, waitTicks, tickTweenTicks } from "../../shared/sim/timers.js";
 import { DIR_OFFSET, isPassable, type MapCollision } from "../../shared/sim/collision.js";
 import { advanceRoute, eventMayStep, type RouteOps } from "../../shared/move-route.js";
-import type { JsonValue, PlayerId } from "../../shared/net/protocol.js";
+import type { Directive, DirectiveReplyValue, JsonValue, PlayerId } from "../../shared/net/protocol.js";
 import type { World } from "../../shared/sim/world.js";
 import type {
   ZoneRuntime,
@@ -88,6 +89,10 @@ import type {
 
 /* ── interpreter execution contexts (map.ts PLAYER_CTX / WORLD_CTX) ──────── */
 const WORLD_CTX: InterpOrigin = { playerId: null };
+
+/** How long a message from a world event waits for players who don't answer:
+ *  30 seconds, the same patience a shared battle has. */
+const WORLD_ASK_TIMEOUT_TICKS = 30 * 60;
 
 /* ── page resolution (headless port of scenes/map-runtime.ts) ───────────── */
 
@@ -194,7 +199,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
   if (deliver) {
     world.directives.send = (pid, frame) => {
       const battle = frame.directive.kind === "battleJoin" || frame.directive.kind === "battleCmd";
-      if (!battle && pid !== DEFAULT_PLAYER && !world.roster.players.has(pid as PlayerId)) {
+      if (!battle && !world.roster.players.has(pid as PlayerId)) {
         resolvePendingWithEscape(world, frame.id);
       } else {
         deliver(pid, frame);
@@ -485,7 +490,36 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
 
   /* ── the injected service surface (headless EngineServices) ─────────────── */
 
-  const presentation = createPresentationPort(world);
+  /** Resolves once a player is on this map (at once if one already is), or
+   *  when the zone stops. */
+  function somebodyHere(): Promise<void> {
+    if (world.roster.players.size || stopped) return Promise.resolve();
+    return new Promise((resolve) => {
+      const timer = {
+        left: Infinity, resolve,
+        step: () => { if (world.roster.players.size) timer.left = 0; },
+      };
+      world.tickTimers.push(timer);
+    });
+  }
+
+  /** Put a world event's message or question to everyone on the map (§C3.1:
+   *  one directive each, join on all replies). An empty map keeps it for the
+   *  first player to arrive. The first real answer counts; someone who leaves
+   *  or never answers doesn't get to choose for the rest. */
+  async function askEveryone(directive: Directive): Promise<DirectiveReplyValue> {
+    await somebodyHere();
+    let answer: DirectiveReplyValue | null = null;
+    await Promise.all(
+      Array.from(world.roster.players.keys(), async (pid) => {
+        const value = await emitDirectiveTimed(world, pid, directive, WORLD_ASK_TIMEOUT_TICKS);
+        if (!answer && world.roster.players.has(pid)) answer = value;
+      }),
+    );
+    return answer || escapeValueOf(directive);
+  }
+
+  const presentation = createPresentationPort(world, askEveryone);
   // MP9·E (D-9E-2): the headless shared-battle runner replaces the D-8-6
   // Battle stub — co-op AND N=1 solo battles run server-side. The runner reads
   // the acting player lazily (the closure resolves at Battle.run time, inside
