@@ -17,7 +17,8 @@ export interface SampleMapDef {
   key: string;    // stable identifier (tests, future references)
   name: string;   // default map name (project content — not translated)
   desc: string;   // one-line, beginner-friendly blurb shown on the card
-  music: string;  // built-in theme: town / field / cave / title
+  music: string;  // built-in theme (js/sound-songs.js)
+  sound?: [string, number]; // built-in background sound (js/sound-ambience.js) and its volume
   base: string;   // ground tile key painted under "." and under bare decor
   rows: string[]; // the map, one string per row, all the same length
   legend?: Record<string, SampleTileRef>; // per-map additions/overrides
@@ -57,7 +58,7 @@ export const SHARED_LEGEND: Record<string, SampleTileRef> = {
 
 export const SAMPLE_MAPS: SampleMapDef[] = [
   {
-    key: "cottage", name: "Cozy Cottage", music: "town", base: "woodfloor",
+    key: "cottage", name: "Cozy Cottage", music: "town", sound: ["fire", 0.35], base: "woodfloor",
     desc: "A snug one-room home — bed, bookshelves, and a table with room to decorate.",
     rows: [
       "hhhh0hh0hhhhhh",
@@ -72,7 +73,7 @@ export const SAMPLE_MAPS: SampleMapDef[] = [
     ],
   },
   {
-    key: "village", name: "Village Square", music: "town", base: "grass",
+    key: "village", name: "Village Square", music: "town", sound: ["forest", 0.3], base: "grass",
     desc: "A friendly town square: two houses, a plaza with statues, a pond, and a market corner.",
     legend: {
       "1": { g: "dirt", d: "roof_red" }, "2": { g: "dirt", d: "wall_wood" },
@@ -98,7 +99,7 @@ export const SAMPLE_MAPS: SampleMapDef[] = [
     ],
   },
   {
-    key: "cove", name: "Sunny Cove", music: "field", base: "sand",
+    key: "cove", name: "Sunny Cove", music: "sea", sound: ["ocean", 0.55], base: "sand",
     desc: "A warm beach with a wooden dock reaching out over the waves.",
     legend: { "1": { g: "grass" }, "2": { g: "grass", d: "tree" } },
     rows: [
@@ -119,7 +120,7 @@ export const SAMPLE_MAPS: SampleMapDef[] = [
     ],
   },
   {
-    key: "forest", name: "Deep Forest Clearing", music: "field", base: "grass",
+    key: "forest", name: "Deep Forest Clearing", music: "forest", sound: ["forest", 0.5], base: "grass",
     desc: "A hidden clearing deep in the woods, with a spring and a winding trail south.",
     rows: [
       "tttttttttttttttttt",
@@ -139,7 +140,7 @@ export const SAMPLE_MAPS: SampleMapDef[] = [
     ],
   },
   {
-    key: "oasis", name: "Desert Oasis", music: "field", base: "sand",
+    key: "oasis", name: "Desert Oasis", music: "desert", sound: ["wind", 0.3], base: "sand",
     desc: "A sparkling pool ringed with green — the only water for miles of dunes.",
     legend: { "1": { g: "grass" }, "2": { g: "grass", d: "tree" } },
     rows: [
@@ -159,7 +160,7 @@ export const SAMPLE_MAPS: SampleMapDef[] = [
     ],
   },
   {
-    key: "outpost", name: "Snowy Outpost", music: "town", base: "snow",
+    key: "outpost", name: "Snowy Outpost", music: "snow", sound: ["wind", 0.45], base: "snow",
     desc: "A lonely cabin in the snow, with a frozen pond and torch-lit door.",
     legend: {
       "1": { g: "dirt", d: "roof_blue" }, "2": { g: "dirt", d: "wall_stone" },
@@ -182,7 +183,7 @@ export const SAMPLE_MAPS: SampleMapDef[] = [
     ],
   },
   {
-    key: "crystal", name: "Crystal Cavern", music: "cave", base: "cavefloor",
+    key: "crystal", name: "Crystal Cavern", music: "cave", sound: ["cave", 0.6], base: "cavefloor",
     desc: "A glittering cave of crystal veins and glowing mushrooms, with stairs leading deeper.",
     rows: [
       "VVVVVVVVVVVVVVVVVV",
@@ -201,7 +202,7 @@ export const SAMPLE_MAPS: SampleMapDef[] = [
     ],
   },
   {
-    key: "lava", name: "Lava Depths", music: "cave", base: "cavefloor",
+    key: "lava", name: "Lava Depths", music: "mystery", sound: ["fire", 0.5], base: "cavefloor",
     desc: "A scorching cavern split by a river of lava — one narrow bridge crosses it.",
     rows: [
       "VVVVVVVVVVVVVVVVVV",
@@ -220,7 +221,7 @@ export const SAMPLE_MAPS: SampleMapDef[] = [
     ],
   },
   {
-    key: "swamp", name: "Murky Swamp", music: "field", base: "dirt",
+    key: "swamp", name: "Murky Swamp", music: "mystery", sound: ["swamp", 0.55], base: "dirt",
     desc: "Misty pools, dead trees, and lily pads — perfect for a spooky side quest.",
     legend: { "y": { g: "swamp", d: "waterlily" } },
     rows: [
@@ -240,7 +241,7 @@ export const SAMPLE_MAPS: SampleMapDef[] = [
     ],
   },
   {
-    key: "castle", name: "Castle Great Hall", music: "title", base: "stonefloor",
+    key: "castle", name: "Castle Great Hall", music: "castle", base: "stonefloor",
     desc: "A grand throne-room hall with a long carpet, pillars, statues, and torchlight.",
     rows: [
       "UUUUUUUUUUUUUUUUU",
@@ -259,7 +260,7 @@ export const SAMPLE_MAPS: SampleMapDef[] = [
     ],
   },
   {
-    key: "shop", name: "General Store", music: "town", base: "woodfloor",
+    key: "shop", name: "General Store", music: "tavern", base: "woodfloor",
     desc: "A little shop interior — counter, stocked shelves, and crates in the corner.",
     rows: [
       "hhhh0hhhh0hhhh",
@@ -275,7 +276,7 @@ export const SAMPLE_MAPS: SampleMapDef[] = [
     ],
   },
   {
-    key: "pass", name: "Mountain Pass", music: "field", base: "dirt",
+    key: "pass", name: "Mountain Pass", music: "field", sound: ["wind", 0.4], base: "dirt",
     desc: "A switchback trail climbing between cliff terraces, with stairs at each ledge.",
     legend: { "1": { g: "grass" } },
     rows: [
@@ -328,6 +329,7 @@ export function buildSampleMap(def: SampleMapDef, id: number, T: Record<string, 
     id, name: def.name, width, height,
     tilesetId,
     music: def.music,
+    ...(def.sound ? { ambience: [{ key: "builtin:" + def.sound[0], vol: def.sound[1] }] } : {}),
     encounters: { troops: [] as number[], rate: 0 },
     layers: {
       ground, decor,

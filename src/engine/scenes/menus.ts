@@ -166,7 +166,7 @@ export async function openMenu(): Promise<void> {
   // Change Menu Access (M2·C) locks the pause menu entirely.
   if (G.menuDisabled) return;
   ctx.menuOpen = true;
-  sysSe("ok");
+  sysSe("menu");
   const panel = el("div", "win menupanel");
   const partyBox = el("div", "menu-party");
   panel.appendChild(partyBox);

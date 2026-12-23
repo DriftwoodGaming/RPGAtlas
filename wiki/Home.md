@@ -36,7 +36,7 @@ you need from the sidebar.
 - **[Battles & States](Battles-and-States)** — enemies, troops, side-view vs. front-view, and status effects.
 - **[Characters & Custom Assets](Characters-and-Custom-Assets)** — the Character Generator and adding your own art.
 - **[Generators](Generators)** — 20 name and story-hook generators for worldbuilding, encounters, treasure, and adventures.
-- **[Audio](Audio)** — the procedural music and sound effects, and how to assign them.
+- **[Audio](Audio)** — the built-in songs, sound effects and background sounds, and how to use them.
 
 ## Play together (online)
 

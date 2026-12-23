@@ -75,9 +75,9 @@ export function registerPresentationCommands(): void {
     const deck = services.AudioDeck;
     const streamed = deck && deck.bgmPosition ? deck.bgmPosition() : null;
     const theme = (services.Music && services.Music.current) || (streamed && streamed.key) || null;
-    // Procedural themes save name-only and resume from the top (generative
-    // music has no meaningful seek position).
-    state.savedBgm = theme ? { theme, ...(streamed && streamed.key === theme ? { pos: streamed.pos } : {}) } : null;
+    const at = streamed && streamed.key === theme ? streamed.pos
+      : services.Music && services.Music.position ? services.Music.position() : null;
+    state.savedBgm = theme ? { theme, ...(at != null ? { pos: at } : {}) } : null;
   });
 
   registerCommand("resumeBgm", (_c: any, { state, services }: InterpContext) => {

@@ -315,7 +315,7 @@ obviously), and <b>pattern completion</b>.</li>
 <tr><th>Zone</th><th>While the player is inside…</th></tr>
 <tr><td><b>Encounter</b></td><td>Replaces the map's random-battle pool (with one-click <i>Test Encounter in This Area</i>)</td></tr>
 <tr><td><b>Transfer</b></td><td>Warps the player somewhere else on entry</td></tr>
-<tr><td><b>Sound</b></td><td>Loops an ambience layer, with optional distance falloff</td></tr>
+<tr><td><b>Sound</b></td><td>Loops a background sound such as <code>builtin:river</code>, with optional distance falloff</td></tr>
 <tr><td><b>Weather</b></td><td>Applies weather, restoring the map's own on exit</td></tr>
 <tr><td><b>Collision</b> / <b>Nav</b></td><td>Makes tiles solid / walkable (stepping stones over water!)</td></tr>
 <tr><td><b>Spawn</b> / <b>Custom</b></td><td>Markers and data for plugins (<code>atlas.zonesAt(x, y)</code>)</td></tr>
@@ -353,8 +353,8 @@ you've drawn; shrinking trims from the right and bottom edges.</li>
 <li>Pick the <b>Tileset</b> and the <b>Music</b> that starts when the player arrives.</li>
 <li>Optional flavor, all safe to ignore at first:
 <ul>
-<li><b>Ambience layers</b> — looping imported audio (wind, surf, market noise) mixed under the
-music and crossfaded between maps.</li>
+<li><b>Background sounds</b> — rain, birds, waves and more, looping quietly under the music and
+fading from map to map. Your own audio works here too.</li>
 <li><b>Loop left ↔ right / top ↕ bottom</b> — walk off one edge, appear on the other (world
 maps!).</li>
 <li><b>Parallax background</b> — an image behind the map, with drift and looping.</li>

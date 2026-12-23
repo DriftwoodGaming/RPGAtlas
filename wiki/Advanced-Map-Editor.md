@@ -86,7 +86,7 @@ inspector:
 |---|---|
 | **Encounter** | Replaces the map's random-battle pool (with a one-click **Test Encounter in This Area**) |
 | **Transfer** | Warps the player somewhere else on entry |
-| **Sound** | Loops an ambience layer, with optional distance falloff |
+| **Sound** | Loops a background sound such as `builtin:river`, with optional distance falloff |
 | **Weather** | Applies weather, restoring the map's own on exit |
 | **Collision** | Makes the covered tiles solid |
 | **Nav** | Makes the covered tiles walkable (stepping stones over water!) |

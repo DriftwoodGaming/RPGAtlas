@@ -401,11 +401,17 @@
    "ok": "ok",
    "cancel": "cancel",
    "buzzer": "buzzer",
-   "equip": "item",
+   "menu": "open",
+   "equip": "equip",
+   "shop": "coin",
    "heal": "heal",
    "save": "save",
    "encounter": "encounter",
    "escape": "escape",
+   "miss": "miss",
+   "enemydown": "enemydown",
+   "allydown": "allydown",
+   "victory": "victory",
    "levelup": "levelup",
    "gameover": "gameover"
   },
@@ -622,7 +628,7 @@
     {
      "at": 0,
      "type": "sound",
-     "se": "hit"
+     "se": "slash"
     },
     {
      "at": 0,
@@ -660,6 +666,11 @@
      "color": "#ff9d36",
      "size": 10,
      "duration": 330
+    },
+    {
+     "at": 18,
+     "type": "sound",
+     "se": "fire"
     },
     {
      "at": 20,
@@ -2157,6 +2168,12 @@
    "width": 24,
    "height": 17,
    "music": "town",
+   "ambience": [
+    {
+     "key": "builtin:forest",
+     "vol": 0.3
+    }
+   ],
    "encounters": {
     "troops": [],
     "rate": 0
@@ -6032,6 +6049,12 @@
    "width": 16,
    "height": 12,
    "music": "cave",
+   "ambience": [
+    {
+     "key": "builtin:cave",
+     "vol": 0.7
+    }
+   ],
    "encounters": {
     "troops": [
      1,
@@ -10961,7 +10984,13 @@
     0,
     0
    ],
-   "music": "field",
+   "music": "sea",
+   "ambience": [
+    {
+     "key": "builtin:ocean",
+     "vol": 0.55
+    }
+   ],
    "encounters": {
     "troops": [],
     "rate": 0
@@ -11162,6 +11191,12 @@
    "height": 17,
    "tilesetId": 1,
    "music": "town",
+   "ambience": [
+    {
+     "key": "builtin:forest",
+     "vol": 0.3
+    }
+   ],
    "encounters": {
     "troops": [],
     "rate": 0
@@ -13715,7 +13750,7 @@
     },
     {
      "id": 3,
-     "name": "Pond ambience (add your own audio!)",
+     "name": "Pond ambience",
      "kind": "sound",
      "shape": {
       "type": "ellipse",
@@ -13725,7 +13760,7 @@
       "ry": 2.5
      },
      "sound": {
-      "key": "",
+      "key": "builtin:river",
       "vol": 1,
       "falloff": "linear"
      }

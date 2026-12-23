@@ -1100,9 +1100,9 @@ import { openLocationPicker } from "./location-picker";
         const s = sel(w, "name", SE_OPTS());
         box.appendChild(row(field("Sound", s), h("button", { class: "mini", onclick() { Sfx.play(w.name); } }, "▶ test")));
         box.appendChild(row(field("Volume %", nIn(w, "vol", 0, 100)),
-          field("Pitch % (imported sounds)", nIn(w, "pitch", 50, 200)),
+          field("Pitch %", nIn(w, "pitch", 50, 200)),
           field("Pan −100…100", nIn(w, "pan", -100, 100))));
-        box.appendChild(row(field("Positional (pan/fade by this event's distance — imported sounds)", chk(w, "positional"))));
+        box.appendChild(row(field("Positional (louder up close, and from the side the event is on)", chk(w, "positional"))));
         return () => {
           c.name = w.name;
           if (w.positional) c.at = "event"; else delete c.at;
@@ -1120,8 +1120,8 @@ import { openLocationPicker } from "./location-picker";
           pan: c.pan == null ? 0 : Math.round(c.pan * 100),
         };
         box.appendChild(row(field("Theme", sel(w, "theme", MUSIC_OPTS())),
-          field("Crossfade ms (imported music)", nIn(w, "fadeMs", 0, 10000))));
-        box.appendChild(row(field("Volume % (imported music)", nIn(w, "vol", 0, 100)),
+          field("Crossfade ms", nIn(w, "fadeMs", 0, 10000))));
+        box.appendChild(row(field("Volume %", nIn(w, "vol", 0, 100)),
           field("Pitch %", nIn(w, "pitch", 50, 200)),
           field("Pan −100…100", nIn(w, "pan", -100, 100))));
         return () => {
@@ -1133,7 +1133,7 @@ import { openLocationPicker } from "./location-picker";
         };
       } },
     // --- Streamed-audio channels (Project Compass M4·B) ---
-    { t: "bgs", label: "Background Sound", make: () => ({ t: "bgs", key: "" }),
+    { t: "bgs", label: "Background Sound", make: () => ({ t: "bgs", key: "builtin:rain" }),
       form(c: any, box: any) {
         const opts: any = [{ v: "", l: "(stop)" }].concat(BGS_OPTS());
         opts.stringValues = true;
@@ -1142,7 +1142,7 @@ import { openLocationPicker } from "./location-picker";
           vol: c.vol == null ? 100 : Math.round(c.vol * 100),
           fadeMs: c.fadeMs == null ? 500 : c.fadeMs,
         };
-        box.appendChild(row(field("Sound (imported audio)", sel(w, "key", opts)),
+        box.appendChild(row(field("Sound", sel(w, "key", opts)),
           field("Volume %", nIn(w, "vol", 0, 100)), field("Fade ms", nIn(w, "fadeMs", 0, 10000))));
         box.appendChild(h("div", { class: "dim" }, "Loops a background sound (rain, waves…) on top of the music until stopped or a map with its own ambience starts. Saved with the game."));
         return () => {
@@ -1151,10 +1151,10 @@ import { openLocationPicker } from "./location-picker";
           if (w.fadeMs !== 500) c.fadeMs = w.fadeMs; else delete c.fadeMs;
         };
       } },
-    { t: "me", label: "Play Jingle", make: () => ({ t: "me", key: "" }),
+    { t: "me", label: "Play Jingle", make: () => ({ t: "me", key: "fanfare" }),
       form(c: any, box: any) {
         const w = { key: c.key || "" };
-        box.appendChild(field("Jingle (imported audio)", sel(w, "key", ME_OPTS())));
+        box.appendChild(row(field("Jingle", sel(w, "key", ME_OPTS())), h("button", { class: "mini", onclick() { if (w.key) Sfx.play(w.key); } }, "▶ test")));
         box.appendChild(h("div", { class: "dim" }, "Plays a short one-shot piece — the music pauses and comes back when it ends."));
         return () => { c.key = w.key; };
       } },
@@ -1170,7 +1170,7 @@ import { openLocationPicker } from "./location-picker";
       } },
     { t: "stopSe", label: "Stop All Sounds", make: () => ({ t: "stopSe" }),
       form(_c: any, box: any) {
-        box.appendChild(h("div", { class: "dim" }, "Silences every imported sound effect that's still playing (long rumbles, loops…)."));
+        box.appendChild(h("div", { class: "dim" }, "Silences every sound effect that's still playing (long rumbles, loops…)."));
         return () => {};
       } },
     { t: "jingle", label: "Change Victory/Defeat Jingle", make: () => ({ t: "jingle", channel: "victory", key: "" }),
@@ -1261,7 +1261,7 @@ import { openLocationPicker } from "./location-picker";
           if (s.k === "speed") return [field("Speed (1 slow … 6 fast)", nIn(s, "value", 1, 6))];
           if (s.k === "opacity") return [field("Opacity (0 gone … 255 solid)", nIn(s, "value", 0, 255))];
           if (s.k === "graphic") return [field("Graphic", characterSel(s, "charset"))];
-          if (s.k === "se") return [field("Sound", sel(s, "name", stringSelOpts(SE_OPTS())))];
+          if (s.k === "se") return [field("Sound", sel(s, "name", SE_OPTS()))];
           if (s.k === "switch") return [field("Switch", sel(s, "id", switchOpts())),
             field("Turn it", sel(s, "on", [{ v: true, l: "ON" }, { v: false, l: "OFF" }] as any))];
           if (s.k === "jump") return [field("Tiles across", nIn(s, "dx", -10, 10)),

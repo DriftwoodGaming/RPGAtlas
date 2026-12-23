@@ -74,7 +74,7 @@ export const Shop: any = {
           addCurrency(cid, -e.price);
           addInv(gd.kind, gd.id, 1);
           if (onTransaction) onTransaction({ op: "buy", itemType: gd.kind, id: gd.id, count: 1 });
-          sysSe("equip");
+          sysSe("shop");
         }
       } else {
         while (true) {
@@ -108,7 +108,7 @@ export const Shop: any = {
           addInv(kind, e.id, -1);
           addCurrency(cid, Math.floor(e.price / 2));
           if (onTransaction) onTransaction({ op: "sell", itemType: kind as any, id: e.id, count: 1 });
-          sysSe("equip");
+          sysSe("shop");
         }
       }
     }

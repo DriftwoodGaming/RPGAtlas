@@ -3,7 +3,7 @@
   {
    "id": "driftwood-starter",
    "name": "Driftwood Starter",
-   "desc": "HD-2D-ready terrain recolors, four generated villagers, three battlers, and a small chiptune soundtrack (two loops, rain ambience, a victory fanfare, and a chime). Generated from RPGAtlas's own procedural art — CC0, no attribution needed.",
+   "desc": "HD-2D-ready terrain recolors, four generated villagers, three battlers, and a small soundtrack (two looping songs, rain, a victory fanfare, and a chime). Generated from RPGAtlas's own art and sound — CC0, no attribution needed.",
    "license": "CC0",
    "version": 1,
    "files": [

@@ -28,8 +28,7 @@ import { DEVELOPER_THROUGH_ACTION } from "../developer-mode.js";
 import { ctx, fns } from "../state/engine-context.js";
 import { G, Quests, objectiveDone, onEnemyKilled, param } from "../state/game-state.js";
 import { Plugins } from "../plugin-runtime.js";
-import { setAmbience } from "../../shared/audio-deck.js";
-import { mergeCommandBgs } from "../../shared/audio-math.js";
+import { applyMapAmbience } from "./ambience.js";
 import { resetZoneState, zonePassAt, mapHasZones } from "./zone-runtime.js";
 import { rebuildTileBehaviors, ladderAt, terrainTagAt, wrapX, wrapY } from "./tile-behavior.js";
 import { resolvePictureSrc } from "./presentation-runtime.js";
@@ -361,8 +360,9 @@ export async function loadMap(mapId: any): Promise<void> {
   // (M4·B, RM 245) rides along until a map with its own ambience autoplays
   // (the MZ replace rule); maps without one take the exact old list.
   if (G.bgs && Array.isArray(ctx.map.ambience) && ctx.map.ambience.length) G.bgs = null;
-  setAmbience(mergeCommandBgs(ctx.map.ambience || [], G.bgs));
   Plugins.fire("mapLoad", ctx.map);
+  // After mapLoad: that is where the map's weather is set, and weather has a sound.
+  applyMapAmbience();
   // Gameplay zones (Phase 8): bake collision/nav into the pass overlay and reset
   // presence tracking. Runs AFTER mapLoad so the weather baseline captures the
   // map's intended weather (the weather plugin sets per-map weather on mapLoad).

@@ -8,7 +8,7 @@
 
 import { Assets, RA, Sfx, editorState as S } from "../editor-state";
 import { characterSel, pictureSel } from "../art-picker";
-import { h, tIn, nIn, sel, chk, rangeIn, field, row, dbOpts, DIR_OPTS, SE_OPTS, MUSIC_OPTS } from "../dom";
+import { h, tIn, nIn, sel, chk, rangeIn, field, row, dbOpts, DIR_OPTS, SE_OPTS, MUSIC_OPTS, ME_OPTS } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
 import { subTabs } from "./shared";
@@ -215,6 +215,15 @@ export function systemTab() {
     p.appendChild(h("div", { class: "subhead" }, "System music"));
     p.appendChild(row(field("Title theme", sel(s.music, "title", MUSIC_OPTS())),
       field("Battle theme", sel(s.music, "battle", MUSIC_OPTS()))));
+    // A jingle here replaces the matching system sound above; blank keeps that sound.
+    const ends: any = [{ v: "", l: "(use the system sound)" }].concat(ME_OPTS());
+    ends.stringValues = true;
+    p.appendChild(row(...[["victory", "Victory jingle"], ["defeat", "Defeat jingle"], ["gameover", "Game over jingle"]].map(([key, label]) =>
+      field(label, sel(s.music, key, ends, (v: any) => { if (!v) delete s.music[key]; })))));
+    p.appendChild(h("div", { class: "subhead" }, "Weather"));
+    const weather = { on: s.weatherSound !== false };
+    p.appendChild(row(field("Hear the weather (rain, thunder and wind on maps with no background sound of their own)",
+      h("input", { type: "checkbox", ...(weather.on ? { checked: "" } : {}), onchange(e: any) { if (e.target.checked) delete s.weatherSound; else s.weatherSound = false; touch(); } }))));
     return p;
   }
 }

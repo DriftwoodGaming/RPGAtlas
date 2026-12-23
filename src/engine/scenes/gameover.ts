@@ -43,10 +43,11 @@ export async function gameOver(): Promise<void> {
   ctx.scene = "gameover";
   Music.stop();
   // An imported game-over jingle (M4·B, system.music.gameover) plays instead
-  // of the procedural sting; absent = the exact pre-M4·B call.
+  // of the built-in one, which leads into its own quiet song.
   const jingle = (ctx.proj && ctx.proj.system && ctx.proj.system.music && ctx.proj.system.music.gameover) || "";
   if (jingle) void playMe(jingle);
   else sysSe("gameover");
+  const song = jingle ? 0 : window.setTimeout(() => Music.play("gameover", 1500), 5000);
   const gw = el(
     "div",
     "gameoverwin",
@@ -69,6 +70,7 @@ export async function gameOver(): Promise<void> {
     });
     pushUI(ui);
   });
+  window.clearTimeout(song);
   await toTitle();
 }
 fns.gameOver = gameOver;

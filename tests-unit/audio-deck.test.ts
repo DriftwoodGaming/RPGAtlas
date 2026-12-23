@@ -3,7 +3,7 @@
    jingles always give the music back, and a sound that finishes loading after it
    was cancelled never starts. GPL-3.0-or-later. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 const param = (v: number) => ({
   value: v,
@@ -15,7 +15,8 @@ let buses: any;
 let elements: any[];
 let pending: Array<() => void>;
 
-vi.mock("../src/shared/deps.js", () => ({ Sfx: { getBuses: () => buses } }));
+const builtin = { ambience: vi.fn(async () => ({ duration: 20 })), playAt: vi.fn(), stopSe: vi.fn(), isBuiltin: (k: string) => k === "victory" };
+vi.mock("../src/shared/deps.js", () => ({ Sfx: { getBuses: () => buses, ...builtin } }));
 vi.mock("../src/shared/asset-library", () => ({
   libraryMetas: () => [],
   isAssetKey: (k: string) => /^asset:/.test(k),
@@ -109,5 +110,42 @@ describe("cancelled sounds never start", () => {
     void deck.setAmbience([]);
     await load();
     expect(playing()).toEqual([]);
+  });
+});
+
+describe("built-in sounds", () => {
+  let loops: any[];
+  beforeEach(() => {
+    loops = [];
+    vi.useFakeTimers();
+    buses.actx.createBufferSource = () => {
+      const src = { loop: false, buffer: null, playbackRate: { value: 1 }, started: -1, stopped: false, connect() {}, start(_t: number, at: number) { this.started = at; }, stop() { this.stopped = true; } };
+      loops.push(src);
+      return src;
+    };
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("a built-in background sound loops, layers with imported ones, and stops", async () => {
+    void deck.setAmbience([{ key: "builtin:rain", vol: 0.5 }, { key: "asset:audio/crowd" }]);
+    await load(); await load();
+    expect(loops).toHaveLength(1);
+    expect(loops[0].loop).toBe(true);
+    expect(loops[0].started).toBeGreaterThanOrEqual(0);
+    expect(deck.deckState().ambience).toEqual([{ key: "builtin:rain", vol: 0.5 }, { key: "asset:audio/crowd", vol: 1 }]);
+    await deck.setAmbience([]);
+    vi.runAllTimers();
+    expect(loops[0].stopped).toBe(true);
+    expect(elements[0].paused).toBe(true);
+    expect(deck.deckState().ambience).toEqual([]);
+  });
+  it("a built-in jingle goes to the built-in player, not the file loader", async () => {
+    void deck.playMe("victory", { vol: 0.5 }); await load();
+    expect(builtin.playAt).toHaveBeenCalledWith("victory", undefined, 0.5, undefined);
+    expect(elements).toHaveLength(0);
+  });
+  it("Stop All Sounds reaches the built-in effects too", () => {
+    deck.stopSe();
+    expect(builtin.stopSe).toHaveBeenCalled();
   });
 });

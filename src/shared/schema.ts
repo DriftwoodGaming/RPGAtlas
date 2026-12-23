@@ -214,6 +214,9 @@ export interface SystemData {
   sounds: Record<string, string>;
   /** logical music slot (title/battle/…) -> theme name. */
   music: Record<string, string>;
+  /** false = rain, storms and snow are silent; absent = they are heard on maps
+   *  with no background sound of their own. */
+  weatherSound?: boolean;
   types: SystemTypes;
   input: InputBindings;
   /** Allow simultaneous horizontal + vertical input to take one diagonal
@@ -1778,7 +1781,7 @@ export interface GameMap {
   tilesetId?: number;
   /** Procedural theme, "none", or an "asset:audio/…" key (Phase 6). */
   music?: string;
-  /** Looping ambience layers (Phase 6): imported BGS assets mixed on the bgs
+  /** Looping ambience layers (Phase 6): "builtin:rain" or imported BGS assets mixed on the bgs
    *  bus, diffed across transfers. Optional; absent = none. Pitch/pan (M4·B)
    *  apply when the layer starts. */
   ambience?: { key: string; vol?: number; pitch?: number; pan?: number }[];

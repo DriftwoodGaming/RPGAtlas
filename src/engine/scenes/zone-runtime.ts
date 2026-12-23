@@ -33,6 +33,7 @@ import { rasterizeZones } from "../../shared/zone-raster.js";
 import { zonesAtTile, distanceToZoneTile } from "../../shared/zone-geom.js";
 import { setAmbience } from "../../shared/audio-deck.js";
 import { mergeCommandBgs } from "../../shared/audio-math.js";
+import { withWeather } from "./ambience.js";
 import { G } from "../state/game-state.js";
 import { defaultWorld } from "../state/default-world.js";
 
@@ -121,6 +122,11 @@ export function mapHasZones(): boolean {
   return Z.hasZones;
 }
 
+/** Is a sound zone deciding the background right now? */
+export function mapHasSoundZoneActive(): boolean {
+  return Z.soundActive;
+}
+
 /** The encounter troop pool for tile (x, y): the FIRST encounter zone covering
  *  the tile wins (author draw order), replacing `fallback`. Returns fallback
  *  unchanged when no encounter zone applies — so region/time precedence in
@@ -166,7 +172,7 @@ function reconcileSound(map: any, x: number, y: number): void {
   // Only touch the deck when a sound zone is (or was) contributing — a map with
   // no sound zones never calls setAmbience beyond its normal map-load call.
   if (any || Z.soundActive) {
-    setAmbience(base);
+    setAmbience(withWeather(base));
     Z.soundActive = any;
   }
 }

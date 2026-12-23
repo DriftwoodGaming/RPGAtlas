@@ -36,7 +36,6 @@ import {
   gainExp,
   expForLevel,
   sanitizeEquipment,
-  G,
 } from "./state/game-state.js";
 import { applyWindowTone } from "./state/window-tone.js";
 import {
@@ -93,8 +92,9 @@ import { createDefaultAssetStore } from "../platform/default-asset-store.js";
 // Side effect: registers window.AtlasAudioDeck, the seam js/sfx.js routes
 // "asset:" music/sound references through (Phase 6 audio v2).
 import "../shared/audio-deck.js";
-import { playMe, bgmPosition, stopSe, setAmbience } from "../shared/audio-deck.js";
-import { mergeCommandBgs } from "../shared/audio-math.js";
+import { playMe, bgmPosition, stopSe } from "../shared/audio-deck.js";
+import { applyMapAmbience } from "./scenes/ambience.js";
+import { soundsUsedBy } from "../shared/sound-picks.js";
 
 const TILE = Assets.TILE;
 // defaults (overridden at boot from system.screenWidth/Height)
@@ -180,10 +180,7 @@ const EngineServices: any = {
     playMe,
     bgmPosition,
     stopSe,
-    applyAmbience(fadeMs?: number) {
-      const layers = mergeCommandBgs((ctx.map && ctx.map.ambience) || [], G.bgs);
-      void setAmbience(layers, fadeMs != null ? { fadeMs } : {});
-    },
+    applyAmbience: applyMapAmbience,
   },
 };
 initInterpServices(EngineServices);
@@ -335,6 +332,8 @@ async function boot(): Promise<void> {
   Sfx.setBgmVolume(av.bgm == null ? 1 : av.bgm);
   Sfx.setBgsVolume(av.bgs == null ? 1 : av.bgs);
   Sfx.setSeVolume(av.se == null ? 1 : av.se);
+  // Have this game's sounds ready before they are needed; title music comes first.
+  setTimeout(() => Sfx.prepare(soundsUsedBy(ctx.proj)), 1500);
   if (ctx.setMsgSpeed && ctx.playerOptions.textSpeed) ctx.setMsgSpeed(ctx.playerOptions.textSpeed);
   applyScreenSettings();
   // Accessibility (Phase 7): restore text scale + reduced-motion class, and

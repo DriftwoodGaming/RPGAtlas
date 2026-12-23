@@ -32,7 +32,7 @@ pre-rebrand plugins. The Script event command receives `atlas` and `game` as glo
 | `atlas.Sfx` | Sound effects — `Sfx.play(name)`, positional `Sfx.playAt(name, pan, vol)` |
 | `atlas.Music` | Music — `Music.play(themeOrAssetKey, fadeMs?)`, `Music.stop()` |
 
-`Sfx`/`Music` accept both procedural names (`"cursor"`, `"town"`…) and imported audio keys
+`Sfx`/`Music` accept both built-in names (`"cursor"`, `"town"`…) and imported audio keys
 (`"asset:audio/my-track"` — see [Audio](Audio)).
 
 ### Hooks
