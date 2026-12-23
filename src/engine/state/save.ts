@@ -17,6 +17,7 @@ import { defaultWorld } from "./default-world.js";
 import { clearTickTimers } from "../../shared/sim/timers.js";
 import { loadMap, initPlayer, syncFollowers } from "../scenes/map-runtime.js";
 import { serializePresentation, restorePresentation } from "../scenes/presentation-runtime.js";
+import { seedZonePresence } from "../scenes/zone-runtime.js";
 import { applyWindowTone } from "./window-tone.js";
 import { browserSaveRepository as saves } from "../../platform/browser/save-repository.js";
 
@@ -210,6 +211,7 @@ async function applySave(d: any): Promise<void> {
   G.player.transparent = !!p.transparent;
   await loadMap(d.mapId);
   syncFollowers(true);
+  seedZonePresence(ctx.map, G.player.x, G.player.y);
   // After loadMap: the saved clock wins over the map's on-entry pin (the
   // player was already on this map at that time). Old saves lack the field.
   if (d.timeOfDay != null) G.timeOfDay = clamp(Number(d.timeOfDay) || 0, 0, 24);

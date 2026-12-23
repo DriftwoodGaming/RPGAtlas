@@ -200,8 +200,15 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
       (rt: any) => rt !== exclude && !rt.erased && rt.page && rt.x === x && rt.y === y,
     );
   }
-  function blockingEventAt(x: number, y: number): any {
-    return entityAt(x, y).find((rt: any) => rt.page.priority === "same" && !rt.page.through);
+  /** The solid event on a tile or already stepping onto it (kept in step with
+   *  map-runtime.blockingEventAt). */
+  function blockingEventAt(x: number, y: number, exclude?: any): any {
+    for (const rt of world.evRTs as any[]) {
+      if (rt === exclude || rt.erased || !rt.page) continue;
+      if (rt.page.priority !== "same" || rt.page.through) continue;
+      if ((rt.x === x && rt.y === y) || (rt.moving && rt.tx === x && rt.ty === y)) return rt;
+    }
+    return undefined;
   }
   /** A player standing on (or stepping onto) a tile blocks an NPC's step. */
   function playerBlocks(x: number, y: number): boolean {
@@ -215,7 +222,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
   function canEntityPass(rt: any, nx: number, ny: number): boolean {
     if (rt.page && rt.page.through) return true;
     if (!tilePassable(nx, ny)) return false;
-    if (blockingEventAt(nx, ny)) return false;
+    if (blockingEventAt(nx, ny, rt)) return false;
     if (playerBlocks(nx, ny) && (!rt.page || rt.page.priority === "same")) return false;
     return true;
   }

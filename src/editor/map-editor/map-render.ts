@@ -11,10 +11,10 @@
 import { Assets, TILE, LAYER_ORDER, editorState as S, curMap } from "../editor-state";
 import { drawLayerCell } from "../../shared/autotile-draw";
 import { isAutotileId, anyAutotileAnimated, autotilePassable } from "../../shared/autotile-registry";
-import { frameAt } from "../../shared/autotile-anim";
+import { frameAt, mapHasAnimatedTerrain } from "../../shared/autotile-anim";
 import { tileId } from "../../shared/tile-flags";
 import { layerView, shadowIndex, entryArray, BLEND_COMPOSITE } from "../../shared/layer-view";
-import { drawEntryTiles } from "../../shared/layer-composite";
+import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
 
   // ============================ map rendering ============================
   /** Everything renderMapView reads besides the map itself: the classic
@@ -68,7 +68,7 @@ import { drawEntryTiles } from "../../shared/layer-composite";
       selection: S.selection, hoverCell: S.hoverCell, hoverQuad: S.hoverQuad,
       rectStart: S.rectStart, painting: S.painting, pasteMode: S.pasteMode,
       clipTiles: S.clipTiles, selectedEvent: S.selectedEvent,
-      system: S.proj.system, frame: mapAnimFrame(),
+      system: S.proj.system, frame: mapAnimFrame(curMap()),
     };
   }
   function layerAlpha(v: MapView, li: any) {
@@ -83,14 +83,14 @@ import { drawEntryTiles } from "../../shared/layer-composite";
   // The active layer is dimmed-above like the classic editor: the Advanced
   // editor passes v.activeLayerId; the Standard editor falls back to its
   // role-based v.layer selection so a layersAdv map still dims sensibly there.
-  function drawAdvLayers(g: any, m: any, v: MapView) {
+  function drawAdvLayers(g: any, m: any, v: MapView, cells: CellRect | null) {
     const entries = layerView(m);
     const shIdx = shadowIndex(entries);
     let activeIdx = -1;
     if (v.activeLayerId != null) activeIdx = entries.findIndex((e) => e.id === v.activeLayerId);
     else if (v.layer && v.layer !== "auto") activeIdx = entries.findIndex((e) => e.role === v.layer);
     for (let li = 0; li < entries.length; li++) {
-      if (li === shIdx) { g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; drawShadows(g, m); }
+      if (li === shIdx) { g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; drawShadows(g, m, cells); }
       const e = entries[li];
       if (!e.visible) continue;
       const arr = entryArray(m, e);
@@ -104,11 +104,19 @@ import { drawEntryTiles } from "../../shared/layer-composite";
       }
       g.globalAlpha = alpha;
       g.globalCompositeOperation = BLEND_COMPOSITE[e.blend];
-      drawEntryTiles(g, arr, m, Assets.drawTile, TILE, e.tint, v.frame || 0);
+      drawEntryTiles(g, arr, m, Assets.drawTile, TILE, e.tint, v.frame || 0, cells || undefined);
       g.globalAlpha = 1;
       g.globalCompositeOperation = "source-over";
     }
-    if (shIdx >= entries.length) drawShadows(g, m);
+    if (shIdx >= entries.length) drawShadows(g, m, cells);
+  }
+  /** `cells` clamped to the map; null means the whole map. */
+  function visibleCells(m: any, cells: CellRect | null): CellRect {
+    if (!cells) return { x1: 0, y1: 0, x2: m.width - 1, y2: m.height - 1 };
+    return {
+      x1: Math.max(0, cells.x1), y1: Math.max(0, cells.y1),
+      x2: Math.min(m.width - 1, cells.x2), y2: Math.min(m.height - 1, cells.y2),
+    };
   }
   function effectivePassOn(m: any, x: any, y: any) {
     const i = y * m.width + x;
@@ -132,11 +140,12 @@ import { drawEntryTiles } from "../../shared/layer-composite";
   export function effectivePass(x: any, y: any) {
     return effectivePassOn(curMap(), x, y);
   }
-  function drawShadows(g: any, m: any) {
+  function drawShadows(g: any, m: any, cells: CellRect | null) {
     const H = TILE / 2;
     g.fillStyle = "rgba(10,10,26,0.35)";
-    for (let y = 0; y < m.height; y++) {
-      for (let x = 0; x < m.width; x++) {
+    const { x1, y1, x2, y2 } = visibleCells(m, cells);
+    for (let y = y1; y <= y2; y++) {
+      for (let x = x1; x <= x2; x++) {
         const mask = m.shadows[y * m.width + x];
         if (!mask) continue;
         if (mask & 1) g.fillRect(x * TILE, y * TILE, H, H);
@@ -146,10 +155,11 @@ import { drawEntryTiles } from "../../shared/layer-composite";
       }
     }
   }
-  function drawPassOverlay(g: any, m: any, v: MapView) {
+  function drawPassOverlay(g: any, m: any, v: MapView, cells: CellRect | null) {
     g.lineWidth = 3.5 / Math.max(v.zoom, 0.4);
-    for (let y = 0; y < m.height; y++) {
-      for (let x = 0; x < m.width; x++) {
+    const { x1, y1, x2, y2 } = visibleCells(m, cells);
+    for (let y = y1; y <= y2; y++) {
+      for (let x = x1; x <= x2; x++) {
         const ov = m.passOv[y * m.width + x];
         const cx = x * TILE + TILE / 2, cy = y * TILE + TILE / 2, r = TILE * 0.24;
         if (ov) { // yellow corner badge marks an override
@@ -178,11 +188,12 @@ import { drawEntryTiles } from "../../shared/layer-composite";
       }
     }
   }
-  function drawHeightOverlay(g: any, m: any) {
+  function drawHeightOverlay(g: any, m: any, cells: CellRect | null) {
     g.textAlign = "center"; g.textBaseline = "middle";
     g.font = "bold 18px monospace";
-    for (let y = 0; y < m.height; y++) {
-      for (let x = 0; x < m.width; x++) {
+    const { x1, y1, x2, y2 } = visibleCells(m, cells);
+    for (let y = y1; y <= y2; y++) {
+      for (let x = x1; x <= x2; x++) {
         const hv = (m.heights && m.heights[y * m.width + x]) || 0;
         if (!hv) continue;
         g.fillStyle = "rgba(110,160,255," + Math.min(0.16 + hv * 0.09, 0.55) + ")";
@@ -197,11 +208,12 @@ import { drawEntryTiles } from "../../shared/layer-composite";
   export function regionColor(id: any, alpha: any) {
     return "hsla(" + ((id * 47) % 360) + ", 75%, 55%, " + alpha + ")";
   }
-  function drawRegionOverlay(g: any, m: any) {
+  function drawRegionOverlay(g: any, m: any, cells: CellRect | null) {
     g.textAlign = "center"; g.textBaseline = "middle";
     g.font = "bold 16px monospace";
-    for (let y = 0; y < m.height; y++) {
-      for (let x = 0; x < m.width; x++) {
+    const { x1, y1, x2, y2 } = visibleCells(m, cells);
+    for (let y = y1; y <= y2; y++) {
+      for (let x = x1; x <= x2; x++) {
         const rv = (m.regions && m.regions[y * m.width + x]) || 0;
         if (!rv) continue;
         g.fillStyle = regionColor(rv, 0.34);
@@ -326,6 +338,64 @@ import { drawEntryTiles } from "../../shared/layer-composite";
     if (!m) return;
     g.canvas.width = Math.max(1, Math.round(m.width * TILE * v.zoom));
     g.canvas.height = Math.max(1, Math.round(m.height * TILE * v.zoom));
+    drawMapContents(g, m, v, null);
+    LAST_DRAW.set(g.canvas, drawSignature(g, m, v));
+  }
+
+  // ---- partial redraw ----
+  // Moving the mouse or dragging a brush changes a few tiles, not the map; on a
+  // big map repainting all of it for every mouse move is what made the editor
+  // lag. renderMapViewCells repaints only the given blocks (plus where the hover
+  // box was and is). It clips to whole canvas pixels and draws the same things in
+  // the same order as a full render, so the picture comes out the same (zoomed
+  // out, give or take the browser's rounding of a stray pixel). If
+  // anything else about the view differs from the last draw, it does a full one.
+  interface DrawSignature { key: string; map: any; selectedEvent: any; hoverCell: any }
+  const LAST_DRAW = new WeakMap<any, DrawSignature>();
+  function drawSignature(g: any, m: any, v: MapView): DrawSignature {
+    const s = v.selection;
+    const sys = v.system;
+    return {
+      map: m, selectedEvent: v.selectedEvent, hoverCell: v.hoverCell,
+      key: [
+        g.canvas.width, g.canvas.height, m.width, m.height, v.zoom, v.mode, v.layer, v.tool,
+        v.activeLayerId, v.frame || 0, v.pasteMode, !!v.rectStart, !!v.zoneOverlay, !!v.automapPreview,
+        s ? [s.x1, s.y1, s.x2, s.y2].join() : "", sys.startMapId, sys.startX, sys.startY,
+      ].join("|"),
+    };
+  }
+  export function renderMapViewCells(g: any, m: any, v: MapView, dirty: CellRect[]) {
+    if (!m) return;
+    const last = LAST_DRAW.get(g.canvas);
+    const now = drawSignature(g, m, v);
+    if (
+      !last || last.key !== now.key || last.map !== m || last.selectedEvent !== v.selectedEvent ||
+      v.pasteMode || v.rectStart || v.zoneOverlay || v.automapPreview
+    ) {
+      renderMapView(g, m, v);
+      return;
+    }
+    LAST_DRAW.set(g.canvas, now);
+    const rects = dirty.slice();
+    for (const c of [last.hoverCell, v.hoverCell]) {
+      if (c) rects.push({ x1: c.x, y1: c.y, x2: c.x, y2: c.y });
+    }
+    const per = TILE * v.zoom;
+    for (const r of rects) {
+      // A few pixels of margin: outlines are drawn centered on the cell edge.
+      const px1 = Math.floor(r.x1 * per) - 4, py1 = Math.floor(r.y1 * per) - 4;
+      const px2 = Math.ceil((r.x2 + 1) * per) + 4, py2 = Math.ceil((r.y2 + 1) * per) + 4;
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.beginPath();
+      g.rect(px1, py1, px2 - px1, py2 - py1);
+      g.clip();
+      drawMapContents(g, m, v, { x1: r.x1 - 1, y1: r.y1 - 1, x2: r.x2 + 1, y2: r.y2 + 1 });
+      g.restore();
+    }
+  }
+
+  function drawMapContents(g: any, m: any, v: MapView, cells: CellRect | null) {
     g.setTransform(v.zoom, 0, 0, v.zoom, 0, 0);
     g.imageSmoothingEnabled = v.zoom >= 1;
     g.fillStyle = "#15151d";
@@ -338,18 +408,19 @@ import { drawEntryTiles } from "../../shared/layer-composite";
       for (let li = 0; li < LAYER_ORDER.length; li++) {
         const arr = m.layers[LAYER_ORDER[li]];
         g.globalAlpha = layerAlpha(v, li);
-        for (let y = 0; y < m.height; y++) {
-          for (let x = 0; x < m.width; x++) {
+        const { x1, y1, x2, y2 } = visibleCells(m, cells);
+        for (let y = y1; y <= y2; y++) {
+          for (let x = x1; x <= x2; x++) {
             drawLayerCell(g, arr, m.width, m.height, x, y, x * TILE, y * TILE, TILE, Assets.drawTile, v.frame || 0);
           }
         }
         if (li === 2) { // shadows sit under the overhead layer, as in-game
           g.globalAlpha = 1;
-          drawShadows(g, m);
+          drawShadows(g, m, cells);
         }
       }
     } else {
-      drawAdvLayers(g, m, v);
+      drawAdvLayers(g, m, v, cells);
     }
     scheduleAnimTick();
     g.globalAlpha = 1;
@@ -361,9 +432,9 @@ import { drawEntryTiles } from "../../shared/layer-composite";
     for (let x = 0; x <= m.width; x++) { g.moveTo(x * TILE, 0); g.lineTo(x * TILE, m.height * TILE); }
     for (let y = 0; y <= m.height; y++) { g.moveTo(0, y * TILE); g.lineTo(m.width * TILE, y * TILE); }
     g.stroke();
-    if (v.mode === "pass") drawPassOverlay(g, m, v);
-    if (v.mode === "height") drawHeightOverlay(g, m);
-    if (v.mode === "region") drawRegionOverlay(g, m);
+    if (v.mode === "pass") drawPassOverlay(g, m, v, cells);
+    if (v.mode === "height") drawHeightOverlay(g, m, cells);
+    if (v.mode === "region") drawRegionOverlay(g, m, cells);
     // Event pins stay visible while painting so placed events do not appear to
     // vanish when leaving Event mode. Passability/Height keep their overlays clean.
     if (v.mode !== "pass" && v.mode !== "height" && v.mode !== "region") {
@@ -465,17 +536,26 @@ import { drawEntryTiles } from "../../shared/layer-composite";
     if (!m) return;
     renderMapView(S.mapCtx, m, viewFromS());
   }
+  /** Repaint after an edit that touched only the tiles in `dirty` (none = the
+   *  mouse just moved). Include the ring of neighbours around a painted tile:
+   *  terrain edges reshape to match what is next to them. */
+  export function renderMapCells(...dirty: CellRect[]) {
+    const m = curMap();
+    if (!m) return;
+    renderMapViewCells(S.mapCtx, m, viewFromS(), dirty);
+  }
 
   // ---- animated terrain loop (Phase 8 Stage C) ----
   // The 2D editor renders on demand, so animated water needs its own gentle
   // clock: whenever a render draws a map AND any registered terrain animates, a
   // single rAF loop re-renders the map (and any hooked advanced canvas) as the
-  // 4fps preview frame advances. No animated group ⇒ the loop never starts, so
+  // 4fps preview frame advances — but only while the OPEN map has some of that
+  // terrain painted on it. No animated group ⇒ the loop never starts, so
   // classic maps do zero extra work and no golden is affected.
   const ADV_ANIM_HOOKS: Array<() => void> = [];
   export function registerAnimRedraw(fn: () => void) { ADV_ANIM_HOOKS.push(fn); }
-  export function mapAnimFrame(): number {
-    return anyAutotileAnimated() ? frameAt(performance.now(), 4, 60) : 0;
+  export function mapAnimFrame(m: any): number {
+    return mapHasAnimatedTerrain(m) ? frameAt(performance.now(), 4, 60) : 0;
   }
   let animRaf = 0;
   let animLastFrame = -1;
@@ -487,8 +567,10 @@ import { drawEntryTiles } from "../../shared/layer-composite";
       if (f !== animLastFrame) {
         animLastFrame = f;
         const m = curMap();
-        if (m && S.mapCtx) renderMapView(S.mapCtx, m, viewFromS());
-        for (const hook of ADV_ANIM_HOOKS) hook();
+        if (mapHasAnimatedTerrain(m)) {
+          if (S.mapCtx) renderMapView(S.mapCtx, m, viewFromS());
+          for (const hook of ADV_ANIM_HOOKS) hook();
+        }
       }
       animRaf = requestAnimationFrame(spin);
     };

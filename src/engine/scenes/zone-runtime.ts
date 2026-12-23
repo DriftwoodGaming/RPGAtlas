@@ -220,6 +220,18 @@ export function updateZonePresence(map: any, x: number, y: number): ZoneTransfer
   return transfer;
 }
 
+/** The player was just PLACED on a tile (transfer, new game, loaded save) rather
+ *  than walking onto it. Apply the sound/weather zones there right away, and mark
+ *  every zone as already entered: arriving inside a transfer zone must not fire
+ *  it on the next step — two zones pointing at each other would bounce the
+ *  player back and forth (docs/phase-8-spec.md). */
+export function seedZonePresence(map: any, x: number, y: number): void {
+  if (!Z.hasZones || !map || !map.zones) return;
+  Z.inside = new Set<number>(zonesAtTile(map.zones, x, y).map((z: any) => z.id));
+  reconcileSound(map, x, y);
+  reconcileWeather(map, x, y);
+}
+
 /** Test hook: the current zone-state snapshot (diagnostics / e2e). */
 export function zoneStateSnapshot(): { hasZones: boolean; inside: number[]; weather: any } {
   return { hasZones: Z.hasZones, inside: [...Z.inside], weather: Z.weatherApplied };

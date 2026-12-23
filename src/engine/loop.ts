@@ -47,9 +47,32 @@ import { perfActive, perfSample } from "./perf-hud.js";
  *  so the loop↔render-glue import cycle is eval-order safe). */
 export const TICK_MS = 1000 / 60;
 
+/** Errors already reported, so one that repeats every frame logs once. */
+const reportedErrors = new Set<string>();
+function reportLoopError(where: string, err: unknown): void {
+  const key = where + ":" + ((err && (err as Error).message) || String(err));
+  if (reportedErrors.has(key) || reportedErrors.size > 50) return;
+  reportedErrors.add(key);
+  console.error("[RPGAtlas] problem while " + where + " — the game keeps running:", err);
+}
+
 /** One rAF step: accumulate real time, drain whole 60 Hz ticks, render once.
- *  `now` is the high-resolution timestamp rAF passes its callback. */
+ *  `now` is the high-resolution timestamp rAF passes its callback.
+ *
+ *  The next frame is ALWAYS scheduled: a throw out of one tick or one render
+ *  (a plugin hook, a half-loaded picture) used to skip the re-arm below and
+ *  freeze the game for good. */
 export async function loop(now: number): Promise<void> {
+  try {
+    await step(now);
+  } catch (err) {
+    reportLoopError("drawing the screen", err);
+  } finally {
+    requestAnimationFrame(loop);
+  }
+}
+
+async function step(now: number): Promise<void> {
   if (ctx.loopLast === 0) ctx.loopLast = now; // first frame: establish baseline, no delta
   ctx.loopAcc += now - ctx.loopLast;
   ctx.loopLast = now;
@@ -62,17 +85,21 @@ export async function loop(now: number): Promise<void> {
     // instead of the authoritative world tick. A HOST ticks authoritatively as
     // in solo, then broadcasts the tick's positions. Solo takes the exact old
     // path (mode "solo", active.host null) → byte-identical.
-    if (session.mode === "client") {
-      clientTick();
-    } else {
-      soloHost.tick();
-      if (active.host) active.host.afterTick();
+    try {
+      if (session.mode === "client") {
+        clientTick();
+      } else {
+        soloHost.tick();
+        if (active.host) active.host.afterTick();
+      }
+    } catch (err) {
+      reportLoopError("updating the game", err);
+    } finally {
+      ctx.loopAcc -= TICK_MS; // spent even on a throw, or the bad tick repeats forever
     }
-    ctx.loopAcc -= TICK_MS;
   }
   await render();
   if (perfT0 > 0) perfSample(now, performance.now() - perfT0);
-  requestAnimationFrame(loop);
 }
 
 /** Kick off the loop. Uses rAF so the first loop() receives a real timestamp

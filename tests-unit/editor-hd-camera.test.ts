@@ -1,13 +1,13 @@
 /* RPGAtlas — tests-unit/editor-hd-camera.test.ts
-   The live-viewport camera math (src/editor/map-editor/hd-camera.ts, Phase 3
+   The live-viewport camera math (src/shared/hd-camera.ts, Phase 3
    Stage C). The gizmo placement is only correct if forward projection and
    ground unprojection are exact inverses on the y=0 plane — that round-trip is
    what these tests pin, across tilt/zoom/pan. GPL-3.0-or-later. */
 
 import { describe, expect, it } from "vitest";
 import {
-  makeCam, projectToScreen, screenToPlane, clampTilt, clampZoom,
-} from "../src/editor/map-editor/hd-camera";
+  makeCam, projectToScreen, pickTile, screenToPlane, clampTilt, clampZoom,
+} from "../src/shared/hd-camera";
 
 const CASES = [
   { camX: 0, camY: 0, w: 480, h: 360, zoom: 1, tilt: 50 },
@@ -81,5 +81,26 @@ describe("points behind the camera are not visible", () => {
       cam.eye[2] - cam.fwd[2] * 500,
     ];
     expect(projectToScreen(cam, behind).visible).toBe(false);
+  });
+});
+
+describe("pickTile (tap-to-move on tilted maps)", () => {
+  const T = 48;
+  it("finds the tile that is drawn under the finger, at any tilt and zoom", () => {
+    for (const tilt of [25, 50, 80]) for (const zoom of [0.5, 1, 2]) {
+      const cam = makeCam(300, 200, 816, 624, zoom, tilt);
+      for (const [x, y] of [[8, 6], [14, 10], [18, 13]]) {
+        const p = projectToScreen(cam, [(x + 0.5) * T, 0, (y + 0.5) * T]);
+        expect(pickTile(cam, p.sx, p.sy, T, () => 0)).toEqual({ x, y });
+      }
+    }
+  });
+  it("picks a raised tile by its top and by its front face, not what is behind it", () => {
+    const cam = makeCam(300, 200, 816, 624, 1, 50);
+    const heightAt = (x: number, y: number) => (x === 14 && y === 10 ? 2 : 0);
+    const top = projectToScreen(cam, [14.5 * T, 2 * T, 10.5 * T]);
+    const face = projectToScreen(cam, [14.5 * T, 1.5 * T, 11 * T - 0.01]);
+    expect(pickTile(cam, top.sx, top.sy, T, heightAt, 2)).toEqual({ x: 14, y: 10 });
+    expect(pickTile(cam, face.sx, face.sy, T, heightAt, 2)).toEqual({ x: 14, y: 10 });
   });
 });

@@ -16,7 +16,8 @@
 import { Assets, Music, RA, Sfx } from "../../shared/deps.js";
 import { Renderer } from "../../renderer/index.js";
 import { drawLayerCell } from "../../shared/autotile-draw.js";
-import { composeAdvBuffers, recomposeLowerCell } from "../../shared/layer-composite.js";
+import { composeAdvBuffers, drawCellShadow, lowerEntries, recomposeLowerCell } from "../../shared/layer-composite.js";
+import { entryArray, type LayerViewEntry } from "../../shared/layer-view.js";
 import { tileId } from "../../shared/tile-flags.js";
 import { advanceRoute, eventMayStep, type RouteOps } from "../../shared/move-route.js";
 import { syncAutotileRegistry } from "../../shared/autotile-load.js";
@@ -238,17 +239,16 @@ async function prerenderMap(): Promise<void> {
 // re-textures HD) when their frame advances. Absent any animated group the list
 // is empty and tickMapAnim early-returns — zero cost for classic maps.
 const ANIM_FRAME_STATE = new Map<number, number>();
+let animEntries: LayerViewEntry[] = []; // the lower stack, flattened once per map load
 function recordAnimatedCells(): void {
   ANIM_FRAME_STATE.clear();
   ctx.animCells = null;
   if (!anyAutotileAnimated()) return;
   const m = ctx.map;
-  const layers: number[][] = m.layersAdv
-    ? m.layersAdv.flatMap((L: any) =>
-      L.type === "tile" ? [L.data] : L.type === "group" ? [] : [])
-      .concat([m.layers.ground, m.layers.decor, m.layers.decor2, m.layers.over])
-    : [m.layers.ground, m.layers.decor, m.layers.decor2, m.layers.over];
-  const cells = scanAnimatedCells(layers, m.width, m.height);
+  // Exactly the layers the recompose below repaints — including tile layers
+  // inside groups, and leaving out hidden and overhead ones.
+  animEntries = lowerEntries(m);
+  const cells = scanAnimatedCells(animEntries.map((e) => entryArray(m, e)!), m.width, m.height);
   // Perf cap: an absurd number of animated cells (a whole 64x64 map of water)
   // would recompose ~4k cells/frame; keep it bounded so the loop can never
   // dominate a frame. Beyond the cap, only the first N animate (rare edge case).
@@ -267,35 +267,21 @@ export function tickMapAnim(tick: number): boolean {
   if (!cells || !cells.length || !ctx.lowerBuf) return false;
   const lg = ctx.lowerBuf.getContext("2d");
   const frameFn = (fps: number, frames: number) => frameAtTick(tick, fps, frames, 60);
+  // Same base as prerenderMap: a parallax map stays see-through where empty.
+  const bg = ctx.map.parallax ? null : "#101018";
+  const repainted: Array<{ x: number; y: number }> = [];
   const changed = redrawAnimatedCells(cells, frameFn, ANIM_FRAME_STATE, (x, y, frame) => {
-    recomposeLowerCell(lg, ctx.map, x, y, frame, Assets.drawTile, TILE, "#101018");
-    redrawCellShadow(lg, x, y);
+    recomposeLowerCell(lg, ctx.map, x, y, frame, Assets.drawTile, TILE, bg, animEntries);
+    drawCellShadow(lg, ctx.map, x, y, TILE);
+    repainted.push({ x, y });
   });
   if (changed && ctx.hdActive && typeof Renderer !== "undefined") {
-    // Re-upload the lower texture only (upper is untouched by terrain anim).
-    Renderer.setMap(ctx.lowerBuf, ctx.upperBuf, ctx.map);
+    // Re-texture just those tiles; a full scene rebuild is the fallback.
+    if (!Renderer.updateLowerCells(ctx.lowerBuf, repainted)) {
+      Renderer.setMap(ctx.lowerBuf, ctx.upperBuf, ctx.map);
+    }
   }
   return changed;
-}
-
-// Redraw the quadrant shadow for one cell after its tiles were recomposed
-// (mirrors the shadow pass in prerenderMap, so a shadow over animated water is
-// not lost). No-op when the map has no shadows or none on this cell.
-function redrawCellShadow(lg: any, x: number, y: number): void {
-  const sh = ctx.map.shadows;
-  if (!sh) return;
-  const mask = sh[y * ctx.map.width + x];
-  if (!mask) return;
-  const H = TILE / 2;
-  lg.save();
-  lg.globalCompositeOperation = "source-over";
-  lg.globalAlpha = 1;
-  lg.fillStyle = "rgba(10,10,26,0.35)";
-  if (mask & 1) lg.fillRect(x * TILE, y * TILE, H, H);
-  if (mask & 2) lg.fillRect(x * TILE + H, y * TILE, H, H);
-  if (mask & 4) lg.fillRect(x * TILE, y * TILE + H, H, H);
-  if (mask & 8) lg.fillRect(x * TILE + H, y * TILE + H, H, H);
-  lg.restore();
 }
 
 // ---- parallax background (Project Compass M4·A) ----
@@ -391,10 +377,18 @@ export function entityAt(x: any, y: any, exclude?: any): any[] {
       rt !== exclude && !rt.erased && rt.page && rt.x === x && rt.y === y,
   );
 }
-export function blockingEventAt(x: any, y: any): any {
-  return entityAt(x, y).find(
-    (rt: any) => rt.page.priority === "same" && !rt.page.through,
-  );
+/** The solid event on a tile, or on its way to it. A character mid-step still
+ *  has its OLD x/y until it arrives, so the tile it is walking into has to count
+ *  as taken — otherwise two characters step onto it at once and overlap. */
+export function blockingEventAt(x: any, y: any, exclude?: any): any {
+  x = wrapX(x); y = wrapY(y);
+  for (const rt of ctx.evRTs) {
+    if (rt === exclude || rt.erased || !rt.page) continue;
+    if (rt.page.priority !== "same" || rt.page.through) continue;
+    if (rt.x === x && rt.y === y) return rt;
+    if (rt.moving && wrapX(rt.tx) === x && wrapY(rt.ty) === y) return rt;
+  }
+  return undefined;
 }
 export function canEntityPass(rt: any, nx: any, ny: any): boolean {
   nx = wrapX(nx); ny = wrapY(ny); // looping maps: compare wrapped targets
@@ -403,11 +397,12 @@ export function canEntityPass(rt: any, nx: any, ny: any): boolean {
   if (rt.routeThrough) return true;
   if (rt.page && rt.page.through) return true;
   if (!tilePassable(nx, ny)) return false;
-  if (blockingEventAt(nx, ny)) return false;
+  if (blockingEventAt(nx, ny, rt)) return false;
+  const p = G.player;
   if (
-    G.player &&
-    G.player.x === nx &&
-    G.player.y === ny &&
+    p &&
+    ((p.x === nx && p.y === ny) ||
+      (p.moving && wrapX(p.tx) === nx && wrapY(p.ty) === ny)) &&
     (!rt.page || rt.page.priority === "same")
   )
     return false;
@@ -637,7 +632,9 @@ export function updateMapCombat(): void {
     if (rt.combat.hurtFlash > 0) rt.combat.hurtFlash--;
     if (rt.combat.attackCooldown > 0) rt.combat.attackCooldown--;
     if (rt.combat.stagger > 0) rt.combat.stagger--;
-    damagePlayerFromEnemy(rt);
+    // Not while an event holds the player still: they can't dodge or fight
+    // back during a conversation or cutscene.
+    if (!ctx.blockingRun) damagePlayerFromEnemy(rt);
   }
   for (let i = mapFloatTexts.length - 1; i >= 0; i--) {
     mapFloatTexts[i].life--;

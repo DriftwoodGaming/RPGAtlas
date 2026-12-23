@@ -20,7 +20,10 @@ import { editorState as S, curMap, t } from "../editor-state";
 import { h } from "../dom";
 import { modal } from "../modals";
 import { touch } from "../persistence";
-import { renderMap, renderMapView, mapAnimFrame, registerAnimRedraw, type MapView } from "../map-editor/map-render";
+import {
+  renderMap, renderMapView, renderMapViewCells, mapAnimFrame, registerAnimRedraw, type MapView,
+} from "../map-editor/map-render";
+import type { CellRect } from "../../shared/layer-composite";
 import { rebuildMapList } from "../map-editor/map-list";
 import { setStatus, flashStatus } from "../map-editor/status";
 import type { MapFolder, MapZone } from "../../shared/schema";
@@ -275,7 +278,7 @@ function advView(): MapView {
     // In Objects mode the active layer is not dimmed (the zones sit on top);
     // in Layers mode dim above the active layer as before.
     activeLayerId: objects ? undefined : (advState.activeLayerId ?? undefined),
-    frame: mapAnimFrame(),
+    frame: mapAnimFrame(m),
     zoneOverlay: objects && m
       ? {
           zones: (m.zones as MapZone[]) || [],
@@ -289,11 +292,13 @@ function advView(): MapView {
       : undefined,
   };
 }
-function renderAdvCanvas() {
+function renderAdvCanvas(dirty?: CellRect[]) {
   if (!canvas) return;
   const m = curMap();
   if (!m) return;
-  renderMapView(canvas.getContext("2d"), m, advView());
+  const g = canvas.getContext("2d");
+  if (dirty) renderMapViewCells(g, m, advView(), dirty);
+  else renderMapView(g, m, advView());
   if (zoomLabel) zoomLabel.textContent = Math.round(advState.zoom * 100) + "%";
 }
 function stepZoom(dir: number) {

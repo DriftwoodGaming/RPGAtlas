@@ -16,37 +16,54 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { drawLayerCell } from "./autotile-draw";
-import { layerView, entryArray, BLEND_COMPOSITE } from "./layer-view";
+import { layerView, entryArray, BLEND_COMPOSITE, type LayerViewEntry } from "./layer-view";
 
 type DrawTile = (g: any, id: number, dx: number, dy: number) => void;
 
-/** Draw every cell of one layer array into `g` at TILE size. When `tint` is a
+/** A block of map cells, inclusive on both ends. */
+export interface CellRect { x1: number; y1: number; x2: number; y2: number }
+
+/** Draw every cell of one layer array into `g` at TILE size (or, with
+ *  `cells`, only that block of the map). When `tint` is a
  *  CSS color it is multiplied over the layer's own pixels (via an offscreen so
  *  the multiply is confined to painted cells, not the whole map rect). The
  *  caller sets globalAlpha / globalCompositeOperation for opacity and blend. */
 export function drawEntryTiles(
   g: any, arr: number[], m: any, drawTile: DrawTile, TILE: number, tint?: string, frame = 0,
+  cells?: CellRect,
 ): void {
-  const paint = (dst: any) => {
-    for (let y = 0; y < m.height; y++) {
-      for (let x = 0; x < m.width; x++) {
-        drawLayerCell(dst, arr, m.width, m.height, x, y, x * TILE, y * TILE, TILE, drawTile, frame);
+  const x1 = cells ? Math.max(0, cells.x1) : 0, y1 = cells ? Math.max(0, cells.y1) : 0;
+  const x2 = cells ? Math.min(m.width - 1, cells.x2) : m.width - 1;
+  const y2 = cells ? Math.min(m.height - 1, cells.y2) : m.height - 1;
+  if (x2 < x1 || y2 < y1) return;
+  const paint = (dst: any, ox: number, oy: number) => {
+    for (let y = y1; y <= y2; y++) {
+      for (let x = x1; x <= x2; x++) {
+        drawLayerCell(dst, arr, m.width, m.height, x, y, x * TILE - ox, y * TILE - oy, TILE, drawTile, frame);
       }
     }
   };
-  if (!tint) { paint(g); return; }
+  if (!tint) { paint(g, 0, 0); return; }
+  const left = x1 * TILE, top = y1 * TILE;
   const tmp = document.createElement("canvas");
-  tmp.width = m.width * TILE;
-  tmp.height = m.height * TILE;
+  tmp.width = (x2 - x1 + 1) * TILE;
+  tmp.height = (y2 - y1 + 1) * TILE;
   const tg = tmp.getContext("2d") as any;
-  paint(tg);
+  paint(tg, left, top);
   tg.globalCompositeOperation = "multiply";
   tg.fillStyle = tint;
   tg.fillRect(0, 0, tmp.width, tmp.height);
   tg.globalCompositeOperation = "destination-in"; // clip the tint back to painted pixels
-  paint(tg);
+  paint(tg, left, top);
   tg.globalCompositeOperation = "source-over";
-  g.drawImage(tmp, 0, 0);
+  g.drawImage(tmp, left, top);
+}
+
+/** The stack entries that fold into the LOWER buffer, bottom → top: visible and
+ *  below the characters, with groups already flattened. For a classic map these
+ *  are ground, decor and decor2. */
+export function lowerEntries(m: any): LayerViewEntry[] {
+  return layerView(m).filter((e) => e.visible && e.slot !== "above" && !!entryArray(m, e));
 }
 
 /** Composite a layersAdv map into the engine's two buffers. `lg`/`ug` are the
@@ -75,12 +92,15 @@ export function composeAdvBuffers(
  * the lower buffer, then redraws every below-slot layer that occupies that cell,
  * bottom → top, at `frame` — so an animated water tile refreshes without erasing
  * a bridge/decor tile drawn over it. `bg` is the map background fill (matches the
- * caller's initial buffer clear). Only the lower buffer animates (terrains are
+ * caller's initial buffer clear); null leaves empty pixels see-through, for maps
+ * with a parallax picture behind them. `entries` is lowerEntries(m), passed in so
+ * a caller repainting many cells flattens the stack once. Only the lower buffer animates (terrains are
  * ground-family); the overhead buffer is never touched.
  */
 export function recomposeLowerCell(
   lg: any, m: any, x: number, y: number, frame: number,
-  drawTile: DrawTile, TILE: number, bg: string,
+  drawTile: DrawTile, TILE: number, bg: string | null,
+  entries?: LayerViewEntry[],
 ): void {
   lg.save();
   // Clip to the one cell so a tint offscreen / blend stays confined and the
@@ -90,26 +110,44 @@ export function recomposeLowerCell(
   lg.clip();
   lg.globalCompositeOperation = "source-over";
   lg.globalAlpha = 1;
-  lg.fillStyle = bg;
-  lg.fillRect(x * TILE, y * TILE, TILE, TILE);
+  if (bg == null) lg.clearRect(x * TILE, y * TILE, TILE, TILE);
+  else {
+    lg.fillStyle = bg;
+    lg.fillRect(x * TILE, y * TILE, TILE, TILE);
+  }
   if (!m.layersAdv) {
     drawCellFrame(lg, m.layers.ground, m, x, y, TILE, drawTile, frame);
     drawCellFrame(lg, m.layers.decor, m, x, y, TILE, drawTile, frame);
     drawCellFrame(lg, m.layers.decor2, m, x, y, TILE, drawTile, frame);
   } else {
-    for (const e of layerView(m)) {
-      if (!e.visible || e.slot === "above") continue;
-      const arr = entryArray(m, e);
-      if (!arr) continue;
+    const cell = { x1: x, y1: y, x2: x, y2: y };
+    for (const e of entries || lowerEntries(m)) {
+      const arr = entryArray(m, e)!;
+      if (!arr[y * m.width + x]) continue;
       lg.globalAlpha = e.opacity;
       lg.globalCompositeOperation = BLEND_COMPOSITE[e.blend];
-      // Per-cell tint would need an offscreen; tinted animated layers are rare —
-      // fall back to the untinted cell (the full rebuild path still tints).
-      drawCellFrame(lg, arr, m, x, y, TILE, drawTile, frame);
+      drawEntryTiles(lg, arr, m, drawTile, TILE, e.tint, frame, cell);
       lg.globalAlpha = 1;
       lg.globalCompositeOperation = "source-over";
     }
   }
+  lg.restore();
+}
+
+/** Redraw one cell's quadrant shadows after recomposeLowerCell cleared it (the
+ *  same fill the full prerender uses). No-op when the cell has none. */
+export function drawCellShadow(lg: any, m: any, x: number, y: number, TILE: number): void {
+  const mask = m.shadows ? m.shadows[y * m.width + x] : 0;
+  if (!mask) return;
+  const H = TILE / 2;
+  lg.save();
+  lg.globalCompositeOperation = "source-over";
+  lg.globalAlpha = 1;
+  lg.fillStyle = "rgba(10,10,26,0.35)";
+  if (mask & 1) lg.fillRect(x * TILE, y * TILE, H, H);
+  if (mask & 2) lg.fillRect(x * TILE + H, y * TILE, H, H);
+  if (mask & 4) lg.fillRect(x * TILE, y * TILE + H, H, H);
+  if (mask & 8) lg.fillRect(x * TILE + H, y * TILE + H, H, H);
   lg.restore();
 }
 

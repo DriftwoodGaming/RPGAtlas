@@ -275,6 +275,8 @@ export async function showScrollText(
       if (k === "ok") state.fast = true;
       else if (k === "cancel") state.done = true;
     },
+    // Torn down from outside (quit to title, load a save): stop scrolling.
+    onClose() { state.done = true; },
   };
   ctx.uiLayer.appendChild(win);
   pushUI(ui);
@@ -425,8 +427,11 @@ function drawBalloon(g: any, entity: any, camX: number, camY: number, TILE: numb
   // A little pop-in / bob, from the sprite's head.
   const pop = Math.min(1, age / 6);
   const bob = Math.sin(age * 0.25) * 2;
-  const cx = Math.round((entity.rx + 0.5) * TILE - camX);
-  const cy = Math.round(entity.ry * TILE - camY - 10 - bob - (1 - pop) * 6);
+  // The overlay is in screen pixels, so the camera zoom applies to the position
+  // (not to the bubble, which stays readable at any zoom).
+  const zoom = ctx.cameraZoom || 1;
+  const cx = Math.round(((entity.rx + 0.5) * TILE - camX) * zoom);
+  const cy = Math.round((entity.ry * TILE - camY) * zoom - 10 - bob - (1 - pop) * 6);
   const rw = 22, rh = 20;
   g.save();
   g.globalAlpha = pop;

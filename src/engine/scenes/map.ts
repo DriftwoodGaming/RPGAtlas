@@ -35,7 +35,9 @@ import { wantsDash } from "../state/player-options.js";
 import { UIStack } from "../ui-stack.js";
 import { Interp } from "../interpreter/interp.js";
 import { Plugins } from "../plugin-runtime.js";
-import { updateZonePresence, zoneEncounterPool, mapHasZones } from "./zone-runtime.js";
+import { updateZonePresence, seedZonePresence, zoneEncounterPool, mapHasZones } from "./zone-runtime.js";
+import { cameraView, hdIsLive } from "../camera.js";
+import { makeCam, pickTile } from "../../shared/hd-camera.js";
 import { updatePresentation, tickTimer, resetScroll } from "./presentation-runtime.js";
 import { fadeTo } from "../message.js";
 import { render } from "../render-glue.js";
@@ -193,6 +195,7 @@ export async function transferPlayer(mapId: any, x: any, y: any, dir: any): Prom
   p.x = p.tx = x; p.y = p.ty = y; p.rx = x; p.ry = y; p.prx = x; p.pry = y; p.moving = false;
   p.route = null;
   if (dir != null) p.dir = dir;
+  seedZonePresence(ctx.map, p.x, p.y); // arriving in a zone isn't walking into it
   syncFollowers(true); // pile the chain onto the arrival tile
   // Beacon MP6·A (A-2): the party follows its leader through a transfer —
   // partied members' entities warp onto the arrival tile (their clients load
@@ -772,30 +775,65 @@ function consumeForcedEncounter(): boolean {
 // A tap on the map canvas paths the player there (A* around obstacles,
 // best-effort when the exact tile is blocked). Tapping an action event's
 // tile walks adjacent, faces it, and triggers it.
+/** The map tile under a point on the game screen: the exact inverse of how the
+ *  frame was drawn (scroll offset, zoom, looping axes, HD-2D tilt and raised
+ *  ground). On a looping axis the result may lie past the edge — it names the
+ *  copy of the tile the player tapped. */
+function tileAtScreen(sx: number, sy: number): { x: number; y: number } | null {
+  const TILE = Assets.TILE;
+  const p = G.player;
+  const m = ctx.map;
+  const hd = hdIsLive();
+  const { camX, camY, loopH, loopV } = cameraView(p.rx, p.ry, hd);
+  let tile: { x: number; y: number } | null;
+  if (hd) {
+    const tilt = m.hd2d && m.hd2d.tilt != null ? Number(m.hd2d.tilt) : 50;
+    const cam = makeCam(camX, camY, ctx.SCREEN_W, ctx.SCREEN_H, ctx.cameraZoom, tilt);
+    const heightAt = (x: number, y: number) =>
+      m.heights && x >= 0 && y >= 0 && x < m.width && y < m.height
+        ? Number(m.heights[y * m.width + x]) || 0
+        : 0;
+    let maxHeight = 0;
+    for (const h of m.heights || []) if (h > maxHeight) maxHeight = h;
+    tile = pickTile(cam, sx, sy, TILE, heightAt, maxHeight);
+  } else {
+    tile = {
+      x: Math.floor((sx / ctx.cameraZoom + camX) / TILE),
+      y: Math.floor((sy / ctx.cameraZoom + camY) / TILE),
+    };
+  }
+  if (!tile) return null;
+  if (!loopH && (tile.x < 0 || tile.x >= m.width)) return null;
+  if (!loopV && (tile.y < 0 || tile.y >= m.height)) return null;
+  return tile;
+}
+
 export function handleMapTap(clientX: number, clientY: number): void {
   const p = G.player;
   if (ctx.scene !== "map" || !p || UIStack.length || ctx.blockingRun || ctx.menuOpen) return;
   if (G.vehicle || p.jumping) return;
-  const TILE = Assets.TILE;
   const rect = ctx.stage.getBoundingClientRect();
   const scale = rect.width / ctx.SCREEN_W || 1;
   const sx = (clientX - rect.left) / scale;
   const sy = (clientY - rect.top) / scale;
-  const viewW = ctx.SCREEN_W / ctx.cameraZoom;
-  const viewH = ctx.SCREEN_H / ctx.cameraZoom;
-  const camX = clamp(p.rx * TILE + TILE / 2 - viewW / 2, 0, Math.max(0, ctx.map.width * TILE - viewW));
-  const camY = clamp(p.ry * TILE + TILE / 2 - viewH / 2, 0, Math.max(0, ctx.map.height * TILE - viewH));
-  const tx = Math.floor((sx / ctx.cameraZoom + camX) / TILE);
-  const ty = Math.floor((sy / ctx.cameraZoom + camY) / TILE);
-  if (tx < 0 || ty < 0 || tx >= ctx.map.width || ty >= ctx.map.height) return;
+  const tapped = tileAtScreen(sx, sy);
+  if (!tapped) return;
+  const { x: tx, y: ty } = tapped;
   const passable = (x: number, y: number) => tilePassable(x, y) && !blockingEventAt(x, y);
   const target = entityAt(tx, ty).find(
     (rt: any) => rt.page.trigger === "action" && rt.page.commands.length,
   );
   const triggerIfAdjacent = () => {
     if (!target || target.erased || !target.page) return;
-    if (Math.abs(p.x - tx) + Math.abs(p.y - ty) === 1) {
-      p.dir = dirTo(p.x, p.y, tx, ty);
+    // Walking across the seam of a looping map moves the player's coordinates to
+    // the other side, so measure the step the short way round.
+    const m = ctx.map;
+    const short = (d: number, size: number, loops: boolean) =>
+      loops ? d - Math.round(d / size) * size : d;
+    const dx = short(tx - p.x, m.width, !!(m.loop && m.loop.h));
+    const dy = short(ty - p.y, m.height, !!(m.loop && m.loop.v));
+    if (Math.abs(dx) + Math.abs(dy) === 1) {
+      p.dir = dirTo(0, 0, dx, dy);
       runEventBlocking(target, PLAYER_CTX); // tapped it
     }
   };

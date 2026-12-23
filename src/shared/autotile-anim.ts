@@ -12,7 +12,9 @@
    surfaces (editor 2D, engine, HD-2D) tick in lockstep without shared state.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 
-import { isAutotileId, autotileAnim } from "./autotile-registry";
+import { isAutotileId, autotileAnim, anyAutotileAnimated } from "./autotile-registry";
+import { layerView, entryArray } from "./layer-view";
+import type { GameMap } from "./schema";
 
 /** The frame index for a group at time `nowMs`, given its fps and frame count.
  *  Pure: frame = floor(now/1000 * fps) mod frames. Used by the editor preview
@@ -65,6 +67,18 @@ export function scanAnimatedCells(
     }
   }
   return out;
+}
+
+/** Does this map have any visible animated terrain on it? The editor surfaces
+ *  gate their repaint loop on this: having an animated water terrain in the
+ *  PROJECT is not a reason to redraw a map that never uses it. */
+export function mapHasAnimatedTerrain(m: GameMap | null | undefined): boolean {
+  if (!m || !anyAutotileAnimated()) return false;
+  for (const e of layerView(m)) {
+    const arr = e.visible ? entryArray(m, e) : null;
+    if (arr && arr.some((id) => !!id && isAutotileId(id) && !!autotileAnim(id))) return true;
+  }
+  return false;
 }
 
 /**

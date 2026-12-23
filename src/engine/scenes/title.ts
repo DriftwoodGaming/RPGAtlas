@@ -20,6 +20,7 @@ import { clearTickTimers } from "../../shared/sim/timers.js";
 import { applyWindowTone } from "../state/window-tone.js";
 import { loadMap, initPlayer, syncFollowers } from "./map-runtime.js";
 import { resetPresentation } from "./presentation-runtime.js";
+import { seedZonePresence } from "./zone-runtime.js";
 import { optionsMenu } from "./menus.js";
 import { fadeTo } from "../message.js";
 import { render } from "../render-glue.js";
@@ -78,6 +79,7 @@ export async function newGame(start?: { mapId: number; x: number; y: number }): 
   G.player.transparent = !!ctx.proj.system.startTransparent;
   await loadMap(start ? start.mapId : ctx.proj.system.startMapId);
   syncFollowers(true);
+  seedZonePresence(ctx.map, G.player.x, G.player.y);
   ctx.scene = "map";
 }
 

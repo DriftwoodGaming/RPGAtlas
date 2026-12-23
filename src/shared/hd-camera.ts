@@ -1,5 +1,6 @@
-/* RPGAtlas — src/editor/map-editor/hd-camera.ts
-   Pure camera math for the live HD-2D viewport (Phase 3 Stage C).
+/* RPGAtlas — src/shared/hd-camera.ts
+   Pure camera math for the live HD-2D viewport (Phase 3 Stage C) and for
+   tap-to-move on HD-2D maps in the player (pickTile).
 
    The viewport drives the Phase 2 three.js renderer through its
    available/setMap/renderFrame surface. That renderer computes its own camera
@@ -86,6 +87,24 @@ export function projectToScreen(cam: ViewCam, world: Vec3): { sx: number; sy: nu
     sy: (1 - (ndcY * 0.5 + 0.5)) * cam.h,
     visible: true,
   };
+}
+
+/** The map tile under a viewport pixel, taking raised ground into account.
+ *  `heightAt` gives a tile's height in tile units (0 off the map), `maxHeight`
+ *  the tallest on the map. Walks the height levels from the top down, so a tap on
+ *  a cliff — its top or its front face — picks the cliff and not whatever is
+ *  hidden behind it. */
+export function pickTile(
+  cam: ViewCam, sx: number, sy: number, tileSize: number,
+  heightAt: (x: number, y: number) => number, maxHeight = 0,
+): { x: number; y: number } | null {
+  for (let level = Math.max(0, Math.ceil(maxHeight)); level >= 0; level--) {
+    const hit = screenToPlane(cam, sx, sy, level * tileSize);
+    if (!hit) continue;
+    const x = Math.floor(hit.wx / tileSize), y = Math.floor(hit.wz / tileSize);
+    if (level === 0 || heightAt(x, y) >= level) return { x, y };
+  }
+  return null;
 }
 
 /** Unproject a viewport pixel onto a horizontal plane y=planeY, returning world

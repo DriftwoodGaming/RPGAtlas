@@ -22,10 +22,11 @@ interface WidgetNode {
   flashTimer?: any;
   fill?: any;
   value?: any;
+  shown?: string; // last text written, so an unchanged value never touches the DOM
 }
 
 let root: any = null;
-let layoutSignature = "";
+let builtDesign: any = null; // the design the current DOM was built from
 let nodes: WidgetNode[] = [];
 let designSource: any = null;
 let cachedDesign: any = null;
@@ -119,9 +120,10 @@ function rebuildDom(hud: any): void {
 
 function ensureDom(): any {
   const hud = design();
-  const sig = JSON.stringify(hud);
-  if (!root || !root.isConnected || sig !== layoutSignature) {
-    layoutSignature = sig;
+  // design() returns the same object until the project's HUD design changes, so
+  // identity is enough here (this runs every frame).
+  if (!root || !root.isConnected || hud !== builtDesign) {
+    builtDesign = hud;
     rebuildDom(hud);
   }
   return hud;
@@ -206,11 +208,18 @@ function updateDataWidget(node: WidgetNode): void {
   const widget = node.widget;
   const value = boundValue(widget);
   if (widget.type === "gauge") {
-    node.value.textContent = value.text + " / " + value.max;
-    node.fill.style.width = clamp((value.current / Math.max(1, value.max)) * 100, 0, 100) + "%";
+    const text = value.text + " / " + value.max;
+    const width = clamp((value.current / Math.max(1, value.max)) * 100, 0, 100) + "%";
+    if (node.shown === text + "|" + width) return;
+    node.shown = text + "|" + width;
+    node.value.textContent = text;
+    node.fill.style.width = width;
   } else if (widget.type === "text") {
     const prefix = widget.label || widget.text || "";
-    node.el.textContent = prefix + (widget.binding && widget.binding !== "none" ? (prefix ? ": " : "") + value.text : "");
+    const text = prefix + (widget.binding && widget.binding !== "none" ? (prefix ? ": " : "") + value.text : "");
+    if (node.shown === text) return;
+    node.shown = text;
+    node.el.textContent = text;
   }
 }
 

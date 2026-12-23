@@ -19,6 +19,7 @@
 import type { AdvLayer, Stamp, ZoneShape } from "../../shared/schema";
 import { classicStack, repairLayersAdv, nextLayerId, type CoreRole } from "../../shared/layer-view";
 import type { TileFlags } from "../../shared/tile-flags";
+import type { CellRect } from "../../shared/layer-composite";
 
 export type AdvTool = "pen" | "erase" | "fill" | "rect" | "shadow";
 /** Which right-rail tab the Advanced panel shows. */
@@ -78,7 +79,8 @@ export const advState = {
 /** Panel refresh callbacks, bound on mount so the Layers/paint modules can
  *  redraw without importing adv-panel back (breaks the import cycle). */
 export const advHooks = {
-  render: () => {},        // redraw only the canvas (live paint feedback)
+  // redraw only the canvas (live paint feedback); with `dirty`, only those cells
+  render: (() => {}) as (dirty?: CellRect[]) => void,
   rebuildLayers: () => {}, // rebuild the Layers list
   rebuildObjects: () => {}, // rebuild the Objects palette / inspector
   rebuild: () => {},       // full panel rebuild (tree + layers + canvas)

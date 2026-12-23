@@ -15,7 +15,7 @@ import {
 import { $ } from "./dom";
 import { modalRoot } from "./modals";
 import { loadStored, saveNow, importProject, openFolderRoot } from "./persistence";
-import { renderMap, renderPalette } from "./map-editor/map-render";
+import { renderMap, renderMapCells, renderPalette } from "./map-editor/map-render";
 import { undo, redo } from "./map-editor/history";
 import { copySelection, startPaste, clearSelection } from "./map-editor/clipboard";
 import { setStatus } from "./map-editor/status";
@@ -228,7 +228,7 @@ export async function bootWithProject(project: any) {
     if (S.suppressNextCtxMenu) { S.suppressNextCtxMenu = false; return; }
     if (S.mode === "event") openCanvasMenu(e);
   });
-  S.mapCanvas.addEventListener("mouseleave", () => { S.hoverCell = null; S.hoverQuad = 0; renderMap(); });
+  S.mapCanvas.addEventListener("mouseleave", () => { S.hoverCell = null; S.hoverQuad = 0; renderMapCells(); });
 
   // ctrl+wheel zooms around the cursor
   $("mapscroll").addEventListener("wheel", (e: any) => {

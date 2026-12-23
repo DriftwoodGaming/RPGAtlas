@@ -148,6 +148,17 @@ function fadeSlot(actx: AudioContext, slot: Slot, to: number, ms: number, thenSt
 let bgmSlot: Slot | null = null;
 const bgsSlots = new Map<string, Slot & { vol: number }>();
 let meSlot: Slot | null = null;
+// Looking up a sound's URL is asynchronous, so by the time it arrives a newer
+// request may have replaced this one. Each channel numbers its requests, and a
+// request that is no longer the latest gives up instead of starting a stray loop
+// nobody holds a handle to.
+let bgmRequest = 0;
+let ambienceRequest = 0;
+let meRequest = 0;
+// What the running jingle did to the BGM. Kept here, not per jingle: when a second
+// jingle cuts the first one off, the LAST one to end has to undo it.
+let bgmDucked = false;
+let bgmInterrupted: Slot | null = null;
 const seBuffers = new Map<string, AudioBuffer>();
 const SE_CACHE_MAX = 32;
 
@@ -175,6 +186,7 @@ function seekWhenReady(el: HTMLAudioElement, seconds: number): void {
  *  (MZ parameter-update semantics: volume/pitch/pan/seek without a restart). */
 export async function playBgm(key: string, opts: BgmOpts = {}): Promise<void> {
   const level = opts.vol == null ? 1 : Math.max(0, Math.min(1, opts.vol));
+  const request = ++bgmRequest;
   if (bgmSlot && bgmSlot.key === key) {
     const { actx } = Sfx.getBuses();
     fadeSlot(actx, bgmSlot, level, 250, false);
@@ -184,6 +196,7 @@ export async function playBgm(key: string, opts: BgmOpts = {}): Promise<void> {
     return;
   }
   const url = await urlFor(key);
+  if (request !== bgmRequest) return; // stopped or replaced while loading
   if (!url) {
     console.warn("[audio] missing BGM asset " + key);
     return;
@@ -206,6 +219,7 @@ export function bgmPosition(): { key: string; pos: number } | null {
 
 /** Fade out and stop the streamed BGM (procedural themes call this too). */
 export function stopBgm(opts: { fadeMs?: number } = {}): void {
+  bgmRequest++; // also cancels a BGM that is still loading
   if (!bgmSlot) return;
   const fade = opts.fadeMs == null ? DEFAULT_FADE : Math.max(0, opts.fadeMs);
   const { actx } = Sfx.getBuses();
@@ -217,6 +231,7 @@ export function stopBgm(opts: { fadeMs?: number } = {}): void {
  *  overrides the 500 ms default (M4·B Fadeout BGS). */
 export async function setAmbience(layers: AmbienceLayer[], opts: { fadeMs?: number } = {}): Promise<void> {
   const fade = opts.fadeMs == null ? 500 : Math.max(0, opts.fadeMs);
+  const request = ++ambienceRequest;
   const current = Array.from(bgsSlots.values(), (s) => ({ key: s.key, vol: s.vol }));
   const { start, stop, retune } = ambienceDiff(current, layers || []);
   if (!start.length && !stop.length && !retune.length) return;
@@ -233,6 +248,7 @@ export async function setAmbience(layers: AmbienceLayer[], opts: { fadeMs?: numb
   }
   for (const { key, vol, pitch, pan } of start) {
     const url = await urlFor(key);
+    if (request !== ambienceRequest) return; // the newer list starts what it needs
     if (!url) {
       console.warn("[audio] missing ambience asset " + key);
       continue;
@@ -250,34 +266,42 @@ export async function setAmbience(layers: AmbienceLayer[], opts: { fadeMs?: numb
  *  the jingle ends; a procedural chiptune still ducks (it has no position to
  *  pause — spec-logged). */
 export async function playMe(key: string, opts: SlotOpts & { interrupt?: boolean; vol?: number } = {}): Promise<void> {
+  const request = ++meRequest;
   const url = await urlFor(key);
-  if (!url) return;
+  if (!url || request !== meRequest) return;
   const { actx, me, bgm } = Sfx.getBuses();
   if (meSlot) fadeSlot(actx, meSlot, 0, 120, true);
-  const paused = opts.interrupt && bgmSlot && !bgmSlot.el.paused ? bgmSlot : null;
-  if (paused) paused.el.pause();
-  const duck = !paused;
-  const restore = bgm.gain.value;
-  if (duck) {
+  // The player's music volume. The jingle bus always sits at exactly that level
+  // and is never ducked, so read it there: the BGM bus itself may be mid-duck.
+  const rampBgm = (scale: number, seconds: number) => {
     const t = actx.currentTime;
     bgm.gain.cancelScheduledValues(t);
     bgm.gain.setValueAtTime(bgm.gain.value, t);
-    bgm.gain.linearRampToValueAtTime(restore * 0.2, t + 0.25);
+    bgm.gain.linearRampToValueAtTime(me.gain.value * scale, t + seconds);
+  };
+  if (opts.interrupt && bgmSlot && (bgmSlot === bgmInterrupted || !bgmSlot.el.paused)) {
+    bgmSlot.el.pause();
+    bgmInterrupted = bgmSlot;
+  } else {
+    bgmDucked = true;
+    rampBgm(0.2, 0.25);
   }
   const slot = makeSlot(actx, me, url, key, false, opts.vol == null ? 1 : Math.max(0, Math.min(1, opts.vol)), opts);
   meSlot = slot;
-  slot.el.onended = () => {
-    if (meSlot === slot) meSlot = null;
-    if (paused) {
-      // Resume the interrupted BGM if it's still the live slot.
-      if (paused === bgmSlot && paused.el.dataset.dead !== "1") playElement(paused.el);
-      return;
+  const finish = () => {
+    if (meSlot !== slot) return; // a newer jingle took over and will clean up
+    meSlot = null;
+    const resume = bgmInterrupted;
+    bgmInterrupted = null;
+    // Resume the interrupted BGM if it's still the live slot.
+    if (resume && resume === bgmSlot && resume.el.dataset.dead !== "1") playElement(resume.el);
+    if (bgmDucked) {
+      bgmDucked = false;
+      rampBgm(1, 0.4);
     }
-    const t2 = actx.currentTime;
-    bgm.gain.cancelScheduledValues(t2);
-    bgm.gain.setValueAtTime(bgm.gain.value, t2);
-    bgm.gain.linearRampToValueAtTime(restore, t2 + 0.4);
   };
+  slot.el.onended = finish;
+  slot.el.onerror = finish; // a broken jingle file must not leave the music quiet
 }
 
 async function seBuffer(key: string): Promise<AudioBuffer | null> {

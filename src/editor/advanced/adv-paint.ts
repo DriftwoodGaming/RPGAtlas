@@ -13,11 +13,13 @@
 
 import { TILE, editorState as S, curMap } from "../editor-state";
 import { touch } from "../persistence";
-import { renderMap, normRect } from "../map-editor/map-render";
+import { renderMap, renderMapCells, normRect } from "../map-editor/map-render";
 import { pushUndo } from "../map-editor/history";
 import { layerView } from "../../shared/layer-view";
 import { isAutotileId } from "../../shared/autotile-registry";
 import { withFlags } from "../../shared/tile-flags";
+import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
+import type { CellRect } from "../../shared/layer-composite";
 import { advState, advHooks, ensureLayersAdv, findLayer } from "./adv-state";
 import { placeStampAt } from "./adv-stamps";
 
@@ -100,10 +102,13 @@ function floodFill(m: any, arr: number[], x: number, y: number, t: number) {
   }
 }
 
-function afterEdit() {
+/** Save + redraw both canvases: all of the map, or just the `dirty` cells. */
+function afterEdit(dirty?: CellRect) {
   touch();          // autosave + viewportDirty (live HD-2D) + advDirty (debounced)
-  advHooks.render(); // immediate Advanced-canvas feedback
-  renderMap();      // keep the Standard canvas in lockstep
+  advHooks.render(dirty && [dirty]); // immediate Advanced-canvas feedback
+  // keep the Standard canvas in lockstep
+  if (dirty) renderMapCells(dirty);
+  else renderMap();
 }
 
 function paintAt(m: any, arr: number[], cell: { x: number; y: number }) {
@@ -127,6 +132,9 @@ export function attachAdvPainting(canvas: HTMLCanvasElement) {
     if (!m) return;
     const cell = cellFromMouse(canvas, e);
     if (!cell) return;
+    // A stroke starts here: the next mouse move is joined up from this cell.
+    advState.hoverCell = cell;
+    advState.hoverQuad = advState.tool === "shadow" ? quadFromMouse(canvas, e) : 0;
     // Shadow Pen (Phase 8): left paints a shadow quadrant, right erases it —
     // matching the Standard editor. Shadows are map-level, so no active paintable
     // layer is required; both mouse buttons are handled here.
@@ -160,18 +168,27 @@ export function attachAdvPainting(canvas: HTMLCanvasElement) {
     if (!m) return;
     const cell = cellFromMouse(canvas, e);
     const q = cell && advState.tool === "shadow" ? quadFromMouse(canvas, e) : 0;
-    const changed = !cell || !advState.hoverCell || cell.x !== advState.hoverCell.x || cell.y !== advState.hoverCell.y || q !== advState.hoverQuad;
+    const last = advState.hoverCell, lastQuad = advState.hoverQuad;
+    const changed = !cell ? !!last : !last || cell.x !== last.x || cell.y !== last.y || q !== lastQuad;
+    if (!changed) return; // still on the same cell: nothing to paint or redraw
     advState.hoverCell = cell;
     advState.hoverQuad = q;
-    if (!cell) { if (changed) advHooks.render(); return; }
+    if (!cell) { advHooks.render([]); return; }
     if (advState.painting && advState.tool === "shadow") {
-      paintShadowCell(m, cell, q, advState.shadowSet);
-      afterEdit();
+      const quads = strokeQuads(last, lastQuad, cell, q);
+      for (const c of quads) paintShadowCell(m, c, c.quad, advState.shadowSet);
+      afterEdit(cellBounds(quads));
     } else if (advState.painting && (advState.tool === "pen" || advState.tool === "erase")) {
       const arr = activeArray(m);
-      if (arr) { paintAt(m, arr, cell); afterEdit(); }
-    } else if (changed) {
-      advHooks.render();
+      if (arr) {
+        // Every cell the mouse crossed since the last report, so quick drags
+        // leave no gaps. Reach: the brush, plus one cell for terrain edges.
+        const cells = strokeCells(last, cell);
+        for (const c of cells) paintAt(m, arr, c);
+        afterEdit(cellBounds(cells, Math.floor(Math.max(1, S.brushSize) / 2) + 1));
+      }
+    } else {
+      advHooks.render([]);
     }
   });
   const finish = () => {

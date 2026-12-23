@@ -4,6 +4,27 @@
 
 export const PATCH_NOTES = [
   {
+    date: "December 23, 2026",
+    title: "Smoother big maps, and an eraser that behaves",
+    summary:
+      "Painting on large maps no longer lags, HD-2D maps with animated water run several times faster, and a round of fixes stops lost tiles, stuck music and frozen games.",
+    items: [
+      "Painting and moving the mouse over a big map now redraws only the tiles that changed, in both the Standard and Advanced map editors.",
+      "HD-2D maps with animated water or other animated terrain run much faster, and crowds of characters that are off-screen no longer slow the picture down.",
+      "Fixed: with Layer on Auto, wobbling the Eraser inside one tile kept peeling off the layers underneath, right down to the ground. One stroke now takes one layer.",
+      "Fixed: dragging the pen, eraser, shadow, height, region or passability brush quickly left gaps. Strokes are now continuous.",
+      "Fixed: a single error during play could freeze the game for good. It now carries on.",
+      "Fixed: see-through characters and characters in tall grass slowly used up graphics memory on HD-2D maps.",
+      "Fixed: two characters could step onto the same tile at the same moment.",
+      "Fixed: Action Combat enemies could hurt the player during a conversation or cutscene.",
+      "Fixed: arriving inside a transfer zone sent you straight back on your next step. Sound and weather zones now also start as soon as you arrive.",
+      "Fixed: tap-to-move went to the wrong tile on HD-2D maps, on looping maps, and while the map was scrolled.",
+      "Fixed: animated terrain stood still when its layer was inside a group, lost its layer tint, and painted over the parallax background.",
+      "Fixed: playing two jingles close together could leave the music quiet or stopped, and music or ambience cancelled while loading could start anyway.",
+      "Fixed: emotion balloons floated away from their character when the camera was zoomed.",
+    ],
+  },
+  {
     date: "August 2, 2026",
     version: "2.1.0",
     title: "Move routes, dice damage, and a condition builder you can read",

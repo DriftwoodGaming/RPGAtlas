@@ -12,7 +12,7 @@
      ground), wheel to zoom toward the cursor, Shift/right-drag to change the
      tilt; independent of map.hd2d.tilt, which the game uses.
    - drag gizmos for point lights: handles float over each map.lights entry
-     (projected with hd-camera.ts so they track the rendered position), drag to
+     (projected with src/shared/hd-camera.ts so they track the rendered position), drag to
      move, double-click empty space to add, ✕ to remove, with a live
      colour/radius inspector. This is the first editor affordance for map.lights
      (previously only light-named events fed the renderer).
@@ -27,16 +27,19 @@
 
 import { Assets, TILE, curMap } from "../editor-state";
 import { drawLayerCell } from "../../shared/autotile-draw";
-import { composeAdvBuffers } from "../../shared/layer-composite";
+import {
+  composeAdvBuffers, drawCellShadow, lowerEntries, recomposeLowerCell,
+} from "../../shared/layer-composite";
+import { entryArray } from "../../shared/layer-view";
 import { anyAutotileAnimated } from "../../shared/autotile-registry";
-import { frameAt } from "../../shared/autotile-anim";
+import { frameAt, scanAnimatedCells } from "../../shared/autotile-anim";
 import { Renderer as GLRender } from "../../renderer/index.js";
 import { h } from "../dom";
 import { effectivePass } from "./map-render";
 import { flashStatus } from "./status";
 import { touch } from "../persistence";
 import { focusPanel, isPanelVisible, getFocusedPanel, togglePanel } from "../dock/dock";
-import { makeCam, projectToScreen, screenToPlane, clampTilt, clampZoom, type ViewCam } from "./hd-camera";
+import { makeCam, projectToScreen, screenToPlane, clampTilt, clampZoom, type ViewCam } from "../../shared/hd-camera";
 
 export const VIEWPORT_PANEL = "hd";
 
@@ -55,6 +58,7 @@ let dirty = true;
 let builtMapId = 0;
 let lastBuild = 0;
 let lastAnimFrame = 0; // terrain-anim frame the buffers were last built at
+let builtLower: HTMLCanvasElement | null = null; // the ground picture setMap was given
 let tick = 0; // preview animation clock (water waves etc.)
 let kick: any = null; // one-shot re-render covering rAF pauses in hidden panels
 
@@ -123,6 +127,21 @@ function buildBuffers(m: any, frame = 0) { // same composition as the engine's p
   return { lower, upper };
 }
 
+/** Advance the animated tiles of the already-built ground picture. False when
+ *  the renderer can't patch it and needs a full rebuild. */
+function animateTerrain(m: any, frame: number): boolean {
+  const entries = lowerEntries(m);
+  const cells = scanAnimatedCells(entries.map((e) => entryArray(m, e)!), m.width, m.height);
+  if (!cells.length) return true;
+  if (!builtLower) return false;
+  const lg = builtLower.getContext("2d");
+  for (const c of cells) {
+    recomposeLowerCell(lg, m, c.x, c.y, frame, Assets.drawTile, TILE, "#101018", entries);
+    drawCellShadow(lg, m, c.x, c.y, TILE);
+  }
+  return GLRender.updateLowerCells(builtLower, cells);
+}
+
 // Tile-space height (floor) under a light, matching the renderer's per-tile
 // elevation — used only to float the gizmo handle where the light renders.
 function heightAt(m: any, rx: number, ry: number): number {
@@ -147,17 +166,19 @@ function renderOnce() {
   if (m.id !== camMapId) recenterCamera(m); // fresh map → recenter + seed tilt
 
   const now = performance.now();
-  // Animated terrain (Phase 8 Stage C): rebuild the buffers when the shared
-  // preview frame (a nominal 4fps clock) advances, so water animates in the
-  // live HD viewport. No animated group ⇒ animFrame stays 0 and never forces
-  // a rebuild — classic behaviour untouched.
-  const animOn = anyAutotileAnimated();
-  const curFrame = animOn ? frameAt(now, 4, 60) : 0;
-  const animAdvanced = animOn && curFrame !== lastAnimFrame;
-  if ((dirty || builtMapId !== m.id || animAdvanced) && now - lastBuild > 200) {
+  // Animated terrain (Phase 8 Stage C): when the shared preview frame (a
+  // nominal 4fps clock) advances, repaint the animated tiles in place so water
+  // moves in the live HD viewport. No animated group ⇒ curFrame stays 0 and
+  // nothing happens — classic behaviour untouched.
+  const curFrame = anyAutotileAnimated() ? frameAt(now, 4, 60) : 0;
+  if ((dirty || builtMapId !== m.id) && now - lastBuild > 200) {
     const b = buildBuffers(m, curFrame);
     GLRender.setMap(b.lower, b.upper, m);
+    builtLower = b.lower;
     builtMapId = m.id; dirty = false; lastBuild = now; lastAnimFrame = curFrame;
+  } else if (!dirty && builtMapId === m.id && curFrame !== lastAnimFrame) {
+    lastAnimFrame = curFrame;
+    if (!animateTerrain(m, curFrame)) dirty = true; // couldn't patch it → rebuild
   }
 
   const camXc = Math.max(-w, Math.min(camX, m.width * TILE));

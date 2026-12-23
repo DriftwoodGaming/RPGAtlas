@@ -10,7 +10,7 @@
 import { Assets, DataDefaults, RA, TILE, editorState as S, curMap } from "../editor-state";
 import { showPopupMenu } from "../modals";
 import { touch } from "../persistence";
-import { renderMap, renderPalette, normRect } from "./map-render";
+import { renderMap, renderMapCells, renderPalette, normRect } from "./map-render";
 import { pushUndo } from "./history";
 import { stampPaste, cancelPaste, copySelection } from "./clipboard";
 import { setStatus, flashStatus } from "./status";
@@ -23,6 +23,7 @@ import { openEventEditor } from "../event-editor/event-editor";
 import { setMode, refreshToolbar } from "../workspace";
 import { isAutotileId } from "../../shared/autotile-registry";
 import { tileId } from "../../shared/tile-flags";
+import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
 
   // ============================ painting ============================
   export function cellFromMouse(e: any) {
@@ -92,22 +93,44 @@ import { tileId } from "../../shared/tile-flags";
       }
     }
   }
+  // Cells the current eraser stroke already cleared. With Layer on Auto the
+  // eraser takes the TOP tile off a cell; without this, dragging back over a cell
+  // (or just wobbling inside it) peeled off the next layer down each time, right
+  // through to the ground.
+  let erasedThisStroke = new Set<number>();
+  function eraseCell(x: number, y: number) {
+    const i = y * curMap().width + x;
+    if (erasedThisStroke.has(i)) return;
+    erasedThisStroke.add(i);
+    setCell(x, y, 0, S.layer === "auto" ? topLayerAt(x, y) : S.layer);
+  }
+  /** How far around a painted cell the picture can change: the brush, plus one
+   *  cell for terrain edges. */
+  function brushReach(): number {
+    return Math.floor(Math.max(1, S.brushSize) / 2) + 1;
+  }
   export function paintAt(cell: any) {
+    applyPaint(cell);
+    touch(); renderMap();
+  }
+  function applyPaint(cell: any) {
     if (S.tool === "pen") {
       forBrush(cell, (x, y) => setCell(x, y, S.selectedTile, resolvePaintLayer(S.selectedTile, x, y)));
     } else if (S.tool === "erase") {
-      forBrush(cell, (x, y) => setCell(x, y, 0, S.layer === "auto" ? topLayerAt(x, y) : S.layer));
+      forBrush(cell, eraseCell);
     } else if (S.tool === "fill") {
       const def = Assets.tiles[S.selectedTile];
       const ln = S.layer === "auto" ? (def && def.terrain ? "ground" : "decor") : S.layer;
       floodFill(cell.x, cell.y, S.selectedTile, ln);
     }
-    touch(); renderMap();
   }
   export function paintShadow(cell: any, bit: any, add: any) {
+    applyShadow(cell, bit, add);
+    touch(); renderMap();
+  }
+  function applyShadow(cell: any, bit: any, add: any) {
     const m = curMap(), i = cell.y * m.width + cell.x, sh = shadowsOf(m);
     sh[i] = add ? (sh[i] | bit) : (sh[i] & ~bit);
-    touch(); renderMap();
   }
   export function paintPass(cell: any, val: any) {
     const m = curMap();
@@ -262,6 +285,10 @@ import { tileId } from "../../shared/tile-flags";
   export function onCanvasDown(e: any) {
     const cell = cellFromMouse(e);
     if (!cell) return;
+    // A stroke starts here: the next mouse move is joined up from this cell.
+    S.hoverCell = cell;
+    S.hoverQuad = S.tool === "shadow" && S.mode === "map" ? quadFromMouse(e) : 0;
+    erasedThisStroke = new Set();
     if (S.pasteMode) {
       if (e.button === 0) stampPaste(cell);
       else if (e.button === 2) { S.suppressNextCtxMenu = true; cancelPaste(); }
@@ -348,22 +375,36 @@ import { tileId } from "../../shared/tile-flags";
   export function onCanvasMove(e: any) {
     const cell = cellFromMouse(e);
     const q = cell && S.tool === "shadow" && S.mode === "map" ? quadFromMouse(e) : 0;
-    const changed = !cell || !S.hoverCell || cell.x !== S.hoverCell.x || cell.y !== S.hoverCell.y || q !== S.hoverQuad;
+    const last = S.hoverCell, lastQuad = S.hoverQuad;
+    const changed = !cell ? !!last : !last || cell.x !== last.x || cell.y !== last.y || q !== lastQuad;
+    // Still on the same cell: nothing to paint or redraw.
+    if (!changed) return;
     S.hoverCell = cell; S.hoverQuad = q;
-    if (!cell) { if (changed) renderMap(); return; }
+    if (!cell) { renderMapCells(); return; }
+    // Write every cell the mouse crossed since the last report, then repaint them.
+    const stroke = (write: (c: any) => void, reach = 0) => {
+      const cells = strokeCells(last, cell);
+      cells.forEach(write);
+      touch();
+      renderMapCells(cellBounds(cells, reach));
+    };
+    const m = curMap();
     if (S.selecting) {
       S.selection = normRect(S.selAnchor, cell);
       renderMap();
     } else if (S.mode === "map" && S.painting && (S.tool === "pen" || S.tool === "erase")) {
-      paintAt(cell);
+      stroke(applyPaint, brushReach());
     } else if (S.mode === "map" && S.painting && S.tool === "shadow") {
-      paintShadow(cell, q, S.shadowSet);
+      const quads = strokeQuads(last, lastQuad, cell, q);
+      for (const c of quads) applyShadow(c, c.quad, S.shadowSet);
+      touch();
+      renderMapCells(cellBounds(quads));
     } else if (S.mode === "pass" && S.painting) {
-      paintPass(cell, S.passVal);
+      stroke((c) => { passOvOf(m)[c.y * m.width + c.x] = S.passVal; });
     } else if (S.mode === "height" && S.painting && S.tool !== "rect" && S.tool !== "circle" && S.tool !== "fill") {
-      paintHeight(cell, S.tool === "erase" ? 0 : S.heightVal);
+      stroke((c) => { heightsOf(m)[c.y * m.width + c.x] = S.tool === "erase" ? 0 : S.heightVal; });
     } else if (S.mode === "region" && S.painting && S.tool !== "fill") {
-      paintRegion(cell, S.tool === "erase" ? 0 : S.regionVal);
+      stroke((c) => { regionsOf(m)[c.y * m.width + c.x] = S.tool === "erase" ? 0 : S.regionVal; });
     } else if (S.mode === "event" && S.dragEvent && (S.dragEvent.x !== cell.x || S.dragEvent.y !== cell.y)) {
       if (!eventAt(cell.x, cell.y)) {
         if (!S.dragPushed) { S.dragPushed = true; pushUndo("Move event"); S.dragEvent = curMap().events.find((ev: any) => ev.id === S.dragEvent.id); S.selectedEvent = S.dragEvent; }
@@ -371,12 +412,15 @@ import { tileId } from "../../shared/tile-flags";
         touch();
       }
       renderMap();
-    } else if (changed) {
-      renderMap();
+    } else {
+      renderMapCells();
     }
     setStatus();
   }
   export function onCanvasUp() {
+    // Bound to the window, so it hears every click in the whole editor; without a
+    // map gesture in progress there is nothing to finish or redraw.
+    if (!S.selecting && !S.painting && !S.dragEvent && !S.rectStart) return;
     if (S.selecting) {
       S.selecting = false; S.selAnchor = null;
       refreshToolbar(); renderMap();

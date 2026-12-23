@@ -29,7 +29,9 @@ import {
 } from "./scenes/map-runtime.js";
 import { bushAt } from "./scenes/tile-behavior.js";
 import { updateHud } from "./hud.js";
-import { drawPresentation, scrollOffsetPx } from "./scenes/presentation-runtime.js";
+import { drawPresentation } from "./scenes/presentation-runtime.js";
+import { cameraView, hdIsLive } from "./camera.js";
+import { VariantCache } from "../shared/variant-cache.js";
 import { motionReduced } from "./state/player-options.js";
 import { weatherMotionScale } from "../shared/a11y.js";
 // The fixed tick length is owned by the loop (src/engine/loop.ts); render()
@@ -47,7 +49,7 @@ export async function render(): Promise<void> {
   // back to the Canvas 2D path for as long as the loss lasts instead of
   // freezing on the last GL frame (Renderer recovers hdActive's underlying
   // resources on webglcontextrestored, so this is just a live override).
-  const hdLive = ctx.hdActive && !(typeof Renderer !== "undefined" && Renderer.isLost());
+  const hdLive = hdIsLive();
   ctx.g2d.clearRect(0, 0, ctx.SCREEN_W, ctx.SCREEN_H);
   if (!hdLive || ctx.scene !== "map") {
     ctx.g2d.fillStyle = "#101018";
@@ -75,19 +77,9 @@ export async function render(): Promise<void> {
   const alpha = clamp(ctx.loopAcc / TICK_MS, 0, 1);
   const ip = (pv: any, cv: any) => (pv == null ? cv : pv + (cv - pv) * alpha);
   const pix = ip(p.prx, p.rx), piy = ip(p.pry, p.ry);
-  const viewW = ctx.SCREEN_W / ctx.cameraZoom, viewH = ctx.SCREEN_H / ctx.cameraZoom;
-  // Map-scene camera offset from a Scroll Map command (Project Compass M2·A);
-  // added to the follow-camera before edge-clamping so it can't leave the map.
-  const scr = ctx.scene === "map" ? scrollOffsetPx() : { x: 0, y: 0 };
-  // Looping maps (Project Compass M4·A, Canvas-2D path only): the camera stays
-  // centered on the player along a looping axis — the buffers draw wrapped
-  // below. Bounded maps (and the HD path) keep the exact edge clamp.
-  const loopH = !hdLive && !!(ctx.map.loop && ctx.map.loop.h);
-  const loopV = !hdLive && !!(ctx.map.loop && ctx.map.loop.v);
-  const rawCamX = pix * TILE + TILE / 2 - viewW / 2 + scr.x;
-  const rawCamY = piy * TILE + TILE / 2 - viewH / 2 + scr.y;
-  const camX = loopH ? rawCamX : clamp(rawCamX, 0, Math.max(0, ctx.map.width * TILE - viewW));
-  const camY = loopV ? rawCamY : clamp(rawCamY, 0, Math.max(0, ctx.map.height * TILE - viewH));
+  // The follow camera (scroll offset, edge clamp, looping axes) — shared with
+  // tap-to-move, which has to invert it (camera.ts).
+  const { camX, camY, viewW, viewH, loopH, loopV } = cameraView(pix, piy, hdLive);
   const drawables = [];
   for (const rt of ctx.evRTs) {
     if (rt.erased || !rt.page || rt.charsetIdx < 0) continue;
@@ -193,6 +185,7 @@ export async function render(): Promise<void> {
       timeOfDay: G.timeOfDay == null ? 12 : G.timeOfDay,
       motionScale: weatherMotionScale(reduceMotion),
     });
+    fadedFrames.trim(); // after the draw, so nothing on screen is released
   }
 
   if (!hdLive) {
@@ -375,10 +368,18 @@ function drawCharBush(g: any, idx: any, dir: any, frame: any, px: number, py: nu
   g.restore();
 }
 
+/** Faded copies of sprite frames for the HD path, reused across frames. The
+ *  renderer keeps one GPU texture per canvas, so an evicted copy hands its
+ *  texture back. */
+const fadedFrames = new VariantCache<any, any>(256, (canvas) => Renderer.releaseSprite(canvas));
+
 /** HD path: a copy of the cached charset frame with the bottom band faded
  *  (the cache canvas itself must stay untouched). */
 function bushFadedFrame(idx: any, dir: any, frame: any): any {
   const src = Assets.charFrameCanvas(idx, dir, frame);
+  return fadedFrames.get(src, "bush", () => makeBushFadedFrame(src));
+}
+function makeBushFadedFrame(src: any): any {
   const c = document.createElement("canvas");
   c.width = src.width;
   c.height = src.height;
@@ -399,6 +400,9 @@ function entityAlpha(d: any): number {
 /** The same frame at a lower opacity, for the HD path — which takes a canvas
  *  per sprite, so the fade is baked in the way bushFadedFrame bakes its own. */
 function fadedFrame(src: any, alpha: number): any {
+  return fadedFrames.get(src, "a" + Math.round(alpha * 255), () => makeFadedFrame(src, alpha));
+}
+function makeFadedFrame(src: any, alpha: number): any {
   const c = document.createElement("canvas");
   c.width = src.width;
   c.height = src.height;

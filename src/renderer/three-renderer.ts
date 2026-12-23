@@ -1096,64 +1096,13 @@ export function createThreeRenderer(): any {
   // color map (tile class, scaled by pixel luminance so bright panes glow and
   // dark frames don't). Raw DataTextures — a canvas would premultiply the
   // normal RGB by the spec alpha and corrupt it.
-  function buildAuxTextures(
-    ch: { canvas: HTMLCanvasElement; x: number; y: number; w: number; h: number },
-    map: any,
-  ): { mat: THREE.DataTexture; emis: THREE.DataTexture } {
+  type MapChunk = { canvas: HTMLCanvasElement; x: number; y: number; w: number; h: number };
+  function buildAuxTextures(ch: MapChunk, map: any): { mat: THREE.DataTexture; emis: THREE.DataTexture } {
     const w = ch.w,
       h = ch.h;
-    const img = ch.canvas.getContext("2d")!.getImageData(0, 0, w, h).data;
-    const lum = new Float32Array(w * h);
-    for (let i = 0; i < w * h; i++) {
-      lum[i] = (img[i * 4] * 0.299 + img[i * 4 + 1] * 0.587 + img[i * 4 + 2] * 0.114) / 255;
-    }
     const mat = new Uint8Array(w * h * 4);
     const emis = new Uint8Array(w * h * 4);
-    const S = 2.5; // relief strength
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = y * w + x;
-        const gx = lum[y * w + Math.min(w - 1, x + 1)] - lum[y * w + Math.max(0, x - 1)];
-        const gy = lum[Math.min(h - 1, y + 1) * w + x] - lum[Math.max(0, y - 1) * w + x];
-        const nx = -gx * S,
-          nz = -gy * S;
-        const il = 1 / Math.hypot(nx, 1, nz);
-        mat[i * 4] = 128 + 127 * nx * il;
-        mat[i * 4 + 1] = 128 + 127 * il;
-        mat[i * 4 + 2] = 128 + 127 * nz * il;
-      }
-    }
-    // Per-tile classes from the lower layers (ground + decor + decor2).
-    const L = map.layers || {};
-    const tileAt = (layer: any, tx: number, ty: number) =>
-      layer ? layer[ty * map.width + tx] : 0;
-    const tx0 = ch.x / TILE,
-      ty0 = ch.y / TILE;
-    const tx1 = Math.min(map.width, (ch.x + ch.w) / TILE),
-      ty1 = Math.min(map.height, (ch.y + ch.h) / TILE);
-    for (let ty = ty0; ty < ty1; ty++) {
-      for (let tx = tx0; tx < tx1; tx++) {
-        const ids = [tileAt(L.ground, tx, ty), tileAt(L.decor, tx, ty), tileAt(L.decor2, tx, ty)].map(TID);
-        const isSpec = ids.some((id) => SPEC_TILES.has(id));
-        const isEmis = ids.some((id) => EMIS_TILES.has(id));
-        if (!isSpec && !isEmis) continue;
-        const px0 = tx * TILE - ch.x,
-          py0 = ty * TILE - ch.y;
-        for (let py = py0; py < py0 + TILE; py++) {
-          for (let px = px0; px < px0 + TILE; px++) {
-            const i = py * w + px;
-            if (isSpec) mat[i * 4 + 3] = 230;
-            if (isEmis) {
-              const e = Math.pow(lum[i], 1.5);
-              emis[i * 4] = img[i * 4] * e;
-              emis[i * 4 + 1] = img[i * 4 + 1] * e;
-              emis[i * 4 + 2] = img[i * 4 + 2] * e;
-              emis[i * 4 + 3] = 255;
-            }
-          }
-        }
-      }
-    }
+    fillAuxRegion(ch, map, mat, emis, 0, 0, w, h);
     const mk = (data: Uint8Array) => {
       const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.UnsignedByteType);
       t.magFilter = THREE.NearestFilter;
@@ -1168,6 +1117,76 @@ export function createThreeRenderer(): any {
     return { mat: mk(mat), emis: mk(emis) };
   }
 
+  // Fill the material maps for the tile-aligned chunk rect [rx0,rx1)×[ry0,ry1).
+  // A pixel's normal reads its four neighbours, so the ring one pixel outside
+  // the rect is refreshed too — the result equals a full build either way.
+  // Returns whether any glowing tile was in the rect (else emis is untouched).
+  function fillAuxRegion(
+    ch: MapChunk, map: any, mat: Uint8Array, emis: Uint8Array,
+    rx0: number, ry0: number, rx1: number, ry1: number,
+  ): boolean {
+    let glows = false;
+    const w = ch.w,
+      h = ch.h;
+    // Source window: the rect plus two pixels (ring + its neighbours).
+    const sx = Math.max(0, rx0 - 2), sy = Math.max(0, ry0 - 2);
+    const sw = Math.min(w, rx1 + 2) - sx, sh = Math.min(h, ry1 + 2) - sy;
+    const img = ch.canvas.getContext("2d")!.getImageData(sx, sy, sw, sh).data;
+    const lum = new Float32Array(sw * sh);
+    for (let i = 0; i < sw * sh; i++) {
+      lum[i] = (img[i * 4] * 0.299 + img[i * 4 + 1] * 0.587 + img[i * 4 + 2] * 0.114) / 255;
+    }
+    const lumAt = (x: number, y: number) => lum[(y - sy) * sw + (x - sx)];
+    const S = 2.5; // relief strength
+    for (let y = Math.max(0, ry0 - 1); y < Math.min(h, ry1 + 1); y++) {
+      for (let x = Math.max(0, rx0 - 1); x < Math.min(w, rx1 + 1); x++) {
+        const i = y * w + x;
+        const gx = lumAt(Math.min(w - 1, x + 1), y) - lumAt(Math.max(0, x - 1), y);
+        const gy = lumAt(x, Math.min(h - 1, y + 1)) - lumAt(x, Math.max(0, y - 1));
+        const nx = -gx * S,
+          nz = -gy * S;
+        const il = 1 / Math.hypot(nx, 1, nz);
+        mat[i * 4] = 128 + 127 * nx * il;
+        mat[i * 4 + 1] = 128 + 127 * il;
+        mat[i * 4 + 2] = 128 + 127 * nz * il;
+      }
+    }
+    // Per-tile classes from the lower layers (ground + decor + decor2).
+    const L = map.layers || {};
+    const tileAt = (layer: any, tx: number, ty: number) =>
+      layer ? layer[ty * map.width + tx] : 0;
+    const tx0 = (ch.x + rx0) / TILE,
+      ty0 = (ch.y + ry0) / TILE;
+    const tx1 = Math.min(map.width, (ch.x + rx1) / TILE),
+      ty1 = Math.min(map.height, (ch.y + ry1) / TILE);
+    for (let ty = ty0; ty < ty1; ty++) {
+      for (let tx = tx0; tx < tx1; tx++) {
+        const ids = [tileAt(L.ground, tx, ty), tileAt(L.decor, tx, ty), tileAt(L.decor2, tx, ty)].map(TID);
+        const isSpec = ids.some((id) => SPEC_TILES.has(id));
+        const isEmis = ids.some((id) => EMIS_TILES.has(id));
+        if (!isSpec && !isEmis) continue;
+        if (isEmis) glows = true;
+        const px0 = tx * TILE - ch.x,
+          py0 = ty * TILE - ch.y;
+        for (let py = py0; py < py0 + TILE; py++) {
+          for (let px = px0; px < px0 + TILE; px++) {
+            const i = py * w + px;
+            if (isSpec) mat[i * 4 + 3] = 230;
+            if (isEmis) {
+              const s = (py - sy) * sw + (px - sx);
+              const e = Math.pow(lum[s], 1.5);
+              emis[i * 4] = img[s * 4] * e;
+              emis[i * 4 + 1] = img[s * 4 + 1] * e;
+              emis[i * 4 + 2] = img[s * 4 + 2] * e;
+              emis[i * 4 + 3] = 255;
+            }
+          }
+        }
+      }
+    }
+    return glows;
+  }
+
   // UVs of one tile inside its chunk.
   function tileUV(chunk: { x: number; y: number; w: number; h: number }, tx: number, ty: number) {
     const px = tx * TILE - chunk.x,
@@ -1179,6 +1198,52 @@ export function createThreeRenderer(): any {
   // the flat ground + extruded blocks and the elevated overhead tiles.
   // Remembered so a webglcontextrestored handler can replay the last call.
   let lastMapArgs: any = null;
+  // The live ground chunks of the current map, so animated terrain can repaint
+  // single tiles in place (updateLowerCells) instead of rebuilding the scene.
+  let lowerChunks: Array<
+    MapChunk & { tex: THREE.CanvasTexture; aux: { mat: THREE.DataTexture; emis: THREE.DataTexture } | null }
+  > = [];
+
+  /** Re-texture just the given tiles after the host repainted them on the lower
+   *  buffer it passed to setMap. Only pictures may have changed — not heights,
+   *  tile classes or map settings. Returns false when it can't apply (another
+   *  buffer, no map yet, context lost); the caller then does a full setMap. */
+  function updateLowerCells(lowerBuf: HTMLCanvasElement, cells: Array<{ x: number; y: number }>): boolean {
+    if (!ok || !lastMapArgs || lastMapArgs[0] !== lowerBuf || !lowerChunks.length) return false;
+    if (gl && gl.isContextLost()) return false;
+    const perRow = Math.ceil(lowerBuf.width / CHUNK);
+    const dirty = new Map<number, { x0: number; y0: number; x1: number; y1: number }>();
+    for (const c of cells) {
+      const px = c.x * TILE, py = c.y * TILE;
+      if (px < 0 || py < 0 || px >= lowerBuf.width || py >= lowerBuf.height) continue;
+      // CHUNK is a whole number of tiles, so one tile never straddles two chunks.
+      const ci = Math.floor(py / CHUNK) * perRow + Math.floor(px / CHUNK);
+      const ch = lowerChunks[ci];
+      const x = px - ch.x, y = py - ch.y;
+      const g = ch.canvas.getContext("2d")!;
+      g.clearRect(x, y, TILE, TILE);
+      g.drawImage(lowerBuf, px, py, TILE, TILE, x, y, TILE, TILE);
+      const d = dirty.get(ci);
+      if (!d) dirty.set(ci, { x0: x, y0: y, x1: x + TILE, y1: y + TILE });
+      else {
+        d.x0 = Math.min(d.x0, x); d.y0 = Math.min(d.y0, y);
+        d.x1 = Math.max(d.x1, x + TILE); d.y1 = Math.max(d.y1, y + TILE);
+      }
+    }
+    for (const [ci, d] of dirty) {
+      const ch = lowerChunks[ci];
+      ch.tex.needsUpdate = true;
+      if (!ch.aux) continue;
+      const glows = fillAuxRegion(
+        ch, lastMapArgs[2], ch.aux.mat.image.data as Uint8Array, ch.aux.emis.image.data as Uint8Array,
+        d.x0, d.y0, d.x1, d.y1,
+      );
+      ch.aux.mat.needsUpdate = true;
+      if (glows) ch.aux.emis.needsUpdate = true;
+    }
+    return true;
+  }
+
   function setMap(lowerBuf: HTMLCanvasElement, upperBuf: HTMLCanvasElement, map: any): void {
     if (!ok) return;
     lastMapArgs = [lowerBuf, upperBuf, map];
@@ -1267,6 +1332,7 @@ export function createThreeRenderer(): any {
 
     const lower = chopBuffer(lowerBuf),
       upper = chopBuffer(upperBuf);
+    lowerChunks = [];
 
     // ground + blocks, batched per lower chunk texture
     for (const ch of lower) {
@@ -1359,6 +1425,7 @@ export function createThreeRenderer(): any {
         }
       }
       const aux = cfg.materials ? buildAuxTextures(ch, map) : null;
+      lowerChunks.push({ ...ch, aux });
       const mesh = batchMesh(verts, ch.tex, aux);
       // XZ bounds for the point-shadow pass's per-light cull.
       mesh.userData.rect = { x0: ch.x, z0: ch.y, x1: ch.x + ch.w, z1: ch.y + ch.h };
@@ -1851,6 +1918,44 @@ export function createThreeRenderer(): any {
     return t;
   }
 
+  /** The host is done with a sprite canvas: free its GPU texture. (Using the
+   *  canvas again later simply uploads it afresh.) */
+  function releaseSprite(srcCanvas: HTMLCanvasElement): void {
+    const t = spriteTexCache.get(srcCanvas);
+    if (!t) return;
+    spriteTexCache.delete(srcCanvas);
+    t.dispose();
+  }
+
+  // Does any part of a pooled quad fall inside the camera's view? Exact and
+  // conservative: only a quad wholly beyond one edge of the view is rejected,
+  // and the GPU would have clipped every pixel of that one anyway.
+  function quadInView(m: ArrayLike<number>, a: ArrayLike<number>): boolean {
+    let left = 0, right = 0, below = 0, above = 0;
+    const stride = a.length / 6;
+    for (let v = 0; v < 6; v++) {
+      const x = a[v * stride], y = a[v * stride + 1], z = a[v * stride + 2];
+      const cx = m[0] * x + m[4] * y + m[8] * z + m[12];
+      const cy = m[1] * x + m[5] * y + m[9] * z + m[13];
+      const cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+      if (cx < -cw) left++;
+      if (cx > cw) right++;
+      if (cy < -cw) below++;
+      if (cy > cw) above++;
+    }
+    return left < 6 && right < 6 && below < 6 && above < 6;
+  }
+  // Hide off-screen characters (and their blob shadows) for the scene pass
+  // only — the depth passes need them, since they still cast shadows into view.
+  // Water maps skip this: a character above the view can show in a reflection.
+  function cullSprites(mvp: ArrayLike<number>, count: number, on: boolean): void {
+    if (cfg.water > 0) return;
+    for (let i = 0; i < count; i++) {
+      spritePool[i].mesh.visible = !on || quadInView(mvp, spritePool[i].buf.array);
+      if (cfg.dropShadows) dropPool[i].mesh.visible = !on || quadInView(mvp, dropPool[i].buf.array);
+    }
+  }
+
   // Reusable pool of one-quad meshes; pool index = draw order, so the sorted
   // sprite list renders far-to-near exactly like the classic per-sprite draws.
   const spritePool: Array<{ mesh: THREE.Mesh; buf: THREE.InterleavedBuffer; mat: THREE.RawShaderMaterial }> = [];
@@ -2042,6 +2147,7 @@ export function createThreeRenderer(): any {
     // Chunk-level view culling for the visual passes (shadow passes above saw
     // the full scene, so off-screen casters still shadow the view).
     setViewCull(camX + shX, camY + shZ, w / zoom, h / zoom, true);
+    cullSprites(mvp, sprites.length, true);
 
     // ---- planar-reflection pass (only when this map has water) ----
     if (cfg.water > 0 && waterGroup.children.length) renderReflection(r, mvp, clear);
@@ -2060,6 +2166,7 @@ export function createThreeRenderer(): any {
     r.clear(true, true, false);
     r.render(scene, camera);
     setViewCull(0, 0, 0, 0, false); // restore chunk visibility for the next frame's depth passes
+    cullSprites(mvp, sprites.length, false);
 
     // ---- post passes ----
     if (post) {
@@ -2157,5 +2264,5 @@ export function createThreeRenderer(): any {
     };
   }
 
-  return { available, setMap, renderFrame, isLost, stats };
+  return { available, setMap, updateLowerCells, renderFrame, releaseSprite, isLost, stats };
 }
