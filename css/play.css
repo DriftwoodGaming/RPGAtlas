@@ -111,7 +111,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   background: rgba(5,8,18,0.42);
 }
 .msg-face canvas {
-  width: 94px; height: 94px; image-rendering: pixelated;
+  width: 94px; height: 94px; image-rendering: auto; /* 96px portraits, not blown-up sprites */
 }
 .msg-icon {
   transform: scale(0.75); margin: -7px -2px -7px -4px;
@@ -226,7 +226,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .mainmenu { left: auto; right: 14px; top: 14px; transform: none; min-width: 160px; }
 .menupanel { left: 14px; top: 14px; width: 430px; z-index: 15; }
 .menu-party .arow { display: flex; gap: 10px; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(170,190,240,0.15); }
-.arow .aface canvas { image-rendering: pixelated; border-radius: 6px; background: rgba(40,60,110,0.4); }
+.arow .aface canvas { width: 56px; height: 56px; border-radius: 6px; background: rgba(40,60,110,0.4); }
 .arow .ainfo { font-size: 13px; flex: 1; }
 .arow .lv { color: #ffd86a; }
 .menu-gold { text-align: right; color: #ffd86a; font-weight: 700; margin-top: 6px; }
@@ -448,6 +448,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
    inline (back2 over back1); this rule sizes them and keeps a dark base so a
    half-transparent battleback still reads. */
 .battlewin.hasbb { background-size: cover; background-position: center; background-color: #080a16; }
+.battlewin.pixelbb { image-rendering: pixelated; }
 .battle-fx { position: absolute; inset: 0; z-index: 7; overflow: hidden; pointer-events: none; }
 .battle-field, .battle-enemies, .battle-actors { position: relative; z-index: 4; }
 .battle-log, .battle-party { position: relative; z-index: 9; }
@@ -527,7 +528,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 }
 .actor-spr { position: relative; text-align: center; transition: opacity 0.4s, filter 0.4s, transform 0.25s; }
 .actor-spr canvas {
-  width: 72px; height: 72px; image-rendering: pixelated;
+  width: 72px; height: auto; image-rendering: pixelated;
   filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5));
   animation: abob 1.7s ease-in-out infinite;
 }

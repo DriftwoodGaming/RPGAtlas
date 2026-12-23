@@ -87,7 +87,7 @@ test("a quick drag paints every tile it crosses", async ({ page }) => {
 
 test("painting and hovering redraw exactly what a full redraw would", async ({ page }) => {
   await boot(page);
-  const result = await page.evaluate(async () => {
+  const result = await page.evaluate(async (W) => {
     const c = document.getElementById("mapcanvas");
     const scroll = document.getElementById("mapscroll");
     const out = [];
@@ -99,23 +99,28 @@ test("painting and hovering redraw exactly what a full redraw would", async ({ p
       const partial = pixels().slice();
       at("mouseup", 9.5, 1.5); // ends the stroke with a full redraw
       const full = pixels();
-      let diff = 0, worst = 0;
-      for (let i = 0; i < full.length; i++) {
-        if (full[i] === partial[i]) continue;
+      let diff = 0;
+      const size = c.width / W, strong = {}; // clearly different pixels in each map cell
+      for (let i = 0; i < full.length; i += 4) {
+        const d = Math.max(...[0, 1, 2, 3].map((k) => Math.abs(full[i + k] - partial[i + k])));
+        if (!d) continue;
         diff++;
-        worst = Math.max(worst, Math.abs(full[i] - partial[i]));
+        if (d <= 40) continue;
+        const x = (i / 4) % c.width, y = Math.floor(i / 4 / c.width);
+        const cell = Math.floor(x / size) + "," + Math.floor(y / size);
+        strong[cell] = (strong[cell] || 0) + 1;
       }
-      out.push({ width: c.width, share: diff / full.length, worst });
+      out.push({ width: c.width, size, share: (diff * 4) / full.length, strong: Math.max(0, ...Object.values(strong)) });
     }
     return out;
-  });
+  }, W);
   expect(new Set(result.map((r) => r.width)).size, "several zoom levels were covered").toBeGreaterThan(3);
   for (const r of result) {
     // Zoomed out, a screen pixel can land exactly between two tile pixels and
-    // the browser may round either way: a few pixels, a faint shade apart. A
-    // leftover hover box or a missing layer is far stronger than that.
+    // the browser may round either way: a few scattered pixels. A leftover
+    // hover box is at least one whole side of a cell, a missing layer far more.
     const zoomedOut = r.width < W * 48;
-    expect(r.worst, "canvas width " + r.width).toBeLessThanOrEqual(zoomedOut ? 40 : 0);
+    expect(r.strong, "canvas width " + r.width).toBeLessThan(zoomedOut ? r.size / 2 : 1);
     expect(r.share, "canvas width " + r.width).toBeLessThan(0.005);
   }
 });

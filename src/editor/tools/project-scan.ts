@@ -29,7 +29,16 @@ import {
 } from "../../shared/asset-library";
 import type { AssetMeta } from "../../shared/services";
 
-const IMAGE_TYPES = new Set(["characters", "facesets", "enemies", "tilesets"]);
+const IMAGE_TYPES = new Set(["characters", "facesets", "enemies", "tilesets", "pictures"]);
+
+let lock: Promise<unknown> = Promise.resolve();
+/** One at a time: this scan and the import-assets one both write to assets/ and its
+ *  index, and neither may look while the other is half done. */
+export function withAssetLock<T>(work: () => Promise<T>): Promise<T> {
+  const run = lock.then(work, work);
+  lock = run.catch(() => undefined);
+  return run;
+}
 
 let scanning = false;
 let rescanQueued = false;
@@ -52,7 +61,7 @@ export function onProjectAssetsChanged(cb: () => void): () => void {
   listeners.add(cb);
   return () => listeners.delete(cb);
 }
-function notifyChanged(): void {
+export function notifyAssetsChanged(): void {
   for (const cb of listeners) {
     try {
       cb();
@@ -174,7 +183,7 @@ async function scanOnce(): Promise<{ added: number; changed: number; missing: nu
       editorHooks.rebuildAll();
     }
     if (added || changed) touch();
-    notifyChanged();
+    notifyAssetsChanged();
     return { added, changed, missing: plan.missing.length };
   }
 }
@@ -195,7 +204,7 @@ export async function runProjectScan(): Promise<{ added: number; changed: number
   try {
     do {
       rescanQueued = false;
-      res = await scanOnce();
+      res = await withAssetLock(scanOnce);
     } while (rescanQueued);
   } finally {
     scanning = false;

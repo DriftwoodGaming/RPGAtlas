@@ -1737,3 +1737,47 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 .pm-migrate-text { display: flex; flex-direction: column; min-width: 0; }
 .pm-migrate-label { font-size: 16px; font-weight: 700; color: var(--gold); }
 .pm-migrate-sub { font-size: var(--fs-small); color: var(--text-mid); }
+
+/* ---- corner messages (src/editor/toast.ts) ---- */
+#toasts { position: fixed; right: 16px; bottom: 40px; z-index: 300; display: flex; flex-direction: column; gap: 8px; width: min(340px, calc(100vw - 32px)); pointer-events: none; }
+.toast { pointer-events: auto; position: relative; padding: 12px 34px 12px 14px; background: var(--modal-bg); border: 1px solid var(--gold-edge); border-radius: 8px; box-shadow: 0 8px 26px rgba(0,0,0,.5); animation: toast-in .18s ease-out; }
+.toast strong { color: var(--heading); }
+.toast-line { margin-top: 4px; overflow-wrap: anywhere; }
+.toast .mini { margin-top: 9px; }
+.toast-x { position: absolute; top: 6px; right: 6px; padding: 0 7px; background: none; border-color: transparent; color: var(--text-dim); font-size: 16px; }
+@keyframes toast-in { from { transform: translateY(10px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+
+/* ---- tile palette filter (src/editor/map-editor/palette.ts) ---- */
+#palette-filter { display: flex; gap: 5px; flex: 0 0 auto; }
+#palette-search { flex: 1 1 90px; min-width: 0; }
+#palette-kind { flex: 0 1 120px; min-width: 0; }
+
+/* ---- choosing art by looking (src/editor/art-picker.ts) ---- */
+.artsel { display: inline-flex; gap: 5px; align-items: center; max-width: 100%; }
+.artsel select { min-width: 0; flex: 1 1 auto; max-width: 240px; }
+.artsel button { flex: 0 0 auto; }
+.modal.art-picker { width: min(900px, 94vw); }
+.art-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.art-bar input { flex: 1 1 200px; }
+.art-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.art-wall { height: min(54vh, 520px); overflow-y: auto; background: var(--bg-deep); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+.art-head { margin: 10px 2px 6px; font-weight: 600; color: var(--text-mid); }
+.art-head:first-child { margin-top: 0; }
+.art-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 6px; }
+.art-grid.pictures { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
+.art-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; background: var(--panel-2); min-width: 0; }
+.art-card:hover, .art-card:focus-visible { background: var(--hover-2); border-color: var(--accent-edge); }
+.art-card.sel { background: var(--accent); }
+.art-pic { height: 88px; display: flex; align-items: center; justify-content: center; }
+.art-grid.pictures .art-pic { height: 108px; }
+.art-pic canvas { image-rendering: pixelated; }
+.art-pic img { max-width: 144px; max-height: 108px; }
+.art-name { font-size: var(--fs-small); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.art-empty { padding: 24px; text-align: center; }
+.art-extra { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.art-url { margin-left: auto; }
+.ab-problems:not(:empty) { margin-top: 8px; padding: 8px 12px; border: 1px solid var(--gold-edge); border-radius: 6px; overflow-wrap: anywhere; }
+.cg-preview-stage { grid-auto-flow: column; justify-content: center; gap: 18px; }
+.cg-preview-stage .cg-face canvas { width: 96px; height: 96px; filter: none; image-rendering: pixelated; border: 1px solid var(--line-3); border-radius: 6px; background: var(--bg); display: block; }
+.ab-grid > .dim { grid-column: 1 / -1; }

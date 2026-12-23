@@ -12,7 +12,7 @@
 
 import { Assets, TILE, editorState as S, t } from "../editor-state";
 import { h } from "../dom";
-import { renderPalette } from "../map-editor/map-render";
+import { renderPalette } from "../map-editor/palette";
 import { setStatus } from "../map-editor/status";
 import { isAutotileId } from "../../shared/autotile-registry";
 import { flagTransform } from "../../shared/tile-flags";

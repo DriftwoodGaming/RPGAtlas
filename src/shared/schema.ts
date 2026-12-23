@@ -254,8 +254,13 @@ export interface SystemData {
    *  only under mzBattleFlow. */
   optSlipDeath?: boolean;
   /** Default battle background (M4·A, MZ System battleback1/2Name): asset
-   *  keys; a map's own `battleback` wins. Absent = the classic backdrop. */
+   *  keys or built-in "atlas:scene/…" names; a map's own `battleback` wins.
+   *  Absent = the scene matching the ground under the party ("atlas:none"
+   *  keeps the see-through backdrop). */
   battleback?: { back1?: string; back2?: string };
+  /** Title screen picture: an asset key, a built-in "atlas:scene/…" or a URL.
+   *  Absent = the built-in sunrise valley. */
+  titlePicture?: string;
   // ---- post-1.1 (MZ System options that finally have an Atlas home) ----
   /** Autosave (MZ optAutosave): the game writes the dedicated Autosave slot
    *  after map transfers and won random battles. Absent/false = off. */
@@ -2015,7 +2020,7 @@ export type CustomChar = Record<string, any>;
  *  present in localStorage autosaves (stripped on save) or in the in-memory
  *  project (consumed into the device library on load). */
 export interface EmbeddedAsset {
-  type: string; // "characters" | "facesets" | "enemies" | "tilesets" | "audio"
+  type: string; // "characters" | "facesets" | "enemies" | "tilesets" | "pictures" | "audio"
   name: string;
   src: string; // data URL
   kind?: string; // audio role

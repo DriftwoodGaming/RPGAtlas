@@ -10,7 +10,8 @@
 import { Assets, DataDefaults, RA, TILE, editorState as S, curMap } from "../editor-state";
 import { showPopupMenu } from "../modals";
 import { touch } from "../persistence";
-import { renderMap, renderMapCells, renderPalette, normRect } from "./map-render";
+import { renderMap, renderMapCells, normRect } from "./map-render";
+import { renderPalette } from "./palette";
 import { pushUndo } from "./history";
 import { stampPaste, cancelPaste, copySelection } from "./clipboard";
 import { setStatus, flashStatus } from "./status";

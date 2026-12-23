@@ -84,8 +84,14 @@ import {
 } from "../../shared/sim/coop-battle.js";
 import type { BattleActionCmd, BattleCmdDirective } from "../../shared/net/protocol.js";
 import { defaultWorld } from "../state/default-world.js";
+import { tileId } from "../../shared/tile-flags.js";
 
-const TILE = Assets.TILE;
+/** The built-in scene matching the ground the party stands on. */
+function sceneUnderParty(): string {
+  const m = ctx.map, p = G.player;
+  if (!m || !p || !Assets.sceneForTile) return "";
+  return Assets.sceneForTile(tileId((m.layers && m.layers.ground && m.layers.ground[p.y * m.width + p.x]) || 0));
+}
 
 /** Victory/defeat jingle resolution (M4·B): the Change-ME command override
  *  (G.jingles, RM 133/139) wins over the imported System ME
@@ -162,17 +168,20 @@ export const Battle: any = {
     }
     const win = el("div", "battlewin" + (sideView ? " side" : ""));
     // Battle backgrounds (Project Compass M4·A): override (RM 283, cleared on
-    // map load) → per-map battleback → System default. Missing art resolves
-    // null and the classic backdrop stays.
+    // map load) → per-map battleback → System default. With none of those (or
+    // missing art) the scene follows the ground under the party. Picking
+    // "atlas:none" keeps the see-through classic backdrop.
     const bb = G.battlebackOverride || (ctx.map && ctx.map.battleback) || proj.system.battleback;
-    if (bb) {
-      const urls = [bb.back2, bb.back1] // back2 (walls) paints over back1 (floor)
-        .map((k: any) => (k ? resolvePictureSrc(String(k)) : null))
-        .filter(Boolean)
-        .map((u: any) => `url("${u}")`);
-      if (urls.length) {
+    const backKeys = [bb && bb.back2, bb && bb.back1].filter(Boolean).map(String); // back2 (walls) paints over back1 (floor)
+    if (!backKeys.includes("atlas:none")) {
+      let srcs = backKeys.map(resolvePictureSrc).filter(Boolean);
+      const auto = !srcs.length;
+      if (auto) srcs = [resolvePictureSrc(sceneUnderParty())].filter(Boolean);
+      if (srcs.length) {
         win.classList.add("hasbb");
-        win.style.backgroundImage = urls.join(",");
+        // Built-in scenery is pixel art; imported pictures keep smooth scaling.
+        if (auto || backKeys.every((k) => k.startsWith("atlas:"))) win.classList.add("pixelbb");
+        win.style.backgroundImage = srcs.map((u: any) => `url("${u}")`).join(",");
       }
     }
     const fxLayer = el("div", "battle-fx");
@@ -201,7 +210,7 @@ export const Battle: any = {
       const source = Assets.enemyCanvas(
         en.d.sprite,
         en.d.color,
-        sideView ? 108 : 132,
+        Assets.enemySize(en.d.sprite, sideView ? 108 : 132),
       );
       const battlerCanvas = document.createElement("canvas");
       battlerCanvas.width = source.width;
@@ -224,12 +233,10 @@ export const Battle: any = {
         if (ci >= 0) {
           // copy the cached frame — the cache canvas itself must stay off-DOM
           const c = document.createElement("canvas");
-          c.width = c.height = TILE;
-          c.getContext("2d")!.drawImage(
-            Assets.charFrameCanvas(ci, 1, 1),
-            0,
-            0,
-          ); // facing left
+          const pose = Assets.charFrameCanvas(ci, 1, 1); // facing left
+          c.width = pose.width;
+          c.height = pose.height;
+          c.getContext("2d")!.drawImage(pose, 0, 0);
           wrap.appendChild(c);
         }
         wrap.appendChild(el("div", "actor-name", esc(a.name)));
@@ -2348,7 +2355,7 @@ export const Battle: any = {
           const wrap = sprs[en.i];
           const canvas = wrap.querySelector("canvas");
           if (canvas) {
-            const source = Assets.enemyCanvas(d.sprite, d.color, sideView ? 108 : 132);
+            const source = Assets.enemyCanvas(d.sprite, d.color, Assets.enemySize(d.sprite, sideView ? 108 : 132));
             canvas.width = source.width;
             canvas.height = source.height;
             canvas.getContext("2d").drawImage(source, 0, 0);

@@ -35,3 +35,7 @@ dist/
 /test-results/
 /playwright-report/
 /blob-report/
+
+# The import-assets drop folder ships empty; what people paste in stays theirs.
+/import-assets/*/*
+!/import-assets/*/.gitkeep

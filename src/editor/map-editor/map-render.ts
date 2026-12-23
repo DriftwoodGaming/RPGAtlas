@@ -376,7 +376,8 @@ import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
       return;
     }
     LAST_DRAW.set(g.canvas, now);
-    const rects = dirty.slice();
+    // One cell wider: tiles draw their edges to match the cells beside them.
+    const rects = dirty.map((r) => ({ x1: r.x1 - 1, y1: r.y1 - 1, x2: r.x2 + 1, y2: r.y2 + 1 }));
     for (const c of [last.hoverCell, v.hoverCell]) {
       if (c) rects.push({ x1: c.x, y1: c.y, x2: c.x, y2: c.y });
     }
@@ -578,19 +579,6 @@ import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
   }
 
   // ============================ palette ============================
-  export function renderPalette() {
-    const src = Assets.tilesetCanvas();
-    S.palCanvas.width = src.width; S.palCanvas.height = src.height;
-    const g = S.palCanvas.getContext("2d");
-    g.drawImage(src, 0, 0);
-    // An autotile group is selected outside the tile grid (its swatch lives in
-    // the autotile strip), so the grid highlight is suppressed for it.
-    if (isAutotileId(S.selectedTile)) return;
-    const sx = (S.selectedTile % Assets.paletteCols()) * TILE;
-    const sy = Math.floor(S.selectedTile / Assets.paletteCols()) * TILE;
-    g.strokeStyle = "#ffd86a"; g.lineWidth = 3;
-    g.strokeRect(sx + 2, sy + 2, TILE - 4, TILE - 4);
-  }
   export function normRect(a: any, b: any) {
     return { x1: Math.min(a.x, b.x), y1: Math.min(a.y, b.y), x2: Math.max(a.x, b.x), y2: Math.max(a.y, b.y) };
   }

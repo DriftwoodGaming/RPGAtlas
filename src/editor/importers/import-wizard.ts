@@ -30,7 +30,7 @@ import { defaultSliceCell, gridCells, cellName, isCharsetSheet, parseAseprite, p
 
 const TILE = 48;
 
-function loadImage(blob: Blob): Promise<HTMLImageElement> {
+export function loadImage(blob: Blob): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(blob);
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -40,7 +40,7 @@ function loadImage(blob: Blob): Promise<HTMLImageElement> {
   });
 }
 
-function toBlob(c: HTMLCanvasElement): Promise<Blob> {
+export function toBlob(c: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) =>
     c.toBlob((b) => (b ? resolve(b) : reject(new Error("PNG encode failed"))), "image/png"));
 }

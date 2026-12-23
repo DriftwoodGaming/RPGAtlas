@@ -13,7 +13,16 @@
 import { isAutotileId, resolveAutotileCell } from "./autotile-registry";
 import { tileId, hasFlags, tileFlags, flagTransform } from "./tile-flags";
 
-type DrawTile = (g: CanvasRenderingContext2D, id: number, dx: number, dy: number) => void;
+/** The caller's tile blitter. Assets.drawTile also carries `cell`, which sees the
+ *  neighbouring ids of the same layer (undefined past the map edge) so built-in
+ *  grounds blend and walls, roofs and fences join up. */
+interface DrawTile {
+  (g: CanvasRenderingContext2D, id: number, dx: number, dy: number): void;
+  cell?: (
+    g: CanvasRenderingContext2D, id: number, cx: number, cy: number, dx: number, dy: number,
+    at: (ox: number, oy: number) => number | undefined,
+  ) => void;
+}
 
 /**
  * "Same group?" predicate for a layer array. Out-of-bounds neighbours count as
@@ -73,6 +82,11 @@ export function drawLayerCell(
     g.transform(m[0], m[1], m[2], m[3], dx + m[4], dy + m[5]);
     drawTile(g, id, 0, 0);
     g.restore();
+  } else if (drawTile.cell) {
+    drawTile.cell(g, id, x, y, dx, dy, (ox, oy) => {
+      const nx = x + ox, ny = y + oy;
+      return nx < 0 || ny < 0 || nx >= w || ny >= h ? undefined : tileId(arr[ny * w + nx]);
+    });
   } else {
     drawTile(g, id, dx, dy);
   }

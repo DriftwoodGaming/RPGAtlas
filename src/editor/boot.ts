@@ -10,12 +10,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import {
-  Assets, DataDefaults, RA, TILE, editorI18n, editorState as S, editorHooks,
+  Assets, DataDefaults, RA, editorI18n, editorState as S, editorHooks,
 } from "./editor-state";
 import { $ } from "./dom";
 import { modalRoot } from "./modals";
 import { loadStored, saveNow, importProject, openFolderRoot } from "./persistence";
-import { renderMap, renderMapCells, renderPalette } from "./map-editor/map-render";
+import { renderMap, renderMapCells } from "./map-editor/map-render";
+import { initPaletteFilter, paletteTileAt, renderPalette } from "./map-editor/palette";
 import { undo, redo } from "./map-editor/history";
 import { copySelection, startPaste, clearSelection } from "./map-editor/clipboard";
 import { setStatus } from "./map-editor/status";
@@ -50,6 +51,7 @@ import { markEditorBooted } from "./project-manager/project-context";
 import { migrateGlobalLibraryAssets, showLegacyMigrationNotice } from "./project-manager/legacy-assets";
 // Project Harbor H4·B: auto-discover files copied into the project's assets/ folder.
 import { installProjectScanFocus, runProjectScan } from "./tools/project-scan";
+import { watchImportFolder } from "./tools/import-folder";
 // Side effect: registers window.AtlasAudioDeck so imported audio previews
 // (Audio Manager, command "▶ test" buttons) play in the editor too.
 import "../shared/audio-deck";
@@ -205,17 +207,14 @@ export async function bootWithProject(project: any) {
   initRmImport(); // wire the RPG Maker MZ/MV import pickers (Project Compass M1·D)
 
   // palette
+  initPaletteFilter();
   S.palCanvas.addEventListener("mousedown", (e: any) => {
-    const r = S.palCanvas.getBoundingClientRect();
-    const x = Math.floor((e.clientX - r.left) / TILE), y = Math.floor((e.clientY - r.top) / TILE);
-    const id = y * Assets.paletteCols() + x;
-    if (id >= 0 && Assets.tiles[id]) { S.selectedTile = id; renderPalette(); renderAutotileBar(); setStatus(); }
+    const id = paletteTileAt(e);
+    if (id >= 0) { S.selectedTile = id; renderPalette(); renderAutotileBar(); setStatus(); }
   });
   S.palCanvas.addEventListener("mousemove", (e: any) => {
-    const r = S.palCanvas.getBoundingClientRect();
-    const x = Math.floor((e.clientX - r.left) / TILE), y = Math.floor((e.clientY - r.top) / TILE);
-    const id = y * Assets.paletteCols() + x;
-    S.palCanvas.title = Assets.tiles[id] ? Assets.tiles[id].name : "";
+    const id = paletteTileAt(e);
+    S.palCanvas.title = id >= 0 ? Assets.tiles[id].name : "";
   });
 
   // map canvas
@@ -294,6 +293,7 @@ export async function bootWithProject(project: any) {
     void activeManagerHost().ensureAssetsReadme(folderRoot).catch(() => {});
     void runProjectScan();
   }
+  watchImportFolder(); // the import-assets drop folder (desktop and local browser)
   // Boot-to-interactive mark (Phase 7 Stage A): read by the load-time budget
   // e2e; performance.now() is relative to navigation start.
   (window as any).RPGATLAS_BOOT_MS = performance.now();

@@ -29,20 +29,21 @@ Open your game's folder in your file manager and you'll see something like this:
 ```
 My Awesome Game/
 ├─ game.rpgatlas      ← your game itself (double-click it to open the game)
-├─ assets/            ← drop your own pictures and sounds here (see below)
-│  ├─ characters/         walking sprites
-│  ├─ facesets/           message-box faces
-│  ├─ enemies/            battlers
-│  ├─ tilesets/           map tiles
-│  └─ audio/              music and sound effects
+├─ import-assets/     ← paste your own pictures and sounds here
+│  ├─ tilesets/           map tiles and tile sheets
+│  ├─ actors/             walking characters
+│  ├─ faces/  enemies/  battlebacks/  pictures/  icons/  …
+│  └─ music/  ambience/  sounds/
+├─ assets/            ← your game's own copy of its art and sounds
 ├─ .atlas/            ← RPGAtlas's own helper files (safe to ignore)
 └─ saves/             ← playtest save slots
 ```
 
 - **`game.rpgatlas`** is your whole game in one file — maps, events, database, everything.
   It's the file you double-click to open the game.
-- **`assets/`** is where your own art and music go. See
-  **[Adding Your Own Art and Music](Adding-Your-Own-Art-and-Music)**.
+- **`import-assets/`** is where you paste your own art and music. RPGAtlas brings it into the
+  game by itself. See **[Adding Your Own Art and Music](Adding-Your-Own-Art-and-Music)**.
+- **`assets/`** is where your game keeps everything it uses. RPGAtlas looks after it.
 - **`.atlas/`** is where RPGAtlas keeps helper files (a list of your assets, sliced tiles,
   and a few recent backups of `game.rpgatlas`). You never need to touch it, and it's safe to
   leave out of a backup.

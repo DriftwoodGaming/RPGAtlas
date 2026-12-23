@@ -34,8 +34,8 @@ function fileSafeName(value: string): string {
 }
 
 export function openCharGenerator() {
-  const SKINS = ["#f0c8a0", "#e8b890", "#d8a070", "#c08858", "#9a6a40", "#f0d0b0"];
-  const HAIR_COLORS = ["#241b18", "#4a2d1c", "#75442b", "#a65e32", "#c49a62", "#d7d0c4", "#7a3048", "#37527a"];
+  const SKINS = ["#f0c8a0", "#e8b890", "#d8a070", "#c08858", "#9a6a40", "#f0d0b0", "#6b4428", "#4c2f1e", "#8fb874", "#8a9fc8"];
+  const HAIR_COLORS = ["#241b18", "#4a2d1c", "#75442b", "#a65e32", "#c49a62", "#d7d0c4", "#7a3048", "#37527a", "#e8c860", "#d8683a", "#f0f0ec", "#3f7a58", "#7a56a8", "#d87aa4"];
   const WARDROBE_PALETTES = [
     { shirt: "#3567a5", pants: "#273b5c", hat: "#d1a84b", accent: "#e2b84e" },
     { shirt: "#7f3f62", pants: "#392d4f", hat: "#c67a46", accent: "#e6a64f" },
@@ -52,13 +52,13 @@ export function openCharGenerator() {
   const OUTFITS = Assets.CHARACTER_OUTFITS || ["tunic"];
   const ACCESSORIES = Assets.CHARACTER_ACCESSORIES || ["none"];
   const pick = (arr: any) => arr[Math.floor(Math.random() * arr.length)];
-  const labelOf = (value: string) => value[0].toUpperCase() + value.slice(1);
+  const labelOf = (value: string) => value[0].toUpperCase() + value.slice(1).replace(/([a-z])([A-Z_-])/g, (_, a, b) => a + " " + (/[A-Z]/.test(b) ? b.toLowerCase() : ""));
 
   function randomWork(artStyle?: string) {
     const palette = pick(WARDROBE_PALETTES);
     return {
       name: "New Hero", directions: 8, artStyle: artStyle || pick(ART_STYLES).id,
-      bodyType: pick(BODY_TYPES), outfit: pick(OUTFITS), accessory: pick(ACCESSORIES),
+      bodyType: pick(BODY_TYPES), outfit: pick(OUTFITS), accessory: pick(ACCESSORIES), accessory2: Math.random() < 0.3 ? pick(ACCESSORIES) : "none",
       style: pick(Assets.HAIR_STYLES), skin: pick(SKINS), hair: pick(HAIR_COLORS), eyes: pick(EYE_COLORS),
       shirt: palette.shirt, pants: palette.pants, hat: palette.hat, accent: palette.accent,
     };
@@ -72,6 +72,7 @@ export function openCharGenerator() {
       bodyType: BODY_TYPES.includes(value?.bodyType) ? value.bodyType : "balanced",
       outfit: OUTFITS.includes(value?.outfit) ? value.outfit : "tunic",
       accessory: ACCESSORIES.includes(value?.accessory) ? value.accessory : "none",
+      accessory2: ACCESSORIES.includes(value?.accessory2) ? value.accessory2 : "none",
     });
   }
 
@@ -88,10 +89,12 @@ export function openCharGenerator() {
   const stageCanvas = document.createElement("canvas");
   stageCanvas.width = TILE; stageCanvas.height = TILE;
 
+  const faceBox = h("div", { class: "cg-face", title: "The face shown in messages and menus" });
+
   function paramsOf(value: any) {
     return {
       directions: value.directions, artStyle: value.artStyle, bodyType: value.bodyType,
-      outfit: value.outfit, accessory: value.accessory, skin: value.skin, hair: value.hair,
+      outfit: value.outfit, accessory: value.accessory, accessory2: value.accessory2, skin: value.skin, hair: value.hair,
       eyes: value.eyes, style: value.style, shirt: value.shirt, pants: value.pants,
       hat: value.hat, accent: value.accent,
     };
@@ -109,6 +112,12 @@ export function openCharGenerator() {
     const stageG = stageCanvas.getContext("2d")!;
     stageG.clearRect(0, 0, TILE, TILE);
     stageG.drawImage(Assets.charFrameCanvas(idx, selectedDir, frame, true), 0, 0);
+    // The portrait only changes with the look, not with every step.
+    const look = JSON.stringify(paramsOf(work));
+    if (faceBox.dataset.look !== look) {
+      faceBox.dataset.look = look;
+      faceBox.replaceChildren(Assets.humanPortraitCanvas(paramsOf(work)));
+    }
   }
 
   const animTimer = setInterval(() => { animF++; redrawPreview(); }, 170);
@@ -216,7 +225,7 @@ export function openCharGenerator() {
     controls.appendChild(h("div", { class: "cg-section-title" }, "Build & wardrobe"));
     controls.appendChild(row(field("Body", optionIn("bodyType", BODY_TYPES)),
       field("Hair", optionIn("style", Assets.HAIR_STYLES)), field("Outfit", optionIn("outfit", OUTFITS)),
-      field("Accessory", optionIn("accessory", ACCESSORIES))));
+      field("Accessory", optionIn("accessory", ACCESSORIES)), field("Also wears", optionIn("accessory2", ACCESSORIES))));
     controls.appendChild(h("div", { class: "cg-section-title" }, "Palette"));
     controls.appendChild(row(field("Hair", colorIn("hair")), field("Eyes", colorIn("eyes")),
       field("Clothes", colorIn("shirt")), field("Pants", colorIn("pants")),
@@ -227,7 +236,7 @@ export function openCharGenerator() {
       h("div", { class: "cg-preview-heading" },
         h("div", null, h("strong", null, selected.name), h("span", null, "Animated walking preview")),
         h("span", { class: "cg-sheet-size" }, "144 x " + (work.directions * TILE) + " PNG")),
-      h("div", { class: "cg-preview-stage" }, stageCanvas),
+      h("div", { class: "cg-preview-stage" }, stageCanvas, faceBox),
       directionGrid(),
       h("div", { class: "cg-export-box" },
         h("div", null, h("strong", null, "Export sprite sheet"),

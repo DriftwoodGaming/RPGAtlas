@@ -14,7 +14,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Assets, DataDefaults, RA, editorState as S, curMap } from "../editor-state";
-import { h, sel, tIn, nIn, chk, field, row, dbOpts, charsetOpts, DIR_OPTS } from "../dom";
+import { characterSel } from "../art-picker";
+import { h, sel, tIn, nIn, chk, field, row, dbOpts, DIR_OPTS } from "../dom";
 import { modal } from "../modals";
 import { touch } from "../persistence";
 import { renderMap } from "../map-editor/map-render";
@@ -144,7 +145,7 @@ import { openLocationPicker } from "./location-picker";
       const ci = Assets.charsetIndex(w[key]);
       if (ci >= 0) preview.appendChild(Assets.faceCanvas(ci));
     }
-    const s = sel(w, key, charsetOpts(true), redraw);
+    const s = characterSel(w, key, redraw, true);
     redraw();
     return row(field(label, s), preview);
   }

@@ -49,9 +49,10 @@ function loadAssets() {
       },
     },
   });
-  vm.runInContext(fs.readFileSync(path.join(root, "js", "assets.js"), "utf8"), context, {
-    filename: "js/assets.js",
-  });
+  // Same order as index.html: the painters first, then the registry.
+  for (const file of ["art-core.js", "art-tiles.js", "art-people.js", "art-battlers.js", "assets.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(root, "js", file), "utf8"), context, { filename: "js/" + file });
+  }
   return window.Assets;
 }
 
@@ -137,7 +138,10 @@ test("four-direction characters keep side fallback while eight-direction exports
   const eightIndex = Assets.registerHuman("eight-dir", "Eight", { ...baseParams, directions: 8 });
   const diagonal = Assets.charFrameCanvas(eightIndex, 4, 1);
   assert.notEqual(diagonal, Assets.charFrameCanvas(eightIndex, 1, 1));
-  assert.ok(diagonal.context.operations.some(([op]) => op === "drawImage"));
+  // A diagonal is its own drawing, not a copy of the front or side pose.
+  for (const dir of [0, 1]) {
+    assert.notDeepEqual(diagonal.context.operations, Assets.charFrameCanvas(eightIndex, dir, 1).context.operations);
+  }
   assert.equal(Assets.charSheetCanvas(eightIndex).height, 384);
 });
 

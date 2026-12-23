@@ -120,6 +120,9 @@ export const projectHost = {
   assetWriteInPlace(root: string, type: string, fileName: string, dataBase64: string): Promise<string> {
     return call<string>("project_asset_write_inplace", { root, assetType: type, fileName, dataBase64 });
   },
+  assetReplace(root: string, relPath: string, dataBase64: string): Promise<void> {
+    return call<void>("project_asset_replace", { root, relPath, dataBase64 });
+  },
   assetWriteCache(root: string, hash: string, dataBase64: string): Promise<void> {
     return call<void>("project_asset_write_cache", { root, hash, dataBase64 });
   },
@@ -133,5 +136,23 @@ export const projectHost = {
   },
   ensureAssetsReadme(root: string): Promise<void> {
     return call<void>("project_ensure_assets_readme", { root });
+  },
+
+  // --- The import-assets drop folder (src-tauri/src/project_imports.rs) ------
+  importEnsure(root: string): Promise<void> {
+    return call<void>("project_import_ensure", { root });
+  },
+  importReveal(root: string): Promise<void> {
+    return call<void>("project_import_reveal", { root });
+  },
+  async importScan(root: string): Promise<{ relPath: string; size: number; mtimeMs: number }[]> {
+    const parsed = JSON.parse((await call<string>("project_import_scan", { root })) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  },
+  importBookRead(root: string): Promise<string> {
+    return call<string>("project_import_book_read", { root });
+  },
+  importBookWrite(root: string, json: string): Promise<void> {
+    return call<void>("project_import_book_write", { root, json });
   },
 };

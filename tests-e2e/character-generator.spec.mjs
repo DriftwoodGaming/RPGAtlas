@@ -16,7 +16,8 @@ test("builds visibly distinct characters with intact eyes and saves every genera
   await expect(modal.locator(".cg-style-card")).toHaveCount(4);
   await expect(modal.locator(".cg-style-thumb")).toHaveCount(4);
   await expect(modal.locator(".cg-direction-cell canvas")).toHaveCount(8);
-  await expect(modal.locator(".cg-preview-stage canvas")).toHaveCount(1);
+  await expect(modal.locator(".cg-preview-stage > canvas")).toHaveCount(1);
+  await expect(modal.locator(".cg-preview-stage .cg-face canvas")).toHaveCount(1);
   await expect(modal.getByRole("button", { name: "8 directions", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(modal.getByRole("button", { name: "Export 4-dir PNG" })).toBeVisible();
   await expect(modal.getByRole("button", { name: "Export 8-dir PNG" })).toBeVisible();
@@ -39,14 +40,15 @@ test("builds visibly distinct characters with intact eyes and saves every genera
       const pixels = canvas.getContext("2d").getImageData(0, 0, 48, 48).data;
       let eyes = 0;
       for (let i = 0; i < pixels.length; i += 4) {
-        if (pixels[i] === 0 && pixels[i + 1] === 255 && pixels[i + 2] === 0 && pixels[i + 3] === 255) eyes++;
+        // The iris is shaded, so look for clearly green rather than one exact green.
+        if (pixels[i + 1] > 150 && pixels[i] < 90 && pixels[i + 2] < 90 && pixels[i + 3] === 255) eyes++;
       }
       return { style: style.id, eyes };
     });
   });
-  expect(eyePixelCounts.every(({ eyes }) => eyes > 0)).toBe(true);
+  expect(eyePixelCounts.filter(({ eyes }) => !eyes)).toEqual([]);
 
-  const firstPreview = modal.locator(".cg-preview-stage canvas");
+  const firstPreview = modal.locator(".cg-preview-stage > canvas");
   await modal.locator(".cg-style-card", { hasText: "Classic Pixel" }).click();
   const classicPixels = await firstPreview.evaluate((canvas) => canvas.toDataURL());
   const heroic = modal.locator(".cg-style-card", { hasText: "Heroic" });

@@ -31,6 +31,7 @@ export interface ProjectAssetHost {
     hash: string | null,
   ): Promise<{ data: string; mime?: string } | null>;
   assetWriteInPlace(root: string, type: string, fileName: string, dataBase64: string): Promise<string>;
+  assetReplace(root: string, relPath: string, dataBase64: string): Promise<void>;
   assetWriteCache(root: string, hash: string, dataBase64: string): Promise<void>;
   assetDeleteCache(root: string, hash: string): Promise<void>;
 }
@@ -155,13 +156,30 @@ export class ProjectAssetStore implements AssetStore {
     await this.writeIndex();
   }
 
+  /** New content under the same key: an in-place file is rewritten where it is, a
+   *  sliced tile moves to its new cache blob. */
+  async replace(meta: AssetMeta, blob: Blob): Promise<void> {
+    await this.ensureIndex();
+    const old = this.index.find((m) => m.key === meta.key);
+    const data = await blobToBase64(blob);
+    if (meta.relPath) await this.host.assetReplace(this.root, meta.relPath, data);
+    else await this.host.assetWriteCache(this.root, meta.hash, data);
+    this.upsert(meta);
+    await this.writeIndex();
+    await this.dropCache(old);
+  }
+
   async remove(key: string): Promise<void> {
     await this.ensureIndex();
     const meta = this.index.find((m) => m.key === key);
     this.index = this.index.filter((m) => m.key !== key);
     await this.writeIndex();
-    // Only cache blobs are ever deleted, and only when no other entry shares the hash.
-    // An in-place assets/ file is NEVER deleted — the child owns it (contract §7).
+    await this.dropCache(meta);
+  }
+
+  // Only cache blobs are ever deleted, and only when no other entry shares the hash.
+  // An in-place assets/ file is NEVER deleted — the child owns it (contract §7).
+  private async dropCache(meta: AssetMeta | undefined): Promise<void> {
     if (meta && !meta.relPath && meta.hash) {
       const stillUsed = this.index.some((m) => !m.relPath && m.hash === meta.hash);
       if (!stillUsed) {

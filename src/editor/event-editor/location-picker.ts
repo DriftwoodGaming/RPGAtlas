@@ -8,6 +8,7 @@
 import { Assets, RA, TILE, LAYER_ORDER, editorState as S } from "../editor-state";
 import { h, sel, field, dbOpts } from "../dom";
 import { modal } from "../modals";
+import { drawLayerCell } from "../../shared/autotile-draw";
 
   // ============================ visual location picker ============================
   // Shows the chosen map; click a tile to set a destination. cb({ mapId, x, y }).
@@ -27,7 +28,7 @@ import { modal } from "../modals";
       ctx.fillStyle = "#15151d"; ctx.fillRect(0, 0, m.width * TILE, m.height * TILE);
       for (const ln of LAYER_ORDER) {
         const arr = m.layers[ln];
-        for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) Assets.drawTile(ctx, arr[y * m.width + x], x * TILE, y * TILE);
+        for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) drawLayerCell(ctx, arr, m.width, m.height, x, y, x * TILE, y * TILE, TILE, Assets.drawTile);
       }
       ctx.strokeStyle = "rgba(255,255,255,0.08)"; ctx.lineWidth = TILE / PS;
       ctx.beginPath();

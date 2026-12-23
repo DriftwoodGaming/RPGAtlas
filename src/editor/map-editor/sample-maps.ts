@@ -15,6 +15,7 @@ import { touch } from "../persistence";
 import { renderMap } from "./map-render";
 import { flashStatus } from "./status";
 import { rebuildMapList } from "./map-list";
+import { drawLayerCell } from "../../shared/autotile-draw";
 import { SAMPLE_MAPS, buildSampleMap, type SampleMapDef } from "./sample-map-data";
 
 const PREVIEW_SCALE = 6; // px per tile in the card thumbnails
@@ -29,9 +30,9 @@ function previewCanvas(m: any) {
   g.scale(PREVIEW_SCALE / Assets.TILE, PREVIEW_SCALE / Assets.TILE);
   for (let y = 0; y < m.height; y++) {
     for (let x = 0; x < m.width; x++) {
-      const i = y * m.width + x;
-      Assets.drawTile(g, m.layers.ground[i], x * Assets.TILE, y * Assets.TILE);
-      if (m.layers.decor[i]) Assets.drawTile(g, m.layers.decor[i], x * Assets.TILE, y * Assets.TILE);
+      for (const layer of [m.layers.ground, m.layers.decor]) {
+        drawLayerCell(g, layer, m.width, m.height, x, y, x * Assets.TILE, y * Assets.TILE, Assets.TILE, Assets.drawTile);
+      }
     }
   }
   return c;

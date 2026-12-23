@@ -31,6 +31,10 @@ export const PLAYER_BUNDLE_FILE = "player-bundle.js";
    game crash on boot (bug predating Phase 0, fixed 2026-07-01). */
 export const STANDALONE_EXPORT_FILES = [
   "css/play.css",
+  "js/art-core.js",
+  "js/art-tiles.js",
+  "js/art-people.js",
+  "js/art-battlers.js",
   "js/assets.js",
   "js/sfx.js",
   "js/data.js",

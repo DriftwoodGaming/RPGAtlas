@@ -24,7 +24,7 @@ const ASSETS_DIR: &str = "assets";
 const ATLAS_DIR: &str = ".atlas";
 const CACHE_DIR: &str = "cache";
 const LIBRARY_FILE: &str = "library.json";
-const ASSET_SUBDIRS: [&str; 5] = ["characters", "facesets", "enemies", "tilesets", "audio"];
+const ASSET_SUBDIRS: [&str; 6] = ["characters", "facesets", "enemies", "tilesets", "pictures", "audio"];
 
 fn b64_decode(data: &str) -> Result<Vec<u8>, ProjectError> {
     base64::engine::general_purpose::STANDARD
@@ -159,6 +159,29 @@ pub fn project_asset_write_inplace(
     let bytes = b64_decode(&data_base64)?;
     std::fs::write(&final_path, bytes).map_err(map_io)?;
     Ok(format!("{ASSETS_DIR}/{asset_type}/{leaf}"))
+}
+
+/// Put new bytes into an existing `assets/<type>/<file>`: the editor's own copy of a
+/// picture that was changed in import-assets/. Only a file that is already there.
+#[tauri::command]
+pub fn project_asset_replace(
+    root: String,
+    rel_path: String,
+    data_base64: String,
+) -> Result<(), ProjectError> {
+    let croot = canonical_root(&root)?;
+    let segs = rel_segments(&rel_path)?;
+    if segs.len() != 3 || segs[0] != ASSETS_DIR || !ASSET_SUBDIRS.contains(&segs[1]) {
+        return Err(ProjectError::detailed(
+            ProjectErrorCode::UnsafePath,
+            "not a file in assets/<type>/",
+        ));
+    }
+    let path = contained_join(&croot, &segs)?;
+    if !path.is_file() {
+        return Err(ProjectError::new(ProjectErrorCode::Missing));
+    }
+    std::fs::write(&path, b64_decode(&data_base64)?).map_err(map_io)
 }
 
 /// Write a derived/sliced blob to the content-addressed cache `.atlas/cache/<hash>`.
@@ -319,6 +342,21 @@ mod tests {
         assert_eq!(std::fs::read(root.join("assets/characters/hero.png")).unwrap(), b"AAA");
         assert_eq!(std::fs::read(root.join("assets/characters/hero-2.png")).unwrap(), b"BBB");
 
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn replace_only_touches_an_existing_asset_file() {
+        let (root, croot) = make_root("replace");
+        std::fs::write(root.join("assets/enemies/slime.png"), b"old").unwrap();
+        project_asset_replace(croot.clone(), "assets/enemies/slime.png".into(), b64_encode(b"new")).unwrap();
+        assert_eq!(std::fs::read(root.join("assets/enemies/slime.png")).unwrap(), b"new");
+        let gone = project_asset_replace(croot.clone(), "assets/enemies/bat.png".into(), b64_encode(b"x"));
+        assert_eq!(gone.unwrap_err().code, ProjectErrorCode::Missing);
+        for bad in ["game.rpgatlas", "import-assets/enemies/slime.png", "assets/enemies/../../game.rpgatlas"] {
+            let err = project_asset_replace(croot.clone(), bad.into(), b64_encode(b"x")).unwrap_err();
+            assert_eq!(err.code, ProjectErrorCode::UnsafePath);
+        }
         std::fs::remove_dir_all(&root).ok();
     }
 

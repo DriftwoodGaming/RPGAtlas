@@ -86,6 +86,7 @@ const toneEq = (a: Tone, b: Tone): boolean => a[0] === b[0] && a[1] === b[1] && 
  *  re-added yet) — the picture then simply draws nothing, exactly like RM. */
 export function resolvePictureSrc(name: string): string | null {
   if (!name) return null;
+  if (/^atlas:/.test(name)) return Assets.sceneUrl ? Assets.sceneUrl(name) : null; // built-in scenery
   if (isAssetKey(name)) return assetUrlSync(name);
   return name;
 }

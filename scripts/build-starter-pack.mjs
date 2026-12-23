@@ -23,11 +23,13 @@ mkdirSync(outDir, { recursive: true });
 // ---------------------------------------------------------------------------
 
 async function renderImages() {
-  const assetsJs = readFileSync(join(root, "js", "assets.js"), "utf8");
+  // The painters first, then the registry that uses them (same as index.html).
+  const scripts = ["art-core", "art-tiles", "art-people", "art-battlers", "assets"]
+    .map((name) => readFileSync(join(root, "js", name + ".js"), "utf8"));
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await page.setContent("<!DOCTYPE html><html><body></body></html>");
-  await page.addScriptTag({ content: assetsJs });
+  for (const content of scripts) await page.addScriptTag({ content });
 
   const images = await page.evaluate(() => {
     const A = window.Assets;

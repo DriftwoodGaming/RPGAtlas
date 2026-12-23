@@ -141,8 +141,8 @@ Each enemy (Database ▸ Enemies) defines:
   above/below a percentage, a random chance, or a state on itself — and rows whose condition fails
   drop out of that turn's pick. A dragon that breathes fire every third turn and heals under 30% HP
   is three rows.
-- **A procedural sprite and color tint** — drawn from one of **twelve monster families**, each with a
-  distinct silhouette, idle motion, and combat role. Re-tint and re-stat them to create many distinct
+- **A sprite and color tint** — one of **26 monsters**, each with a
+  distinct silhouette and idle motion, or your own art. Re-tint and re-stat them to create many distinct
   foes from the same family.
 
 Group enemies into **troops** to use them in battle.

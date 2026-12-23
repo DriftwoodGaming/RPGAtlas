@@ -7,10 +7,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Assets, RA, Sfx, curMap, editorState as S } from "../editor-state";
+import { characterSel, faceSel, pictureSel } from "../art-picker";
 import { describeStep } from "../../shared/move-route";
 import {
   h, tIn, nIn, sel, chk, field, row,
-  dbOpts, switchOpts, varOpts, cmpOpts, charsetOpts,
+  dbOpts, switchOpts, varOpts, cmpOpts,
   DIR_OPTS, SE_OPTS, MUSIC_OPTS, BGS_OPTS, ME_OPTS, stringSelOpts,
 } from "../dom";
 import { modal, confirmBox } from "../modals";
@@ -679,7 +680,7 @@ import { openLocationPicker } from "./location-picker";
         }
         const ta = h("textarea", { rows: 4, oninput(e: any) { w.text = e.target.value; } }, c.text);
         box.appendChild(row(field("Speaker name (optional)", tIn(w, "name")),
-          field("Face (optional)", sel(w, "face", charsetOpts(true), redrawFace)), preview));
+          field("Face (optional)", faceSel(w, "face", redrawFace)), preview));
         box.appendChild(field("Text", ta));
         box.appendChild(row(
           field("Window", sel(w, "background", [{ v: 0, l: "Window" }, { v: 1, l: "Dim" }, { v: 2, l: "Transparent" }])),
@@ -1259,7 +1260,7 @@ import { openLocationPicker } from "./location-picker";
           if (s.k === "wait") return [field("Frames", nIn(s, "frames", 1, 600))];
           if (s.k === "speed") return [field("Speed (1 slow … 6 fast)", nIn(s, "value", 1, 6))];
           if (s.k === "opacity") return [field("Opacity (0 gone … 255 solid)", nIn(s, "value", 0, 255))];
-          if (s.k === "graphic") return [field("Graphic", sel(s, "charset", charsetOpts()))];
+          if (s.k === "graphic") return [field("Graphic", characterSel(s, "charset"))];
           if (s.k === "se") return [field("Sound", sel(s, "name", stringSelOpts(SE_OPTS())))];
           if (s.k === "switch") return [field("Switch", sel(s, "id", switchOpts())),
             field("Turn it", sel(s, "on", [{ v: true, l: "ON" }, { v: false, l: "OFF" }] as any))];
@@ -1410,8 +1411,8 @@ import { openLocationPicker } from "./location-picker";
       form(c: any, box: any) {
         const w = { id: c.id || 1, name: c.name || "", origin: c.origin || 0, x: c.x || 0, y: c.y || 0, scaleX: c.scaleX == null ? 100 : c.scaleX, scaleY: c.scaleY == null ? 100 : c.scaleY, opacity: c.opacity == null ? 255 : c.opacity, blend: c.blend || 0 };
         box.appendChild(row(field("Picture # (1–100)", nIn(w, "id", 1, 100)), field("Origin", sel(w, "origin", ORIGIN_OPTS))));
-        box.appendChild(field("Image (asset key or image URL)", tIn(w, "name")));
-        box.appendChild(h("div", { class: "dim" }, "Point this at an image in your Assets library (asset:… key) or a direct image URL. Pictures imported from RPG Maker keep their name; add the matching art to your library and it appears."));
+        box.appendChild(field("Picture", pictureSel(w, "name", "(none)")));
+        box.appendChild(h("div", { class: "dim" }, "Click Browse… to choose by looking. Your own pictures go in the import-assets/pictures folder. Pictures from an RPG Maker game keep their name; add the matching art and it appears."));
         box.appendChild(row(field("X (px)", nIn(w, "x")), field("Y (px)", nIn(w, "y"))));
         box.appendChild(row(field("Scale X %", nIn(w, "scaleX", 0, 2000)), field("Scale Y %", nIn(w, "scaleY", 0, 2000)),
           field("Opacity (0–255)", nIn(w, "opacity", 0, 255)), field("Blend", sel(w, "blend", BLEND_OPTS))));
@@ -1496,7 +1497,7 @@ import { openLocationPicker } from "./location-picker";
         const w = { vehicle: c.vehicle || "boat", charset: c.charset || "" };
         box.appendChild(row(
           field("Vehicle", sel(w, "vehicle", VEHICLE_OPTS)),
-          field("New sprite", sel(w, "charset", charsetOpts()))));
+          field("New sprite", characterSel(w, "charset"))));
         box.appendChild(h("div", { class: "dim" }, "Swaps the vehicle's sprite for the rest of the game (saved with your game)."));
         return () => { c.vehicle = w.vehicle; c.charset = w.charset; };
       } },
@@ -1504,15 +1505,15 @@ import { openLocationPicker } from "./location-picker";
       form(c: any, box: any) {
         const w = { back1: c.back1 || "", back2: c.back2 || "" };
         box.appendChild(row(
-          field("Floor image (asset key or URL)", tIn(w, "back1")),
-          field("Walls image (optional)", tIn(w, "back2"))));
-        box.appendChild(h("div", { class: "dim" }, "Sets the battle background until the player changes maps. Leave both empty to go back to the map's own (or the classic backdrop)."));
+          field("Background", pictureSel(w, "back1", "(the map's own)", { none: "See-through (the map shows)", battle: true })),
+          field("Second layer on top (optional)", pictureSel(w, "back2", "(none)", { battle: true }))));
+        box.appendChild(h("div", { class: "dim" }, "Sets the battle background until the player changes maps. Leave both empty to go back to the map's own."));
         return () => { c.back1 = w.back1; c.back2 = w.back2; };
       } },
     { t: "parallax", label: "Change Parallax", make: () => ({ t: "parallax", key: "" }),
       form(c: any, box: any) {
         const w = { key: c.key || "", loopX: !!c.loopX, loopY: !!c.loopY, sx: c.sx || 0, sy: c.sy || 0, lock: !!c.lock };
-        box.appendChild(row(field("Image (asset key or URL)", tIn(w, "key"))));
+        box.appendChild(row(field("Picture", pictureSel(w, "key", "(none)"))));
         box.appendChild(row(
           field("Loop ↔", chk(w, "loopX")), field("Loop ↕", chk(w, "loopY")),
           field("Drift X", nIn(w, "sx", -32, 32)), field("Drift Y", nIn(w, "sy", -32, 32)),
@@ -1653,7 +1654,7 @@ import { openLocationPicker } from "./location-picker";
     { t: "changeActorImage", label: "Change Actor Image", make: () => ({ t: "changeActorImage", actorId: S.proj.actors[0] ? S.proj.actors[0].id : 1, charset: "" }),
       form(c: any, box: any) {
         const w = { actorId: c.actorId || (S.proj.actors[0] ? S.proj.actors[0].id : 1), charset: c.charset || "" };
-        box.appendChild(row(field("Hero", sel(w, "actorId", dbOpts(S.proj.actors))), field("Charset (map sprite + face)", sel(w, "charset", charsetOpts(true)))));
+        box.appendChild(row(field("Hero", sel(w, "actorId", dbOpts(S.proj.actors))), field("Charset (map sprite + face)", characterSel(w, "charset", undefined, true))));
         box.appendChild(h("div", { class: "dim" }, "Atlas uses one image for a hero's map sprite and menu face."));
         return () => { c.actorId = Number(w.actorId); c.charset = w.charset; };
       } },

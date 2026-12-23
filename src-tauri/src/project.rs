@@ -23,7 +23,7 @@ const PROJECT_FILE: &str = "game.rpgatlas";
 // `pub(crate)` so the per-project asset store (project_assets.rs) can re-create the
 // in-place assets/ README if the child deletes it (H4·C).
 pub(crate) const ASSETS_DIR: &str = "assets";
-const ASSET_SUBDIRS: [&str; 5] = ["characters", "facesets", "enemies", "tilesets", "audio"];
+const ASSET_SUBDIRS: [&str; 6] = ["characters", "facesets", "enemies", "tilesets", "pictures", "audio"];
 pub(crate) const ASSETS_README_NAME: &str = "READ ME — how to add assets.txt";
 const ATLAS_DIR: &str = ".atlas";
 const LIBRARY_FILE: &str = "library.json";
@@ -54,6 +54,7 @@ or zip it up to share — and everything comes along.\r\n\
   enemies\\     Battler / enemy pictures (PNG).\r\n\
   tilesets\\    Map tiles (PNG). Big sheets open the tile slicer so you can cut\r\n\
                them into 48px tiles.\r\n\
+  pictures\\    Title screens, battle backgrounds and story pictures (PNG).\r\n\
   audio\\       Music & sound effects (OGG, MP3, WAV, M4A, FLAC).\r\n\
 \r\n\
 Tip: adding the same file twice is harmless — RPGAtlas notices it is already\r\n\
@@ -112,6 +113,9 @@ fn scaffold(croot: &Path, document_json: &str) -> Result<ProjectBundle, ProjectE
     }
     let readme = contained_join(croot, &[ASSETS_DIR, ASSETS_README_NAME])?;
     std::fs::write(&readme, ASSETS_README).map_err(map_io)?;
+
+    // import-assets/<kind>/ — the drop folder the editor brings art in from
+    crate::project_imports::ensure_folders(croot)?;
 
     // .atlas/{cache,backup}/ + empty library.json
     let cache = contained_join(croot, &[ATLAS_DIR, CACHE_DIR])?;
@@ -359,6 +363,7 @@ mod tests {
         assert!(croot.join("game.rpgatlas").is_file());
         assert!(croot.join("assets/characters").is_dir());
         assert!(croot.join("assets/audio").is_dir());
+        assert!(croot.join("import-assets/actors").is_dir());
         assert!(croot.join("assets").join(ASSETS_README_NAME).is_file());
         assert!(croot.join(".atlas/library.json").is_file());
         assert!(croot.join(".atlas/cache").is_dir());

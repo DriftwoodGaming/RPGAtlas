@@ -33,7 +33,7 @@ export interface StorageDriver {
 export interface AssetMeta {
   /** "asset:<type>/<name>" — stable id, unique across the library. */
   key: string;
-  type: "characters" | "facesets" | "enemies" | "tilesets" | "audio";
+  type: "characters" | "facesets" | "enemies" | "tilesets" | "pictures" | "audio";
   /** Slug ([a-z0-9._-]), unique within `type`; suffix conventions
    *  (".pass"/".terrain" tiles) keep working. */
   name: string;
@@ -46,7 +46,7 @@ export interface AssetMeta {
   addedAt: number;
   /** Blob MIME type (survives stores that strip it, e.g. base64 IPC). */
   mime?: string;
-  /** Audio role: "bgm" | "bgs" | "me" | "se". */
+  /** Audio role: "bgm" | "bgs" | "me" | "se". Pictures: "battleback" or none. */
   kind?: string;
   /** Image dimensions. */
   w?: number;
@@ -86,6 +86,9 @@ export interface AssetStore {
    *  per-project store implements this; when absent (IndexedDB) the caller falls back
    *  to per-item put(). */
   putMany?(items: { meta: AssetMeta; blob: Blob }[]): Promise<void>;
+  /** Optional: new bytes for an asset that keeps its key and its file. Absent →
+   *  the caller uses put(), which overwrites by key. */
+  replace?(meta: AssetMeta, blob: Blob): Promise<void>;
   remove(key: string): Promise<void>;
   /** Update metadata (tags/kind/meta) without touching the blob. */
   setMeta(meta: AssetMeta): Promise<void>;

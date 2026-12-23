@@ -71,6 +71,8 @@ export interface ManagerHost {
   /** Write a whole-file asset in place under `assets/<type>/` (collision-suffixed);
    *  resolves to the actual project-relative path used. */
   assetWriteInPlace(root: string, type: string, fileName: string, dataBase64: string): Promise<string>;
+  /** New bytes for a file that is already in `assets/<type>/`. */
+  assetReplace(root: string, relPath: string, dataBase64: string): Promise<void>;
   /** Write a derived/sliced blob to the content-addressed cache `.atlas/cache/<hash>`. */
   assetWriteCache(root: string, hash: string, dataBase64: string): Promise<void>;
   /** Delete a cache blob (best-effort; never touches an in-place assets/ file). */
@@ -79,6 +81,17 @@ export interface ManagerHost {
   assetsScan(root: string): Promise<ScannedFile[]>;
   /** Re-create the in-place `assets/` README if the child deleted it (H4·C). */
   ensureAssetsReadme(root: string): Promise<void>;
+
+  // --- The import-assets drop folder ----------------------------------------
+  /** Make `<root>/import-assets/` and its sub-folders if they are missing. */
+  importEnsure(root: string): Promise<void>;
+  /** Open that folder in the file manager. */
+  importReveal(root: string): Promise<void>;
+  /** Every file in it; relPath starts below `import-assets/`. */
+  importScan(root: string): Promise<{ relPath: string; size: number; mtimeMs: number }[]>;
+  /** `.atlas/imports.json`: what was already brought in. */
+  importBookRead(root: string): Promise<string>;
+  importBookWrite(root: string, json: string): Promise<void>;
 
   // --- Legacy global-library bridge (Project Harbor H4·A) -------------------
   // Optional read-only access to the old `<app-data>/library` so opening a project
@@ -163,10 +176,16 @@ const realManagerHost: ManagerHost = {
   assetRead: (root, relPath, hash) => projectHost.assetRead(root, relPath, hash),
   assetWriteInPlace: (root, type, fileName, dataBase64) =>
     projectHost.assetWriteInPlace(root, type, fileName, dataBase64),
+  assetReplace: (root, relPath, dataBase64) => projectHost.assetReplace(root, relPath, dataBase64),
   assetWriteCache: (root, hash, dataBase64) => projectHost.assetWriteCache(root, hash, dataBase64),
   assetDeleteCache: (root, hash) => projectHost.assetDeleteCache(root, hash),
   assetsScan: (root) => projectHost.assetsScan(root),
   ensureAssetsReadme: (root) => projectHost.ensureAssetsReadme(root),
+  importEnsure: (root) => projectHost.importEnsure(root),
+  importReveal: (root) => projectHost.importReveal(root),
+  importScan: (root) => projectHost.importScan(root),
+  importBookRead: (root) => projectHost.importBookRead(root),
+  importBookWrite: (root, json) => projectHost.importBookWrite(root, json),
 
   // Legacy bridge → the existing app-data library_* commands (no new Rust needed).
   async globalAssetList() {
