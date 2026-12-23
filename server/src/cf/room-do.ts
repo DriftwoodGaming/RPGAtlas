@@ -7,16 +7,24 @@
    drives the 60 Hz authoritative tick; when the room empties it hibernates and a
    storage alarm sweeps it for expiry.
 
-   Scope note (MP5·B / D-5-0): world-state PERSISTENCE across a hibernation
-   eviction is MP8 (per-zone snapshots to DO storage). In MP5 a cold start
-   rebuilds an empty room, so a mid-session eviction behaves like a room reset
-   (clients reconnect + re-join); this is rare for an active friend room (traffic
-   keeps the isolate warm) and is documented as the MP5→MP8 boundary. The precise
-   hibernation-friendly tick cadence (60 Hz vs decimated) is likewise an MP8
-   measurement decision. GPL-3.0-or-later (see LICENSE). */
+   Engine rooms (docs/cf-room-battles-design.md): each room runs the full engine
+   — start-map events, parties, shared battles — like a Node room does. Several
+   DOs can share one isolate and its module globals, so every room gets its own
+   COPY of the engine (core/isolated-room.ts); nothing room-specific may live at
+   module scope in this file. ENGINE_ROOMS="off" returns to walk/chat rooms.
+
+   Restarts: a room lives in memory only (a battle is a suspended async call, so
+   it cannot be saved). Ticking keeps a room with players from hibernating, but
+   Cloudflare may still restart the object. A socket that outlives its room is
+   told "room closed" so its player can rejoin, never left frozen.
+   GPL-3.0-or-later (see LICENSE). */
 
 import { BeaconServer } from "../core/server.js";
 import type { ServerConnection } from "../core/connection.js";
+import { DEFAULT_LIMITS } from "../core/config.js";
+import { countScripts, isolatedRoomFactory } from "../core/isolated-room.js";
+import { instantiateRoomEngine } from "./generated/room-engine.js";
+import { encodeMessage } from "../../../src/shared/net/protocol.js";
 import { isCanonicalRoomCode } from "../../../src/shared/net/room-code.js";
 
 /** The Worker env bindings this DO needs. The game project JSON lives in a KV
@@ -25,6 +33,9 @@ import { isCanonicalRoomCode } from "../../../src/shared/net/room-code.js";
 export interface Env {
   BEACON_ROOM: DurableObjectNamespace;
   GAME: KVNamespace;
+  /** "off" ⇒ walk/chat rooms without events or battles (the Node server's
+   *  --no-engine-rooms). Anything else, or unset ⇒ engine rooms. */
+  ENGINE_ROOMS?: string;
 }
 
 const TICK_MS = 1000 / 60;
@@ -32,9 +43,7 @@ const SWEEP_ALARM_MS = 1000;
 let connSeq = 0;
 
 /** Wrap a hibernatable WebSocket as a ServerConnection. The message/close
- *  handlers live only in the live isolate; the DO re-wraps sockets on a cold
- *  start (webSocketMessage below). The room code is stashed in the socket's
- *  serialized attachment so it survives hibernation. */
+ *  handlers live only in this object's memory (see webSocketMessage below). */
 function wrapWebSocket(ws: WebSocket, source: string): ServerConnection & { deliver(t: string): void; fireClose(): void } {
   let open = true;
   let onMsg: ((t: string) => void) | null = null;
@@ -56,9 +65,11 @@ export class BeaconRoomDO {
   private readonly state: DurableObjectState;
   private readonly env: Env;
   private server: BeaconServer | null = null;
-  private code = "";
+  private building: Promise<BeaconServer> | null = null;
   private readonly conns = new Map<WebSocket, ReturnType<typeof wrapWebSocket>>();
   private tickTimer: ReturnType<typeof setInterval> | null = null;
+  private last = 0;
+  private acc = 0;
 
   constructor(state: DurableObjectState, env: Env) {
     this.state = state;
@@ -66,24 +77,61 @@ export class BeaconRoomDO {
   }
 
   /** Build (once) the single-room server this DO hosts, loading the game project
-   *  from KV. Cached for the isolate's lifetime. */
-  private async getServer(code: string): Promise<BeaconServer> {
-    if (!this.server) {
-      const projectJson = await this.env.GAME.get("project");
-      if (!projectJson) throw new Error("beacon: GAME KV has no 'project' key");
-      this.code = code;
-      this.server = new BeaconServer({ project: JSON.parse(projectJson), fixedRoomCode: code });
-      this.server.ensureRoom(code);
+   *  from KV. Cached for this object's lifetime; players who connect while it is
+   *  still loading await the same build, so they land in the same room. */
+  private getServer(code: string): Promise<BeaconServer> {
+    if (this.server) return Promise.resolve(this.server);
+    if (!this.building) {
+      this.building = this.buildServer(code).finally(() => { this.building = null; });
     }
-    return this.server;
+    return this.building;
   }
 
+  private async buildServer(code: string): Promise<BeaconServer> {
+    const projectJson = await this.env.GAME.get("project");
+    if (!projectJson) throw new Error("beacon: GAME KV has no 'project' key");
+    const project: unknown = JSON.parse(projectJson);
+    const engine = this.env.ENGINE_ROOMS !== "off";
+    const server = new BeaconServer({
+      project,
+      fixedRoomCode: code,
+      roomSimFactory: engine
+        ? isolatedRoomFactory(instantiateRoomEngine, { limits: DEFAULT_LIMITS })
+        : undefined,
+    });
+    server.ensureRoom(code);
+    const scripts = engine ? countScripts(project) : 0;
+    if (scripts > 0) {
+      console.warn(
+        `beacon: this game uses ${scripts} Script command(s)/condition(s) that Cloudflare does not allow. ` +
+        "Script commands are skipped and Script conditions count as not met.",
+      );
+    }
+    this.server = server;
+    return server;
+  }
+
+  /** Drift-compensated 60 Hz (the world-do.ts pattern): advance by the wall time
+   *  that passed, capped so a stall can't spiral. Stops when no sockets remain. */
   private startTicking(): void {
     if (this.tickTimer) return;
+    this.last = Date.now();
+    this.acc = 0;
     this.tickTimer = setInterval(() => {
-      this.server?.tickRooms();
+      const now = Date.now();
+      this.acc += now - this.last;
+      this.last = now;
+      let n = Math.floor(this.acc / TICK_MS);
+      if (n > 30) { this.acc = 0; n = 30; } else { this.acc -= n * TICK_MS; }
+      try {
+        while (n-- > 0) this.server?.tickRooms();
+      } catch (e) {
+        // One bad event must not stop the room, or skip the stop check below
+        // (which would keep an empty room running, and billed).
+        console.error("beacon: room tick failed", e);
+      }
       if (this.state.getWebSockets().length === 0) this.stopTicking();
-    }, TICK_MS);
+    }, 8);
   }
 
   private stopTicking(): void {
@@ -106,7 +154,6 @@ export class BeaconRoomDO {
     const server = pair[1];
     // Hibernatable accept — the DO can be evicted between messages.
     this.state.acceptWebSocket(server);
-    server.serializeAttachment({ code });
     const conn = wrapWebSocket(server, req.headers.get("CF-Connecting-IP") || "cf");
     this.conns.set(server, conn);
     srv.accept(conn);
@@ -115,19 +162,18 @@ export class BeaconRoomDO {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  /** Hibernation handler: one inbound frame. Rewraps the socket after a cold
-   *  start so the room keeps serving (a mid-session eviction resets the room —
-   *  MP5·B scope; MP8 persists). */
+  /** Hibernation handler: one inbound frame. A socket this object does not know
+   *  belonged to a room lost in a restart. Its client believes it is still in
+   *  that room and will not handshake again, so close it with the kick the client
+   *  already explains ("The room was closed."); the player can rejoin. */
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
-    const att = ws.deserializeAttachment() as { code?: string } | null;
-    const code = att?.code || this.code;
-    if (code) await this.getServer(code);
-    let conn = this.conns.get(ws);
+    const conn = this.conns.get(ws);
     if (!conn) {
-      conn = wrapWebSocket(ws, "cf");
-      this.conns.set(ws, conn);
-      this.server?.accept(conn); // cold-start re-accept: client must re-handshake
-      this.startTicking();
+      try {
+        ws.send(encodeMessage({ t: "kick", code: "room-closed" }));
+        ws.close(1012, "room restarted");
+      } catch { /* already gone */ }
+      return;
     }
     conn.deliver(typeof message === "string" ? message : "");
   }

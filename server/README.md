@@ -63,7 +63,7 @@ KV namespace (too large for a plaintext var).
 
 ```bash
 cd server
-npm i                                            # dev deps (wrangler via npx)
+npm install                                      # needed: the deploy builds the room engine
 npx wrangler kv namespace create GAME            # copy the id into wrangler.jsonc
 npx wrangler kv key put --binding=GAME project --path ../Atlas_Quest.json --remote
 npx wrangler deploy                              # deploys the Worker + DO
@@ -82,10 +82,23 @@ Client routes on the deployed Worker:
 
 `npx wrangler dev` runs it locally against a real Workers runtime (miniflare).
 
-> **MP5→MP8 note.** A Durable Object that is *evicted while idle* (hibernation)
-> currently rebuilds an empty room on the next connection — world-state
-> persistence across eviction (per-zone snapshots to DO storage) is MP8. Active
-> friend rooms keep the isolate warm, so this is rare in practice.
+### Engine rooms on Cloudflare
+
+Friend rooms run the full engine: start-map events, parties and shared battles.
+Several rooms can share one Workers isolate, so each room gets its own copy of
+the engine. `build-room-engine.mjs` makes that possible; `wrangler dev` and
+`wrangler deploy` run it for you. See
+[`docs/cf-room-battles-design.md`](../docs/cf-room-battles-design.md).
+
+- **Turn it off:** set `"ENGINE_ROOMS": "off"` under `vars` in `wrangler.jsonc`
+  and deploy. Rooms go back to walk, emote and chat.
+- **Scripts are skipped.** Workers forbid `new Function`, so `script` commands do
+  nothing and imported Script conditions count as not met. The Worker's log warns
+  about this when a room opens.
+- **Rooms live in memory.** If Cloudflare restarts a room, or you deploy, its
+  players get "The room was closed" and can rejoin with the same code. A battle in
+  progress is lost.
+- **Persistent worlds** (`/wrt`) are still walk and chat on Cloudflare.
 
 ---
 
@@ -103,6 +116,7 @@ tied to a player.
 npm run typecheck    # Node target (tsconfig.json) + CF target (tsconfig.cf.json)
 ```
 
+Cloudflare engine rooms are covered by `tests-unit/cf-engine-rooms.test.ts`.
 The core's behaviour is covered from the repo root: `npx vitest run
 tests-unit/collision.test.ts tests-unit/beacon-server.test.ts
 tests-unit/beacon-ws.test.ts`.

@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "node build.mjs",
+    "build:room-engine": "node build-room-engine.mjs",
     "start": "node dist/beacon.mjs",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.cf.json",
     "cf:deploy": "wrangler deploy",

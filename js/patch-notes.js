@@ -5,6 +5,20 @@
 export const PATCH_NOTES = [
   {
     date: "December 23, 2026",
+    title: "Co-op battles in Cloudflare friend rooms",
+    summary:
+      "If you host your game's friend rooms on Cloudflare, your players can now team up and fight shared battles there, just like on the Node server.",
+    items: [
+      "Friend rooms on Cloudflare now run your start map's events, Team Up parties and shared co-op battles. Before, players could only walk and chat.",
+      "To get it, update your copy of RPGAtlas, run npm install in the server folder, then npx wrangler deploy. To keep walk-and-chat rooms, set ENGINE_ROOMS to off in wrangler.jsonc.",
+      "Script commands don't run on Cloudflare, because Cloudflare blocks them. The event skips them and carries on. Use the Node server if your online game needs scripts.",
+      "If Cloudflare restarts a room, players now see “The room was closed” and can rejoin with the same code, instead of being stuck.",
+      "Fixed: two friends connecting to a brand-new Cloudflare room at the same moment could end up unable to see each other.",
+      "Driftwood's free relay will get co-op battles when it is next updated. Until then, its demo rooms are for walking and chatting.",
+    ],
+  },
+  {
+    date: "December 23, 2026",
     title: "Touch buttons, Check My Project, and a live Playtest Inspector",
     summary:
       "Your games can now be played on phones and tablets with on-screen buttons, and three new tools help you find mistakes and see what your game is doing.",

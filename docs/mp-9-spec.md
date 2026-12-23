@@ -1185,3 +1185,10 @@ on `beacon.rpgatlas.app` — welcome + snapshot + deltas + presence in one
 minted room (this session). FORMAT_VERSION 2. Desktop exe rebuild required
 (embeds the client)
 — run `npm run tauri:build` + `scripts/package-game-exe.mjs` before announce.
+
+## POST-2.1 · Cloudflare engine rooms — D-9E-D1 CLOSED (2026-12-23)
+
+Cloudflare friend rooms now run the full engine, so parties and shared battles work there. Durable
+Objects can share an isolate's module globals, so each room gets its own copy of the engine bundle.
+`src/engine` is unchanged. Design, evidence and deploy steps: `docs/cf-room-battles-design.md`.
+Still open: persistent worlds on Cloudflare are walk/chat, and events run on the start map only.

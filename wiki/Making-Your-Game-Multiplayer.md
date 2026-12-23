@@ -178,11 +178,12 @@ A player who isn't in a party gets their **own** private battle, exactly as in a
 >   `--no-engine-rooms` for the lighter walk-and-emote rooms with no battles.)
 > - **Persistent worlds** with authored events turned on (`--engine-events` — see
 >   **[Hosting a World](Hosting-a-World)**).
-> - **Driftwood's free relay** is live — but it runs on Cloudflare, so its demo rooms are
->   walk-and-chat only for now (next line). Your own game's battles run on a
->   server hosting *your* project — the one-liner in the demo section.
-> - **Cloudflare-hosted rooms** are walk-and-chat only for now; parties and battles need the
->   Node server. A temporary limit we'll close after 2.0.
+> - **Friend rooms you host on Cloudflare** — also on by default. The one difference: Script
+>   commands are skipped there, because Cloudflare blocks them. (Persistent worlds on Cloudflare
+>   are still walk-and-chat.)
+> - **Driftwood's free relay** is live, but its demo rooms are walk-and-chat only until the relay
+>   itself is updated. Your own game's battles run on a server hosting *your* project — the
+>   one-liner in the demo section.
 > - **Online battles start from Battle *events*** — fights you place with the Battle command
 >   (an action-trigger monster, a boss, a cutscene fight). Random step encounters (a map's
 >   walk-around encounter list) **don't fire on a server yet** — they stay single-player for

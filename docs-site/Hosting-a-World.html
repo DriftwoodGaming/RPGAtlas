@@ -51,9 +51,13 @@ node dist/beacon.mjs --project path/to/game.rpgatlas --port 8787</code></pre>
 <h3 id="option-2-cloudflare-free-tier-no-server-to-babysit">Option 2 — Cloudflare (free tier, no server to babysit)</h3>
 <p>Beacon also runs on <strong>Cloudflare Durable Objects</strong> — one room per object, with hibernation so idle rooms cost nothing. Deploy with Cloudflare's <code>wrangler</code> tool from the same <code>server/</code> folder:</p>
 <pre><code>cd server
+npm install
 npx wrangler deploy</code></pre>
+<p>The first time, you also need to give it your game and your own settings: follow the <a href="https://github.com/DriftwoodGaming/RPGAtlas/blob/main/server/README.md#cloudflare-durable-objects-free-tier-relay">Cloudflare steps in the server guide</a>.</p>
 <p>The live deploy runs in <strong>your</strong> Cloudflare account (Driftwood never sees it). Your game connects to your <code>wss://…workers.dev</code> address.</p>
-<blockquote><p><strong>Co-op battles need the Node server for now.</strong> Cloudflare rooms run the walk-and-chat layer; the engine rooms above — parties and shared battles — run on the Node target today. If your game leans on co-op battles, host the Node server; bringing engine rooms to Cloudflare is a post-2.0 step.</p></blockquote>
+<p>Friend rooms on Cloudflare run the full engine, just like the Node server: events, <strong>Team Up</strong> and <strong>shared co-op battles</strong> all work. Three things to know:</p>
+<ul><li><strong>Script commands don't run on Cloudflare.</strong> Cloudflare blocks them for safety. The event skips the Script command and carries on; an imported RPG Maker Script <em>condition</em> counts as "not met". If your game needs scripts online, use the Node server.</li><li><strong>A restart closes the room.</strong> Rooms live in memory, so when Cloudflare restarts one (or you deploy an update), players see "The room was closed" and a battle in progress is lost. They can join again with the same code.</li><li><strong>Persistent worlds</strong> on Cloudflare are still walk-and-chat. For a world with events and battles, use the Node server.</li></ul>
+<p>Want the lighter walk-and-chat rooms? Set <code>ENGINE_ROOMS</code> to <code>"off"</code> in <code>wrangler.jsonc</code> and deploy again.</p>
 <blockquote><p>The server shares the exact same world code the game uses — the same movement, collision, and rules — so what runs on your server behaves like what runs in the editor.</p></blockquote>
 <hr>
 <h2 id="what-crosses-the-network-kid-safety-details">What crosses the network (kid-safety details)</h2>

@@ -26,6 +26,8 @@ export default [
       // Project Beacon MP5: the bundled server output (esbuild) + the DO's
       // generated worker are build artifacts, not source.
       "server/dist/**",
+      "server/src/cf/generated/room-engine.js",
+      "server/.wrangler/**",
     ],
   },
   js.configs.recommended,
