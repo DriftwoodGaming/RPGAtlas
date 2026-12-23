@@ -90,16 +90,30 @@ folder:
 
 ```
 cd server
+npm install
 npx wrangler deploy
 ```
+
+The first time, you also need to give it your game and your own settings: follow the
+[Cloudflare steps in the server guide](https://github.com/DriftwoodGaming/RPGAtlas/blob/main/server/README.md#cloudflare-durable-objects-free-tier-relay).
 
 The live deploy runs in **your** Cloudflare account (Driftwood never sees it). Your game
 connects to your `wss://…workers.dev` address.
 
-> **Co-op battles need the Node server for now.** Cloudflare rooms run the walk-and-chat layer;
-> the engine rooms above — parties and shared battles — run on the Node target today. If your
-> game leans on co-op battles, host the Node server; bringing engine rooms to Cloudflare is a
-> post-2.0 step.
+Friend rooms on Cloudflare run the full engine, just like the Node server: events, **Team Up**
+and **shared co-op battles** all work. Three things to know:
+
+- **Script commands don't run on Cloudflare.** Cloudflare blocks them for safety. The event
+  skips the Script command and carries on; an imported RPG Maker Script *condition* counts as
+  "not met". If your game needs scripts online, use the Node server.
+- **A restart closes the room.** Rooms live in memory, so when Cloudflare restarts one (or you
+  deploy an update), players see "The room was closed" and a battle in progress is lost. They
+  can join again with the same code.
+- **Persistent worlds** on Cloudflare are still walk-and-chat. For a world with events and
+  battles, use the Node server.
+
+Want the lighter walk-and-chat rooms? Set `ENGINE_ROOMS` to `"off"` in `wrangler.jsonc` and
+deploy again.
 
 > The server shares the exact same world code the game uses — the same movement, collision,
 > and rules — so what runs on your server behaves like what runs in the editor.

@@ -1,8 +1,9 @@
 # Co-op battles in Cloudflare friend rooms: design
 
-Status: **waiting for a choice** (2026-12-23). Closes deferral D-9E-D1 (`docs/mp-9-spec.md`) once built.
+Status: **option B chosen and built** (2026-12-23), not yet deployed to `beacon.rpgatlas.app`: see
+[Deploy steps](#deploy-steps-for-driftwood). Closes deferral D-9E-D1 (`docs/mp-9-spec.md`).
 
-**Recommendation: option B, one private copy of the engine per room.** It isolates rooms by
+**Choice: option B, one private copy of the engine per room.** It isolates rooms by
 construction, changes no engine code that single-player runs, works on Cloudflare's free plan, and
 costs about 35 KB per room.
 
@@ -62,7 +63,7 @@ Replace the globals with an explicit world argument.
 - One missed reference is a silent leak between rooms, including after an `await`.
 - It would be the tidiest end state, and the only option where many worlds share one engine.
 
-### B. One private copy of the engine per room (recommended)
+### B. One private copy of the engine per room (chosen)
 
 At build time, bundle the whole room (`RoomWorld`, `Zone` and engine) into one function,
 `instantiateRoomEngine(window, globalThis, location)`. Calling it runs every module's top level
@@ -121,8 +122,8 @@ proving the engine never writes to it.
 **Hibernation and restarts.** A battle is suspended JavaScript, so it cannot be saved and resumed
 under any option. A room with connected players does not hibernate, because its tick timer
 [prevents it][life]. Cloudflare can still restart an object, for example on a deploy, and that
-resets the room, as it does now. When a socket outlives the room's memory, the new code will close
-it so the player sees a disconnect, not a frozen room.
+resets the room, as it did before. When a socket outlives the room's memory, its player is sent "The
+room was closed" and can rejoin with the same code, instead of being left in a frozen room.
 
 **`script` commands.** Workers [do not allow `eval` or `new Function`][std]. A newer flag allows
 them [only during startup][eval], before the game is loaded. `workerd` confirms:
@@ -138,17 +139,55 @@ a screen transition, which already does nothing on a server.
 **Cost.** Rooms already tick 60 times a second while anyone is connected, so billed time does not
 change. The free plan's 13,000 GB-s a day is [about 28 room-hours a day][price], before and after.
 
-## If B is chosen
+## What was built
 
-1. Add the room bundle to `server/build.mjs` and run it from `wrangler.jsonc`'s `build.command`.
-2. Use it in `server/src/cf/room-do.ts`, on by default, with an `ENGINE_ROOMS = "off"` variable to
-   return to walk and chat without a code change (matching Node's `--no-engine-rooms`).
-3. Test two rooms' battles interleaved in one process: each room's frames must equal those from the
-   same battle run alone with the same seed.
-4. Update the hosting docs and patch notes, and write the deploy steps for Driftwood.
+- `server/build-room-engine.mjs` bundles `server/src/room-engine/entry.ts` into
+  `server/src/cf/generated/room-engine.js` (not checked in). `wrangler.jsonc` runs it before
+  `wrangler dev` and `wrangler deploy`.
+- `server/src/core/isolated-room.ts` makes one engine copy per room; `server/src/cf/room-do.ts` uses
+  it. `ENGINE_ROOMS = "off"` returns to walk and chat, like Node's `--no-engine-rooms`.
+- `room-do.ts` also gained three fixes that matter more once rooms hold battles: players connecting
+  while a room is still loading now share one room; the tick makes up for lost time, as the world
+  object already does; and an error in one tick can no longer keep an empty room running.
+- `tests-unit/cf-engine-rooms.test.ts` runs two rooms' battles overlapping in one process. Every
+  frame each room sends must equal the frames it sends when it plays alone with the same seed. A
+  control test runs both rooms on one shared engine and shows the leak.
+- Checked by hand in local `workerd` through `wrangler dev`: two rooms of the co-op demo, two players
+  each, teamed up and won the Practice Dummy fight at the same time.
 
 As on Node, events and battles run on the game's **start map only**. Persistent worlds on Cloudflare
 (`BeaconWorldDO`) stay walk and chat.
+
+## Deploy steps for Driftwood
+
+Nothing here has been run. Deploying **closes every open room** on the relay; players can rejoin
+with the same code. The game stored in KV does not need to change.
+
+1. Merge this branch, then from the repo root:
+
+   ```powershell
+   cd server
+   npm install
+   npx wrangler deploy
+   ```
+
+   The output should include `built ...room-engine.js` before the upload.
+2. Check the relay answers: <https://beacon.rpgatlas.app/health> should show `"ok":true`.
+3. Open the co-op demo in two browser windows. **Play Together ▸ Create Room** in one, **Join a Room**
+   in the other, then **Team Up** and start the Practice Dummy fight. Both should win.
+4. If the Practice Dummy event does nothing, the relay's copy of the demo may be older than the
+   dummy. Upload the current one, then try again in a new room:
+
+   ```powershell
+   npx wrangler kv key put --binding=GAME project --path ../Atlas_Quest_Coop.json --remote
+   ```
+
+5. Once it works, update the two places in `wiki/Making-Your-Game-Multiplayer.md` that say the free
+   relay is walk-and-chat only, and the matching line in `wiki/Hosting-a-World.md` ("the demo's
+   shared battle still needs a server you run"), then run `node scripts/build-docs-site.mjs`.
+
+**To undo:** `npx wrangler rollback` returns to the previous version. Or set `ENGINE_ROOMS` to
+`"off"` in `server/wrangler.jsonc` and deploy again.
 
 [mem]: https://developers.cloudflare.com/durable-objects/reference/in-memory-state/
 [life]: https://developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/

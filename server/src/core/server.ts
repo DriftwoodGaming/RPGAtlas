@@ -44,8 +44,8 @@ export interface BeaconServerOptions {
    *  room delegates its simulation to a RoomWorld built by this factory (one
    *  engine world per room; in production one worker per room). Absent ⇒ MP5
    *  player-layer rooms, byte-identical. The Node host injects the worker
-   *  factory; the CF DO target leaves it unset (engine rooms stay Node-only in
-   *  2.0 — D-9E-1). */
+   *  factory; the CF DO target injects a private engine copy per room
+   *  (core/isolated-room.ts). */
   roomSimFactory?: RoomOptions["simFactory"];
   /** Optional structured log sink (dev-facing; never player copy). */
   log?: (level: "info" | "warn", event: string, detail?: Record<string, unknown>) => void;

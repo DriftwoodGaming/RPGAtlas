@@ -14,6 +14,8 @@ src-tauri/game.conf.json
 # reproducible via `npm run build` in server/ — source is checked in, not dist.
 server/dist/
 server/node_modules/
+server/src/cf/generated/room-engine.js
+server/.wrangler/
 
 # M6·B community-scale QA fixture (scripts/build-migration-scale-fixture.mjs) —
 # large + regenerable; the round-trip tests build it in memory, never from disk.

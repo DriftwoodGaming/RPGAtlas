@@ -9,6 +9,16 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "rpgatlas-beacon",
 	"main": "src/cf/worker.ts",
+	// Builds the per-room engine (src/cf/generated/room-engine.js) before every
+	// `wrangler dev` / `wrangler deploy`. Needs `npm install` in this folder.
+	"build": {
+		"command": "node build-room-engine.mjs",
+		"watch_dir": ["src/core", "src/room-engine", "../src/engine", "../src/shared"]
+	},
+	"vars": {
+		// "off" = walk-and-chat rooms, without events, parties or battles.
+		"ENGINE_ROOMS": "on"
+	},
 	"compatibility_date": "2025-01-01",
 	"compatibility_flags": [
 		"nodejs_compat"
