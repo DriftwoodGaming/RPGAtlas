@@ -237,6 +237,7 @@ describe("MP9·E E2·b engine friend room in a worker (D-9E-1, F-1 fix)", () => 
               { t: "script", code: "game.setSwitch(3, true); game.setVar(4, 7);" },
               { t: "if", cond: { kind: "var", id: 4, cmp: "==", val: 7 }, then: [say("script")], else: [] },
               { t: "if", cond: { kind: "var", id: 4, cmp: "??", val: 7 }, then: [], else: [] }, // throws
+              { t: "shake", duration: 10, wait: true }, // held its player for good
               say("broken"),
             ],
           }],

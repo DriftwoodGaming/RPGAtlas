@@ -68,12 +68,14 @@ import {
   beginBlocking,
   endBlocking,
   autoResolveDirectivesFor,
+  resolvePendingWithEscape,
+  DEFAULT_PLAYER,
   type InterpOrigin,
 } from "../../shared/sim/directives.js";
 import { leaveParty, requestPartyInvite } from "../../shared/sim/party.js";
 import { withdrawParticipant } from "../../shared/sim/coop-battle.js";
 import { createHeadlessBattle } from "./battle-runtime.js";
-import { pumpTickTimers, waitTicks, tickTweenTicks } from "../../shared/sim/timers.js";
+import { clearTickTimers, pumpTickTimers, waitTicks, tickTweenTicks } from "../../shared/sim/timers.js";
 import { DIR_OFFSET, isPassable, type MapCollision } from "../../shared/sim/collision.js";
 import { advanceRoute, eventMayStep, type RouteOps } from "../../shared/move-route.js";
 import type { JsonValue, PlayerId } from "../../shared/net/protocol.js";
@@ -180,6 +182,26 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
   const mapId = rtx.mapId;
   const collision: MapCollision = rtx.collision;
   const outbox = rtx.outbox;
+  /** Set by stop(). A run still unwinding after that must not touch the world:
+   *  the next room may already be using it. */
+  let stopped = false;
+
+  // onLeave answers whatever a leaving player had open, but their event carries
+  // on and can ask again. Nobody would ever answer that, and the event would
+  // block the map for good, so it takes the default answer straight away.
+  // Battle questions are left alone: they have a deadline, which paces the fight.
+  const deliver = world.directives.send;
+  if (deliver) {
+    world.directives.send = (pid, frame) => {
+      const battle = frame.directive.kind === "battleJoin" || frame.directive.kind === "battleCmd";
+      if (!battle && pid !== DEFAULT_PLAYER && !world.roster.players.has(pid as PlayerId)) {
+        resolvePendingWithEscape(world, frame.id);
+      } else {
+        deliver(pid, frame);
+      }
+    };
+  }
+
   const parallels = world.parallels;
   const commonParallels = world.commonParallels;
 
@@ -352,7 +374,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
     } catch (e) {
       reportEventError("map " + mapId + ", event " + rt.ev.id, e);
     } finally {
-      endBlocking(world, participants);
+      if (!stopped) endBlocking(world, participants);
     }
   }
 
@@ -369,7 +391,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
     } catch (e) {
       reportEventError("map " + mapId + ", common event " + commonEvent.id, e);
     } finally {
-      endBlocking(world, participants);
+      if (!stopped) endBlocking(world, participants);
     }
   }
 
@@ -394,6 +416,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
         .callCommonEvent(ce.id)
         .catch((e) => reportEventError("map " + mapId + ", common event " + ce.id, e))
         .finally(async () => {
+          if (stopped) return;
           await waitTicks(world, 3);
           commonParallels.set(ce.id, false);
         });
@@ -600,6 +623,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
             .runList(rt.page.commands)
             .catch((e) => reportEventError("map " + mapId + ", event " + rt.ev.id, e))
             .finally(async () => {
+              if (stopped) return;
               await waitTicks(world, 3);
               parallels.set(rt, false);
             });
@@ -716,6 +740,18 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
     },
 
     stop(): void {
+      // End every run now, not just the ticking: the new epoch makes them all
+      // stale, and answering their questions and timers lets each one unwind.
+      stopped = true;
+      ctx.runEpoch = (ctx.runEpoch || 0) + 1;
+      for (const p of Array.from(world.directives.pending.values())) {
+        // A battle answered with defaults would fight on, so it is just dropped.
+        if (p.directive.kind === "battleJoin" || p.directive.kind === "battleCmd") world.directives.pending.delete(p.id);
+        else resolvePendingWithEscape(world, p.id);
+      }
+      clearTickTimers(world);
+      world.blocking.clear();
+      world.coopBattle.active = null;
       parallels.clear();
       commonParallels.clear();
       world.evRTs = [];
