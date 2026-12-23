@@ -53,9 +53,13 @@ import {
   gainExp,
   sanitizeEquipment,
   invCount,
+  initQuestRuntime,
+  Quests,
+  evaluateQuestFailures,
 } from "../state/game-state.js";
 import { compareVariable, clamp } from "../util.js";
-import { Interp, initInterpServices } from "../interpreter/interp.js";
+import { initInterpServices } from "../interpreter/interp.js";
+import { ServerInterp, reportEventError } from "./server-interp.js";
 import { registerBuiltinCommands } from "../interpreter/commands/index.js";
 import { scriptApi } from "../script-api.js";
 import {
@@ -325,6 +329,11 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
 
   /* ── blocking interpreter runs (map.ts runEventBlocking / common events) ── */
 
+  // Every run is started fire-and-forget, so a rejection that escaped here would
+  // be unhandled and end the worker (the whole room). ServerInterp contains
+  // throwing commands; these boundaries catch whatever fails around them, and
+  // always release the players the run paused.
+
   async function runEventBlocking(rt: any, origin: InterpOrigin, faceTo?: { x: number; y: number }): Promise<void> {
     if (ctx.blockingRun) return;
     const participants = participantsOf(world, origin);
@@ -333,11 +342,16 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
     if (origin.playerId != null && faceTo) rt.dir = dirTo(rt.x, rt.y, faceTo.x, faceTo.y);
     const facedDir = rt.dir;
     try {
-      await new Interp(rt, undefined, undefined, origin).runList(rt.page.commands);
+      try {
+        await new ServerInterp(rt, undefined, undefined, origin).runList(rt.page.commands);
+      } finally {
+        rt.locked = false;
+        if (rt.dir === facedDir) rt.dir = (rt.page && rt.page.dir) || 0;
+        refreshAllPages();
+      }
+    } catch (e) {
+      reportEventError("map " + mapId + ", event " + rt.ev.id, e);
     } finally {
-      rt.locked = false;
-      if (rt.dir === facedDir) rt.dir = (rt.page && rt.page.dir) || 0;
-      refreshAllPages();
       endBlocking(world, participants);
     }
   }
@@ -347,9 +361,14 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
     const participants = participantsOf(world, origin);
     beginBlocking(world, participants);
     try {
-      await new Interp(null, undefined, undefined, origin).callCommonEvent(commonEvent.id);
+      try {
+        await new ServerInterp(null, undefined, undefined, origin).callCommonEvent(commonEvent.id);
+      } finally {
+        refreshAllPages();
+      }
+    } catch (e) {
+      reportEventError("map " + mapId + ", common event " + commonEvent.id, e);
     } finally {
-      refreshAllPages();
       endBlocking(world, participants);
     }
   }
@@ -371,8 +390,9 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
         commonParallels.get(ce.id)
       ) continue;
       commonParallels.set(ce.id, true);
-      void new Interp(null, undefined, undefined, WORLD_CTX)
+      void new ServerInterp(null, undefined, undefined, WORLD_CTX)
         .callCommonEvent(ce.id)
+        .catch((e) => reportEventError("map " + mapId + ", common event " + ce.id, e))
         .finally(async () => {
           await waitTicks(world, 3);
           commonParallels.set(ce.id, false);
@@ -450,14 +470,14 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
   const battleSvc = createHeadlessBattle(world, () => currentActorPid);
   const noop = (): void => {};
   const asyncNoop = async (): Promise<void> => {};
-  const questsStub: any = {
-    start: noop, complete: () => null, fail: noop, status: () => "inactive",
-    advanceObjective: noop, setObjective: noop,
-  };
-  const audioStub: any = { playMe: noop, bgmPosition: () => 0, stopSe: noop, applyAmbience: noop };
+  const audioStub: any = { play: noop, stop: noop, playMe: noop, bgmPosition: () => 0, stopSe: noop, applyAmbience: noop };
 
   if (!servicesInstalled) {
     servicesInstalled = true;
+    // Conditions and scripts read the game-state quest exports directly, so
+    // those must exist here too. On a server this builds headless-env's
+    // stand-in, and the services below hand out the same object.
+    initQuestRuntime();
     registerBuiltinCommands();
   }
   // (Re)install the service surface each factory call — one runtime is live at a
@@ -468,7 +488,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
     presentation,
     // state ops
     refreshAllPages,
-    evaluateQuestFailures: noop,
+    evaluateQuestFailures,
     addInv, makeActor, param, expForLevel, gainExp, sanitizeEquipment,
     clamp, rnd: (n: number) => world.rnd(n),
     getProj: () => world.proj,
@@ -494,7 +514,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
     },
     // scripting (headless script-api)
     scriptApi,
-    Quests: questsStub,
+    Quests,
     // headless no-ops: a server renders nothing, plays no audio, runs no
     // shops/menus this slice (deviation D-8-6, battles un-stubbed at MP9·E).
     // Present so the audited command handlers never throw on a missing service.
@@ -576,8 +596,9 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
         }
         if (rt.page.trigger === "parallel" && rt.page.commands.length && !parallels.get(rt)) {
           parallels.set(rt, true);
-          void new Interp(rt, undefined, undefined, WORLD_CTX)
+          void new ServerInterp(rt, undefined, undefined, WORLD_CTX)
             .runList(rt.page.commands)
+            .catch((e) => reportEventError("map " + mapId + ", event " + rt.ev.id, e))
             .finally(async () => {
               await waitTicks(world, 3);
               parallels.set(rt, false);

@@ -5,6 +5,19 @@
 export const PATCH_NOTES = [
   {
     date: "December 23, 2026",
+    title: "Online rooms no longer close when an event goes wrong",
+    summary:
+      "On a play server you host yourself, one quest check, sound or broken command in an event could close the room for everyone. Now the event carries on.",
+    items: [
+      "Fixed: a quest condition, or a Play Sound or Play Music command, in an event on the start map closed the whole room.",
+      "Fixed: scripts that call game.setSwitch or game.setVar stopped right after that line on a play server.",
+      "If a command fails on a play server, it is skipped, the rest of the event still runs, and the problem is written to the server's log.",
+      "Good to know: quests don't run on play servers yet. There, every quest counts as not started. Quests in single-player are unchanged.",
+      "If you host your own server, build it again to get these fixes.",
+    ],
+  },
+  {
+    date: "December 23, 2026",
     title: "Touch buttons, Check My Project, and a live Playtest Inspector",
     summary:
       "Your games can now be played on phones and tablets with on-screen buttons, and three new tools help you find mistakes and see what your game is doing.",
