@@ -49,7 +49,9 @@ function createInputSystem(deps) {
   // action. Single-player reads the aggregate across slots; the per-slot split is what
   // keeps future co-op possible (a second player would read only its own slot).
   const keyboard = { kind: "keyboard", down: {} };
-  const slots = [keyboard];
+  // On-screen buttons (src/engine/touch-controls.ts) report through press()/release().
+  const touch = { kind: "touch", down: {}, navHeld: {} };
+  const slots = [keyboard, touch];
   const padSlots = {}; // gamepad index -> slot (also a member of `slots`)
 
   // Edges queued by keydown since the last poll(), drained into `edges` each frame.
@@ -152,6 +154,8 @@ function createInputSystem(deps) {
   // fresh press. Bound bindings/capture state are untouched, only the live-held snapshot.
   function clearHeld() {
     keyboard.down = {};
+    touch.down = {};
+    touch.navHeld = {};
     for (const code in heldCodes) delete heldCodes[code];
     for (const idx in padSlots) padSlots[idx].down = {};
     edgeQueue = [];
@@ -221,6 +225,33 @@ function createInputSystem(deps) {
     const i = slots.indexOf(slot);
     if (i >= 0) slots.splice(i, 1);
     delete padSlots[idx];
+  }
+
+  // ---- on-screen buttons --------------------------------------------------
+  // A press goes to exactly one place, like a key: the open menu, or the map.
+  function press(action) {
+    if (capture || touch.down[action]) return;
+    touch.down[action] = true;
+    touch.navHeld[action] = 0;
+    lastDevice = "touch";
+    if (isMenuOpen()) onMenuNav(action, false);
+    else edgeQueue.push(action);
+  }
+  function release(action) {
+    delete touch.down[action];
+    delete touch.navHeld[action];
+  }
+  // Holding a direction scrolls a menu, at the gamepad's pace.
+  function pollTouch() {
+    for (const a in touch.down) {
+      if (!NAV[a] || !isMenuOpen()) {
+        touch.navHeld[a] = 0;
+        continue;
+      }
+      touch.navHeld[a]++;
+      const over = touch.navHeld[a] - DAS_DELAY;
+      if (over >= 0 && over % ARR_RATE === 0) onMenuNav(a, true);
+    }
   }
 
   // ---- gamepad poll -------------------------------------------------------
@@ -440,6 +471,7 @@ function createInputSystem(deps) {
     edges = {};
     for (let i = 0; i < edgeQueue.length; i++) edges[edgeQueue[i]] = true;
     edgeQueue = [];
+    pollTouch();
     pollGamepads();
   }
 
@@ -488,6 +520,8 @@ function createInputSystem(deps) {
   return {
     attachDOM,
     poll,
+    press,
+    release,
     setBindings,
     getBindings,
     pressed,

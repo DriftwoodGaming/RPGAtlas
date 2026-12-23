@@ -555,6 +555,8 @@ button.danger:hover { background: #6a3636; }
 .rangewrap { display: inline-flex; align-items: center; gap: 8px; }
 .rangewrap input[type=range] { width: 150px; }
 .range-val { color: var(--text-dim); font-size: var(--fs-small); min-width: 38px; }
+.namegrid-row { display: flex; gap: 4px; flex: 1; min-width: 0; }
+.namegrid-row input { flex: 1; min-width: 0; }
 .namegrid-add { grid-column: 1 / -1; justify-self: start; margin: 8px 0 4px; }
 
 /* ---------- Tilesets tab ---------- */
@@ -871,6 +873,30 @@ button.danger:hover { background: #6a3636; }
 .search-row:hover { background: var(--hover); }
 .search-row b { color: #aeccf0; }
 .search-row .dim { display: block; }
+.search-entry { min-width: 260px; }
+
+/* ---------- playtest inspector ---------- */
+.insp-root { padding: 8px 10px; overflow-y: auto; height: 100%; }
+.insp-status { display: flex; gap: 8px; align-items: center; min-height: 26px; }
+.insp-on::before { content: "● "; color: #78d890; }
+.insp-tools { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 6px 0; }
+.insp-filter { flex: 1; min-width: 120px; }
+.insp-idle .insp-list { opacity: 0.55; }
+.insp-row { display: flex; gap: 8px; align-items: center; padding: 2px 4px; border-radius: 4px; }
+.insp-row:hover { background: var(--hover); }
+.insp-id { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.insp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.insp-row input[type=number] { width: 84px; }
+.insp-none { padding: 2px 4px; }
+.insp-row.changed { animation: insp-changed 1.2s ease-out; }
+@keyframes insp-changed { from { background: rgba(255,216,106,0.55); } to { background: transparent; } }
+
+/* ---------- check my project ---------- */
+.project-check .search-results { max-height: 300px; margin-bottom: 10px; }
+.check-problem { border-left: 3px solid #e06060; }
+.check-tip { border-left: 3px solid #d8a840; }
+.check-static { cursor: default; }
+.check-ok { font-size: 16px; color: #78d890; }
 
 /* ---------- resource manager ---------- */
 .res-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; max-height: 440px; overflow-y: auto; }

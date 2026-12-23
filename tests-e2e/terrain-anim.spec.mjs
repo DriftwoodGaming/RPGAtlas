@@ -132,13 +132,19 @@ test.describe("animated terrain (Phase 8 Stage C)", () => {
   });
 
   test("HD-2D: animated water animates without diverging on a static frame", async ({ page }) => {
-    // Same clock time ⇒ stable (within the WebGL boot noise floor); a later time
-    // ⇒ the water frame changed and re-textured the lower buffer.
-    const a = await bootTo(page, 1, withAnimatedWater, 0);
-    const b = await bootTo(page, 1, withAnimatedWater, 0);
-    const later = await bootTo(page, 1, withAnimatedWater, 500);
-    const noise = await pixelDiff(page, a, b);
-    expect(await pixelDiff(page, a, later)).toBeGreaterThan(noise);
+    // HD frames are drawn asynchronously, so WHICH water frame a capture lands on
+    // can differ by one. Watch more than a whole 3-frame cycle instead: the picture
+    // must change, and only ever between those three exact pictures.
+    const seen = [await bootTo(page, 1, withAnimatedWater, 0)];
+    for (let i = 0; i < 9; i++) {
+      await page.clock.runFor(130);
+      const shot = await page.locator("#stage").screenshot();
+      let known = false;
+      for (const s of seen) if (await pixelDiff(page, s, shot) === 0) { known = true; break; }
+      if (!known) seen.push(shot);
+    }
+    expect(seen.length).toBeGreaterThan(1);
+    expect(seen.length).toBeLessThanOrEqual(3);
   });
 });
 

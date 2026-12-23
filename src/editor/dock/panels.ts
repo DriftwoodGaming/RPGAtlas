@@ -15,6 +15,7 @@ import { flashStatus } from "../map-editor/status";
 import { mountViewport, VIEWPORT_PANEL } from "../map-editor/hd-viewport";
 import { mountWorldView, WORLD_PANEL } from "../map-editor/world-view";
 import { mountConsole, CONSOLE_PANEL } from "../console/console-panel";
+import { mountPlaytestInspector, INSPECTOR_PANEL } from "../tools/playtest-inspector";
 import { mountAdvanced, ADV_PANEL, captureStampCommand, toggleStampRandom, stampRandomActive } from "../advanced/adv-panel";
 import { openTerrainStudio } from "../advanced/terrain-studio";
 import { flipBrushH, flipBrushV, rotateBrush, advFocus } from "../advanced/adv-transform";
@@ -37,6 +38,7 @@ export function initDockWorkspace() {
   // The Console (post-1.0) — first tab of the map region, lazy-mounted; the
   // power-user command line over the same operations the menus drive.
   registerDockPanel({ id: CONSOLE_PANEL, title: "Console", mount: mountConsole, closable: true });
+  registerDockPanel({ id: INSPECTOR_PANEL, title: "Playtest Inspector", mount: mountPlaytestInspector, closable: true });
   // The Advanced Map Editor (Phase 8) — Tiled-class mapping over the same
   // document as the Map panel; lazy-mounted like HD-2D/World/Console.
   registerDockPanel({ id: ADV_PANEL, title: "Advanced", mount: mountAdvanced, closable: true });
@@ -58,6 +60,10 @@ export function initDockWorkspace() {
   registerCommand("panel-console", {
     label: "Console Panel", tip: "Show or hide the Console — type commands to inspect, build, and playtest",
     active: () => isPanelVisible(CONSOLE_PANEL), run: () => togglePanel(CONSOLE_PANEL),
+  });
+  registerCommand("panel-inspector", {
+    label: "Playtest Inspector", tip: "Watch and change switches and variables while your game is running",
+    active: () => isPanelVisible(INSPECTOR_PANEL), run: () => togglePanel(INSPECTOR_PANEL),
   });
   registerCommand("panel-advanced", {
     label: "Advanced Map Editor", key: "F4",

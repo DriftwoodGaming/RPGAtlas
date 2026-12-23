@@ -148,7 +148,9 @@ plus an icon toolbar with everything one click away.
 | **States** | Poison / stun / regen-style battle effects with per-turn HP %, act restriction, duration and battle-end removal; skills can inflict or cure them |
 | **Plugin Manager** | Project-embedded JavaScript with boot, map-load and per-frame hooks |
 | **Audio Manager** | Preview every procedural sound effect and music theme |
-| **Event Searcher** | Find message text, event names, or switch/variable usage across all maps |
+| **Event Searcher** | Find message text or event names, or see everywhere a switch, variable, item, map… is used |
+| **Check My Project** | Find deleted maps, stuck events, and other mistakes, with a click to go and fix each one |
+| **Playtest Inspector** | Watch and change switches and variables while your game is running |
 | **Resource Manager** | Browse every generated tile/character/battler; export PNGs (incl. full sprite sheets) |
 | **Character Generator** | Build, preview, save, and export 4- or 8-direction walking sprites with distinct Classic, Chibi, Heroic, and Storybook bodies, outfits, hair, and accessories |
 | **Generator Hub** | Create batches of names and story hooks with 20 generators for weapons, armor, spells, currencies, items, enemies, characters, factions, settlements, kingdoms, dungeons, taverns, potions, artifacts, quests, deities, ships, books, plants, and festivals |

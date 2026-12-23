@@ -1,7 +1,10 @@
 /* RPGAtlas — play.css — GPL-3.0-or-later (see LICENSE) */
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; background: #0a0b10; overflow: hidden; }
-body { font: 15px/1.5 "Segoe UI", system-ui, sans-serif; color: #f0f2f8; }
+/* Positioned, so it clips #stage: the stage is scaled down to fit, but its full
+   size would still stretch the page on upright phones and push the edges of the
+   picture (and the on-screen buttons) off the screen. */
+body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; color: #f0f2f8; }
 
 #stage {
   position: absolute; left: 50%; top: 50%;
@@ -680,3 +683,38 @@ body { font: 15px/1.5 "Segoe UI", system-ui, sans-serif; color: #f0f2f8; }
   color: #c03a3a; text-shadow: 0 0 30px rgba(200,40,40,0.5);
 }
 .gameoverwin .go-sub { font-size: 14px; color: #8a8da4; letter-spacing: 1px; }
+
+/* ---------- on-screen buttons (src/engine/touch-controls.ts) ---------- */
+#touch-controls { --pad: clamp(116px, 34vmin, 168px); --btn: clamp(50px, 15vmin, 72px); }
+#touch-controls[hidden] { display: none; }
+.touch-pad, .touch-actions {
+  position: fixed; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 200;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.touch-pad {
+  left: calc(12px + env(safe-area-inset-left, 0px)); width: var(--pad); height: var(--pad);
+  border-radius: 50%; background: rgba(20,26,48,0.42); border: 2px solid rgba(200,212,240,0.4);
+}
+.touch-arrow {
+  position: absolute; width: 34%; height: 34%; display: grid; place-items: center;
+  border-radius: 10px; color: rgba(240,242,248,0.8); font-size: calc(var(--pad) * 0.15); pointer-events: none;
+}
+.touch-arrow-up { left: 33%; top: 2%; }
+.touch-arrow-down { left: 33%; bottom: 2%; }
+.touch-arrow-left { left: 2%; top: 33%; }
+.touch-arrow-right { right: 2%; top: 33%; }
+.touch-actions {
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: repeat(2, var(--btn)); gap: 10px; pointer-events: none;
+}
+.touch-btn {
+  width: var(--btn); height: var(--btn); border-radius: 50%; display: grid; place-items: center;
+  background: rgba(20,26,48,0.5); border: 2px solid rgba(200,212,240,0.5); color: #f0f2f8;
+  font: 600 13px/1 "Segoe UI", system-ui, sans-serif; pointer-events: auto; touch-action: none;
+}
+/* OK is the one pressed most: bottom right, under the thumb. */
+.touch-ok { grid-area: 2 / 2; border-color: #ffd86a; }
+.touch-cancel { grid-area: 2 / 1; }
+.touch-dash { grid-area: 1 / 1; }
+.touch-attack { grid-area: 1 / 2; }
+.touch-btn.down, .touch-arrow.down { background: rgba(90,130,220,0.75); color: #fff; }

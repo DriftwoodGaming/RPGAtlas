@@ -11,9 +11,9 @@ import { renderMap } from "../map-editor/map-render";
 import { setStatus } from "../map-editor/status";
 import { walkCommands } from "../event-editor/command-list";
 import { openDatabase } from "../database";
-import {
-  assetUrlSync, isAssetKey, libraryCatalog, libraryMetas, usedAssetKeys,
-} from "../../shared/asset-library";
+import { libraryMetas } from "../../shared/asset-library";
+import { projectFindings } from "../tools/project-check-dialog";
+import { canGoTo, goToPlace } from "../tools/go-to-place";
 import {
   registerConsoleCommand, listConsoleCommands, getConsoleCommand,
   done, fail, text, table, link,
@@ -71,62 +71,19 @@ registerConsoleCommand({
   summary: "Check the project for broken references and missing assets",
   usage: "validate",
   run() {
-    const p = S.proj;
-    const problems: { where: string; what: string; mapId?: number }[] = [];
-    const mapIds = new Set(p.maps.map((m: any) => m.id));
-
-    if (!mapIds.has(p.system.startMapId)) {
-      problems.push({ where: "System", what: "Start map " + p.system.startMapId + " does not exist" });
+    const found = projectFindings();
+    const problems = found.map((f) => ({ where: f.place.label, what: f.text, level: f.level }));
+    // Tips are likely mistakes, not breakage: they are listed but still pass.
+    const ok = !found.some((f) => f.level === "problem");
+    if (!found.length) {
+      return done([text("✓ No problems found — every reference points somewhere real.", "ok")], { ok, problems });
     }
-    const checkCommands = (cmds: any[], where: string, mapId?: number) => {
-      walkCommands(cmds, (c: any) => {
-        if (c.t === "transfer" && !mapIds.has(c.mapId)) {
-          problems.push({ where, what: "Transfer Player targets missing map " + c.mapId, mapId });
-        }
-        if (c.t === "commonEvent" && !p.commonEvents.some((ce: any) => ce.id === c.commonEventId)) {
-          problems.push({ where, what: "Call Common Event targets missing common event " + c.commonEventId, mapId });
-        }
-        if (c.t === "battle" && c.troopId != null && !p.troops.some((tr: any) => tr.id === c.troopId)) {
-          problems.push({ where, what: "Battle command targets missing troop " + c.troopId, mapId });
-        }
-        if (c.t === "item") {
-          const list = (p as any)[c.kind + "s"];
-          if (Array.isArray(list) && !list.some((it: any) => it.id === c.id)) {
-            problems.push({ where, what: "Change Items targets missing " + c.kind + " " + c.id, mapId });
-          }
-        }
-      });
-    };
-    for (const m of p.maps) {
-      for (const ev of m.events || []) {
-        for (const pg of ev.pages || []) {
-          checkCommands(pg.commands || [], m.name + " → " + ev.name, m.id);
-        }
-      }
+    const blocks: ConsoleBlock[] = [text(found.length + " thing" + (found.length === 1 ? "" : "s") + " to look at:", "warn")];
+    for (const f of found) {
+      const line = "  " + (f.level === "problem" ? "⚠ " : "💡 ") + f.place.label + ": " + f.text;
+      blocks.push(canGoTo(f.place) ? link(line + "  (click to open)", () => goToPlace(f.place)) : text(line, "warn"));
     }
-    for (const ce of p.commonEvents) checkCommands(ce.commands || [], "Common event: " + ce.name);
-
-    const missingAssets: string[] = [];
-    try {
-      for (const key of usedAssetKeys(p, libraryCatalog())) {
-        if (isAssetKey(key) && assetUrlSync(key) == null) missingAssets.push(key);
-      }
-    } catch { /* library unavailable in this session — skip the asset pass */ }
-    for (const key of missingAssets) problems.push({ where: "Assets", what: "Used asset not in this device's library: " + key });
-
-    if (!problems.length) {
-      return done([text("✓ No problems found — every reference points somewhere real.", "ok")], { ok: true, problems: [] });
-    }
-    const blocks: ConsoleBlock[] = [text(problems.length + " problem" + (problems.length === 1 ? "" : "s") + " found:", "warn")];
-    for (const pr of problems) {
-      if (pr.mapId != null) {
-        const id = pr.mapId;
-        blocks.push(link("  ⚠ " + pr.where + ": " + pr.what + "  (click to open map)", () => jumpToMap(id)));
-      } else {
-        blocks.push(text("  ⚠ " + pr.where + ": " + pr.what, "warn"));
-      }
-    }
-    return { ok: false, blocks, data: { ok: false, problems: problems.map((x) => ({ where: x.where, what: x.what })) } };
+    return { ok, blocks, data: { ok, problems } };
   },
 });
 

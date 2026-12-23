@@ -160,7 +160,9 @@ control over what stacks on what, or to use the Overhead layer for things the pl
 | **Database** | The data behind your game — actors, classes, skills, items, enemies, system settings. See [The Database](The-Database) |
 | **Plugin Manager** | Add or edit JavaScript plugins. See [Plugins](Plugins) |
 | **Audio Manager** | Preview every procedural sound effect and music theme. See [Audio](Audio) |
-| **Event Searcher** | Find message text, event names, or switch/variable usage across *all* maps |
+| **Event Searcher** | Find message text or event names, or pick a switch, variable, item, map… and see everywhere it is used. The Database has a **Where used?** button that does the same |
+| **Check My Project** (Game menu) | Lists mistakes in your game, such as a door to a deleted map or an Autorun event that never ends. Click one to go and fix it |
+| **Playtest Inspector** (Game menu) | Shows your game's switches and variables while it runs, and lets you change them |
 | **Resource Manager** | Browse every generated tile/sprite/battler and export them as PNGs |
 | **Character Generator** | Compose original walking sprites (skin/hair/outfit/style). See [Characters & Custom Assets](Characters-and-Custom-Assets) |
 

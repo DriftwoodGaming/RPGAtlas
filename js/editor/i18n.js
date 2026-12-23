@@ -54,6 +54,7 @@ const SHARED = {
       // View menu / dock
       "Maps Panel": "Panel de mapas", "Tiles Panel": "Panel de mosaicos", "Focus Map": "Enfocar mapa",
       "Console Panel": "Panel de consola",
+      "Check My Project…": "Revisar mi proyecto…", "Playtest Inspector": "Inspector de prueba",
       // Advanced Map Editor (Phase 8)
       "Advanced": "Avanzado", "Advanced Map Editor": "Editor de mapas avanzado",
       "Map Tree": "Árbol de mapas", "Layers": "Capas", "Events": "Eventos", "Collision": "Colisión",
@@ -140,6 +141,7 @@ const SHARED = {
       // View menu / dock
       "Maps Panel": "Panneau des cartes", "Tiles Panel": "Panneau des tuiles", "Focus Map": "Focus sur la carte",
       "Console Panel": "Panneau de console",
+      "Check My Project…": "Vérifier mon projet…", "Playtest Inspector": "Inspecteur de test",
       // Advanced Map Editor (Phase 8)
       "Advanced": "Avancé", "Advanced Map Editor": "Éditeur de cartes avancé",
       "Map Tree": "Arborescence des cartes", "Layers": "Calques", "Events": "Événements", "Collision": "Collision",
@@ -226,6 +228,7 @@ const SHARED = {
       // View menu / dock
       "Maps Panel": "Kartenpanel", "Tiles Panel": "Kachelpanel", "Focus Map": "Karte fokussieren",
       "Console Panel": "Konsolenpanel",
+      "Check My Project…": "Mein Projekt prüfen…", "Playtest Inspector": "Playtest-Inspektor",
       // Advanced Map Editor (Phase 8)
       "Advanced": "Erweitert", "Advanced Map Editor": "Erweiterter Karteneditor",
       "Map Tree": "Kartenbaum", "Layers": "Ebenen", "Events": "Ereignisse", "Collision": "Kollision",
@@ -312,6 +315,7 @@ const SHARED = {
       // View menu / dock
       "Maps Panel": "マップパネル", "Tiles Panel": "タイルパネル", "Focus Map": "マップにフォーカス",
       "Console Panel": "コンソールパネル",
+      "Check My Project…": "プロジェクトをチェック…", "Playtest Inspector": "テストプレイ検査",
       // Advanced Map Editor (Phase 8)
       "Advanced": "高度", "Advanced Map Editor": "高度なマップエディター",
       "Map Tree": "マップツリー", "Layers": "レイヤー", "Events": "イベント", "Collision": "コリジョン",
@@ -398,6 +402,7 @@ const SHARED = {
       // View menu / dock
       "Maps Panel": "地圖面板", "Tiles Panel": "圖塊面板", "Focus Map": "聚焦地圖",
       "Console Panel": "主控台面板",
+      "Check My Project…": "檢查我的專案…", "Playtest Inspector": "試玩檢視器",
       // Advanced Map Editor (Phase 8)
       "Advanced": "進階", "Advanced Map Editor": "進階地圖編輯器",
       "Map Tree": "地圖樹", "Layers": "圖層", "Events": "事件", "Collision": "碰撞",
@@ -484,6 +489,7 @@ const SHARED = {
       // View menu / dock
       "Maps Panel": "地图面板", "Tiles Panel": "图块面板", "Focus Map": "聚焦地图",
       "Console Panel": "控制台面板",
+      "Check My Project…": "检查我的项目…", "Playtest Inspector": "试玩检查器",
       // Advanced Map Editor (Phase 8)
       "Advanced": "高级", "Advanced Map Editor": "高级地图编辑器",
       "Map Tree": "地图树", "Layers": "图层", "Events": "事件", "Collision": "碰撞",
@@ -570,6 +576,7 @@ const SHARED = {
       // View menu / dock
       "Maps Panel": "Painel de mapas", "Tiles Panel": "Painel de tiles", "Focus Map": "Focar no mapa",
       "Console Panel": "Painel do console",
+      "Check My Project…": "Verificar meu projeto…", "Playtest Inspector": "Inspetor de teste",
       // Advanced Map Editor (Phase 8)
       "Advanced": "Avançado", "Advanced Map Editor": "Editor de mapas avançado",
       "Map Tree": "Árvore de mapas", "Layers": "Camadas", "Events": "Eventos", "Collision": "Colisão",
@@ -656,6 +663,7 @@ const SHARED = {
       // View menu / dock
       "Maps Panel": "맵 패널", "Tiles Panel": "타일 패널", "Focus Map": "맵으로 포커스",
       "Console Panel": "콘솔 패널",
+      "Check My Project…": "내 프로젝트 검사…", "Playtest Inspector": "테스트 플레이 검사기",
       // Advanced Map Editor (Phase 8)
       "Advanced": "고급", "Advanced Map Editor": "고급 맵 에디터",
       "Map Tree": "맵 트리", "Layers": "레이어", "Events": "이벤트", "Collision": "충돌",
@@ -742,6 +750,7 @@ const SHARED = {
       // View menu / dock
       "Maps Panel": "Pannello mappe", "Tiles Panel": "Pannello tile", "Focus Map": "Focus sulla mappa",
       "Console Panel": "Pannello console",
+      "Check My Project…": "Controlla il mio progetto…", "Playtest Inspector": "Ispettore di prova",
       // Advanced Map Editor (Phase 8)
       "Advanced": "Avanzato", "Advanced Map Editor": "Editor mappe avanzato",
       "Map Tree": "Albero delle mappe", "Layers": "Livelli", "Events": "Eventi", "Collision": "Collisione",
@@ -828,6 +837,7 @@ const SHARED = {
       // View menu / dock
       "Maps Panel": "Панель карт", "Tiles Panel": "Панель тайлов", "Focus Map": "Фокус на карту",
       "Console Panel": "Панель консоли",
+      "Check My Project…": "Проверить проект…", "Playtest Inspector": "Инспектор теста",
       // Advanced Map Editor (Phase 8)
       "Advanced": "Расширенный", "Advanced Map Editor": "Расширенный редактор карт",
       "Map Tree": "Дерево карт", "Layers": "Слои", "Events": "События", "Collision": "Коллизия",

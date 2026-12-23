@@ -12,6 +12,8 @@ import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
 import { flashStatus } from "../map-editor/status";
 import { addProjectIcons } from "../icon-import";
+import { openEventSearcher, usedNote } from "../tools/event-searcher";
+import { REF_LISTS, type RefKind } from "../../shared/project-refs";
 import {
   sharedNumericFields, applyBulk, cloneEntries, writeDbClip, readDbClip, type BulkOp,
 } from "./bulk";
@@ -219,12 +221,21 @@ export function subTabs(key: string, tabs: Array<{ label: string; build: () => a
   return h("div", { class: "dbsubwrap" }, bar, body);
 }
 
+/** The next list tab built starts on this entry (openDatabase's entryId). */
+let openOnEntry: number | null = null;
+export function selectEntryOnOpen(id: number) { openOnEntry = id; }
+
+/** listFormTab kinds whose entries other things point at. */
+const REF_KIND_OF = Object.fromEntries(
+  Object.entries(REF_LISTS).map(([kind, meta]) => [meta.list, kind])) as Record<string, RefKind | undefined>;
+
 export function listFormTab(spec: any) {
   // spec: {list(), blank(), form(e, box), kind?, reorderable?, allowEmpty?}
   // Stage E upgrades: a search box filters the list; per-row checkboxes drive
   // multi-select bulk actions (Bulk Edit / Duplicate / Copy / Delete); Copy/
   // Paste use a cross-project clipboard keyed by `spec.kind`.
   const kind = spec.kind || "misc";
+  const refKind = REF_KIND_OF[kind];
   const wrap = h("div", { class: "dbtab" });
   const listEl = h("ul", { class: "dblist" });
   const formEl = h("div", { class: "dbform" });
@@ -369,13 +380,15 @@ export function listFormTab(spec: any) {
     h("button", { title: "Delete the selected entry", onclick() {
       if (!cur) return;
       if (spec.allowEmpty !== true && spec.list().length <= 1) { alert("Keep at least one entry."); return; }
-      confirmBox("Delete \"" + cur.name + "\"?", () => {
+      confirmBox("Delete \"" + cur.name + "\"?" + usedNote(refKind, cur.id), () => {
         const arr = spec.list();
         arr.splice(arr.indexOf(cur), 1);
         cur = arr[0] || null;
         touch(); redrawList(); redrawForm();
       });
     } }, "Delete"),
+    ...(refKind ? [h("button", { class: "mini db-uses", title: "See everywhere the selected entry is used",
+      onclick() { if (cur) openEventSearcher(refKind, cur.id); } }, "Where used?")] : []),
     // Reorder buttons go last so on narrow toolbars they wrap onto their own
     // row as a pair instead of splitting the New/Paste/Delete group.
     ...(spec.reorderable ? [
@@ -399,8 +412,10 @@ export function listFormTab(spec: any) {
       } }, "↓ Move down"),
     ] : []),
   );
-  cur = spec.list()[0] || null;
+  cur = spec.list().find((e: any) => e.id === openOnEntry) || spec.list()[0] || null;
+  openOnEntry = null;
   redrawList(); redrawForm();
+  requestAnimationFrame(() => { const li = listEl.querySelector("li.sel"); if (li) li.scrollIntoView({ block: "nearest" }); });
   wrap.appendChild(h("div", { class: "dbside" }, search, btns, bulkBar, listEl));
   wrap.appendChild(formEl);
   return wrap;

@@ -35,6 +35,7 @@ import { openPluginManager } from "./tools/plugin-manager";
 import { openAudioManager } from "./tools/audio-manager";
 import { openDialogueWorkspace } from "./tools/dialogue-workspace";
 import { openEventSearcher } from "./tools/event-searcher";
+import { openProjectCheck } from "./tools/project-check-dialog";
 import { openResourceManager } from "./tools/resource-manager";
 import { openAssetBrowser } from "./tools/asset-browser";
 import { openCharGenerator } from "./tools/character-generator";
@@ -219,11 +220,12 @@ act("zoomout", { label: "Zoom Out", icon: "zoomout", key: "−", run: () => zoom
 act("zoom1", { label: "Zoom 1:1", icon: "zoom1", key: "0", tip: "Set zoom to 100%", active: () => Math.abs(S.zoom - 1) < 0.01, run: () => setZoom(1) });
 act("zoomfit", { label: "Fit Map In View", run: () => zoomFit() });
 
-act("db", { label: "Database…", icon: "db", key: "F1", tip: "Database — actors, items, enemies, switches…", run: openDatabase });
+act("db", { label: "Database…", icon: "db", key: "F1", tip: "Database — actors, items, enemies, switches…", run: () => openDatabase() });
 act("dialogue", { label: DIALOGUE_WORKSPACE_LABEL, icon: "event", tip: "Dialogue workspace — conversation trees, speakers, voice, conditions, and cutscene commands", run: openDialogueWorkspace });
 act("plugins", { label: "Plugin Manager…", icon: "plugins", tip: "Plugin Manager — project JavaScript run at game boot", run: openPluginManager });
 act("audio", { label: "Audio Manager…", icon: "audio", tip: "Audio Manager — preview sounds and music", run: openAudioManager });
-act("search", { label: "Event Searcher…", icon: "search", tip: "Event Searcher — find text / switches / variables across maps", run: openEventSearcher });
+act("search", { label: "Event Searcher…", icon: "search", tip: "Event Searcher — find text, or where a switch, item, map… is used", run: () => openEventSearcher() });
+act("projectcheck", { label: "Check My Project…", tip: "Check My Project — find deleted maps, stuck events and other mistakes", run: openProjectCheck });
 act("resources", { label: "Resource Manager…", icon: "resources", tip: "Resource Manager — browse and export generated assets", run: openResourceManager });
 act("assetbrowser", { label: "Asset Browser…", tip: "Asset Browser — import and manage image/audio files", run: openAssetBrowser });
 act("chargen", { label: "Character Generator…", icon: "chargen", tip: "Character Generator — build original walking sprites", run: openCharGenerator });
@@ -298,10 +300,10 @@ const MENUS = [
   { label: "Layer", items: ["layer-auto", "layer-ground", "layer-decor", "layer-decor2", "layer-over"] },
   { label: "Advanced", items: ["panel-advanced", "terrain-studio", "-", "adv-automap", "adv-automap-preview", "adv-automap-apply", "-", "adv-flip-h", "adv-flip-v", "adv-rotate", "-", "adv-capture-stamp", "adv-stamp-random"] },
   { label: "Scale", items: ["zoomin", "zoomout", "zoom1", "zoomfit"] },
-  { label: "View", items: ["panel-maps", "panel-tiles", "panel-map", "panel-advanced", "panel-console", "hdpreview", "worldview", "-", "focus-next-panel", "-", "dock-reset", "dock-save", "dock-load"] },
+  { label: "View", items: ["panel-maps", "panel-tiles", "panel-map", "panel-advanced", "panel-console", "panel-inspector", "hdpreview", "worldview", "-", "focus-next-panel", "-", "dock-reset", "dock-save", "dock-load"] },
   { label: "Tools", items: ["db", "dialogue", "plugins", "audio", "search", "resources", "assetbrowser", "chargen", "-", "autotile-import", "-", "cmdpal"] },
   { label: "Generators", items: ["generators", "-", ...QUICK_GENERATOR_IDS.map((id) => "generator-" + id)] },
-  { label: "Game", items: ["play", "build", "-", "mapprops", "hdpreview", "mode-start"] },
+  { label: "Game", items: ["play", "panel-inspector", "projectcheck", "build", "-", "mapprops", "hdpreview", "mode-start"] },
   { label: "Help", items: ["language", "-", "shortcuts", "patchnotes", "help", "tutorials", "about"] },
 ];
 // Palette feed: every registered command with its localized label, key hint,

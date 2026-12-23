@@ -5,6 +5,20 @@
 export const PATCH_NOTES = [
   {
     date: "December 23, 2026",
+    title: "Touch buttons, Check My Project, and a live Playtest Inspector",
+    summary:
+      "Your games can now be played on phones and tablets with on-screen buttons, and three new tools help you find mistakes and see what your game is doing.",
+    items: [
+      "On-screen buttons for phones and tablets: a direction pad plus OK, Back and Run (and Attack, in games with Action Combat). They appear by themselves on touch screens. Players can change this in Options ▸ Touch Buttons.",
+      "Game ▸ Check My Project… finds mistakes for you: doors to deleted maps, missing items, an Autorun event that never ends, or an event waiting for a switch nothing turns on. Click one to go and fix it.",
+      "The Event Searcher can now show everywhere a switch, variable, item, map, enemy, quest and more is used, including common events, dialogues and the Database. Pick it by name instead of typing its number.",
+      "New “Where used?” button in the Database, and a 🔍 beside every switch and variable. Deleting an entry now tells you how many places still use it.",
+      "Game ▸ Playtest Inspector shows your switches and variables while the game runs. Change one and the game changes right away.",
+      "Fixed: on phones held upright, both sides of the game picture were cut off.",
+    ],
+  },
+  {
+    date: "December 23, 2026",
     title: "Smoother big maps, and an eraser that behaves",
     summary:
       "Painting on large maps no longer lags, HD-2D maps with animated water run several times faster, and a round of fixes stops lost tiles, stuck music and frozen games.",

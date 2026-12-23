@@ -42,6 +42,7 @@ import {
 } from "../state/game-state.js";
 import { saveLoadMenu } from "../state/save.js";
 import { actionLabel } from "../input.js";
+import { refreshTouchControls } from "../touch-controls.js";
 import {
   audioVol,
   setOptAudio,
@@ -333,6 +334,9 @@ export async function optionsMenu(): Promise<void> {
       choiceRow("Colorblind Assist", [["Off", false], ["On", true]],
         () => !!ctx.playerOptions.colorAssist,
         (v: any) => setOpt("colorAssist", v)),
+      choiceRow("Touch Buttons", [["Auto", "auto"], ["On", "on"], ["Off", "off"]],
+        () => ctx.playerOptions.touchControls || "auto",
+        (v: any) => { setOpt("touchControls", v); refreshTouchControls(); }),
       choiceRow("Fullscreen", [["Off", false], ["On", true]],
         () => !!document.fullscreenElement,
         (v: any) => {

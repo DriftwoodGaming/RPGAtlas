@@ -86,6 +86,7 @@ import { consumePlaytestStart, initPlaytestBridge } from "./playtest-bridge.js";
 import { gameOver, requestGameOver } from "./scenes/gameover.js";
 import { playMapAnimation } from "./anim-glue.js";
 import { initPerfHud } from "./perf-hud.js";
+import { initTouchControls } from "./touch-controls.js";
 import { Renderer } from "../renderer/index.js";
 import { initAssetLibrary } from "../shared/asset-library.js";
 import { createDefaultAssetStore } from "../platform/default-asset-store.js";
@@ -347,6 +348,7 @@ async function boot(): Promise<void> {
     if (ev.button === 0) handleMapTap(ev.clientX, ev.clientY);
   });
   fitStage();
+  initTouchControls();
   Assets.registerCustomChars(ctx.proj.customChars);
   // Device asset library (Phase 6): the playtest player resolves the same
   // library the editor imported into (shared IndexedDB origin in the browser,

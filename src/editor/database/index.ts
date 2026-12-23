@@ -22,6 +22,7 @@ import { questsTab } from "./quests-tab";
 import { animationsTab } from "./animations-tab";
 import { tilesetTab } from "./tilesets-tab";
 import { typesTab, nameListTab } from "./types-tab";
+import { selectEntryOnOpen } from "./shared";
 import { multiplayerTab } from "./multiplayer-tab";
 
 function dbTabs() {
@@ -65,7 +66,14 @@ const dbScope: ScopeSpec = {
   },
 };
 
-export function openDatabase() {
+let closeOpen: null | (() => void) = null;
+/** Close the Database if it is open (before jumping somewhere else). */
+export function closeDatabase() {
+  if (closeOpen) closeOpen();
+}
+
+/** Open the Database, optionally on a tab (by caption) and one of its entries. */
+export function openDatabase(tab?: string, entryId?: number) {
   const tabs = dbTabs();
   const tabBar = h("div", { class: "dbtabs-vert" });
   const body = h("div", { class: "dbbody" });
@@ -78,10 +86,12 @@ export function openDatabase() {
   }
   tabs.forEach((t, i) => tabBar.appendChild(h("button", { onclick: () => show(i) }, t.label)));
   const content = h("div", { class: "dbwrap" }, tabBar, body);
-  modal({ title: "Database", content, wide: true, class: "db-modal", dismissable: false,
-    onClose() { liveDbRefresh = null; endEdit(); },
+  const dlg = modal({ title: "Database", content, wide: true, class: "db-modal", dismissable: false,
+    onClose() { liveDbRefresh = null; closeOpen = null; endEdit(); },
     buttons: [{ label: "Close", primary: true, onClick(c: any) { c(); rebuildMapList(); renderMap(); } }] });
   liveDbRefresh = () => show(cur); // undo/redo while open rebuilds the current tab
-  show(0);
+  closeOpen = () => { dlg.close(); rebuildMapList(); renderMap(); };
+  if (entryId != null) selectEntryOnOpen(entryId);
+  show(Math.max(0, tabs.findIndex((x) => x.label === tab)));
   beginEdit(dbScope);
 }

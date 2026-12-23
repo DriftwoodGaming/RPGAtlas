@@ -52,10 +52,22 @@ function itemList(kind: string): any[] {
   return kind === "weapon" ? ctx.proj.weapons : kind === "armor" ? ctx.proj.armors : ctx.proj.items;
 }
 
-async function handle(msg: any): Promise<{ ok: boolean; text: string }> {
+interface Reply { ok: boolean; text: string; data?: unknown; }
+
+async function handle(msg: any): Promise<Reply> {
   switch (msg.op) {
     case "ping":
       return { ok: true, text: ctx.proj.system.title || "playtest" };
+    case "inspect": { // the Playtest Inspector's snapshot
+      const playing = !!G.player && ctx.scene !== "title";
+      return { ok: true, text: "", data: {
+        playing,
+        map: (playing && ctx.map && ctx.map.name) || "",
+        x: playing ? G.player.x : 0, y: playing ? G.player.y : 0,
+        gold: G.gold || 0,
+        switches: { ...G.switches }, vars: { ...G.vars },
+      } };
+    }
     case "give": {
       if (ctx.scene !== "map" && ctx.scene !== "battle")
         return { ok: false, text: "Start the game first (the player is on the title screen)." };
@@ -99,12 +111,12 @@ export function initPlaytestBridge(): void {
     // `rid` is the request correlation id — separate from domain fields like
     // a switch/item `id`. Replies carry `re` and are ignored here.
     if (!msg || typeof msg !== "object" || !msg.rid || msg.re) return;
-    let out: { ok: boolean; text: string };
+    let out: Reply;
     try {
       out = await handle(msg);
     } catch (e: any) {
       out = { ok: false, text: (e && e.message) || String(e) };
     }
-    ch.postMessage({ re: msg.rid, ok: out.ok, text: out.text });
+    ch.postMessage({ re: msg.rid, ok: out.ok, text: out.text, data: out.data });
   };
 }

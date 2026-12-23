@@ -15,6 +15,7 @@ import { Assets, RA, createInputSystem } from "../shared/deps.js";
 import { esc } from "./util.js";
 import { UIStack } from "./ui-stack.js";
 import { ctx, fns } from "./state/engine-context.js";
+import { touchLabel } from "../shared/touch-pad.js";
 
 export function actionLabel(key: any): string {
   const a = RA.INPUT_ACTIONS.find((x: any) => x.key === key);
@@ -30,6 +31,8 @@ function inputPromptGlyph(action: any): string {
   const act = String(action).toLowerCase();
   if (!RA.INPUT_ACTIONS.some((a: any) => a.key === act)) return "";
   const Input = ctx.Input;
+  // Playing with the on-screen buttons: name the button, not a key they don't have.
+  if (Input.activeDevice() === "touch" && act !== "hud") return esc(touchLabel(act));
   const b = Input.getBindings();
   let device = Input.activeDevice() === "gamepad" ? "gamepad" : "keyboard";
   let arr = (b[device] && b[device][act]) || [];

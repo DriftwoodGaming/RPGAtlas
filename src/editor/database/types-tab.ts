@@ -10,6 +10,7 @@
 import { RA, editorState as S } from "../editor-state";
 import { h, field } from "../dom";
 import { touch } from "../persistence";
+import { openEventSearcher } from "../tools/event-searcher";
 
 // A unique string key for a new element / skill type, kept stable so that
 // renaming or reordering never breaks references stored on skills & traits.
@@ -91,7 +92,11 @@ export function nameListTab(key: any, prefix: any, maxEntries: any) {
       value: names[i],
       oninput(e: any) { names[i] = e.target.value; touch(); },
     });
-    box.insertBefore(field(prefix + String(i + 1).padStart(3, "0"), input), addBtn);
+    const uses = h("button", { class: "mini", title: "See everywhere this is used", onclick(e: any) {
+      e.preventDefault(); // it sits in the field's label
+      openEventSearcher(key === "switches" ? "switch" : "var", i + 1);
+    } }, "🔍");
+    box.insertBefore(field(prefix + String(i + 1).padStart(3, "0"), h("div", { class: "namegrid-row" }, input, uses)), addBtn);
     return input;
   }
 
