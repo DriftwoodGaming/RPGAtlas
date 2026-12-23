@@ -7,7 +7,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Assets, RA, Sfx, editorState as S } from "../editor-state";
-import { h, tIn, nIn, sel, chk, rangeIn, field, row, dbOpts, charsetOpts, DIR_OPTS, SE_OPTS, MUSIC_OPTS } from "../dom";
+import { characterSel, pictureSel } from "../art-picker";
+import { h, tIn, nIn, sel, chk, rangeIn, field, row, dbOpts, DIR_OPTS, SE_OPTS, MUSIC_OPTS } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
 import { subTabs } from "./shared";
@@ -131,7 +132,7 @@ export function systemTab() {
       const v = (s.vehicles[type] = s.vehicles[type] || { charset: "", mapId: 0, x: 0, y: 0, music: "none" });
       if (!v.music) v.music = "none";
       vehicleRows.appendChild(row(
-        field(label + " — sprite", sel(v, "charset", charsetOpts())),
+        field(label + " — sprite", characterSel(v, "charset")),
         field("Map", sel(v, "mapId", dbOpts(S.proj.maps, "(unused)"))),
         field("X", nIn(v, "x", 0, 200)), field("Y", nIn(v, "y", 0, 200)),
         field("Music while riding", sel(v, "music", MUSIC_OPTS()))));
@@ -149,6 +150,17 @@ export function systemTab() {
     p.appendChild(row(field("UI area width (0 = full)", nIn(s, "uiWidth", 0, 3840)),
       field("UI area height (0 = full)", nIn(s, "uiHeight", 0, 2160))));
     p.appendChild(h("div", { class: "dim" }, "The UI area centres message windows and menus inside the game screen — useful on very wide screens. Changes apply on the next playtest."));
+    p.appendChild(h("div", { class: "subhead" }, "Pictures"));
+    const pics = { title: s.titlePicture || "", back1: (s.battleback && s.battleback.back1) || "", back2: (s.battleback && s.battleback.back2) || "" };
+    const keep = () => {
+      if (pics.title) s.titlePicture = pics.title; else delete s.titlePicture;
+      if (pics.back1 || pics.back2) s.battleback = { back1: pics.back1, back2: pics.back2 }; else delete s.battleback;
+    };
+    p.appendChild(row(field("Title screen", pictureSel(pics, "title", "Built-in title picture", {}, keep))));
+    p.appendChild(row(
+      field("Battle background", pictureSel(pics, "back1", "Automatic (matches the ground)", { none: "See-through (the map shows)", battle: true }, keep)),
+      field("Second layer on top (optional)", pictureSel(pics, "back2", "(none)", { battle: true }, keep))));
+    p.appendChild(h("div", { class: "dim" }, "Automatic looks at the ground the party stands on: a forest in the forest, a cave in a cave. A map can have its own background in Map Properties."));
     return p;
   }
 

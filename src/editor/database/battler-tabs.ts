@@ -7,8 +7,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Assets, RA, editorState as S } from "../editor-state";
+import { characterSel, enemySel } from "../art-picker";
 import {
-  h, nIn, sel, chk, field, row, dbOpts, charsetOpts,
+  h, nIn, sel, chk, field, row, dbOpts,
   elementSelOpts, skillTypeSelOpts, switchOpts, typeSelOpts,
 } from "../dom";
 import { touch } from "../persistence";
@@ -30,7 +31,7 @@ export const actorsTab = () => listFormTab({
       if (ci >= 0) { preview.appendChild(Assets.faceCanvas(ci)); }
     }
     box.appendChild(row(field("Name", nameRefresher(e, redrawList)), field("Class", sel(e, "classId", dbOpts(S.proj.classes))), field("Initial level", nIn(e, "level", 1, 99))));
-    box.appendChild(row(field("Sprite", sel(e, "charset", charsetOpts(true), rp)), preview));
+    box.appendChild(row(field("Sprite", characterSel(e, "charset", rp, true)), preview));
     if (e.row !== "back") e.row = "front";
     box.appendChild(row(field("Initial weapon", sel(e, "weaponId", dbOpts(S.proj.weapons, "(none)"))),
       field("Initial armor", sel(e, "armorId", dbOpts(S.proj.armors, "(none)"))),
@@ -428,7 +429,7 @@ export const enemiesTab = () => listFormTab({
     // Category tag (Types tab planning list) — organisational only, 0 = none.
     if (e.categoryId == null) e.categoryId = 0;
     box.appendChild(row(field("Name", nameRefresher(e, redrawList)),
-      field("Sprite", sel(e, "sprite", Assets.ENEMY_TYPES.map((t: any) => ({ v: t, l: Assets.assetLabel(t) })), rp)),
+      field("Sprite", enemySel(e, "sprite", rp)),
       field("Color", colorIn),
       field("Category", sel(e, "categoryId", typeSelOpts("enemyCategories", "(none)"))), preview));
     box.appendChild(subTabs("enemies", [

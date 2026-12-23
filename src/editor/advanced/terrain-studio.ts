@@ -29,7 +29,8 @@ import { h } from "../dom";
 import { modal } from "../modals";
 import { touch } from "../persistence";
 import { flashStatus } from "../map-editor/status";
-import { renderMap, renderPalette } from "../map-editor/map-render";
+import { renderMap } from "../map-editor/map-render";
+import { renderPalette } from "../map-editor/palette";
 import { renderAutotileBar } from "../map-editor/autotile-ui";
 import {
   createTerrainGroup, importAutotileSheet, type TerrainGroupConfig,

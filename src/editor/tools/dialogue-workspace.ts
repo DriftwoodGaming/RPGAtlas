@@ -5,8 +5,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Assets, RA, Sfx, editorState as S } from "../editor-state";
+import { faceSel } from "../art-picker";
 import {
-  h, tIn, nIn, sel, chk, field, row, charsetOpts, SE_OPTS,
+  h, tIn, nIn, sel, chk, field, row, SE_OPTS,
 } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
@@ -92,11 +93,10 @@ function openSpeakerManager(dialogue: any, after: () => void): void {
     content.innerHTML = "";
     content.appendChild(h("div", { class: "dim" }, "Speakers provide a reusable display name and default portrait. Individual lines can override the portrait."));
     for (const speaker of dialogue.speakers || []) {
-      const portraitOpts = charsetOpts(true);
       const preview = facePreview(speaker.portrait);
       content.appendChild(h("div", { class: "dialogue-speaker-row" },
         field("Name", tIn(speaker, "name")),
-        field("Portrait", sel(speaker, "portrait", portraitOpts, () => redraw())),
+        field("Portrait", faceSel(speaker, "portrait", () => redraw())),
         preview,
         h("button", { class: "mini danger", onclick() {
           dialogue.speakers.splice(dialogue.speakers.indexOf(speaker), 1);
@@ -379,11 +379,10 @@ export function openDialogueWorkspace(initialDialogueId?: number, initialNodeId?
       return;
     }
     const speakers = [{ v: 0, l: "Narrator / no speaker" }].concat((dialogue.speakers || []).map((speaker: any) => ({ v: speaker.id, l: speaker.name })));
-    const portraits = charsetOpts(true);
     const voices: any = SE_OPTS();
     voices.unshift({ v: "", l: "(none)" });
     inspector.appendChild(field("Speaker", sel(node, "speakerId", speakers, redraw)));
-    inspector.appendChild(row(field("Portrait override", sel(node, "portrait", portraits, redrawInspector)), facePreview(node.portrait || (speakerOf(dialogue, node) || {}).portrait || "")));
+    inspector.appendChild(row(field("Portrait override", faceSel(node, "portrait", redrawInspector)), facePreview(node.portrait || (speakerOf(dialogue, node) || {}).portrait || "")));
     inspector.appendChild(row(field("Voice cue", sel(node, "voice", voices)), node.voice ? h("button", { class: "mini", onclick: () => Sfx.play(node.voice) }, "▶") : null));
     const isHub = node.kind === "hub";
     const textarea = h("textarea", { rows: node.kind === "choice" || isHub ? 3 : 6, oninput(e: any) { node.text = e.target.value; touch(); redrawTree(); } }, node.text || "");

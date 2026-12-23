@@ -103,7 +103,7 @@ registerConsoleCommand({
   },
 });
 
-const IMAGE_TYPES = ["characters", "facesets", "enemies", "tilesets"];
+const IMAGE_TYPES = ["characters", "facesets", "enemies", "tilesets", "pictures"];
 
 registerConsoleCommand({
   name: "assets import",

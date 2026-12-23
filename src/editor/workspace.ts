@@ -38,6 +38,7 @@ import { openEventSearcher } from "./tools/event-searcher";
 import { openProjectCheck } from "./tools/project-check-dialog";
 import { openResourceManager } from "./tools/resource-manager";
 import { openAssetBrowser } from "./tools/asset-browser";
+import { importFolderAvailable, revealImportAssets } from "./tools/import-folder";
 import { openCharGenerator } from "./tools/character-generator";
 import { openGeneratorHub } from "./tools/generator-hub";
 import { QUICK_GENERATOR_IDS, definitionById } from "./tools/name-generator-data";
@@ -227,6 +228,9 @@ act("audio", { label: "Audio Manager…", icon: "audio", tip: "Audio Manager —
 act("search", { label: "Event Searcher…", icon: "search", tip: "Event Searcher — find text, or where a switch, item, map… is used", run: () => openEventSearcher() });
 act("projectcheck", { label: "Check My Project…", tip: "Check My Project — find deleted maps, stuck events and other mistakes", run: openProjectCheck });
 act("resources", { label: "Resource Manager…", icon: "resources", tip: "Resource Manager — browse and export generated assets", run: openResourceManager });
+act("import-assets", { label: "Open import-assets Folder…", tip: "Open the folder where you paste your own art and sounds",
+  enabled: importFolderAvailable,
+  run() { revealImportAssets().catch((e: any) => flashStatus("Couldn't open the folder: " + ((e && e.message) || e))); } });
 act("assetbrowser", { label: "Asset Browser…", tip: "Asset Browser — import and manage image/audio files", run: openAssetBrowser });
 act("chargen", { label: "Character Generator…", icon: "chargen", tip: "Character Generator — build original walking sprites", run: openCharGenerator });
 act("generators", { label: "Generator Hub…", tip: "Generator Hub — create names and story hooks for your world", run: () => openGeneratorHub() });
@@ -301,7 +305,7 @@ const MENUS = [
   { label: "Advanced", items: ["panel-advanced", "terrain-studio", "-", "adv-automap", "adv-automap-preview", "adv-automap-apply", "-", "adv-flip-h", "adv-flip-v", "adv-rotate", "-", "adv-capture-stamp", "adv-stamp-random"] },
   { label: "Scale", items: ["zoomin", "zoomout", "zoom1", "zoomfit"] },
   { label: "View", items: ["panel-maps", "panel-tiles", "panel-map", "panel-advanced", "panel-console", "panel-inspector", "hdpreview", "worldview", "-", "focus-next-panel", "-", "dock-reset", "dock-save", "dock-load"] },
-  { label: "Tools", items: ["db", "dialogue", "plugins", "audio", "search", "resources", "assetbrowser", "chargen", "-", "autotile-import", "-", "cmdpal"] },
+  { label: "Tools", items: ["db", "dialogue", "plugins", "audio", "search", "resources", "assetbrowser", "import-assets", "chargen", "-", "autotile-import", "-", "cmdpal"] },
   { label: "Generators", items: ["generators", "-", ...QUICK_GENERATOR_IDS.map((id) => "generator-" + id)] },
   { label: "Game", items: ["play", "panel-inspector", "projectcheck", "build", "-", "mapprops", "hdpreview", "mode-start"] },
   { label: "Help", items: ["language", "-", "shortcuts", "patchnotes", "help", "tutorials", "about"] },

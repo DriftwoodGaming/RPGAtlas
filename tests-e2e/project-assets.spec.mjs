@@ -172,7 +172,7 @@ test.describe("Per-project assets — auto-discovery (H4·B)", () => {
 });
 
 test.describe("Per-project assets — Asset Browser integration (H4·C)", () => {
-  test("Open Project Folder + per-type folder hints; the README is re-created on open", async ({ page }) => {
+  test("Open import-assets Folder + per-type folder hints; the README is re-created on open", async ({ page }) => {
     await newGame(page, "Browse");
     const root = "/Games/Browse";
 
@@ -193,10 +193,10 @@ test.describe("Per-project assets — Asset Browser integration (H4·C)", () => 
     await page.locator(".menu-item", { hasText: "Asset Browser" }).click();
     await expect(page.locator(".assetbrowser")).toBeVisible();
 
-    await expect(page.locator(".ab-dropbtns button", { hasText: "Open Project Folder" })).toBeVisible();
+    await expect(page.locator(".ab-dropbtns button", { hasText: "Open import-assets Folder" })).toBeVisible();
     // The empty state names the exact subfolder for the selected type.
     await page.locator(".ab-railbtn", { hasText: "Tiles" }).click();
-    await expect(page.locator(".ab-grid")).toContainText("assets/tilesets/");
+    await expect(page.locator(".ab-grid")).toContainText("import-assets/tilesets");
   });
 
   test("renaming an asset re-keys the index but never renames the file on disk", async ({ page }) => {

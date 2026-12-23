@@ -10,10 +10,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Assets, DataDefaults, RA, t, editorState as S } from "../editor-state";
+import { characterSel } from "../art-picker";
 import { ICONS } from "../icons";
 import {
   h, tIn, sel, chk, nIn, esc,
-  dbOpts, switchOpts, varOpts, cmpOpts, charsetOpts, DIR_OPTS, stringSelOpts,
+  dbOpts, switchOpts, varOpts, cmpOpts, DIR_OPTS, stringSelOpts,
 } from "../dom";
 import { modalRoot, modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
@@ -323,7 +324,7 @@ import { compileGraph, decompileCommands } from "../../shared/event-graph";
       const appSection = section("Appearance", [
         h("div", { class: "appearance-row" },
           h("div", { class: "prop-rows appearance-fields" },
-            propRow("Graphic", sel(pg, "charset", charsetOpts(), redrawPreview)),
+            propRow("Graphic", characterSel(pg, "charset", redrawPreview)),
             propRow("Facing", sel(pg, "dir", DIR_OPTS, redrawPreview))),
           preview),
       ]);

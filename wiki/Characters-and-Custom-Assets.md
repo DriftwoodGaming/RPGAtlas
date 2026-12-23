@@ -1,8 +1,8 @@
 # Characters & Custom Assets
 
-Everything in RPGAtlas is generated, so you can build a whole game without drawing a single pixel.
-But you can also make it unmistakably *yours* — design original sprites in the Character Generator,
-or drop your own art into the engine's shared image folders.
+RPGAtlas comes with 182 map tiles, 48 people, 14 creatures that walk around, 26 battle monsters and
+19 painted scenes, so you can build a whole game without drawing a single pixel. You can also make it
+yours: design characters in the Character Generator, or paste in your own art.
 
 ---
 
@@ -15,9 +15,10 @@ Open **Tools ▸ Character Generator** to compose original walking sprites by mi
   proportions; **Chibi** has a large expressive head and tiny limbs; **Heroic** uses a smaller head,
   broad shoulders, and longer legs; **Storybook** uses a higher-detail 2px construction. Each style
   card shows your current character, and the animated compass preview updates immediately.
-- Change the character's **body build**, **hair**, **outfit**, and **accessory**. Builds range from
-  slim to broad or compact; outfits include tunics, robes, armor, and coats; accessories include
-  capes, scarves, glasses, and headbands. Hair includes bobs, ponytails, mohawks, hats, and hoods.
+- Change the character's **body build**, **hair**, **outfit** and **accessories**. Builds range from
+  slim to broad or compact. There are 9 outfits, 20 hairstyles and hats, and 17 accessories, from
+  capes and glasses to crowns, cat ears and wings. A character can wear two accessories.
+- The **face** next to the big preview is the portrait players see in messages and menus.
 - Set skin, hair, eye, clothing, pants, accent, and hat/hood colors independently.
 - **Randomize look** keeps the selected art style and creates a coordinated character;
   **Surprise me** also chooses a new sprite build.
@@ -45,11 +46,10 @@ or editing a sprite in an external tool and bringing it back as a custom asset.
 
 ## Adding your own art
 
-> **Making a game in the desktop app?** The easiest way to add art and music is to drop files
-> straight into your game's own **`assets/`** folder — see
-> **[Adding Your Own Art and Music](Adding-Your-Own-Art-and-Music)**. The shared `img/` folders
-> below are the engine's built-in library (handy when you're running RPGAtlas from its source
-> folder or want art shared across every project).
+Choose **Tools ▸ Open import-assets Folder…**, paste your files into the folder that fits, and go
+back to the editor. **[Adding Your Own Art and Music](Adding-Your-Own-Art-and-Music)** explains it all.
+
+### For engine developers: the shared `img` folders
 
 Custom images live **once** in the engine's shared `img` folder, so several projects can reuse the
 same library without duplicating files. The folders:

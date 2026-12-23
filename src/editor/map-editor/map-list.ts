@@ -7,6 +7,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Assets, DataDefaults, RA, LAYER_ORDER, editorState as S, curMap } from "../editor-state";
+import { pictureSel } from "../art-picker";
 import { $, h, tIn, nIn, sel, chk, field, row, dbOpts, MUSIC_OPTS, BGS_OPTS } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
@@ -770,13 +771,13 @@ import { subTabs } from "../database/shared";
         h("div", { class: "fld" }, h("span", null, "Ambience layers (looping imported audio, crossfaded on transfer)"), ambBox),
         row(field("Loop left ↔ right (walk off one edge, appear on the other)", chk(loopW, "h")),
           field("Loop top ↕ bottom", chk(loopW, "v"))),
-        h("div", { class: "fld" }, h("span", null, "Parallax background (asset key or URL; empty = none)"),
-          tIn(pxW, "key"),
+        h("div", { class: "fld" }, h("span", null, "Backdrop picture (shows through empty parts of the map)"),
+          pictureSel(pxW, "key", "(none)"),
           row(field("Loop ↔", chk(pxW, "loopX")), field("Loop ↕", chk(pxW, "loopY")),
             field("Drift X", nIn(pxW, "sx", -32, 32)), field("Drift Y", nIn(pxW, "sy", -32, 32)),
             field("Locked to map", chk(pxW, "lock")))),
-        row(field("Battle back — floor image (asset key or URL)", tIn(bbW, "back1")),
-          field("Battle back — walls image", tIn(bbW, "back2"))),
+        row(field("Battle background", pictureSel(bbW, "back1", "Automatic (matches the ground)", { none: "See-through (the map shows)", battle: true })),
+          field("Second layer on top (optional)", pictureSel(bbW, "back2", "(none)", { battle: true }))),
         row(field("Show on the minimap (when System ▸ Minimap is on)", chk(miniW, "show"))),
         h("div", { class: "fld" }, h("span", null, "Notes (World View)"), notesIn),
       ) },

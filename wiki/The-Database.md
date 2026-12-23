@@ -40,8 +40,8 @@ Equippable defense — same idea as weapons (defense parameters, icon, price, cl
 
 ### Enemies
 The monsters you fight. Each enemy has **stats**, **rewards** (EXP and gold), a **weighted action
-list** (what it tends to do each turn), and a **procedural sprite + color tint**. Twelve distinct
-monster families ship with the engine. See [Battles & States](Battles-and-States).
+list** (what it tends to do each turn), and a **sprite + color tint**. 26 monsters
+come with the engine, and **Browse…** shows them all. See [Battles & States](Battles-and-States).
 
 ### Troops
 **Groups of enemies** that appear together in one battle. A fixed encounter or a random encounter
@@ -106,6 +106,7 @@ Game-wide presentation and rules. This tab is worth a careful look:
 | **Party followers** | Party members trail the leader on the map |
 | **Minimap** | Corner minimap + quest-tracker HUD in play (M / gamepad Select toggles; per-map opt-out in Map Properties) |
 | **Vehicles** | Boat / ship / airship sprites and starting docks — see [Maps & Tiles](Maps-and-Tiles#movement-upgrades) |
+| **Title screen & battle background** | Under *Screen*: pick a picture for the title, and what battles look like. *Automatic* matches the ground the party stands on |
 | **Start transparent** | Begin with the player sprite hidden (great for intro cutscenes) |
 | **Party, gold, currency name** | Starting party, starting money, and what you call money |
 | **Switch / variable names** | (Also editable from their own tabs) |

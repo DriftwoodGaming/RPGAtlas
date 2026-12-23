@@ -12,7 +12,8 @@ import { editorState as S } from "../editor-state";
 import { h } from "../dom";
 import { confirmBox } from "../modals";
 import { touch } from "../persistence";
-import { renderMap, renderPalette } from "./map-render";
+import { renderMap } from "./map-render";
+import { renderPalette } from "./palette";
 import { setStatus } from "./status";
 import { pushUndo } from "./history";
 import {

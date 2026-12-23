@@ -88,15 +88,15 @@ looks like:
 ```text
 My Game/
   game.rpgatlas   the game itself (double-click to open it)
-  assets/         drop your own art & audio here: characters, facesets, enemies, tilesets, audio
+  import-assets/  paste your own art & audio here: tilesets, actors, faces, enemies, music, ...
+  assets/         the game's own copy of its art and audio
   .atlas/         RPGAtlas's helper files (asset index, sliced-tile cache, rolling backups)
   saves/          playtest save slots
 ```
 
 Your work **autosaves straight into the folder** (`game.rpgatlas`, written atomically with a rolling
-backup) — no "save to a file" step. Drop a picture or sound into the matching `assets/` subfolder and
-it appears in the editor when you switch back (or click **Scan for New Files**); your files are never
-moved or renamed. Because everything a game needs is in its folder, you can **zip it, move it, or back
+backup) — no "save to a file" step. Paste a picture or sound into the matching `import-assets/` subfolder and
+it is brought in and ready to pick when you switch back to the editor. Because everything a game needs is in its folder, you can **zip it, move it, or back
 it up** and it just works. **File ▸ Export Project As File…** still makes a shareable single-file copy
 with its assets baked in. Opening a game made in an older desktop build offers a one-click
 **"put your game in a folder"** migration. Full guide:
@@ -159,11 +159,19 @@ plus an icon toolbar with everything one click away.
 
 ## Custom assets
 
-**Desktop app:** the easiest way to add your own art and audio is to drop files into your game's own
-`assets/` folder (or import through **Tools ▸ Asset Browser**) — see
-[Adding Your Own Art and Music](wiki/Adding-Your-Own-Art-and-Music.md). The shared `img/` folders
-below are the engine's built-in library, used when running RPGAtlas from a source checkout or sharing
-art across projects:
+Paste your files into the matching folder in **`import-assets/`** (**Tools ▸ Open import-assets
+Folder…**) and go back to the editor. Tile sheets are cut up, character sheets are recognised, and
+everything shows up in the pickers. This works in the desktop app, with `RPGAtlas.exe` and with
+`npm run dev`. See [Adding Your Own Art and Music](wiki/Adding-Your-Own-Art-and-Music.md).
+
+| Folder | What goes there |
+| --- | --- |
+| `tilesets`, `autotiles` | Map tiles, whole tile sheets, RPG Maker A2 ground |
+| `actors`, `faces`, `enemies` | Walking sheets, portraits, battle monsters |
+| `battlebacks`, `pictures`, `icons`, `animations` | Battle backgrounds, titles and story pictures, item icons, effect sheets |
+| `music`, `ambience`, `sounds` | Audio |
+
+The shared `img/` folders below are the engine's own library, for working from a source checkout:
 
 ```text
 img/characters   walking sprite sheets (3 columns x 4 directions; generator exports can also use 8 rows)
@@ -219,7 +227,7 @@ Return to Title · Script (JS)
 - Turn-based battles in **side view** (animated party sprites) or classic front view:
   Attack / Skills / Items / Guard / Escape, agility turn order, multi-target spells,
   **states** (poison, stun, regen…), EXP/levels/skill learning, gold drops, random encounters
-- Twelve procedural enemy families with distinct silhouettes, idle motion, stats, and combat roles
+- 182 map tiles, 48 people, 14 walking creatures, 26 battle monsters and 19 painted battle/title scenes built in
 - Pooled combat particles for movement, impacts, skills, magic, healing, guarding, states, and defeats
 - Configurable class traits for stats, resistances, skill bonuses, equipment, and combat rules
 - Shops with buy/sell, procedural chiptune music & sound effects

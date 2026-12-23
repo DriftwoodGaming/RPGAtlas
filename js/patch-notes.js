@@ -5,6 +5,25 @@
 export const PATCH_NOTES = [
   {
     date: "December 23, 2026",
+    title: "All-new art, and a folder for your own",
+    summary:
+      "Every built-in tile, character, monster and background has been drawn again, there are many more of them, and you can add your own by pasting files into a folder.",
+    items: [
+      "New look: all map tiles, characters, faces, monsters, icons and the title screen are redrawn with more detail and shading. Your maps and events keep working and get the new art by themselves.",
+      "Much more to choose from: 182 map tiles (it was 57), 48 people, 14 creatures that walk around, and 26 battle monsters (it was 12), with a dragon, a mimic, a treant and more.",
+      "19 painted scenes for battles and title screens. Battles pick one that matches the ground you stand on.",
+      "New import-assets folder: choose Tools ▸ Open import-assets Folder…, paste your files into tilesets, actors, faces, enemies, music and so on, and go back to the editor. They are brought in by themselves.",
+      "Tile sheets are cut up for you, and character sheets, including RPG Maker sheets of eight, are recognised. Save a picture again under the same name and it changes everywhere in your game.",
+      "New Browse… button next to every character, face, enemy and picture list: choose by looking, with search.",
+      "The tile palette has a Search tiles… box and a list of kinds, with My Tiles for your own.",
+      "Database ▸ System ▸ Screen: choose your title picture and battle background.",
+      "Character Generator: more hair, outfits and accessories, a second accessory, and a preview of the face.",
+      "The Driftwood Starter pack is redrawn to match. Click Reinstall in Asset Browser ▸ Packs to get it.",
+      "On a website the folder can't be used. Import Files… in the Asset Browser works as before.",
+    ],
+  },
+  {
+    date: "December 23, 2026",
     title: "Online rooms no longer close or freeze during events",
     summary:
       "On a play server you host yourself, a quest check, a sound or a broken command could close the room for everyone, and some screen effects froze the player. Now the event carries on.",

@@ -13,10 +13,10 @@
 import { Assets, editorState as S, editorHooks } from "../editor-state";
 import { h } from "../dom";
 import { modal, confirmBox } from "../modals";
-import { touch, openFolderRoot } from "../persistence";
+import { touch } from "../persistence";
 import { wizardImport } from "../importers/import-wizard";
 import { dropFolderAvailable, importFolderPath, revealImportFolder, scanImportFolder } from "./asset-dropbox";
-import { activeManagerHost } from "../project-manager/manager-host";
+import { importFolderAvailable, importProblems, revealImportAssets, runImportFolder } from "./import-folder";
 // Project Harbor H4·B: when a folder game is open, the Scan button and the missing-asset
 // state are driven by the per-project assets/ auto-discovery, not the app-data inbox.
 import {
@@ -27,7 +27,7 @@ import {
 } from "./project-scan";
 import {
   ASSET_TYPES,
-  importAssets,
+  importAssets, replaceAsset,
   libraryAvailable,
   libraryCatalog,
   libraryImageEntries,
@@ -48,6 +48,7 @@ const TYPE_LABELS: Record<string, string> = {
   facesets: "Facesets",
   enemies: "Enemies",
   tilesets: "Tiles",
+  pictures: "Pictures",
   audio: "Audio",
   packs: "Packs",
 };
@@ -91,7 +92,7 @@ async function fetchRegistry(url: string): Promise<PackDef[]> {
     .filter((p: any) => p && p.id && Array.isArray(p.files))
     .map((p: any) => ({ ...p, base: url }));
 }
-const IMAGE_TYPE_OPTIONS = ["characters", "facesets", "enemies", "tilesets"];
+const IMAGE_TYPE_OPTIONS = ["characters", "facesets", "enemies", "tilesets", "pictures"];
 
 const EXT_BY_MIME: Record<string, string> = {
   "image/png": ".png",
@@ -114,17 +115,10 @@ function fmtDur(sec?: number): string {
   return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 }
 
-/** Project Harbor H4·C: the exact assets/ subfolder + what belongs in it, for the
- *  current type's empty state ("drop files into assets/characters/ (walking sprites)"). */
+/** The import-assets sub-folder to use, for the current type's empty state. */
 function folderHint(type: string): string {
-  switch (type) {
-    case "characters": return "assets/characters/ (walking-sprite PNGs)";
-    case "facesets": return "assets/facesets/ (message-box face PNGs)";
-    case "enemies": return "assets/enemies/ (battler PNGs)";
-    case "tilesets": return "assets/tilesets/ (map-tile PNGs — big sheets open the 48px slicer)";
-    case "audio": return "assets/audio/ (OGG, MP3, WAV, M4A, or FLAC)";
-    default: return "the matching folder inside your game's assets/ folder";
-  }
+  const sub = ({ characters: "actors", facesets: "faces", enemies: "enemies", tilesets: "tilesets", pictures: "pictures", audio: "music or sounds" } as Record<string, string>)[type];
+  return sub ? "import-assets/" + sub : "the folder in import-assets that fits";
 }
 
 /** One-field prompt dialog (rename / tags) — Enter commits, Esc cancels. */
@@ -220,29 +214,7 @@ export function openAssetBrowser() {
   }
 
   async function scanFolder(announce = false) {
-    // Project Harbor H4·B: a folder game scans its own assets/ (in place) — the app-data
-    // inbox path below is the legacy fallback (no project open on desktop).
-    if (projectScanAvailable()) {
-      if (scanning) return;
-      scanning = true;
-      try {
-        const res = await runProjectScan();
-        refresh();
-        if (!res) return;
-        const total = res.added + res.changed;
-        dropStatus(total
-          ? "Found " + total + " new or updated file" + (total === 1 ? "" : "s") +
-            (res.missing ? " · " + res.missing + " missing" : "") + "."
-          : (announce
-              ? "No new files found — copy pictures or sounds into your assets folder first."
-              : (res.missing ? res.missing + " file" + (res.missing === 1 ? " is" : "s are") + " missing." : "")));
-      } catch (e: any) {
-        dropStatus("Couldn't read your assets folder: " + ((e && e.message) || e));
-      } finally {
-        scanning = false;
-      }
-      return;
-    }
+    if (importFolderAvailable()) { if (projectScanAvailable()) await runProjectScan(); await runImportFolder(); showProblems(); return; }
     if (!dropFolderAvailable() || scanning) return;
     scanning = true;
     try {
@@ -265,27 +237,45 @@ export function openAssetBrowser() {
     }
   }
 
-  // Project Harbor H4·C: a folder game's banner opens its own folder and scans its assets/.
-  function buildProjectBanner() {
+  // The import-assets folder: open it, look again, and say which files need help.
+  const helpBox = h("div", { class: "ab-problems" });
+  function showProblems() {
+    helpBox.innerHTML = "";
+    const list = importProblems();
+    if (!list.length) return;
+    helpBox.appendChild(h("strong", null, list.length === 1 ? "This file needs a little help" : "These files need a little help"));
+    for (const p of list.slice(0, 12)) helpBox.appendChild(h("div", null, p.relPath + " — " + p.why));
+    if (list.length > 12) helpBox.appendChild(h("div", { class: "dim" }, "…and " + (list.length - 12) + " more"));
+  }
+  async function lookAgain() {
+    dropStatus("Looking…");
+    const inFolder = projectScanAvailable() ? await runProjectScan() : null;
+    const res = await runImportFolder();
+    refresh();
+    showProblems();
+    const n = (res ? res.added + res.updated : 0) + (inFolder ? inFolder.added + inFolder.changed : 0);
+    const missing = inFolder ? inFolder.missing : 0;
+    dropStatus((n ? "Found " + n + " new or updated file" + (n === 1 ? "" : "s") + "." : "No new files found.") +
+      (missing ? " " + missing + " missing." : ""));
+  }
+  function buildImportBanner() {
     dropStatusEl = h("span", { class: "ab-dropstatus dim" });
-    dropBanner.appendChild(h("div", { class: "ab-dropwrap" },
+    dropBanner.append(h("div", { class: "ab-dropwrap" },
       h("div", { class: "ab-droptext" },
-        h("strong", null, "📁 Add your own pictures & sounds"),
+        h("strong", null, "Add your own pictures and sounds"),
         h("div", { class: "dim" },
-          "Copy files into your game's assets folder (characters, facesets, enemies, tilesets, audio) with your file manager — they show up here on their own when you come back, or click Scan.")),
+          "Open the import-assets folder and paste your files into the folder that fits: tilesets, actors, faces, enemies, music… They come into your game by themselves.")),
       h("div", { class: "ab-dropbtns" },
-        h("button", { class: "primary", async onclick() {
-          const root = openFolderRoot();
-          if (!root) return;
-          try { await activeManagerHost().reveal(root); }
-          catch (e: any) { dropStatus("Couldn't open the folder: " + ((e && e.message) || e)); }
-        } }, "Open Project Folder"),
-        h("button", { class: "mini", onclick() { scanFolder(true); } }, "Scan for New Files"),
-        dropStatusEl)));
+        h("button", { class: "primary", onclick() {
+          revealImportAssets().catch((e: any) => dropStatus("Couldn't open the folder: " + ((e && e.message) || e)));
+        } }, "Open import-assets Folder"),
+        h("button", { class: "mini", onclick() { void lookAgain(); } }, "Scan for New Files"),
+        dropStatusEl)), helpBox);
+    showProblems();
   }
 
   function buildDropBanner() {
-    if (projectScanAvailable()) { buildProjectBanner(); return; }
+    if (importFolderAvailable()) { buildImportBanner(); return; }
     if (!dropFolderAvailable()) return;
     dropStatusEl = h("span", { class: "ab-dropstatus dim" });
     const pathLine = h("code", { class: "ab-droppath", title: "Copy files into the matching sub-folder here" }, "locating folder…");
@@ -381,7 +371,15 @@ export function openAssetBrowser() {
       });
     }
     status("Importing…");
-    const metas = await importAssets(items);
+    // A newer version of a file already here takes its place, so maps keep it.
+    const mine = libraryMetas().filter((m) => (m.tags || []).includes("pack:" + pack.id));
+    const fresh: any[] = [], metas: any[] = [];
+    for (const item of items) {
+      const old = mine.find((m) => m.type === item.type && m.name === item.exactName);
+      if (old) metas.push(await replaceAsset(old.key, item.blob) || old);
+      else fresh.push(item);
+    }
+    metas.push(...await importAssets(fresh));
     if (metas.some((m) => m.type !== "audio")) {
       await Assets.registerExternalAssets(libraryImageEntries(), S.proj);
       editorHooks.rebuildAll();
@@ -573,8 +571,8 @@ export function openAssetBrowser() {
       grid.appendChild(h("div", { class: "dim", style: "padding:20px" },
         libraryMetas().length
           ? "No assets match the current filters."
-          : (projectScanAvailable()
-              ? "No assets yet — drop files into " + folderHint(curType) + ", then click Scan (or just come back to the editor). Import Files… works too. Your art appears in the same pickers as the built-in sets."
+          : (importFolderAvailable()
+              ? "Nothing here yet. Paste files into " + folderHint(curType) + " and come back; that's all. You can also drop files here or use Import Files…."
               : (dropFolderAvailable()
                   ? "No imported assets yet — copy PNG/OGG files into the import folder above (Open Folder), drop them here, or use Import Files…. Imported art appears in the same pickers as the built-in sets."
                   : "No imported assets yet — drop PNG/OGG files here or use Import Files…. Imported art appears in the same pickers as the built-in sets."))));
@@ -627,8 +625,8 @@ export function openAssetBrowser() {
   // needs to REFRESH when that background scan changes the library.
   const onFocus = () => { scanFolder(); };
   let unsubProject: (() => void) | null = null;
-  if (projectScanAvailable()) {
-    unsubProject = onProjectAssetsChanged(() => refresh());
+  if (importFolderAvailable()) {
+    unsubProject = onProjectAssetsChanged(() => { refresh(); showProblems(); });
   } else if (dropFolderAvailable()) {
     window.addEventListener("focus", onFocus);
   }

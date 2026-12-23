@@ -1,16 +1,19 @@
 # The Asset Browser
 
-**Tools ▸ Asset Browser** manages your imported art and audio. RPGAtlas is
-still procedural-first — everything works with zero imports — but the Asset
-Browser is where your own PNGs and sound files join the toolkit.
+**Tools ▸ Asset Browser** is where you look after the art and sounds you brought in.
 
 ## Importing
 
-Drag files onto the browser (or click **Import Files…**):
+The easy way is the **import-assets** folder: click **Open import-assets Folder** at the top,
+paste your files in, and they arrive by themselves. If a file needs help, it is listed here
+with the reason. See **[Adding Your Own Art and Music](Adding-Your-Own-Art-and-Music)**.
+
+You can also drag files onto the browser (or click **Import Files…**) and make the choices
+yourself:
 
 | You drop | It becomes |
 |---|---|
-| PNG / WebP / JPEG | An image asset of the type in the **Images as** selector — Characters (3×4 walk sheets), Facesets, Enemies (battlers), or Tiles (one 48×48 tile per image) |
+| PNG / WebP / JPEG | An image asset of the type in the **Images as** selector — Characters (3×4 walk sheets), Facesets, Enemies (battlers), Tiles (one 48×48 tile per image), or Pictures (titles, battle backgrounds, map backdrops) |
 | OGG / MP3 / WAV | An audio asset, with its role (BGM / BGS / ME / SE) guessed from the file name — edit it any time |
 
 Imported images appear immediately in the same pickers as the built-in art:
@@ -45,9 +48,7 @@ Where your imports are kept depends on which RPGAtlas you're using:
 
 - **Desktop app:** imports go straight into your game's own **`assets/`** folder
   (`assets/characters`, `assets/tilesets`, `assets/audio`, …), so everything a game
-  needs lives in one folder you can see and copy. Even easier: just **drop a picture or
-  sound into the matching `assets/` folder** with your file manager and it appears in the
-  editor — see **[Adding Your Own Art and Music](Adding-Your-Own-Art-and-Music)**.
+  needs lives in one folder you can see and copy.
 - **Web version:** imports are kept in a **per-device library** inside your browser
   (IndexedDB), so they don't count against the project-size limit and are shared by every
   project you edit in that browser.

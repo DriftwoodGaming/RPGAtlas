@@ -26,7 +26,7 @@ backup you control.
 You start with one empty map. Let's make it a small town.
 
 1. Make sure you're in **Map mode** (the **Mode** menu, or it's the default).
-2. Look at the **tile palette** on the side. Click a grass or dirt tile to select it.
+2. Look at the **tile palette** on the side. (Type in **Search tiles…** or pick a kind, like Nature, to find one fast.) Click a grass or dirt tile to select it.
 3. With the **Auto layer** active (press `0`), just **click and drag** on the map to paint. Auto
    layer is the beginner's best friend: it figures out whether a tile is ground or a decoration and
    puts it on the correct layer for you.

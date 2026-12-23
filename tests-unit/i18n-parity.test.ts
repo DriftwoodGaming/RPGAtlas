@@ -30,6 +30,8 @@ const CURATED_KEYS = [
   "Choose the language used by the editor. Project content is not translated.",
   "Apply", "Close", "Cancel", "Confirm", "OK", "Save", "Delete",
   // Advanced Map Editor chrome (Phase 8 Stage A, src/editor/advanced/adv-panel.ts)
+  // Tile palette filter (map-editor/palette.ts)
+  "My Tiles",
   "Map Tree", "Layers", "Events", "Collision",
   "New Folder…", "Rename…", "Folder name",
   // Advanced Map Editor — layers CRUD & tools (Phase 8 Stage B, adv-layers.ts)
