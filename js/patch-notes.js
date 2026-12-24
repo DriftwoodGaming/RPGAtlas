@@ -5,6 +5,18 @@
 export const PATCH_NOTES = [
   {
     date: "December 24, 2026",
+    title: "Tinted layers show up again",
+    summary:
+      "A map layer with a Tint colour no longer disappears. It now looks the same while you paint, after you let go of the brush, and in the finished game.",
+    items: [
+      "Before, a tinted layer with more than one tile was left out of the map in the editor and in the game.",
+      "Maps that already have a tinted layer will look different: the layer you set up is now really there. If you don't want it, hide the layer or clear its Tint in the Layers panel.",
+      "In the sample game, the bluish Evening Haze along the top of the Meridian Village — Advanced map can now be seen in the flat (2D) view.",
+      "Maps with tinted layers are now as quick to paint on in 3D as other maps.",
+    ],
+  },
+  {
+    date: "December 24, 2026",
     title: "No more pause after painting",
     summary:
       "Letting go of the brush on a big 3D map no longer makes the editor stop for a moment.",
