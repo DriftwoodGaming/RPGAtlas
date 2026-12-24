@@ -95,6 +95,7 @@ import { cmdSummary, condSummary, editCommand, pickCommand } from "./command-def
       if (dragBlock.includes(target.cmd)) return false;            // not onto a member of the dragged block
       return !dragBlock.some((c: any) => ownsArray(c, target.arr));     // not into any block member's own subtree
     }
+    const rowText = (r: any) => (r.label ? r.label : r.slot ? "◇ " + t("Add command…") : "◆ " + cmdSummary(r.cmd));
     function redraw(reselect?: any) {
       rows = [];
       buildCmdRows(getList(), 0, rows);
@@ -121,7 +122,7 @@ import { cmdSummary, condSummary, editCommand, pickCommand } from "./command-def
           },
           ondblclick() { anchorRow = selRow = i; if (r2.slot) addAt(r2); else if (r2.cmd) editAt(r2); },
           oncontextmenu(e: any) { openCmdMenu(e, i); },
-        }, r2.label ? r2.label : r2.slot ? "◇ " + t("Add command…") : "◆ " + cmdSummary(r2.cmd));
+        }, rowText(r2));
         if (r2.cmd) {
           div.draggable = true;
           div.addEventListener("dragstart", (e: any) => {
@@ -317,5 +318,13 @@ import { cmdSummary, condSummary, editCommand, pickCommand } from "./command-def
     wrap.appendChild(btns);
     wrap.appendChild(listEl);
     redraw();
-    return { el: wrap, redraw };
+    /** `cmd`'s own fields changed: rewrite just its row. Runs on every key typed in
+     *  the inspector, where rebuilding a long list would be felt. Commands with
+     *  branches own several rows, so they take the full redraw. */
+    function refresh(cmd: any) {
+      const i = rows.findIndex((r2) => r2.cmd === cmd);
+      if (i < 0 || !listEl.children[i] || ["if", "choices", "loop", "battle"].includes(cmd.t)) { redraw(); return; }
+      listEl.children[i].textContent = rowText(rows[i]);
+    }
+    return { el: wrap, redraw, refresh };
   }

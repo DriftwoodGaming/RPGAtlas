@@ -1812,6 +1812,7 @@ import { openLocationPicker } from "./location-picker";
       // is one line of four or five controls, and the default 480-ish column
       // wrapped it onto three.
       wide: !!def.wide,
+      draft: true,
       buttons: [
         { label: "OK", primary: true, onClick(close: any) { if (!skipSnapshot && snapFn) snapFn(); apply(); close(); touch(); onDone(); } },
         { label: "Cancel", onClick(close: any) { close(); (onCancel || onDone)(); } },

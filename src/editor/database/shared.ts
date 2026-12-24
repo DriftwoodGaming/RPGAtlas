@@ -251,16 +251,13 @@ export function listFormTab(spec: any) {
   }
   function checkedList() { return spec.list().filter((e: any) => checked.has(e)); }
 
-  function redrawList() {
-    listEl.innerHTML = "";
-    // drop stale checkbox refs (deleted entries)
-    for (const e of [...checked]) if (!spec.list().includes(e)) checked.delete(e);
-    const shown = spec.list().filter(matches);
-    if (!shown.length) {
-      listEl.appendChild(h("li", { class: "db-empty dim" },
-        filter ? "No entries match “" + filter + "”." : "No entries yet."));
-    }
-    for (const e of shown) {
+  // Runs on every key typed in a name box, so rows are kept and only what
+  // changed is written: rebuilding hundreds of rows per key is felt.
+  const rowOf = new Map<any, any>();
+  let current: any[] = [];
+  function rowFor(e: any) {
+    let r = rowOf.get(e);
+    if (!r) {
       const box = h("input", { type: "checkbox", class: "db-entry-check",
         title: "Select for bulk actions",
         onclick(ev: any) {
@@ -268,12 +265,37 @@ export function listFormTab(spec: any) {
           if (ev.target.checked) checked.add(e); else checked.delete(e);
           redrawBulk();
         } });
-      if (checked.has(e)) (box as HTMLInputElement).checked = true;
-      const li = h("li", { class: e === cur ? "sel" : "", onclick() { cur = e; redrawList(); redrawForm(); } },
-        box, h("span", { class: "db-entry-id" }, e.id + ":"));
-      if (e.icon != null) li.appendChild(Assets.iconSpan(e.icon, "db-entry-icon"));
-      li.appendChild(h("span", null, e.name || "—"));
-      listEl.appendChild(li);
+      const id = h("span", { class: "db-entry-id" }), name = h("span");
+      const li = h("li", { onclick() { cur = e; redrawList(); redrawForm(); } }, box, id, name);
+      r = { li, box, id, name, icon: null, iconAt: null };
+      rowOf.set(e, r);
+    }
+    const put = (el: any, text: string) => { if (el.textContent !== text) el.textContent = text; };
+    put(r.id, e.id + ":");
+    put(r.name, String(e.name || "—"));
+    r.li.className = e === cur ? "sel" : "";
+    r.box.checked = checked.has(e);
+    const iconAt = e.icon == null ? null : e.icon + "/" + Assets.ICON_COUNT;
+    if (iconAt !== r.iconAt) {
+      if (r.icon) r.icon.remove();
+      r.icon = e.icon == null ? null : Assets.iconSpan(e.icon, "db-entry-icon");
+      if (r.icon) r.li.insertBefore(r.icon, r.name);
+      r.iconAt = iconAt;
+    }
+    return r.li;
+  }
+  function redrawList() {
+    // drop stale checkbox refs (deleted entries)
+    for (const e of [...checked]) if (!spec.list().includes(e)) checked.delete(e);
+    const shown = spec.list().filter(matches);
+    const rows = shown.map(rowFor);
+    if (!shown.length) {
+      rows.push(h("li", { class: "db-empty dim" },
+        filter ? "No entries match “" + filter + "”." : "No entries yet."));
+    }
+    if (rows.length !== current.length || rows.some((li: any, i: number) => li !== current[i])) {
+      listEl.replaceChildren(...rows);
+      current = rows;
     }
     redrawBulk();
   }

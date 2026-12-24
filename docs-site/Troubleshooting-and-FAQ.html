@@ -28,32 +28,22 @@
 <p>Quick fixes for the snags people hit most. If your problem isn't here, check the <a href="Resources-and-Glossary.html">Resources & Glossary</a> or the project's <code>README.md</code>.</p>
 <hr>
 <h2 id="starting-up">Starting up</h2>
-<h3 id="nothing-happens-the-editor-wont-load-when-i-double-click-rpgatlasexe">Nothing happens / the editor won't load when I double-click <code>RPGAtlas.exe</code></h3>
-<ul><li>Make sure <code>RPGAtlas.exe</code> is <strong>inside the RPGAtlas folder</strong>, next to <code>index.html</code>. It serves the folder it lives in; moved on its own, it can't find the engine.</li><li>Look at the little black window — it prints the address (usually <code>http://localhost:8080/</code>) and any error. Open that address in your browser manually if a tab didn't pop up.</li></ul>
-<h3 id="rpgatlas-needs-its-one-time-setup-first">"RPGAtlas needs its one-time setup first"</h3>
-<p>This only appears when running from a <strong>source checkout</strong> (downloaded copies are pre-built and never need it). The editor's tooling has to be downloaded once: open a terminal in the RPGAtlas folder (in File Explorer, click the address bar, type <code>cmd</code>, press Enter) and run <code>npm install</code>. When it finishes, double-click <code>RPGAtlas.exe</code> again. See <a href="Installation-and-Setup.html#running-from-a-source-checkout-git-clone">Installation & Setup</a>.</p>
-<h3 id="rpgatlas-could-not-start-nodejs-is-it-installed">"RPGAtlas could not start Node.js (is it installed?)"</h3>
-<p>Running from a source checkout needs <a href="https://nodejs.org/">Node.js</a> <strong>18 or newer</strong> on your computer. Install the LTS version from nodejs.org (one-time), then run <code>RPGAtlas.exe</code> again.</p>
+<h3 id="nothing-happens-when-i-start-rpgatlas">Nothing happens when I start RPGAtlas</h3>
+<p>RPGAtlas needs Microsoft's <strong>WebView2</strong>, which Windows 10 and 11 normally have already. If the window stays empty or never appears, install it from Microsoft (search for "WebView2 Runtime") and start RPGAtlas again.</p>
 <h3 id="windows-protected-your-pc-unknown-publisher">"Windows protected your PC" / unknown publisher</h3>
-<p>Expected — the launcher is <strong>unsigned</strong>. Click <strong>More info ▸ Run anyway</strong>. It only starts a local server and opens your browser. See <a href="Installation-and-Setup.html#windows-protected-your-pc--unknown-publisher">Installation & Setup</a>.</p>
-<h3 id="could-not-find-a-free-local-port-8080-8099">"Could not find a free local port (8080-8099)"</h3>
-<p>Other programs are using all of those ports — usually other copies of RPGAtlas. Close other RPGAtlas windows and try again; the launcher picks the first free port in the 8080–8099 range automatically.</p>
-<h3 id="i-opened-indexhtml-directly-and-its-broken">I opened <code>index.html</code> directly and it's broken</h3>
-<p>Browsers block <code>localStorage</code> and asset scanning on <code>file://</code> pages (and a source checkout's TypeScript editor can't run without the dev server at all). You <strong>must</strong> start RPGAtlas properly — use <code>RPGAtlas.exe</code> (Windows), <code>python -m http.server 8080</code> (pre-built copy), or <code>npm run dev</code> (source checkout). See <a href="Installation-and-Setup.html">Installation & Setup</a>.</p>
-<h3 id="the-browser-opens-on-its-own-and-i-dont-want-it-to">The browser opens on its own and I don't want it to</h3>
-<p>Start the launcher with the <code>--no-browser</code> flag (<code>RPGAtlas.exe --no-browser</code>), then open the printed address yourself.</p>
+<p>Expected: the app is <strong>unsigned</strong>. Click <strong>More info ▸ Run anyway</strong>. See <a href="Installation-and-Setup.html#windows-protected-your-pc--unknown-publisher">Installation & Setup</a>.</p>
 <hr>
 <h2 id="my-work">My work</h2>
 <h3 id="where-is-my-project-saved-will-i-lose-it">Where is my project saved? Will I lose it?</h3>
-<p>The editor <strong>auto-saves to your browser</strong> (<code>localStorage</code>). That's convenient but fragile: it's tied to one browser on one computer, and clearing browser data erases it. <strong>Always keep a <code>.json</code> backup</strong> via <strong>File ▸ Save Project</strong>. Treat the <code>.json</code> as your real save file.</p>
-<h3 id="i-switched-browserscomputers-and-my-game-is-gone">I switched browsers/computers and my game is gone</h3>
-<p>The auto-save doesn't travel between browsers. Use the <strong><code>.json</code></strong> you exported (<strong>File ▸ Open Project</strong> to load it). If you never saved one, the work only exists in the original browser's storage.</p>
+<p>In the folder you picked when you made it, in a file called <code>game.rpgatlas</code>. RPGAtlas saves there as you work. Copy the whole folder somewhere safe now and then, such as a USB stick or a cloud drive. See <a href="Your-Game-Is-a-Folder.html">Your Game Is a Folder</a>.</p>
+<h3 id="i-moved-to-another-computer">I moved to another computer</h3>
+<p>Copy your game's folder across, then choose <strong>Open Project</strong> in the Project Manager.</p>
 <h3 id="undo-only-goes-back-so-far">Undo only goes back so far</h3>
-<p>Undo/redo is generous (full-map history for tiles, shadows, heights, passability, and events) but not infinite. Save <code>.json</code> checkpoints at milestones.</p>
+<p>Undo/redo is generous (full-map history for tiles, shadows, heights, passability, and events) but not infinite. Copy your game's folder at milestones.</p>
 <hr>
 <h2 id="maps-assets">Maps & assets</h2>
 <h3 id="my-custom-art-doesnt-appear-in-the-editor">My custom art doesn't appear in the editor</h3>
-<ul><li>Confirm files are in the <strong>correct <code>img</code> subfolder</strong> (<code>characters</code>, <code>facesets</code>, <code>enemies</code>, <code>tilesets</code>, <code>system</code>) and are valid PNG/WebP/JPG. See <a href="Characters-and-Custom-Assets.html">Characters & Custom Assets</a>.</li><li><strong>Reload the editor</strong> after adding files.</li><li>On a <strong>source checkout</strong> the Vite dev server (what <code>RPGAtlas.exe</code> and <code>npm run dev</code> run there) doesn't provide the directory listings the scan reads — run <code>tools/update-assets.ps1</code> to write a manifest (<code>img/assets.json</code>), then reload. Downloaded copies aren't affected: the launcher's built-in server (and <code>python -m http.server</code>) provide listings, so the scan just works.</li></ul>
+<ul><li>Confirm files are in the <strong>correct <code>img</code> subfolder</strong> (<code>characters</code>, <code>facesets</code>, <code>enemies</code>, <code>tilesets</code>, <code>system</code>) and are valid PNG/WebP/JPG. See <a href="Characters-and-Custom-Assets.html">Characters & Custom Assets</a>.</li><li><strong>Reload the editor</strong> after adding files.</li><li>If you build RPGAtlas from source, build it again after adding files to <code>img</code>.</li><li>For your own games, use the game's <strong><code>import-assets</code></strong> folder instead. See <a href="Adding-Your-Own-Art-and-Music.html">Adding Your Own Art and Music</a>.</li></ul>
 <h3 id="the-player-can-walk-through-a-wall-or-cant-cross-a-bridge">The player can walk through a wall (or can't cross a bridge)</h3>
 <p>Passability comes from the topmost tile, but you can fix any cell directly: switch to <strong>Passability mode</strong> and click the tile to cycle auto → block → pass. For custom tiles, filename suffixes like <code>.pass</code> and <code>.terrain</code> set defaults. See <a href="Maps-and-Tiles.html#passability--where-the-player-can-walk">Maps & Tiles</a>.</p>
 <h3 id="my-hd-2d-map-looks-flat-like-normal-2d">My HD-2D map looks flat / like normal 2D</h3>

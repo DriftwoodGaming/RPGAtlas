@@ -10,6 +10,9 @@
      cells   a brush stroke: repaint just those ground tiles (scenePaint);
      pieces  a 3D piece moved: rebuild the pieces only (scenePieces);
      full    anything else: rebuild the ground and scenery (sceneDirty).
+   A full rebuild takes a noticeable moment on a big map and most edits (names,
+   dialogue, database numbers) cannot be seen on it, so sceneDirty() only means
+   "look again": syncScene compares what the picture is made of first.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -20,7 +23,7 @@ import {
   composeAdvBuffers, drawCellShadow, lowerEntries, recomposeLowerCell, type CellRect,
 } from "../../shared/layer-composite";
 import { entryArray } from "../../shared/layer-view";
-import { anyAutotileAnimated } from "../../shared/autotile-registry";
+import { anyAutotileAnimated, autotileVersion } from "../../shared/autotile-registry";
 import { frameAt, scanAnimatedCells } from "../../shared/autotile-anim";
 import { buildLights, invalidateBuild } from "../../shared/blocks";
 import type { MapPiece } from "../../shared/schema";
@@ -56,12 +59,22 @@ let lastBuild = 0;
 let lastAnimFrame = 0;
 let builtLower: HTMLCanvasElement | null = null; // the ground picture setMap was given
 let holdFull = false;
+let builtGround = "", builtPieces = ""; // what the current picture was made from
 /** What the Studio wants drawn instead of the map's own list (hidden pieces
  *  left out, the piece about to be placed added). */
 let pieceFilter: ((m: any) => MapPiece[]) | null = null;
 
 export function sceneDirty() { dirty = true; }
+/** Everything a rebuild reads apart from the 3D pieces. Keep in step with
+ *  buildBuffers here and setMap in src/renderer/three-renderer.ts. */
+function groundOf(m: any): string {
+  return [(Assets as any).artVersion, autotileVersion(),
+    JSON.stringify([m.width, m.height, m.layers, m.layersAdv, m.shadows, m.heights, m.hd2d])].join("|");
+}
+const piecesOf = (m: any): string => JSON.stringify(m.build) || "";
 export function scenePieces() { piecesDirty = true; }
+/** Is there an edit the picture doesn't show yet? */
+export function sceneStale(): boolean { return dirty || piecesDirty; }
 /** While a brush stroke runs, put off full rebuilds: scenePaint keeps up. */
 export function holdFullRebuild(on: boolean) { holdFull = on; }
 export function setPieceFilter(fn: ((m: any) => MapPiece[]) | null) { pieceFilter = fn; piecesDirty = true; }
@@ -131,22 +144,27 @@ export function syncScene(m: any) {
   const curFrame = anyAutotileAnimated() ? frameAt(now, 4, 60) : 0;
   const stale = builtMap !== m || (dirty && !holdFull);
   if (stale && (builtMap !== m || now - lastBuild > 200)) {
-    invalidateBuild(m);
-    const b = buildBuffers(m, curFrame);
-    GLRender.setMap(b.lower, b.upper, m);
-    builtLower = b.lower;
-    builtMap = m; dirty = false; lastBuild = now; lastAnimFrame = curFrame;
-    piecesDirty = !!pieceFilter;
+    const ground = groundOf(m), built = piecesOf(m);
+    dirty = false; lastBuild = now;
+    if (builtMap !== m || ground !== builtGround || built !== builtPieces) {
+      invalidateBuild(m);
+      const b = buildBuffers(m, curFrame);
+      GLRender.setMap(b.lower, b.upper, m);
+      builtLower = b.lower;
+      builtMap = m; builtGround = ground; builtPieces = built; lastAnimFrame = curFrame;
+      piecesDirty = !!pieceFilter;
+    }
   } else if (!dirty && curFrame !== lastAnimFrame) {
     lastAnimFrame = curFrame;
     const entries = lowerEntries(m);
     const moving = scanAnimatedCells(entries.map((e) => entryArray(m, e)!), m.width, m.height);
-    if (!repaintCells(m, moving, curFrame)) dirty = true; // couldn't patch it → rebuild
+    if (!repaintCells(m, moving, curFrame)) { dirty = true; builtGround = ""; } // couldn't patch it → rebuild
   }
   if (piecesDirty && builtMap === m) {
     piecesDirty = false;
     const list = pieceFilter ? pieceFilter(m) : (m.build && m.build.pieces) || [];
-    if (!GLRender.updatePieces(m, list)) dirty = true;
+    if (GLRender.updatePieces(m, list)) builtPieces = piecesOf(m);
+    else { dirty = true; builtPieces = "?"; } // couldn't patch it → rebuild
   }
 }
 

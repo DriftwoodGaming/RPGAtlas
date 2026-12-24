@@ -22,5 +22,5 @@ possible results.
 - Enter a **World keyword** to anchor results to a place, dynasty, moon, deity, or setting term.
 
 Use **Copy** on one result or **Copy batch** for the visible list. The star button saves a name and
-its hook to that generator's browser-local shelf; **Saved** switches between fresh results and the
-shelf. Favorites stay on the current computer and browser profile, not in the exported game.
+its hook to that generator's shelf; **Saved** switches between fresh results and the
+shelf. Favorites stay on this computer, not in the exported game.

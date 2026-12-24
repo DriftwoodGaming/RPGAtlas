@@ -32,14 +32,12 @@ describe("folder names", () => {
     expect(importFolderOf("BGM")!.id).toBe("music");
     expect(importFolderOf("homework")).toBeNull();
   });
-  it("matches the folders the desktop app, the launcher and the note make", () => {
+  it("matches the folders the desktop app and the note make", () => {
     const ids = IMPORT_FOLDERS.map((f) => f.id);
-    const note = readFileSync("import-assets/READ ME FIRST.txt", "utf8");
-    for (const src of ["src-tauri/src/project_imports.rs", "tools/RPGAtlasEngine.cs"]) {
-      const text = readFileSync(src, "utf8");
-      const list = /(?:IMPORT_SUBDIRS|ImportSubdirs)[^=]*=\s*[[{]([^\]}]+)[\]}]/.exec(text)![1];
-      expect([...list.matchAll(/"([a-z]+)"/g)].map((m) => m[1])).toEqual(ids);
-    }
+    const note = readFileSync("src-tauri/import-assets-readme.txt", "utf8");
+    const text = readFileSync("src-tauri/src/project_imports.rs", "utf8");
+    const list = /IMPORT_SUBDIRS[^=]*=\s*[[{]([^\]}]+)[\]}]/.exec(text)![1];
+    expect([...list.matchAll(/"([a-z]+)"/g)].map((m) => m[1])).toEqual(ids);
     for (const id of ids) expect(note).toMatch(new RegExp("^  " + id + " ", "m"));
   });
 });

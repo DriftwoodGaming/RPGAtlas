@@ -21,6 +21,7 @@ import { undo, redo } from "./map-editor/history";
 import { copySelection, startPaste, clearSelection } from "./map-editor/clipboard";
 import { setStatus } from "./map-editor/status";
 import { rebuildMapList, addMap, deleteMap, openMapGenProps } from "./map-editor/map-list";
+import { viewportDirty } from "./map-editor/hd-viewport";
 import { openSampleMapsBrowser } from "./map-editor/sample-maps";
 import {
   deleteSelectedEvent, openCanvasMenu,
@@ -146,7 +147,7 @@ export function rebuildAll() {
   // Decode this project's autotile sheets, then repaint once they're ready so
   // saved/imported groups render their blobs (import registers synchronously,
   // but a freshly loaded project decodes off-thread).
-  syncAutotileRegistry(S.proj, () => { renderMap(); renderAutotileBar(); refreshLibraryArt(); });
+  syncAutotileRegistry(S.proj, () => { viewportDirty(); renderMap(); renderAutotileBar(); refreshLibraryArt(); });
   renderAutotileBar();
   renderMap();
   refreshToolbar();
@@ -298,7 +299,7 @@ export async function bootWithProject(project: any) {
     void activeManagerHost().ensureAssetsReadme(folderRoot).catch(() => {});
     void runProjectScan();
   }
-  watchImportFolder(); // the import-assets drop folder (desktop and local browser)
+  watchImportFolder(); // the import-assets drop folder inside the game's folder
   // Boot-to-interactive mark (Phase 7 Stage A): read by the load-time budget
   // e2e; performance.now() is relative to navigation start.
   (window as any).RPGATLAS_BOOT_MS = performance.now();

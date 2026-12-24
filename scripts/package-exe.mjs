@@ -1,6 +1,6 @@
 /* RPGAtlas — scripts/package-exe.mjs
    Builds the self-contained desktop executable and drops it at the project
-   root as RPGAtlas-Desktop.exe (alongside the browser launcher RPGAtlas.exe).
+   root as RPGAtlas-Desktop.exe.
    Re-run this after changing engine code, since the desktop exe embeds the
    editor at build time. GPL-3.0-or-later. */
 

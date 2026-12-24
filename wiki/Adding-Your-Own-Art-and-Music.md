@@ -68,12 +68,8 @@ seconds.
 
 ## Where is the folder?
 
-- **Desktop app:** inside your game's folder, next to `game.rpgatlas`
-  ([Your Game Is a Folder](Your-Game-Is-a-Folder)). Each game has its own.
-- **RPGAtlas.exe** (it opens in your browser): next to the program.
-- **From the source code** (`npm run dev`): in the project's main folder.
-- **On a website:** a web page can't look into your folders. Use **Tools ▸ Asset Browser ▸
-  Import Files…**, or drag files onto the Asset Browser.
+Inside your game's folder, next to `game.rpgatlas` ([Your Game Is a Folder](Your-Game-Is-a-Folder)). Each
+game has its own. **Tools ▸ Open import-assets Folder…** takes you there.
 
 ## If something doesn't show up
 

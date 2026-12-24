@@ -82,6 +82,9 @@ interface Entry {
   cache: Map<number, HTMLCanvasElement>;
 }
 const registry = new Map<number, Entry>();
+let version = 0;
+/** Goes up whenever terrain art is added, replaced or removed. */
+export function autotileVersion(): number { return version; }
 
 function normFrames(anim?: { frames: number; fps: number }): { frames: number; fps: number } {
   const f = anim ? Math.max(1, Math.floor(anim.frames) || 1) : 1;
@@ -99,6 +102,7 @@ export function registerAutotile(tileId: number, block: HTMLCanvasElement, meta?
   const weights = blocks.map((_b, i) =>
     i === 0 ? 1 : (meta?.variantWeights?.[i - 1] ?? 1));
   const { frames, fps } = normFrames(meta?.anim);
+  version++;
   registry.set(tileId, {
     block, blocks, weights,
     kind: meta?.kind || "blob47",
@@ -107,8 +111,8 @@ export function registerAutotile(tileId: number, block: HTMLCanvasElement, meta?
   });
 }
 export function hasAutotile(tileId: number): boolean { return registry.has(tileId); }
-export function unregisterAutotile(tileId: number): void { registry.delete(tileId); }
-export function clearAutotiles(): void { registry.clear(); }
+export function unregisterAutotile(tileId: number): void { version++; registry.delete(tileId); }
+export function clearAutotiles(): void { version++; registry.clear(); }
 
 /** Animation metadata for a group (null when not animated). The ticker uses fps
  *  to pace frame advances and frames to wrap the counter. */

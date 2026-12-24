@@ -54,7 +54,7 @@
 <p>The original 128 icons still come from the bundled <strong>8×16 icon sheet</strong>. To reskin those built-ins all at once, replace <code>img/system/icon_set.png</code> with your own transparent <strong>256×512</strong> sheet laid out 8×16.</p>
 <hr>
 <h2 id="if-custom-art-doesnt-show-up">If custom art doesn't show up</h2>
-<p>The editor discovers your files by scanning the <code>img</code> folders. On downloaded copies this just works — the <code>RPGAtlas.exe</code> launcher's server provides the directory listings the scan reads. On a <strong>source checkout</strong> the Vite dev server doesn't, so run <code>tools/update-assets.ps1</code> to write a manifest (<code>img/assets.json</code>) the editor can read instead. More in <a href="Troubleshooting-and-FAQ.html">Troubleshooting & FAQ</a>.</p>
+<p>The <code>img</code> folders are the engine's own library and are read when the app is built, so after adding files there, build the app again. For your own games, use the game's <strong><code>import-assets</code></strong> folder: files show up by themselves. More in <a href="Troubleshooting-and-FAQ.html">Troubleshooting & FAQ</a>.</p>
 <p><strong>Next:</strong> <a href="Audio.html">Audio →</a></p>
 <footer><p>RPGAtlas is free software under the <strong>GNU GPL v3.0 or later</strong>. Your games are yours. · <a href="index.html">Home</a> · <a href="Troubleshooting-and-FAQ.html">Troubleshooting</a> · <a href="Resources-and-Glossary.html">Glossary</a></p>
 <p>Generated from the <a href="https://github.com/DriftwoodGaming/RPGAtlas/tree/main/wiki">project wiki</a> by <code>scripts/build-docs-site.mjs</code>.</p></footer>

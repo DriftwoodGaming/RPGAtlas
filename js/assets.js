@@ -736,7 +736,9 @@ const Assets = (() => {
   }
 
   let preparedExternal = null;
+  let artVersion = 0; // goes up whenever tile art may have changed
   function bindExternalAssets(project) {
+    artVersion++;
     project.assets = project.assets || {};
     const saved = project.assets.tiles = project.assets.tiles || {};
     // Tile numbers past the first 58 belong to the project, so start clean: a
@@ -920,6 +922,7 @@ const Assets = (() => {
     HAIR_STYLES, CHARACTER_ART_STYLES, CHARACTER_BODY_TYPES, CHARACTER_OUTFITS, CHARACTER_ACCESSORIES,
     humanPreviewCanvas, humanPortraitCanvas, registerHuman, removeCharset, registerCustomChars,
     ENEMY_TYPES, enemyCanvas, enemySize, SCENES, sceneCanvas, sceneUrl, sceneForTile, assetLabel, loadExternalAssets, bindExternalAssets, registerExternalAssets, exportUsedExternalAssets,
+    get artVersion() { return artVersion; },
     ICON_SIZE, BASE_ICON_COUNT, get ICON_COUNT() { return iconCount; }, loadIconSet, iconSpan, iconHtml, iconCanvas,
     inputGlyphCanvas, inputGlyphDataUrl, inputGlyphHtml,
   };

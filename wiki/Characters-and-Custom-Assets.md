@@ -103,10 +103,8 @@ at once, replace `img/system/icon_set.png` with your own transparent **256×512*
 
 ## If custom art doesn't show up
 
-The editor discovers your files by scanning the `img` folders. On downloaded copies this just works —
-the `RPGAtlas.exe` launcher's server provides the directory listings the scan reads. On a **source
-checkout** the Vite dev server doesn't, so run `tools/update-assets.ps1` to write a manifest
-(`img/assets.json`) the editor can read instead. More in
-[Troubleshooting & FAQ](Troubleshooting-and-FAQ).
+The `img` folders are the engine's own library and are read when the app is built, so after adding files
+there, build the app again. For your own games, use the game's **`import-assets`** folder: files show up by
+themselves. More in [Troubleshooting & FAQ](Troubleshooting-and-FAQ).
 
 **Next:** [Audio →](Audio)

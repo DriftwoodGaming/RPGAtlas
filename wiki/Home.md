@@ -64,10 +64,10 @@ you need from the sidebar.
 - **Everything is generated.** Tiles, sprites, monsters, sound effects, and even the music are
   created procedurally in plain JavaScript. Nothing is copied from another game, so anything you
   make is free of asset licensing worries.
-- **No dependencies, no build step.** It's just HTML, CSS, and JavaScript that runs in your browser.
+- **One app, nothing else to set up.** Start it, make a game, press Play.
 - **Your games are yours.** The engine is GPL-licensed, but the maps, story, and content you create
   are entirely yours to sell or share, no credit required. See [Resources & Glossary](Resources-and-Glossary#licensing-in-plain-language).
 
-> **A note for parents, teachers, and younger creators:** RPGAtlas needs nothing installed and runs
+> **A note for parents, teachers, and younger creators:** RPGAtlas runs
 > entirely on your own computer — there are no accounts, no cloud, and no internet required once you
-> have the folder. It's a friendly first step into game design.
+> have the app. It's a friendly first step into game design.

@@ -61,7 +61,7 @@ async function copyText(value: string): Promise<void> {
     }
     flashStatus("Copied generator text to clipboard");
   } catch {
-    flashStatus("Clipboard access was blocked by the browser");
+    flashStatus("The clipboard could not be used");
   }
 }
 

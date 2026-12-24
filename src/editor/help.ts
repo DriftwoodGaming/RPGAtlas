@@ -9,7 +9,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { PATCH_NOTES } from "../../js/patch-notes.js?v=87";
+import { PATCH_NOTES } from "../../js/patch-notes.js?v=88";
 import { editorI18n } from "./editor-state";
 import { $, h, field } from "./dom";
 import { modal } from "./modals";
@@ -156,7 +156,7 @@ export function openHelp() {
 <h3>Playtesting & saving</h3>
 <ul>
 <li><b>▶ Playtest</b> opens the player. In game: Arrows/WASD move, Shift dashes, Z/Enter confirms, X/Esc menu/cancel.</li>
-<li>Your project autosaves to this browser (<kbd>Ctrl+S</kbd> forces it). Use File ▸ Export for a .json backup; Open to load one.</li>
+<li>Your game saves itself into its folder as you work (<kbd>Ctrl+S</kbd> does it right away). Use File ▸ Export for a single-file copy to share.</li>
 <li><b>Export Standalone Game</b> creates a Windows .exe or cross-platform .html that runs without the editor or engine folder.</li>
 </ul>
 <h3>Console (for power users)</h3>
@@ -230,7 +230,7 @@ export function openKeyboardShortcuts() {
     line(keys("Esc"), "clear selection / cancel paste / deselect"),
   ]);
   box.appendChild(h("div", { class: "dim", style: "margin-top:10px;font-size:12px" },
-    "Tool and layer keys do nothing outside their mode — switch with Tab first. Toolbar and menu clicks switch mode automatically. F1 and F5 take over the browser's Help and Reload while the editor is focused."));
+    "Tool and layer keys do nothing outside their mode — switch with Tab first. Toolbar and menu clicks switch mode automatically. F1 and F5 open the Database and start a Playtest while the editor is focused."));
 
   modal({ title: "Keyboard Shortcuts", wide: true, content: box, dialogKeys: true });
 }
@@ -245,7 +245,7 @@ export function openAbout() {
     <div class="dim">Chart your world. Tell your story.</div>
   </div>
 </div>
-<p><b>RPGAtlas</b> — a free and open source RPG maker that runs entirely in your browser.</p>
+<p><b>RPGAtlas</b> — a free and open source RPG maker for your desktop.</p>
 <ul>
 <li>No build step or dependencies — built-in art and audio are generated procedurally, with optional shared custom images from the <code>img</code> folder.</li>
 <li>Free software under the <b>GNU GPLv3</b> — use it, study it, share it, improve it.</li>

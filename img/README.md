@@ -1,6 +1,6 @@
 # Custom Assets
 
-Copy image files into these shared engine folders, then reload the editor:
+Copy image files into these shared engine folders, then rebuild the desktop app:
 
 - `characters/` - walking sprite sheets
 - `facesets/` - actor portraits
@@ -11,9 +11,7 @@ Copy image files into these shared engine folders, then reload the editor:
 Projects store references to these files rather than copying the images. Standalone exports embed only
 the custom images referenced by the project.
 
-The editor automatically scans these folders when RPGAtlas is run with the documented
-`python -m http.server` workflow. On a web host that disables folder listings, run
-`tools/update-assets.ps1` after changing the folders to generate `img/assets.json`.
+The desktop app lists these folders when it is built, so run `npm run package:exe` after changing them.
 
 ## Characters
 

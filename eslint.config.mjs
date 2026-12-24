@@ -28,6 +28,8 @@ export default [
       "server/dist/**",
       "server/src/cf/generated/room-engine.js",
       "server/.wrangler/**",
+      // Other working copies of this repo, checked in their own right.
+      ".claude/**",
     ],
   },
   js.configs.recommended,

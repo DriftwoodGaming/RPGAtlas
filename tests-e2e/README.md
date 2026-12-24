@@ -1,5 +1,8 @@
 # tests-e2e/ — Playwright end-to-end + golden-image harness
 
+The supported product is the desktop app; these specs load the same pages in plain
+Chromium only because Playwright can drive them there.
+
 Phase 0 safety net for the editor (`index.html`) and player (`play.html`).
 These tests exercise the **built** app (`npm run build` output served via
 `vite preview`), not the dev server — see `playwright.config.mjs`

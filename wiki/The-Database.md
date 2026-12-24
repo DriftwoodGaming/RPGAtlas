@@ -129,7 +129,7 @@ Every list tab (Actors, Items, Skills, Enemies, …) shares the same toolkit:
   copy entries in one project, open another, and press **Paste**.
 - **Undo** — every Database change (typing, New/Delete, bulk edits, pastes) commits to the same
   `Ctrl+Z` history as map painting, and `Ctrl+Z` / `Ctrl+Y` work right inside the dialog
-  (text boxes keep the browser's native text undo while you're typing in them).
+  (text boxes keep the normal text undo while you're typing in them).
 
 ---
 
