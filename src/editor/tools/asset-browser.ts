@@ -296,7 +296,12 @@ export function openAssetBrowser() {
 
   // ---- toolbar --------------------------------------------------------------
   const searchBox = h("input", { type: "search", placeholder: "Search…", class: "ab-search" });
-  searchBox.addEventListener("input", () => { search = searchBox.value.trim().toLowerCase(); refresh(); });
+  let searchSoon: ReturnType<typeof setTimeout> | undefined; // a big library is too much to redraw per key
+  searchBox.addEventListener("input", () => {
+    search = searchBox.value.trim().toLowerCase();
+    clearTimeout(searchSoon);
+    searchSoon = setTimeout(refresh, 120);
+  });
   const unusedBtn = h("button", { class: "mini", onclick() { unusedOnly = !unusedOnly; refresh(); } }, "Unused only");
   bar.appendChild(searchBox);
   bar.appendChild(unusedBtn);

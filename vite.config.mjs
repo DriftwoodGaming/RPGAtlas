@@ -29,7 +29,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { HTML_ENTRIES, PASSTHROUGH_DIRS } from "./js/build-manifest.mjs";
 import { atlasPlayerBundle } from "./vite/atlas-player-bundle.mjs";
-import { importAssetsFolder } from "./vite/import-assets-folder.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
 
@@ -94,7 +93,7 @@ export default {
   // The passthrough plugin owns all static files; no public/ dir.
   publicDir: false,
   appType: "mpa",
-  plugins: [atlasPlayerBundle(), importAssetsFolder(root), passthroughFrontend()],
+  plugins: [atlasPlayerBundle(), passthroughFrontend()],
   build: {
     outDir: "dist",
     emptyOutDir: true,

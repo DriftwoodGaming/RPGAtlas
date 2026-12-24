@@ -44,16 +44,10 @@ Some drops open a wizard step instead of importing directly:
 In **Database ▸ Animations**, a Flipbook item's **Sheet** field lists your
 imported sheets; picking a **Frame tag** fills From/To/FPS in one click.
 
-Where your imports are kept depends on which RPGAtlas you're using:
+Imports go straight into your game's own **`assets/`** folder (`assets/characters`, `assets/tilesets`,
+`assets/audio`, …), so everything a game needs lives in one folder you can see and copy.
 
-- **Desktop app:** imports go straight into your game's own **`assets/`** folder
-  (`assets/characters`, `assets/tilesets`, `assets/audio`, …), so everything a game
-  needs lives in one folder you can see and copy.
-- **Web version:** imports are kept in a **per-device library** inside your browser
-  (IndexedDB), so they don't count against the project-size limit and are shared by every
-  project you edit in that browser.
-
-Either way your files are content-deduped, so importing the same file twice is a no-op.
+Importing the same file twice does nothing the second time.
 
 ## Where assets travel
 

@@ -7,57 +7,29 @@ Quick fixes for the snags people hit most. If your problem isn't here, check the
 
 ## Starting up
 
-### Nothing happens / the editor won't load when I double-click `RPGAtlas.exe`
-- Make sure `RPGAtlas.exe` is **inside the RPGAtlas folder**, next to `index.html`. It serves the
-  folder it lives in; moved on its own, it can't find the engine.
-- Look at the little black window — it prints the address (usually `http://localhost:8080/`) and any
-  error. Open that address in your browser manually if a tab didn't pop up.
-
-### "RPGAtlas needs its one-time setup first"
-This only appears when running from a **source checkout** (downloaded copies are pre-built and never
-need it). The editor's tooling has to be downloaded once: open a terminal in the RPGAtlas folder
-(in File Explorer, click the address bar, type `cmd`, press Enter) and run `npm install`. When it
-finishes, double-click `RPGAtlas.exe` again. See
-[Installation & Setup](Installation-and-Setup#running-from-a-source-checkout-git-clone).
-
-### "RPGAtlas could not start Node.js (is it installed?)"
-Running from a source checkout needs [Node.js](https://nodejs.org/) **18 or newer** on your computer.
-Install the LTS version from nodejs.org (one-time), then run `RPGAtlas.exe` again.
+### Nothing happens when I start RPGAtlas
+RPGAtlas needs Microsoft's **WebView2**, which Windows 10 and 11 normally have already. If the window stays
+empty or never appears, install it from Microsoft (search for "WebView2 Runtime") and start RPGAtlas again.
 
 ### "Windows protected your PC" / unknown publisher
-Expected — the launcher is **unsigned**. Click **More info ▸ Run anyway**. It only starts a local
-server and opens your browser. See [Installation & Setup](Installation-and-Setup#windows-protected-your-pc--unknown-publisher).
-
-### "Could not find a free local port (8080-8099)"
-Other programs are using all of those ports — usually other copies of RPGAtlas. Close other RPGAtlas
-windows and try again; the launcher picks the first free port in the 8080–8099 range automatically.
-
-### I opened `index.html` directly and it's broken
-Browsers block `localStorage` and asset scanning on `file://` pages (and a source checkout's
-TypeScript editor can't run without the dev server at all). You **must** start RPGAtlas properly —
-use `RPGAtlas.exe` (Windows), `python -m http.server 8080` (pre-built copy), or `npm run dev`
-(source checkout). See [Installation & Setup](Installation-and-Setup).
-
-### The browser opens on its own and I don't want it to
-Start the launcher with the `--no-browser` flag (`RPGAtlas.exe --no-browser`), then open the printed
-address yourself.
+Expected: the app is **unsigned**. Click **More info ▸ Run anyway**. See
+[Installation & Setup](Installation-and-Setup#windows-protected-your-pc--unknown-publisher).
 
 ---
 
 ## My work
 
 ### Where is my project saved? Will I lose it?
-The editor **auto-saves to your browser** (`localStorage`). That's convenient but fragile: it's tied
-to one browser on one computer, and clearing browser data erases it. **Always keep a `.json` backup**
-via **File ▸ Save Project**. Treat the `.json` as your real save file.
+In the folder you picked when you made it, in a file called `game.rpgatlas`. RPGAtlas saves there as you
+work. Copy the whole folder somewhere safe now and then, such as a USB stick or a cloud drive. See
+[Your Game Is a Folder](Your-Game-Is-a-Folder).
 
-### I switched browsers/computers and my game is gone
-The auto-save doesn't travel between browsers. Use the **`.json`** you exported (**File ▸ Open
-Project** to load it). If you never saved one, the work only exists in the original browser's storage.
+### I moved to another computer
+Copy your game's folder across, then choose **Open Project** in the Project Manager.
 
 ### Undo only goes back so far
 Undo/redo is generous (full-map history for tiles, shadows, heights, passability, and events) but not
-infinite. Save `.json` checkpoints at milestones.
+infinite. Copy your game's folder at milestones.
 
 ---
 
@@ -68,10 +40,9 @@ infinite. Save `.json` checkpoints at milestones.
   `tilesets`, `system`) and are valid PNG/WebP/JPG. See
   [Characters & Custom Assets](Characters-and-Custom-Assets).
 - **Reload the editor** after adding files.
-- On a **source checkout** the Vite dev server (what `RPGAtlas.exe` and `npm run dev` run there)
-  doesn't provide the directory listings the scan reads — run `tools/update-assets.ps1` to write a
-  manifest (`img/assets.json`), then reload. Downloaded copies aren't affected: the launcher's
-  built-in server (and `python -m http.server`) provide listings, so the scan just works.
+- If you build RPGAtlas from source, build it again after adding files to `img`.
+- For your own games, use the game's **`import-assets`** folder instead. See
+  [Adding Your Own Art and Music](Adding-Your-Own-Art-and-Music).
 
 ### The player can walk through a wall (or can't cross a bridge)
 Passability comes from the topmost tile, but you can fix any cell directly: switch to

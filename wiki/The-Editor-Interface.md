@@ -54,7 +54,7 @@ place events, or change **Map Properties**.
   and **radius** or **Delete** it. (Lights only glow when **Point lights** is enabled in Map Properties;
   you can also still create lights as events named `light #rrggbb radius`.)
 
-The viewport needs WebGL2; on a browser without it the panel shows a short notice instead.
+The viewport needs WebGL2; on a computer without it the panel shows a short notice instead.
 
 ---
 

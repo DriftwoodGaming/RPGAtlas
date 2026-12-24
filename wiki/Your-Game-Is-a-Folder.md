@@ -1,9 +1,6 @@
 # Your Game Is a Folder
 
-*This page is about the **desktop app** (RPGAtlas-Desktop). In the web version your game
-lives inside your browser instead — see [the note at the bottom](#using-the-web-version-instead).*
-
-In the RPGAtlas desktop app, **every game you make is a real folder on your computer** —
+In RPGAtlas, **every game you make is a real folder on your computer** —
 one you can see in your file manager, open, copy, back up to a USB stick, zip up to send to
 a friend, and drop your own pictures and sounds straight into. This is exactly how the big
 game-making tools work, and it means **your game is never trapped inside the program**.
@@ -95,11 +92,3 @@ If you made a game in an older version of the desktop app (before games were fol
 RPGAtlas greets you with a friendly **"let's put your game in a folder"** button the next
 time you open it. One click — pick a name and a place — and your old game becomes a proper
 folder, with its pictures and sounds tidied in for you. Nothing is left behind.
-
-## Using the web version instead
-
-The **web version** of RPGAtlas (the one that runs in a browser tab) keeps your game inside
-your browser rather than in a folder, and you back it up with **File ▸ Export Project As
-File…**. It's perfect for trying things out with nothing to install. When you're ready for
-folders, double-clicking, and dropping in your own files, use the **desktop app** — your
-exported game file opens there and can be moved into a folder in one click.

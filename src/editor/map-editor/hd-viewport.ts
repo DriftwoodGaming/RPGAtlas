@@ -27,7 +27,8 @@
 
 import { TILE, curMap } from "../editor-state";
 import { h } from "../dom";
-import { GLRender, claimCanvas, mapHour, rendererReady, sceneActors, sceneDirty, scenePieces, syncScene } from "./hd-scene";
+import { modalOpen } from "../modals";
+import { GLRender, claimCanvas, mapHour, rendererReady, sceneActors, sceneDirty, scenePieces, sceneStale, syncScene } from "./hd-scene";
 import { effectivePass } from "./map-render";
 import { flashStatus } from "./status";
 import { touch } from "../persistence";
@@ -46,7 +47,9 @@ let msg: HTMLElement | null = null; // WebGL-unavailable fallback
 // ---- renderer / loop state ----
 let glOk: boolean | null = null; // null = not probed, false = unavailable
 let raf = 0;
-let tick = 0; // preview animation clock (water waves etc.)
+let lively = 0; // draw at full speed until this time
+let lastDraw = 0;
+let shown = ""; // the map and panel size on screen now
 let kick: any = null; // one-shot re-render covering rAF pauses in hidden panels
 let onlyPieces = false;
 
@@ -65,6 +68,7 @@ let lastCam: ViewCam | null = null;
 // ============================ dirty / rebuild ============================
 export function viewportDirty() {
   if (onlyPieces) scenePieces(); else sceneDirty();
+  lively = performance.now() + 300;
   if (!root) return;
   clearTimeout(kick);
   kick = setTimeout(renderOnce, 400);
@@ -115,7 +119,7 @@ function renderOnce() {
     lights, ambient, tilt, zoom,
     focus: { rx: (camX + w / zoom / 2) / TILE, ry: (camY + hgt / zoom / 2) / TILE },
     tilePassable: effectivePass,
-    t: tick++,
+    t: Math.floor(performance.now() / 16.7), // animation clock (water waves etc.)
     timeOfDay: hour,
   });
 
@@ -128,8 +132,21 @@ function frame() {
   // Take the shared 3D canvas back from the Studio when this panel is the one
   // on screen.
   if (canvas && canvas.parentElement !== root && root.offsetParent !== null) claimCanvas(root);
-  if (isShowing()) renderOnce();
+  if (isShowing() && due()) renderOnce();
   raf = requestAnimationFrame(frame);
+}
+/** Is a new picture worth drawing? Full speed while the camera or the map is
+ *  being changed, a gentle 12 a second for water and weather otherwise, and
+ *  nothing behind a dialog or while another window is in use. */
+function due(): boolean {
+  const now = performance.now(), m = curMap();
+  const view = [m && m.id, root!.clientWidth, root!.clientHeight].join();
+  if (view === shown) {
+    if (modalOpen()) return false;
+    if (now > lively && (now - lastDraw < 80 || (!document.hasFocus() && !sceneStale()))) return false;
+  }
+  if (glOk === true) { shown = view; lastDraw = now; }
+  return true;
 }
 
 // ============================ camera controls ============================
@@ -156,6 +173,8 @@ function localXY(e: MouseEvent): [number, number] {
 }
 
 function bindCameraControls() {
+  const wake = () => { lively = performance.now() + 900; };
+  for (const type of ["mousemove", "mousedown", "wheel", "dblclick"]) root!.addEventListener(type, wake, { passive: true });
   let pan: { cam0: ViewCam; anchor: { wx: number; wz: number }; camX0: number; camY0: number } | null = null;
   let tiltDrag: { y: number; tilt0: number } | null = null;
 
@@ -176,6 +195,7 @@ function bindCameraControls() {
     e.preventDefault();
   });
   window.addEventListener("mousemove", (e: MouseEvent) => {
+    if (tiltDrag || pan) wake(); // the drag may leave the panel
     if (tiltDrag) {
       vpTilt = clampTilt(tiltDrag.tilt0 - (e.clientY - tiltDrag.y) * 0.4);
       updateHud();
@@ -348,7 +368,7 @@ export function mountViewport(): HTMLElement {
   overlay = h("div", { class: "hd-viewport-overlay" });
   hud = h("div", { class: "hd-viewport-hud" });
   msg = h("div", { class: "hd-viewport-msg", style: "display:none" },
-    "The live HD-2D viewport needs WebGL2, which is unavailable in this browser.");
+    "The live HD-2D viewport needs WebGL2, which is unavailable on this computer.");
   root = h("div", { class: "hd-viewport dock-panel-content" }, overlay, hud, msg) as HTMLElement;
   canvas = claimCanvas(root);
   updateHud();

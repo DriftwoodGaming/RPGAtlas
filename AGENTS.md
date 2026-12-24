@@ -1,5 +1,31 @@
 # RPGAtlas AI Contribution Memory
 
+## Desktop App Only
+
+The desktop app (`RPGAtlas-Desktop.exe`, Tauri) is the one supported way to run RPGAtlas. Decided by the
+project owner on December 24, 2026: people expect to start an `.exe` and work in a local project folder.
+
+- Do not support, document, or design for running the **editor** in a web browser. The pages still load in
+  plain Chromium only so the automated tests can drive them.
+- If something slows down or limits the desktop app only so that it can also work in a browser, remove it.
+- **Keep the desktop app up to date.** Any change to what the app ships (`src/`, `js/`, `css/`, `img/`,
+  `index.html`, `play.html`, `src-tauri/`) ends with `npm run package:exe`, a check of the real exe, and the
+  new `RPGAtlas-Desktop.exe` in the same pull request.
+- This is about the editor. Finished games may still be exported as web pages, and online play still works.
+
+## Performance Rules
+
+Typing, painting and scrolling must stay smooth on big projects.
+
+- `touch()` means "the project changed": it queues a save and marks every live view out of date. A dialog
+  that edits a copy until OK passes `draft: true` to `modal()`, and its fields then stay quiet.
+- Code that runs on every key press must not rebuild a list, the map, or the 3D scene. Update the one row
+  that changed.
+- Live views rest while a dialog covers them (`modalOpen()`), and rebuild only when something they draw has
+  changed. If the renderer starts reading another map field, add it to `groundOf()` in
+  `src/editor/map-editor/hd-scene.ts`.
+- `tests-e2e/typing-perf.spec.mjs` guards this.
+
 ## Patch Notes Requirement
 
 Every AI-assisted feature addition or substantial project change must include a short, descriptive

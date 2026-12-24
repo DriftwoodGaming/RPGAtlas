@@ -20,7 +20,7 @@ let seq = 1;
 /** Rejects when no playtest answers in time. */
 export function sendToPlaytest(msg: Record<string, unknown>, timeoutMs = 700): Promise<PlaytestReply> {
   if (typeof BroadcastChannel === "undefined")
-    return Promise.reject(new Error("This browser cannot talk to the playtest window."));
+    return Promise.reject(new Error("The editor cannot talk to the playtest window."));
   if (!channel) {
     channel = new BroadcastChannel(PLAYTEST_CHANNEL);
     channel.onmessage = (ev: MessageEvent) => {

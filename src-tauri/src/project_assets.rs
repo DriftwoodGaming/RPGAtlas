@@ -88,7 +88,9 @@ pub struct AssetBlob {
 /// Read one asset's bytes (base64). `rel_path` (an in-place assets/ file) takes
 /// precedence; otherwise `hash` reads the cache blob `.atlas/cache/<hash>`. A missing
 /// file → `None` (the store surfaces it as the MISSING_ASSET state, never a crash).
-#[tauri::command]
+// (async) = off the window's own thread. Read-only commands only: writes keep
+// their order (and finish before the app can quit) by staying on it.
+#[tauri::command(async)]
 pub fn project_asset_read(
     root: String,
     rel_path: Option<String>,
@@ -244,7 +246,7 @@ struct ScannedFile {
 /// planner (src/shared/asset-scan.ts) diffs this against the index and only reads bytes
 /// for genuinely new/changed files, so a focus-scan never floods the IPC channel. The
 /// per-project README and any unknown extension are skipped.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn project_assets_scan(root: String) -> Result<String, ProjectError> {
     let croot = canonical_root(&root)?;
     let mut out: Vec<ScannedFile> = Vec::new();

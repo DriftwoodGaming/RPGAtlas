@@ -30,21 +30,27 @@ export const $ = (id: any): any => document.getElementById(id);
   export function esc(s: any) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
   // bound inputs ---------------------------------------------------------
+  /** A field was edited. Dialogs that work on a copy until OK (modal's `draft`)
+   *  have not changed the project yet, so typing in them must cost nothing:
+   *  touch() queues a save and marks every live view out of date. */
+  function edited(e: any) { if (!e.target.closest("[data-draft]")) touch(); }
   export function tIn(obj: any, key: any, cls?: any) {
-    return h("input", { type: "text", value: obj[key] == null ? "" : obj[key], class: cls || "",
-      oninput(e: any) { obj[key] = e.target.value; touch(); } });
+    // No spell check on names: Windows takes about a tenth of a second to start
+    // it at the first word typed, and it underlines made-up names.
+    return h("input", { type: "text", value: obj[key] == null ? "" : obj[key], class: cls || "", spellcheck: "false",
+      oninput(e: any) { obj[key] = e.target.value; edited(e); } });
   }
   export function nIn(obj: any, key: any, min?: any, max?: any, step?: any) {
     return h("input", { type: "number", value: obj[key] == null ? 0 : obj[key],
       min: min == null ? -99999 : min, max: max == null ? 99999 : max, step: step || 1,
-      oninput(e: any) { obj[key] = Number(e.target.value) || 0; touch(); } });
+      oninput(e: any) { obj[key] = Number(e.target.value) || 0; edited(e); } });
   }
   export function sel(obj: any, key: any, options: any, onchange?: any): any {
     const s = h("select", {
       onchange(e: any) {
         const raw = e.target.value;
         obj[key] = isNaN(Number(raw)) || raw === "" || options.stringValues ? raw : Number(raw);
-        touch();
+        edited(e);
         if (onchange) onchange(obj[key]);
       },
     });
@@ -61,12 +67,12 @@ export const $ = (id: any): any => document.getElementById(id);
     return s;
   }
   export function chk(obj: any, key: any) {
-    return h("input", { type: "checkbox", onchange(e: any) { obj[key] = e.target.checked; touch(); } , ...(obj[key] ? { checked: "" } : {}) });
+    return h("input", { type: "checkbox", onchange(e: any) { obj[key] = e.target.checked; edited(e); } , ...(obj[key] ? { checked: "" } : {}) });
   }
   export function rangeIn(obj: any, key: any, min: any, max: any, suffix?: any) {
     const out = h("span", { class: "range-val" }, String(obj[key] == null ? min : obj[key]) + (suffix || ""));
     const r = h("input", { type: "range", min, max, value: obj[key] == null ? min : obj[key],
-      oninput(e: any) { obj[key] = Number(e.target.value); out.textContent = e.target.value + (suffix || ""); touch(); } });
+      oninput(e: any) { obj[key] = Number(e.target.value); out.textContent = e.target.value + (suffix || ""); edited(e); } });
     return h("span", { class: "rangewrap" }, r, out);
   }
   export function field(label: any, input: any) {

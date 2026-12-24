@@ -233,9 +233,9 @@ import { compileGraph, decompileCommands } from "../../shared/event-graph";
         function commit() {
           if (!dirtySinceMount) { undoApi.snapshot(); dirtySinceMount = true; }  // one undo step per mount
           apply();
-          touch();   // explicit: some forms (e.g. the message textarea) don't call touch() themselves
           selfCommitting = true;
-          cw.redraw();   // refresh the command's list-row summary (same-identity → no remount)
+          // Refresh the command's list-row summary (same identity → no remount).
+          if (cw.refresh) cw.refresh(c); else cw.redraw();
           selfCommitting = false;
         }
         formBox.addEventListener("input", commit);
@@ -464,6 +464,7 @@ import { compileGraph, decompileCommands } from "../../shared/event-graph";
       content: head,
       wide: true,
       class: "event-modal",
+      draft: true, // everything in here edits `ev`, the clone; OK writes it back
       dismissable: false,
       onClose() { closePageMenu(); document.removeEventListener("keydown", onEvKey); },
       footer,

@@ -13,9 +13,10 @@
 
 import { TILE, curMap, editorState as S, t } from "../editor-state";
 import { $, h } from "../dom";
+import { modalOpen } from "../modals";
 import { touch } from "../persistence";
 import {
-  claimCanvas, GLRender, holdFullRebuild, mapHour, rendererReady, sceneActors, scenePaint, scenePieces, setPieceFilter, syncScene,
+  claimCanvas, GLRender, holdFullRebuild, mapHour, rendererReady, sceneActors, scenePaint, scenePieces, sceneStale, setPieceFilter, syncScene,
 } from "../map-editor/hd-scene";
 import { effectivePass, renderMap, studioDraw } from "../map-editor/map-render";
 import { onCanvasDbl, onCanvasDown, onCanvasMove, openCanvasMenu, stageHooks } from "../map-editor/painting";
@@ -277,7 +278,12 @@ function bindPointer() {
   let right: { x: number; y: number; e: MouseEvent } | null = null; // a right press that may still be a click
   let flat: { x: number; y: number; l: number; t: number } | null = null;
 
-  window.addEventListener("keydown", (e) => { if (e.code === "Space") space = true; wake(); });
+  window.addEventListener("keydown", (e) => {
+    // Typing in a box or a dialog is not about the map: leave the 3D view alone.
+    if (modalOpen() || typingIn(e.target)) return;
+    if (e.code === "Space") space = true;
+    wake();
+  });
   window.addEventListener("keyup", (e) => { if (e.code === "Space") space = false; });
   window.addEventListener("blur", () => { space = false; });
 
@@ -356,6 +362,10 @@ function bindPointer() {
     zoomStep(e.deltaY < 0 ? 1 : -1, { x: e.clientX - r.left, y: e.clientY - r.top });
   }, { passive: false });
 }
+function typingIn(el: EventTarget | null): boolean {
+  const a = el as HTMLElement | null;
+  return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable);
+}
 /** Clicking the map finishes typing in a panel, so keys go to the map again. */
 function letGo() {
   const a = document.activeElement as HTMLElement | null;
@@ -371,6 +381,7 @@ function leave() {
 let lively = 0;
 /** Something changed or the mouse is busy: draw at full speed for a moment. */
 export function wake() { lively = performance.now() + 900; }
+let shown = ""; // the map, view and size on screen now
 let lastDraw = 0, lastGhost: any = null, lastHidden = "", lastFlat = "";
 
 function frame() {
@@ -379,8 +390,13 @@ function frame() {
   const m = curMap();
   if (!m) return;
   const now = performance.now();
-  // Water, rain and lamps keep moving, but an untouched view needs no 60 fps.
-  if (now > lively && now - lastDraw < 80) return;
+  // Behind a dialog the last picture stays up as it is; edits made there show
+  // the moment it closes. This is what keeps typing smooth on big maps.
+  const view = [m.id, ST.view, box.clientWidth, box.clientHeight].join();
+  if (view === shown && modalOpen()) return;
+  // Water, rain and lamps keep moving, but an untouched view needs no 60 fps,
+  // and none at all while another window (the playtest, say) is in use.
+  if (now > lively && (now - lastDraw < 80 || (view === shown && !document.hasFocus() && !sceneStale()))) return;
   lastDraw = now;
   if (String(m.id) !== lookKey) { cancelDrag(); ST.sel.clear(); ST.lamp = -1; ST.hover = null; S.hoverCell = null; openLook(m); studioChanged(); }
   const hidden = [...ST.hidden].join();
@@ -389,6 +405,7 @@ function frame() {
     scenePieces();
   }
   if (in3d()) { if (!draw3d(m, now)) return; }
+  shown = view;
   const P = projector(), { w, h: hh } = { w: box.clientWidth, h: box.clientHeight };
   if (P.flat && !pieceMode()) { // the classic canvas shows its own marks
     if (lastFlat !== "off") { sizeOver(w, hh); lastFlat = "off"; }

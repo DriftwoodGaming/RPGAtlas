@@ -6,19 +6,18 @@
    tested rules in ../importers/import-rules.ts.
 
    The files stay where they were put. The game gets its own copy, and a note of
-   what was brought in (.atlas/imports.json, or this browser's storage) makes sure
+   what was brought in (.atlas/imports.json) makes sure
    nothing comes in twice; a picture saved again under the same name replaces its
    copy, so every place that uses it follows. Icons and autotiles live inside the
    project, so their notes live there too (proj.assets.imports).
 
-   Where the folder is: in the game's own folder on the desktop; next to
-   RPGAtlas.exe when the editor runs in a browser from this computer.
+   The folder sits inside the game's own folder.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Assets, TILE, editorState as S, editorHooks } from "../editor-state";
 import { openFolderRoot, touch } from "../persistence";
-import { activeManagerHost, managerActive } from "../project-manager/manager-host";
+import { activeManagerHost } from "../project-manager/manager-host";
 import { isEditorBooted } from "../project-manager/project-context";
 import { toast } from "../toast";
 import { MAX_CUSTOM_ICONS } from "../icon-import";
@@ -85,36 +84,9 @@ function gameFolder(root: string): FolderHost {
   };
 }
 
-const WEB_BOOK_KEY = "rpgatlas_import_book";
-let webGone = false; // this server has no import-assets folder; don't keep asking
-
-/** RPGAtlas.exe and the development server list the folder as JSON. */
-const localServer: FolderHost = {
-  id: "local",
-  async scan() {
-    const res = await fetch(IMPORT_ROOT + "/?list=json", { cache: "no-store" });
-    if (!res.ok || !/json/.test(res.headers.get("content-type") || "")) { webGone = true; return null; }
-    const list = await res.json();
-    return Array.isArray(list) ? list : null;
-  },
-  async read(rel) {
-    const res = await fetch(IMPORT_ROOT + "/" + rel.split("/").map(encodeURIComponent).join("/"), { cache: "no-store" });
-    if (!res.ok) return null;
-    return new Blob([await res.arrayBuffer()], { type: MIME[extOf(rel)] || "" });
-  },
-  readBook: async () => parseBook(localStorage.getItem(WEB_BOOK_KEY)),
-  async writeBook(book) { localStorage.setItem(WEB_BOOK_KEY, JSON.stringify(book)); },
-  async reveal() {
-    const res = await fetch(IMPORT_ROOT + "/?open=1", { method: "POST", headers: { "X-RPGAtlas": "1" } });
-    if (!res.ok) throw new Error("open the " + IMPORT_ROOT + " folder next to RPGAtlas.exe yourself");
-  },
-};
-
 function folderHost(): FolderHost | null {
   const root = openFolderRoot();
-  if (root) return gameFolder(root);
-  if (managerActive() || webGone) return null;
-  return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? localServer : null;
+  return root ? gameFolder(root) : null;
 }
 
 export function importFolderAvailable(): boolean {
@@ -123,7 +95,7 @@ export function importFolderAvailable(): boolean {
 
 export async function revealImportAssets(): Promise<void> {
   const host = folderHost();
-  if (!host) throw new Error("it is only there when RPGAtlas runs on this computer");
+  if (!host) throw new Error("open a game first");
   await host.reveal();
 }
 
@@ -541,13 +513,15 @@ export function watchImportFolder(): void {
   if (watching) return;
   watching = true;
   let held = false; // never swap art under a brush stroke
+  let typed = -9999; // nor go to the disk between two keys
+  window.addEventListener("keydown", () => { typed = performance.now(); }, true);
   window.addEventListener("pointerdown", () => { held = true; }, true);
   window.addEventListener("pointerup", () => { held = false; }, true);
   window.addEventListener("pointercancel", () => { held = false; }, true);
   const look = () => { if (!document.hidden && !held && folderHost()) void runImportFolder(); };
   window.addEventListener("focus", () => { held = false; look(); });
   document.addEventListener("visibilitychange", look);
-  setInterval(look, 4000);
+  setInterval(() => { if (performance.now() - typed > 1500) look(); }, 4000);
   const root = openFolderRoot();
   if (root) void activeManagerHost().importEnsure(root).catch(() => {}).then(look);
   else look();

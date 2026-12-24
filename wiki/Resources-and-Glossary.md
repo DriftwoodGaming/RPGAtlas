@@ -30,11 +30,7 @@ players. See [Publishing Your Game](Publishing-Your-Game).
 
 **Layer** — One of four stacked tile planes (Ground, Decor, Decor 2, Overhead).
 
-**localStorage** — The browser's small storage box where the editor auto-saves. Tied to one browser;
-**not** a substitute for `.json` backups.
-
-**localhost** — "This computer." Serving the engine at `http://localhost` means it runs entirely on
-your machine; nothing goes online.
+**localhost** — "This computer." You only meet it when you [host your own online world](Hosting-a-World).
 
 **Overhead** — The top tile layer, drawn *above* the player so they pass behind it.
 

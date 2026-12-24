@@ -13,7 +13,7 @@ rem
 rem  This is a friendly wrapper around a single command:  npm run package:exe
 rem  (scripts/package-exe.mjs: vite build -> cargo build --release -> copy exe).
 rem  Keeping this a thin wrapper means there is only ONE real build recipe to
-rem  maintain, so the desktop app can never drift from the web build.
+rem  maintain, so the desktop app always matches the source code.
 rem
 rem  Re-run it whenever you (or another contributor) add new features and want
 rem  the desktop .exe brought up to date.

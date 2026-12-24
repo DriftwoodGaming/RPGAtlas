@@ -134,7 +134,9 @@ const projectRepo = new BrowserProjectRepository(
   }
 
   export function touch() {
-    $("save-ind").textContent = "● " + t("unsaved");
+    // Runs on every key typed in a live field, so only queue work here.
+    const mark = $("save-ind"), unsaved = "● " + t("unsaved");
+    if (mark.textContent !== unsaved) mark.textContent = unsaved;
     folderDirty = true;                       // H3·A: the folder file is now out of date
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveNow, 700);

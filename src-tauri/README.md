@@ -1,13 +1,11 @@
 # RPGAtlas — Desktop wrapper (Tauri)
 
-This folder packages the existing static RPGAtlas editor as a native desktop
-app using [Tauri 2](https://tauri.app). The web/local-server build (run
-`RPGAtlas.exe`) is unaffected — the desktop wrapper is an additional target,
-not a replacement.
+This folder is the RPGAtlas desktop app, built with [Tauri 2](https://tauri.app).
+It is the only supported way to run the editor.
 
 ## How it works
 
-- The editor/player are the same files served by the local web server. A small
+- The editor/player are web pages shown in a native window. A small
   staging step (`scripts/stage-frontend.mjs`) copies `index.html`, `play.html`,
   `css/`, `js/`, `img/`, and `bin/` into `src-tauri/dist/`, which Tauri embeds.
 - That step also writes `img/assets.json`, the manifest `js/assets.js` already
@@ -15,10 +13,10 @@ not a replacement.
   app, which has no directory listings.
 - `src-tauri/src/lib.rs` adds three native commands: `save_project` /
   `open_project` (native file dialogs) and `open_playtest` (dedicated window).
-  The frontend reaches them through `js/editor/host.js`; on the plain web build
-  `host.isTauri` is false and callers fall back to browser behavior.
-- Autosave keeps using `localStorage`, which works normally because Tauri serves
-  the app from a real origin (unlike `file://`).
+  The frontend reaches them through `js/editor/host.js`. `host.isTauri` is false
+  only in the automated browser tests.
+- Games are saved into their own folders (`src/project.rs`). A copy also goes to
+  `localStorage`, for crash recovery and for the playtest window.
 
 ## Prerequisites
 
@@ -36,8 +34,8 @@ Run from the repository root:
 
 ```sh
 npm install          # one-time: fetches @tauri-apps/cli
-npm run dev          # live desktop app (stages frontend, then tauri dev)
-npm run build        # produces an installer in src-tauri/target/release/bundle
+npm run tauri:dev    # live desktop app (stages frontend, then tauri dev)
+npm run tauri:build  # produces an installer in src-tauri/target/release/bundle
 npm run package:exe  # rebuilds the standalone RPGAtlas-Desktop.exe at the repo root
 ```
 

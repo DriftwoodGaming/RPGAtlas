@@ -18,8 +18,8 @@ classic 2D RPG makers — with a modern **HD-2D renderer** (tilted perspective, 
 shadows, animated water, day/night, weather, full post-processing) layered on top. No copyrighted
 assets, nothing to install for creators or players — everything (code, tiles, sprites, monsters,
 sound effects, even the music) is generated procedurally, imports are welcome when you want them,
-and exported games are single self-contained files. (Only working from a *source checkout* needs
-free [Node.js](https://nodejs.org/); downloaded copies ship the editor pre-built.)
+and exported games are single self-contained files. (Only changing the engine's own source code needs
+extra tools.)
 
 🕹️ **New in 2.0 — Play Together (online multiplayer).** Tick one checkbox and friends join your game
 online with a short **room code**: they walk the same maps, wave and chat, party up, and fight
@@ -45,42 +45,25 @@ report of what came along and what to touch up. See
 
 ## Quick start
 
-**Windows — just double-click `RPGAtlas.exe`.** On a downloaded copy (which ships the pre-built
-editor) it starts a tiny local server and opens the editor in your browser — no Python, no Node, no
-install, no admin rights. Keep the little black window open while you work; close it to stop.
-(Windows may show an "unknown publisher" warning the first time — the launcher is unsigned; choose
-*More info → Run anyway*.)
+RPGAtlas is a desktop app for Windows. Get it from the
+[Releases page](https://github.com/DriftwoodGaming/RPGAtlas/releases):
 
-Working from a **source checkout** (git clone) instead? The editor source is TypeScript, which needs
-the Vite dev server: install [Node.js](https://nodejs.org/) 18 or newer, run `npm install` once in
-the RPGAtlas folder, and the same double-click then works — the launcher detects the tooling and
-boots Vite automatically.
+- **The installer** (`-setup.exe`) adds RPGAtlas to your Start menu and opens `game.rpgatlas` files with a
+  double-click.
+- **`RPGAtlas-Desktop.exe`** is the same app as one file that runs without installing. A copy that matches
+  the source is also kept in this repository. Double-click **`Create Desktop Shortcut.cmd`** once to put an
+  icon for it on your Desktop.
 
-The launcher picks the first free port in the **8080–8099** range (the address is printed in the
-black window). Pass `--no-browser` if you don't want it to open a browser tab automatically.
+The app is unsigned, so Windows may show an "unknown publisher" warning the first time: choose
+*More info → Run anyway*.
 
-Want it on your Desktop? Double-click **`Create Desktop Shortcut.cmd`** once and an RPGAtlas icon appears
-on your Desktop — launch from there any time.
+It opens to the **Project Manager**, where you make a new game or open one you have. Hit **▶ Playtest** to
+play it. Changed the source? Double-click **`Rebuild-Desktop-App.bat`** (or run `npm run package:exe`) to
+build a fresh `RPGAtlas-Desktop.exe`.
 
-Why a launcher at all? Browsers block `localStorage`/file access on `file://` pages, so the engine has
-to be served over `http://` — and a source checkout's TypeScript editor additionally needs Vite to
-translate it on the fly. The `.exe` handles both for you.
+## Your game is a folder
 
-**Other platforms (or no `.exe`)** — serve it yourself. On a downloaded (pre-built) copy any static
-server works, e.g. `python -m http.server 8080` in the folder; on a source checkout run
-`npm install` once, then `npm run dev`.
-
-Then open the printed **http://localhost:…** address — that's the editor. Either way, hit
-**▶ Playtest** to play your game (or open `play.html` on the same address to play the bundled sample,
-*Atlas Quest*).
-
-> Building the launcher from source: run `tools/build-engine-launcher.ps1` (uses the .NET Framework C#
-> compiler already present on Windows). This produces `RPGAtlas.exe` in the project root.
-
-## Your game is a folder (desktop app)
-
-The **RPGAtlas desktop app** (`RPGAtlas-Desktop.exe`, its own window — distinct from the browser
-launcher above) works the way RPG Maker and Godot do: **every game is a real folder on your
+RPGAtlas works the way RPG Maker and Godot do: **every game is a real folder on your
 computer**. It opens to a **Project Manager** (New Project / Open Project / recent games) instead of
 the editor; creating a game scaffolds a folder, opening one boots the editor on it. A game folder
 looks like:
@@ -125,8 +108,7 @@ The **installer** on the [Releases page](https://github.com/DriftwoodGaming/RPGA
    app on this PC** and browse to your **`RPGAtlas-Desktop.exe`**.
 3. Tick **Always use this app to open .rpgatlas files**, then **OK**.
 
-From then on, double-clicking any game's `game.rpgatlas` opens it in RPGAtlas. (Only the desktop app
-opens `.rpgatlas` files this way — the browser launcher `RPGAtlas.exe` just serves the editor.)
+From then on, double-clicking any game's `game.rpgatlas` opens it in RPGAtlas.
 
 ## The editor (`index.html`)
 
@@ -161,8 +143,7 @@ plus an icon toolbar with everything one click away.
 
 Paste your files into the matching folder in **`import-assets/`** (**Tools ▸ Open import-assets
 Folder…**) and go back to the editor. Tile sheets are cut up, character sheets are recognised, and
-everything shows up in the pickers. This works in the desktop app, with `RPGAtlas.exe` and with
-`npm run dev`. See [Adding Your Own Art and Music](wiki/Adding-Your-Own-Art-and-Music.md).
+everything shows up in the pickers. See [Adding Your Own Art and Music](wiki/Adding-Your-Own-Art-and-Music.md).
 
 | Folder | What goes there |
 | --- | --- |
@@ -188,9 +169,8 @@ database picker or map palette. Custom tile filenames control passability:
 - `bridge.pass.png` is passable.
 - `meadow.terrain.png` is passable and selected as terrain by Auto Layer.
 
-See [`img/README.md`](img/README.md) for formats. On downloaded copies the launcher's server provides
-the directory listings the scan needs; on a source checkout the Vite dev server doesn't — there, run
-`tools/update-assets.ps1` to write the `img/assets.json` manifest, then reload.
+See [`img/README.md`](img/README.md) for formats. Rebuild the desktop app afterwards: the build lists
+these folders for it.
 Projects save references rather than image copies, and standalone exports embed only referenced files.
 
 Classes, skills, items, weapons, armors, enemies, and states each have a selectable icon. Click
@@ -248,12 +228,13 @@ every new project:
 
 ## Developing the engine
 
-Using RPGAtlas needs no tooling at all — the sections above work by serving the folder as
-static files. Contributing to the engine uses a modern toolchain (Node 20+):
+Using RPGAtlas needs no tooling at all. Contributing to the engine uses a modern toolchain (Node 20+, and
+Rust for the desktop app). The desktop app is the only supported way to run the editor; the pages also
+load in a plain browser only so that the automated tests can drive them.
 
 ```
 npm install
-npm run dev        # Vite dev server for editor + player
+npm run package:exe # rebuild RPGAtlas-Desktop.exe (do this after every change)
 npm test           # engine test suites (node --test)
 npm run test:unit  # vitest unit tests
 npm run test:e2e   # Playwright smoke + golden-image render tests
@@ -299,9 +280,8 @@ a security warning for downloaded builds. Full guide: [Publishing Your Game](wik
 
 ## Project format
 
-Everything lives in one JSON document — autosaved to your browser in the web version, or written
-into your game folder as `game.rpgatlas` in the desktop app (see
-[Your game is a folder](#your-game-is-a-folder-desktop-app)):
+Everything lives in one JSON document, written into your game folder as `game.rpgatlas` (see
+[Your game is a folder](#your-game-is-a-folder)):
 
 ```
 system      – title, start position/transparency, party, gold, currency, switch/variable names,

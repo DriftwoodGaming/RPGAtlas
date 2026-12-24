@@ -103,7 +103,7 @@ appears in the running game, without starting again.
 
 ---
 
-## Older browsers and tablets
+## Older computers and tablets
 
 When a device cannot draw 3D, the game shows the same map flat, from above. Walking works exactly the
 same.

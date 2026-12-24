@@ -17,7 +17,7 @@ pub(crate) const IMPORT_SUBDIRS: [&str; 12] = [
     "animations", "music", "ambience", "sounds",
 ];
 const README_NAME: &str = "READ ME FIRST.txt";
-const README: &str = include_str!("../../import-assets/READ ME FIRST.txt");
+const README: &str = include_str!("../import-assets-readme.txt");
 const ATLAS_DIR: &str = ".atlas";
 const BOOK_FILE: &str = "imports.json";
 const MAX_DEPTH: usize = 5;
@@ -93,7 +93,9 @@ fn walk(dir: &Path, prefix: &str, depth: usize, out: &mut Vec<FoundFile>) {
 
 /// Every file under import-assets/ as `[{relPath, size, mtimeMs}]` (no bytes), with
 /// relPath starting below the folder. A missing folder is simply an empty list.
-#[tauri::command]
+// (async) = off the window's own thread. Read-only commands only: writes keep
+// their order (and finish before the app can quit) by staying on it.
+#[tauri::command(async)]
 pub fn project_import_scan(root: String) -> Result<String, ProjectError> {
     let croot = canonical_root(&root)?;
     let mut out = Vec::new();
@@ -102,7 +104,7 @@ pub fn project_import_scan(root: String) -> Result<String, ProjectError> {
 }
 
 /// The note of what was already brought in. Absent → `{}`.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn project_import_book_read(root: String) -> Result<String, ProjectError> {
     let croot = canonical_root(&root)?;
     match std::fs::read_to_string(contained_join(&croot, &[ATLAS_DIR, BOOK_FILE])?) {

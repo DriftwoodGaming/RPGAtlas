@@ -9,8 +9,11 @@ import { t, editorState as S } from "./editor-state";
 import { $, h } from "./dom";
 
   export const modalRoot = () => $("modal-root");
+  /** Is a dialog covering the editor? The live views behind it rest until it closes. */
+  export const modalOpen = () => { const r = modalRoot(); return !!r && r.childElementCount > 0; };
+  /** `draft: true` = the fields edit a copy and OK applies it (and calls touch()). */
   export function modal(opts: any) {
-    const overlay = h("div", { class: "overlay" });
+    const overlay = h("div", { class: "overlay", "data-draft": opts.draft ? "" : null });
     const win = h("div", { class: "modal " + (opts.wide ? "wide " : "") + (opts.resizable ? "resizable " : "") + (opts.class || "") });
     win.appendChild(h("div", { class: "modal-title" }, t(opts.title || "")));
     const body = h("div", { class: "modal-body" });

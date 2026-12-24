@@ -5,6 +5,20 @@
 export const PATCH_NOTES = [
   {
     date: "December 24, 2026",
+    title: "Smoother typing, and desktop only",
+    summary:
+      "Typing no longer lags on big maps, and RPGAtlas is now made only for the desktop app, where every game is a folder on your computer.",
+    items: [
+      "The Speaker name box in Show Text no longer stutters. Every letter used to redraw the whole 3D map behind the window.",
+      "Event names, command settings and Database fields got the same fix, and long lists change only the row you are editing.",
+      "The 3D map redraws only when something on it changes, and rests while a window covers it or you are in another program.",
+      "Edits inside an event are saved when you press OK, not while you type.",
+      "Start RPGAtlas with RPGAtlas-Desktop.exe or the installer. The old RPGAtlas.exe, which opened the editor in a web browser, is gone.",
+      "You can still export finished games as web pages, and online play works as before.",
+    ],
+  },
+  {
+    date: "December 24, 2026",
     version: "2.2.0",
     title: "RPGAtlas 2.2.0, with a Windows installer",
     summary:

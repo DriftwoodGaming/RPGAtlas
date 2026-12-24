@@ -4,7 +4,7 @@ This is a guided tour. In about 30 minutes you'll build a tiny but *complete* pl
 with a talking villager, a treasure chest, a doorway to a cave, and a monster battle — then you'll
 export it so a friend can play. Every RPGAtlas concept you'll use again starts here.
 
-> **Before you start:** make sure the editor is open in your browser. If it isn't, see
+> **Before you start:** make sure RPGAtlas is open. If it isn't, see
 > [Installation & Setup](Installation-and-Setup).
 
 ---
@@ -16,8 +16,7 @@ export it so a friend can play. Every RPGAtlas concept you'll use again starts h
    Set your **Game Title** (this is the name players see and the filename when you export).
 3. Close the Database for now.
 
-Your work auto-saves to the browser, but do **File ▸ Save Project** now and again to keep a `.json`
-backup you control.
+Your work saves into your game's folder as you go. To keep a backup, copy that folder.
 
 ---
 

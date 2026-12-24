@@ -8,7 +8,7 @@ This document describes the current software architecture of RPGAtlas to help ne
 
 ### 1.2 Scope
 
-RPGAtlas is a browser-based RPG editor and runtime with:
+RPGAtlas is a desktop RPG editor and runtime (web technology inside a Tauri app) with:
 
 - a web editor (`index.html`)
 - a web player (`play.html`)
@@ -23,8 +23,8 @@ The main architectural goals are:
 
 1. **Understandability**: Developers should be able to locate responsibilities and follow main flows without reading the full monolithic entry modules.
 2. **Refactorability**: Subsystem seams should become explicit enough to split large modules safely.
-3. **Behavioral stability**: Refactoring should preserve current browser, standalone export, and desktop-wrapper behavior.
-4. **Portability**: The same game/editor logic should continue to work in browser-served, standalone-exported, and Tauri-hosted environments.
+3. **Behavioral stability**: Refactoring should preserve current desktop app and standalone export behavior.
+4. **Portability**: The same game/editor logic should continue to work in the desktop app and in exported games.
 
 ## 2. Architecture Constraints
 
@@ -33,9 +33,9 @@ The current architecture is shaped by these constraints:
 - The application is primarily a static HTML/CSS/JavaScript app with minimal build tooling.
 - Shared runtime services are still exposed as globals for compatibility (**RA**, **Assets**, **Renderer**, **Sfx**, etc.).
 - Editor and player are separate entry points but share a large amount of runtime code.
-- Project persistence in the browser relies on `localStorage`.
+- A project is a folder on disk; `localStorage` holds a crash-recovery copy, which the playtest window also reads.
 - Standalone export must embed the project and required assets into a single HTML file or Windows executable.
-- Tauri is an additional host target, not a replacement for the browser-served app.
+- The Tauri desktop app is the only supported editor host. Running the editor in a browser is not supported.
 - Plugins and event script commands intentionally execute arbitrary JavaScript.
 
 Relevant files:
@@ -54,7 +54,7 @@ Relevant files:
 RPGAtlas serves two primary user workflows:
 
 1. **Game creation**:A developer edits maps, events, database records, plugins, and assets in the editor.
-2. **Game execution**: The resulting project is played either via local playtest, browser runtime, standalone HTML export, or Windows executable export.
+2. **Game execution**: The resulting project is played either via local playtest, web build, standalone HTML export, or Windows executable export.
 
 ### 3.2 Technical Context
 
@@ -82,7 +82,7 @@ The strategy favors:
 
 - zero/low build complexity
 - broad runtime reuse
-- compatibility with browser and desktop delivery modes
+- compatibility with the desktop app and exported games
 
 The tradeoff is weaker separation of concerns, especially in the two large entry modules.
 
@@ -150,7 +150,7 @@ Main files:
 
 #### Packaging and Launchers
 
-Provide web staging, desktop packaging, browser-serving launcher, and standalone EXE launcher behavior.
+Provide web staging, desktop packaging, and standalone EXE launcher behavior.
 
 Main files:
 - `scripts/stage-frontend.mjs`
@@ -256,7 +256,7 @@ Files:
 1. `play.html` loads shared scripts and `js/engine.js`
 2. Runtime loads project from:
    - embedded standalone payload
-   - browser/Tauri localStorage
+   - localStorage (the playtest window)
    - default sample project
 3. Runtime applies system settings
 4. Assets are prepared
@@ -303,26 +303,19 @@ Files:
 
 ## 7. Deployment View
 
-### 7.1 Browser-Served Editor/Player
+### 7.1 Tauri Desktop App
 
-Deployed as static files served over HTTP.
-
-Entry points:
-- index.html
-- play.html
-
-Typical hosts:
-- RPGAtlas.exe local server
-- `python -m http.server`
-- any static web server
-
-### 7.2 Tauri Desktop App
-
-The static frontend is copied into `src-tauri/dist/` and embedded by Tauri.
+The only supported way to run the editor. `scripts/stage-frontend.mjs` builds the
+frontend into `src-tauri/dist/`, and Tauri embeds it in the executable.
 
 Components:
-- frontend files in `src-tauri/dist/`
+- frontend files in `src-tauri/dist/` (index.html = editor, play.html = playtest window)
 - Rust host shell in `src-tauri/src/`
+
+### 7.2 Plain Browser (automated tests only)
+
+Playwright loads the same built pages in Chromium. This is a test harness, not a
+product: nothing may be added, slowed down or limited for its sake.
 
 ### 7.3 Standalone HTML Export
 
