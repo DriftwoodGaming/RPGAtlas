@@ -81,7 +81,7 @@ function openLook(m: any) {
   if (known) { Object.assign(look, known); clampLook(); return; }
   look.tilt = clampTilt(Number(m.hd2d && m.hd2d.tilt) || 50);
   fitView();
-  if (look.zoom < 0.55) {
+  if (look.zoom < 0.4) { // a big map: start close to the hero instead
     look.zoom = 0.55;
     const sys = S.proj.system;
     if (sys.startMapId === m.id) { look.cx = (sys.startX + 0.5) * TILE; look.cy = (sys.startY + 0.5) * TILE; }

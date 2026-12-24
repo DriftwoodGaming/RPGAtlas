@@ -65,6 +65,9 @@ body.ui-studio .dock-tab:hover .dock-tab-x { opacity: 0.6; }
 body.ui-studio .dock-region.solo-map > .dock-tabbar { display: none; }
 body.ui-studio .dock-region:has(> .dock-tabbar) .side-head > [data-i18n="Maps"] { visibility: hidden; }
 body.ui-studio #panel-maps { padding: 0 8px 8px; }
+body.ui-studio #panel-maps .side-head { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
+body.ui-studio #panel-maps .side-tools { flex: 1; min-width: 0; margin: 0; display: flex; justify-content: flex-end; gap: 4px; }
+body.ui-studio #panel-maps .side-tools .mini { flex: 0 1 26px; min-width: 18px; margin: 0; padding-left: 0; padding-right: 0; }
 body.ui-studio #maplist li { padding: 7px 10px; border-radius: 7px; }
 body.ui-studio #status { border-top: 0; background: var(--bar); }
 /* Room around the flat map, so its edges can scroll clear of the tools. */

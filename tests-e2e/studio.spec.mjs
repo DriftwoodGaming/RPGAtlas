@@ -95,9 +95,9 @@ test("a roof clicked onto a house covers it, even with a shaky hand", async ({ p
   await expect.poll(async () => (await pieces(page)).length).toBe(4);
   await page.locator("#panel-library .chip", { hasText: "Roofs" }).click();
   await page.click('[data-item="shelf:roof_red"]');
-  await page.mouse.move(x + 14, y - 60); // the top of the walls
+  await page.mouse.move(x + 14, y - 20); // the top of the walls
   await page.mouse.down();
-  await page.mouse.move(x + 16, y - 61);
+  await page.mouse.move(x + 16, y - 21);
   await page.mouse.up();
   await expect.poll(async () => (await pieces(page)).length).toBe(5);
   const [walls, roof] = (await pieces(page)).slice(3);
