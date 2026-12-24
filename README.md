@@ -7,7 +7,7 @@
 <p align="center"><i>Chart your world. Tell your story.</i></p>
 
 <p align="center">
-  <img alt="Version 2.1.0" src="https://img.shields.io/badge/version-2.1.0-ffd86a.svg">
+  <img alt="Version 2.2.0" src="https://img.shields.io/badge/version-2.2.0-ffd86a.svg">
   <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/License-GPLv3-blue.svg"></a>
   <img alt="Zero-install runtime" src="https://img.shields.io/badge/runtime-zero--install-brightgreen.svg">
   <img alt="Self-contained exports" src="https://img.shields.io/badge/exports-self--contained-brightgreen.svg">
@@ -117,7 +117,7 @@ app one and it opens straight into that game, skipping the Project Manager:
 
 ### Windows: making `.rpgatlas` open with RPGAtlas
 
-A future **installer** registers `.rpgatlas` for you (icon and all). With the **portable
+The **installer** on the [Releases page](https://github.com/DriftwoodGaming/RPGAtlas/releases) registers `.rpgatlas` for you (icon and all). With the **portable
 `RPGAtlas-Desktop.exe`** (no installer), tell Windows once which app to use:
 
 1. Right-click any **`game.rpgatlas`** file → **Open with** → **Choose another app**.

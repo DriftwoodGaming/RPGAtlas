@@ -7,7 +7,24 @@ Windows there's a one-click launcher that runs the right server for you.
 
 ---
 
-## Windows: the easy way (recommended)
+## Windows: the desktop app
+
+The desktop app opens in its own window and keeps every game in its own folder.
+
+1. Go to the [Releases page](https://github.com/DriftwoodGaming/RPGAtlas/releases) and open the newest
+   release.
+2. Download the file that ends in **`-setup.exe`** and double-click it. It adds RPGAtlas to your Start
+   menu, and `game.rpgatlas` files then open with a double-click.
+3. Start **RPGAtlas** from the Start menu.
+
+Don't want to install anything? Download **`RPGAtlas-Desktop.exe`** instead and double-click it.
+
+Windows may show "Windows protected your PC", because the app is **unsigned**. Click **More info**, then
+**Run anyway**.
+
+---
+
+## Windows: in your browser
 
 1. **Download RPGAtlas** and unzip it somewhere you'll remember, like your Desktop or Documents.
    Keep all the files together in the `RPGAtlas` folder.

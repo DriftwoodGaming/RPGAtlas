@@ -5,6 +5,19 @@
 export const PATCH_NOTES = [
   {
     date: "December 24, 2026",
+    version: "2.2.0",
+    title: "RPGAtlas 2.2.0, with a Windows installer",
+    summary:
+      "This release brings together everything new since 2.1.0: the 3D map editor, all-new art, music and sound, phone buttons and many fixes. The desktop app now has an installer too.",
+    items: [
+      "Download it from the Releases page on GitHub: an installer, or a single RPGAtlas-Desktop.exe that runs without installing.",
+      "The installer adds RPGAtlas to your Start menu, and lets you double-click a game.rpgatlas file to open that game.",
+      "Projects from older versions open as before.",
+      "The notes below tell you about each new thing.",
+    ],
+  },
+  {
+    date: "December 24, 2026",
     title: "Atlas Studio: build your maps in 3D",
     summary:
       "The map editor has been redesigned around one big 3D map. You can now build with blocks, stairs, roofs, fences and props, and heroes can walk on what you build.",
