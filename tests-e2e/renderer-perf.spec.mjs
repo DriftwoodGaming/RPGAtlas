@@ -17,13 +17,16 @@
    machine variance while still catching any change that makes the renderer
    meaningfully slower. If this spec starts failing, profile the change —
    don't bump the budget. Override for unusual machines:
-   RPGATLAS_PERF_BUDGET_MS. GPL-3.0-or-later. */
+   RPGATLAS_RENDERER_PERF_BUDGET_MS (this spec only; CI's slower runners set it
+   in .github/workflows/ci.yml) or RPGATLAS_PERF_BUDGET_MS (adv-perf too).
+   GPL-3.0-or-later. */
 
 import { test, expect } from "@playwright/test";
 import { gotoWithAtlasQuest } from "./fixtures/atlas-quest.mjs";
 import { measureFrames } from "./fixtures/perf.mjs";
 
-const BUDGET_MS = Number(process.env.RPGATLAS_PERF_BUDGET_MS) || 300;
+const BUDGET_MS =
+  Number(process.env.RPGATLAS_RENDERER_PERF_BUDGET_MS) || Number(process.env.RPGATLAS_PERF_BUDGET_MS) || 300;
 const WARMUP_FRAMES = 30;
 const MEASURE_FRAMES = 90;
 
@@ -31,7 +34,7 @@ test.use({ viewport: { width: 1920, height: 1080 } });
 
 test.describe("renderer performance budget", () => {
   test("all-features HD-2D frame time at 1080p stays inside the budget", async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000); // 120 frames at the CI budget is ~144 s
     await gotoWithAtlasQuest(page, "/play.html?hd2d=1", {
       transformProject: (project) => {
         project.system.screenWidth = 1920;

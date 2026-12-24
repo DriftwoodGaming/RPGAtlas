@@ -111,6 +111,10 @@ test.beforeAll(async () => {
       if (m) { clearTimeout(to); resolve(`ws://127.0.0.1:${m[1]}`); }
     });
     child.on("error", reject);
+    child.on("exit", (code) => {
+      clearTimeout(to);
+      reject(new Error(`beacon exited (code ${code}); build it first: cd server && npm ci && npm run build`));
+    });
   });
 });
 
