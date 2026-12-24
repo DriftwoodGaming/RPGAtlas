@@ -95,6 +95,9 @@ describe("MP5·C RelayClient over a real WebSocket", () => {
     const guest = relay(url, { name: "Bo", code: host.rec.welcome!.code });
     await waitFor(() => !!guest.rec.welcome);
 
+    // An emote lands on a player the host can already see. Bo reaches Ana's roster with
+    // the next server tick, just after his own welcome, so wait for that first.
+    await waitFor(() => host.client.world.roster.players.has(2));
     guest.client.sendEmote("wave");
     await waitFor(() => host.rec.presence.some((p) => p.kind === "emote" && p.playerId === 2 && p.emote === "wave"));
     await waitFor(() => (host.client.world.roster.players.get(2)?.emote?.id ?? "") === "wave");

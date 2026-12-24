@@ -174,17 +174,19 @@ sharing one set of PNGs that would never match across font hinting /
 sub-pixel rounding differences between operating systems, even with
 SwiftShader forcing the same rasterizer.
 
-**Current state:** only the `win32` baseline (captured on this dev machine)
-is committed. The CI workflow (`.github/workflows/ci.yml`, `e2e` job) runs
-on `ubuntu-latest`, where no `linux` baseline exists yet. Playwright's
-default `updateSnapshots: "missing"` behavior means that first CI run will
-*write* a fresh `linux` baseline from whatever the runner produces and the
-test will **pass** (there's nothing to diff against yet) — it does not fail
-the build, but it also isn't actually protecting anything until that
-baseline is reviewed and checked in. The CI job uploads
-`tests-e2e/__snapshots__/linux/` as a build artifact
-(`e2e-golden-snapshots-linux`) specifically so a maintainer can eyeball that
-first-run output and commit it; every run after that is a real diff.
+**Current state:** both sets are committed. The `linux` one was taken from the
+CI runner itself (`ubuntu-latest`, run 51650673655) and checked against the
+`win32` one before it went in: no picture differs visibly, and at most 0.43%
+of pixels differ noticeably, well inside the 2% tolerance.
+
+A golden with no baseline for the current platform **fails** its first run:
+Playwright's default `updateSnapshots: "missing"` writes the picture, then
+reports "A snapshot doesn't exist". So after adding a golden, or changing one
+on purpose, the Linux copy is needed too. A failed CI `e2e` job uploads
+`tests-e2e/__snapshots__/linux/` as `e2e-golden-snapshots-linux`, which holds
+any newly written picture; for a changed one, take the "actual" picture from
+the `playwright-report` artifact. Compare it with the Windows picture, then
+commit it.
 
 If Linux rendering ever turns out to be too unstable to pin down this way
 (e.g. font/driver variance inside SwiftShader itself), the fallback is to
