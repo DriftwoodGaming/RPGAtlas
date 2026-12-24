@@ -314,9 +314,10 @@ async function boot() {
 }
 
 // Boot on a manager-chosen project, routing a failure through the same
-// recovery overlay the classic path uses.
-export function runBootWith(project: any): void {
-  bootWithProject(project).catch(showBootFailure);
+// recovery overlay the classic path uses. Resolves once the boot has finished or
+// failed (it never rejects), so the manager knows when the game is really open.
+export function runBootWith(project: any): Promise<void> {
+  return bootWithProject(project).catch(showBootFailure);
 }
 
 // The "new" action (workspace.ts) and project import (persistence.ts) rebuild

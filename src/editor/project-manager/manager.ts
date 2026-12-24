@@ -35,6 +35,16 @@ import { setPendingOpen, takePendingOpen } from "./pending-open";
 let overlay: HTMLElement | null = null;
 let toastEl: HTMLElement | null = null;
 
+/** The game being opened in this page right now, or null. Booting takes a while and
+ *  isEditorBooted() only turns true at its very end, so anything that asks "is a game
+ *  open?" has to let this settle first. */
+let opening: { root: string; done: Promise<void> } | null = null;
+
+/** Wait until no game is part-way through opening (whether it worked or not). */
+async function openingSettled(): Promise<void> {
+  while (opening) await opening.done.catch(() => {});
+}
+
 /** The desktop / ?fakehost entry point, called from boot.ts's start(). Decides what
  *  to open, in priority order:
  *  1. an in-session queued game (a File ▸ New/Open reload, an external-change reload) —
@@ -123,7 +133,9 @@ async function requestOpenProject(target: string, host: ManagerHost): Promise<vo
     bundle = await host.open(target);
   } catch (e) {
     // Don't disrupt the game the child is working on for a bad second-launch path; only
-    // speak up when we're sitting on the launcher (nothing to lose).
+    // speak up when we're sitting on the launcher (nothing to lose). A game that is still
+    // opening counts as open: wait for it, or the launcher would land on top of it.
+    await openingSettled();
     if (!isEditorBooted()) {
       showProjectManager();
       setToast(errText(e));
@@ -632,8 +644,12 @@ async function migrateToFolder(
 
 /** The shared "a game was chosen" pipeline: validate the document, record it in
  *  recents + the open-project context (which sets the window title), tear down the
- *  manager, and boot the editor — which reveals #save-ind last (the gate). */
+ *  manager, and boot the editor — which reveals #save-ind last (the gate).
+ *  Only one game opens at a time: asking again for the one already opening (a double
+ *  click) does nothing, and a different one waits its turn, then switches by reloading. */
 async function bootChosen(bundle: ProjectBundle, host: ManagerHost): Promise<void> {
+  if (opening && opening.root === bundle.root) return;
+  await openingSettled();
   // Returning via File ▸ New/Open while a game is already open: reboot cleanly by
   // reloading with this game queued, rather than re-running boot() over the live
   // editor (which would double-bind its one-time listeners). The folder already
@@ -651,6 +667,15 @@ async function bootChosen(bundle: ProjectBundle, host: ManagerHost): Promise<voi
     location.reload();
     return;
   }
+  const done = openInPlace(bundle, host).finally(() => {
+    opening = null;
+  });
+  opening = { root: bundle.root, done };
+  await done;
+}
+
+/** Open a game in a page that has no editor running yet. Settles when the boot does. */
+async function openInPlace(bundle: ProjectBundle, host: ManagerHost): Promise<void> {
   // Project Harbor H3·B: crash recovery. If the localStorage mirror holds changes the
   // folder file never confirmed (a kill between the mirror write and the folder write),
   // offer to bring them back. Every other case (no mirror, a different game's mirror, a
@@ -690,7 +715,7 @@ async function bootChosen(bundle: ProjectBundle, host: ManagerHost): Promise<voi
   // the next autosave (the in-memory project intentionally differs from disk).
   bindFolderProject(bundle.root, bundle.document, recovered);
   closeManager();
-  runBootWith(project);
+  await runBootWith(project);
 }
 
 /** The crash-recovery prompt (H3·B). Resolves true = restore the unsaved mirror, false =

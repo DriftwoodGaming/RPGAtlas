@@ -159,4 +159,47 @@ test.describe("Launch from a project — second launch / single instance (H5·B)
     await expect(page.locator("#save-ind")).toBeVisible();
     await expect(page).toHaveTitle("Game A — RPGAtlas");
   });
+
+  /** Boot Game A from recents and fire a second launch the instant its title appears.
+   *  The title changes when the editor STARTS booting, well before it finishes, so this
+   *  always lands in the "still opening" window a slow machine can hit by chance. */
+  async function openAWithLaunchMidBoot(page, target) {
+    await page.evaluate((path) => {
+      window.__samePage = true; // gone after a reload
+      new MutationObserver((_, seen) => {
+        if (!document.title.startsWith("Game A")) return;
+        seen.disconnect();
+        window.__launchedMidBoot = document.getElementById("save-ind").hidden;
+        window.__ATLAS_TEST_HOST__.emitOpenProject(path);
+      }).observe(document.querySelector("title"), { childList: true });
+    }, target);
+    await page.locator(".pm-recent", { hasText: "Game A" }).click();
+  }
+
+  test("a bad second launch while a game is still opening doesn't cover it with the launcher", async ({ page }) => {
+    await gotoWithLaunch(page, {
+      recents: [{ name: "Game A", path: A, lastOpened: 1 }],
+      docs: { [A]: docTitled("Game A") },
+    });
+    await openAWithLaunchMidBoot(page, "/Games/Nope");
+
+    await expect(page.locator("#save-ind")).toBeVisible();
+    expect(await page.evaluate(() => window.__launchedMidBoot)).toBe(true);
+    await expect(page.locator(".pm-overlay")).toHaveCount(0);
+    await expect(page).toHaveTitle("Game A — RPGAtlas");
+  });
+
+  test("a second launch while a game is still opening switches with a clean reload", async ({ page }) => {
+    await gotoWithLaunch(page, {
+      recents: [{ name: "Game A", path: A, lastOpened: 1 }],
+      docs: { [A]: docTitled("Game A"), [B]: docTitled("Game Beta") },
+    });
+    await openAWithLaunchMidBoot(page, B);
+
+    // Booting Game B on top of a half-booted Game A would bind the editor twice.
+    await page.waitForFunction(() => !window.__samePage);
+    await expect(page).toHaveTitle("Game Beta — RPGAtlas");
+    await expect(page.locator("#save-ind")).toBeVisible();
+    await expect(page.locator(".pm-overlay")).toHaveCount(0);
+  });
 });
