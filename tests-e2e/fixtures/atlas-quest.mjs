@@ -41,6 +41,23 @@ export function pinMovers(project) {
   return project;
 }
 
+/** Screenshots of the game at `steps` moments, `stepMs` of game time apart.
+ *
+ * Playwright's fake clock keeps running with real time between runFor() calls,
+ * so on a slow machine two boots are captured a few ticks apart and an animated
+ * tile or object may be on another frame. Comparing single captures is then a
+ * coin toss. This stops the clock first, so the shots cover a known stretch of
+ * game time: make it a whole animation cycle and every frame is in there. */
+export async function cycleShots(page, stepMs, steps) {
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  const shots = [];
+  for (let i = 0; i < steps; i++) {
+    await page.clock.runFor(stepMs);
+    shots.push(await page.locator("#stage").screenshot());
+  }
+  return shots;
+}
+
 /**
  * Seeds localStorage with the Atlas Quest sample project, then navigates to
  * `path`. Must set localStorage before any app script runs, so we navigate
