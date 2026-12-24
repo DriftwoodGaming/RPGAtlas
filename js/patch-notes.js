@@ -5,6 +5,18 @@
 export const PATCH_NOTES = [
   {
     date: "December 24, 2026",
+    title: "No more pause after painting",
+    summary:
+      "Letting go of the brush on a big 3D map no longer makes the editor stop for a moment.",
+    items: [
+      "RPGAtlas used to redraw the whole map after every brush stroke. Now it redraws only the tiles you painted and the ones beside them.",
+      "The Pen, Eraser and Shadow tools all benefit, and so do small Undo and Redo steps.",
+      "Maps with Moving water or detailed lighting gain the most: there the pause could last over a second.",
+      "Maps with a tinted layer, and very large fills, still redraw the whole map.",
+    ],
+  },
+  {
+    date: "December 24, 2026",
     title: "Smoother typing, and desktop only",
     summary:
       "Typing no longer lags on big maps, and RPGAtlas is now made only for the desktop app, where every game is a folder on your computer.",

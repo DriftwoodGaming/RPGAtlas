@@ -22,9 +22,12 @@ Typing, painting and scrolling must stay smooth on big projects.
 - Code that runs on every key press must not rebuild a list, the map, or the 3D scene. Update the one row
   that changed.
 - Live views rest while a dialog covers them (`modalOpen()`), and rebuild only when something they draw has
-  changed. If the renderer starts reading another map field, add it to `groundOf()` in
-  `src/editor/map-editor/hd-scene.ts`.
-- `tests-e2e/typing-perf.spec.mjs` guards this.
+  changed. If the renderer starts reading another map field, add it to `lookOf()` in
+  `src/editor/map-editor/hd-scene.ts`, or to `sourcesOf()` in `ground-picture.ts` beside it if it is a list
+  with a value per tile.
+- Painted tiles are patched, never redrawn with the whole map. `updateTiles()` in
+  `src/renderer/three-renderer.ts` must leave the scene exactly as `setMap()` would.
+- `tests-e2e/typing-perf.spec.mjs` and `tests-e2e/stroke-release.spec.mjs` guard this.
 
 ## Patch Notes Requirement
 
