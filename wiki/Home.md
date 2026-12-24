@@ -28,6 +28,7 @@ you need from the sidebar.
 
 ## Build your world
 
+- **[Building in 3D](Building-in-3D)** — Atlas Studio: blocks, stairs, roofs, moods and lamps on one big 3D map.
 - **[Maps & Tiles](Maps-and-Tiles)** — painting terrain, layers, passability, shadows, and HD-2D heights.
 - **[Advanced Map Editor](Advanced-Map-Editor)** — unlimited layers, terrain brushes, stamps, gameplay zones, and Automap rules.
 - **[Events](Events)** — the heart of your game: dialogue, doors, chests, switches, cutscenes.

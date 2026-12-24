@@ -1,8 +1,26 @@
 # The Editor Interface
 
-The editor (`index.html`) uses a classic RPG-maker layout: a **menu bar** along the top, an **icon
-toolbar** with one-click actions, and a **dockable workspace** of panels (Maps, Tiles, Map) below.
-This page is your map of the map-maker.
+The editor (`index.html`) opens in **Atlas Studio**: one big map you edit in 3D or flat, with task tabs
+along the top, a picture Library along the bottom, and an Outline and Settings on the right.
+**[Building in 3D](Building-in-3D)** is its guide.
+
+**View ▸ Classic Editor Layout** switches to the classic RPG-maker layout, and back again: a **menu
+bar** along the top, an **icon toolbar** with one-click actions, and a **dockable workspace** of panels
+(Maps, Tiles, Map) below. Both layouts edit the same project. The rest of this page describes the classic
+layout; the panels, tools, layers and big managers work the same in Studio.
+
+| In the classic layout | In Atlas Studio |
+|---|---|
+| Map mode, the Tiles panel | **Ground** tab, Library ▸ **Tiles** |
+| Height mode | **Ground** tab ▸ **Height** |
+| Event mode | **Events** tab |
+| Passability and Regions modes | **Rules** tab |
+| HD-2D Viewport (`F2`) | The map itself: choose **3D** |
+| Lights and HD-2D settings | **Light** tab |
+| Advanced Map Editor: layers | **Outline**, while the Ground tab is open |
+| Advanced Map Editor: stamps | Library ▸ **Mine** |
+| Advanced Map Editor: zones | **Rules** tab ▸ **Zones** |
+| Automap rules, Terrain Studio | **Ground** settings, or the **Map** menu |
 
 ---
 

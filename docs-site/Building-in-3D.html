@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building in 3D — RPGAtlas Docs</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<nav>
+<a class="brand" href="index.html">RPG<span>Atlas</span></a>
+<div class="tag">Chart your world. Tell your story.</div>
+<h3 id="rpgatlas-wiki">RPGAtlas Wiki</h3>
+<p><strong>Getting started</strong></p>
+<ul><li><a href="index.html">Home</a></li><li><a href="Installation-and-Setup.html">Installation & Setup</a></li><li><a href="Your-First-Game.html">Make Your First Game</a></li><li><a href="Your-Game-Is-a-Folder.html">Your Game Is a Folder</a></li><li><a href="The-Editor-Interface.html">The Editor Interface</a></li><li><a href="Coming-from-RPG-Maker.html">Coming from RPG Maker</a></li></ul>
+<p><strong>Building your world</strong></p>
+<ul><li><a class="active" href="Building-in-3D.html">Building in 3D</a></li><li><a href="Maps-and-Tiles.html">Maps & Tiles</a></li><li><a href="Advanced-Map-Editor.html">Advanced Map Editor</a></li><li><a href="Events.html">Events</a></li><li><a href="Dialogue-and-Cutscenes.html">Dialogue & Cutscenes</a></li><li><a href="The-Database.html">The Database</a></li><li><a href="Battles-and-States.html">Battles & States</a></li><li><a href="Characters-and-Custom-Assets.html">Characters & Custom Assets</a></li><li><a href="Adding-Your-Own-Art-and-Music.html">Adding Your Own Art and Music</a></li><li><a href="The-Asset-Browser.html">The Asset Browser</a></li><li><a href="Audio.html">Audio</a></li></ul>
+<p><strong>Play together (online)</strong></p>
+<ul><li><a href="Making-Your-Game-Multiplayer.html">Making Your Game Multiplayer</a></li><li><a href="Hosting-a-World.html">Hosting a World</a></li><li><a href="Online-Safety.html">Online Safety (Parents & Teachers)</a></li></ul>
+<p><strong>Polish & ship</strong></p>
+<ul><li><a href="Message-Text-Codes.html">Message Text Codes</a></li><li><a href="Plugins.html">Plugins</a></li><li><a href="Publishing-Your-Game.html">Publishing Your Game</a></li></ul>
+<p><strong>Reference</strong></p>
+<ul><li><a href="Plugin-and-Script-API.html">Plugin & Script API</a></li><li><a href="Migration-Guide.html">Migration Guide</a></li><li><a href="Troubleshooting-and-FAQ.html">Troubleshooting & FAQ</a></li><li><a href="Resources-and-Glossary.html">Resources & Glossary</a></li></ul>
+</nav>
+<main>
+<h1 id="building-in-3d">Building in 3D</h1>
+<p>RPGAtlas opens in <strong>Atlas Studio</strong>: one big map you can see and edit in 3D. You paint the ground, then put blocks, stairs, roofs, fences and props on it, like building with toy bricks. What you see is what players get, and heroes can walk on what you build.</p>
+<blockquote><p>Prefer the editor you know? <strong>View ▸ Classic Editor Layout</strong> brings it back, and the same command returns you to Studio. Both edit the same project, and your older maps keep working unchanged.</p></blockquote>
+<hr>
+<h2 id="the-screen">The screen</h2>
+<table><thead><tr><th>Part</th><th>What it is for</th></tr></thead><tbody><tr><td><strong>Tabs along the top</strong></td><td>The five jobs: <strong>Ground</strong>, <strong>Build</strong>, <strong>Events</strong>, <strong>Light</strong> and <strong>Rules</strong>. Press <code>Tab</code> for the next one</td></tr><tr><td><strong>The map</strong></td><td>Click to work on it. The buttons on its left are the tools for the open tab</td></tr><tr><td><strong>Flat / 3D</strong> (top right of the map)</td><td>See the map from straight above, or in 3D. <code>F2</code> switches too. The slider tilts the view</td></tr><tr><td><strong>Work light</strong></td><td>Shows dark or foggy maps bright and clear while you work. It never changes the game</td></tr><tr><td><strong>Library</strong> (bottom)</td><td>Everything you can place: Tiles, Blocks, Props, and Mine, for pieces you saved</td></tr><tr><td><strong>Outline</strong> (right)</td><td>A list of everything on the map. Find it, select it, hide it or lock it</td></tr><tr><td><strong>Settings</strong> (right)</td><td>The settings of whatever you selected</td></tr></tbody></table>
+<p><strong>Moving around:</strong> the wheel zooms, and dragging with the <strong>right</strong> or <strong>middle</strong> button moves the map. <code>Home</code> shows the whole map again.</p>
+<hr>
+<h2 id="build-something">Build something</h2>
+<ol><li>Open <strong>Build</strong> and click a piece in the Library, such as <strong>Stone Block</strong>.</li><li>Click the map to place it. <strong>Drag</strong> to make it bigger straight away.</li><li>Click on top of a block to <strong>stack</strong> the next piece on it.</li><li>Press <code>Esc</code> to put the piece away.</li></ol>
+<p>Then click a piece to select it:</p>
+<table><thead><tr><th>To</th><th>Do this</th></tr></thead><tbody><tr><td>Move it</td><td>Drag it, or use the arrow keys</td></tr><tr><td>Lift or lower it</td><td><code>Page Up</code> / <code>Page Down</code></td></tr><tr><td>Make it bigger or taller</td><td>Pull the round handles</td></tr><tr><td>Turn it</td><td><code>R</code></td></tr><tr><td>Copy it</td><td><code>Ctrl+D</code>, or <code>Ctrl+C</code> and <code>Ctrl+V</code></td></tr><tr><td>Remove it</td><td><code>Del</code></td></tr><tr><td>Select more</td><td><code>Shift</code>+click</td></tr></tbody></table>
+<p><strong>Roofs, stairs and ladders help you out.</strong> Click the top of a house with a roof and it covers the whole house. Place one next to a wall and it turns to face the wall and grows to the right height.</p>
+<h3 id="give-each-side-its-own-picture">Give each side its own picture</h3>
+<p>Choose the <strong>Paint</strong> tool (<code>N</code>), pick a tile, and click the side of a block. Paint <strong>One square</strong> (a window or a door), a <strong>Whole side</strong>, or <strong>All over</strong>.</p>
+<h3 id="groups-and-your-own-pieces">Groups and your own pieces</h3>
+<ul><li>Select several pieces and press <code>Ctrl+G</code> to <strong>group</strong> them. They now move as one. Double-click to pick one piece out of a group.</li><li><strong>Save to My Pieces…</strong> keeps a house or a tower for later. Find it in the Library under <strong>Mine</strong>, on every map of your project.</li></ul>
+<hr>
+<h2 id="where-heroes-can-walk">Where heroes can walk</h2>
+<ul><li>Heroes walk <strong>on top</strong> of blocks, roofs and cliffs.</li><li>They go up and down on <strong>slopes, stairs and ladders</strong>. Small steps of half a tile are fine too.</li><li>Anything steeper <strong>stops</strong> them, so nobody falls off a cliff.</li><li>A piece that floats at least one tile up can be walked <strong>under</strong>. To make a bridge that heroes walk <strong>over</strong>, choose <strong>Walk on top</strong> in its Settings. One bridge cannot be both.</li><li><strong>Fences</strong> and <strong>props</strong> block the way. Change any piece with <strong>Settings ▸ Walking</strong>.</li></ul>
+<hr>
+<h2 id="hills-from-a-picture">Hills from a picture</h2>
+<p><strong>Hills from a Picture…</strong> (in the Build settings, or the <strong>Map</strong> menu) reads any black-and-white picture: light parts become hills and dark parts stay low. You see the result before anything changes, and a note tells you whether heroes can walk up every slope. You can also paint heights by hand with <strong>Height</strong> in the Ground tab.</p>
+<hr>
+<h2 id="light-moods-and-night">Light, moods and night</h2>
+<p>Open the <strong>Light</strong> tab.</p>
+<ul><li><strong>Moods</strong> set light, fog, weather and color with one click: Sunny Morning, Golden Sunset, Moonlit Night, Foggy Forest and eight more. Everything can be changed afterwards.</li><li><strong>Add a lamp</strong>, then click the ground, a wall or a roof. Choose its color and reach.</li><li><strong>Look at</strong> shows the map at another time of day while you work.</li><li>Any piece or lamp can be <strong>Shown</strong> always, <strong>Only by day</strong> or <strong>Only at night</strong>, and can <strong>Glow in the dark</strong>. Night lasts from 18:00 to 6:00. This changes what players see, not where they can walk.</li></ul>
+<hr>
+<h2 id="try-it-while-you-build">Try it while you build</h2>
+<p>Press <strong>▶ Play</strong>. With <strong>Live</strong> switched on, keep the game window open: what you change on the map appears in the running game, without starting again.</p>
+<hr>
+<h2 id="older-browsers-and-tablets">Older browsers and tablets</h2>
+<p>When a device cannot draw 3D, the game shows the same map flat, from above. Walking works exactly the same.</p>
+<p><strong>Next:</strong> <a href="Maps-and-Tiles.html">Maps & Tiles →</a></p>
+<footer><p>RPGAtlas is free software under the <strong>GNU GPL v3.0 or later</strong>. Your games are yours. · <a href="index.html">Home</a> · <a href="Troubleshooting-and-FAQ.html">Troubleshooting</a> · <a href="Resources-and-Glossary.html">Glossary</a></p>
+<p>Generated from the <a href="https://github.com/DriftwoodGaming/RPGAtlas/tree/main/wiki">project wiki</a> by <code>scripts/build-docs-site.mjs</code>.</p></footer>
+</main>
+</div>
+</body>
+</html>

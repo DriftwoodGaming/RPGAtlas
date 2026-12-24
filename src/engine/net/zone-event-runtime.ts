@@ -78,7 +78,7 @@ import { leaveParty, requestPartyInvite } from "../../shared/sim/party.js";
 import { withdrawParticipant } from "../../shared/sim/coop-battle.js";
 import { createHeadlessBattle } from "./battle-runtime.js";
 import { clearTickTimers, pumpTickTimers, waitTicks, tickTweenTicks } from "../../shared/sim/timers.js";
-import { DIR_OFFSET, isPassable, type MapCollision } from "../../shared/sim/collision.js";
+import { DIR_OFFSET, isPassable, stepLevel, type MapCollision } from "../../shared/sim/collision.js";
 import { advanceRoute, eventMayStep, type RouteOps } from "../../shared/move-route.js";
 import type { Directive, DirectiveReplyValue, JsonValue, PlayerId } from "../../shared/net/protocol.js";
 import type { World } from "../../shared/sim/world.js";
@@ -253,7 +253,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
   }
   function canEntityPass(rt: any, nx: number, ny: number): boolean {
     if (rt.page && rt.page.through) return true;
-    if (!tilePassable(nx, ny)) return false;
+    if (!tilePassable(nx, ny) || !stepLevel(collision, rt.x, rt.y, nx, ny)) return false;
     if (blockingEventAt(nx, ny, rt)) return false;
     if (playerBlocks(nx, ny) && (!rt.page || rt.page.priority === "same")) return false;
     return true;

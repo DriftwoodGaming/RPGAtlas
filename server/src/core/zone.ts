@@ -54,6 +54,7 @@ import {
   DIR_OFFSET,
   type MapCollision,
 } from "../../../src/shared/sim/collision.js";
+import { coverAt } from "../../../src/shared/blocks.js";
 import { advanceStep, startStep, translateIntent, type PendingMove } from "./motion.js";
 import { buildChunkIndex, chunkKeyOf, interestSetOf } from "./interest.js";
 import type { WorldLimits } from "./config.js";
@@ -206,7 +207,7 @@ export class Zone implements ZoneApi {
       const map = proj && proj.maps ? proj.maps.find((m) => Number(m.id) === this.mapId) : null;
       this.collision = map
         ? bakeMapCollision(this.world.proj, map)
-        : { width: 0, height: 0, loopH: false, loopV: false, pass: new Uint8Array(0) };
+        : { width: 0, height: 0, loopH: false, loopV: false, pass: new Uint8Array(0), build: null };
     }
     return this.collision;
   }
@@ -407,10 +408,17 @@ export class Zone implements ZoneApi {
 
   private tryMove(e: PlayerEntity, dir: number, run: boolean): void {
     e.dir = dir;
-    if (!canStep(this.collisionGrid(), e.x, e.y, dir)) return;
     const [dx, dy] = DIR_OFFSET[dir] || [0, 0];
     const nx = e.x + dx;
     const ny = e.y + dy;
+    const grid = this.collisionGrid();
+    if (!canStep(grid, e.x, e.y, dir)) {
+      // Walking into a wall built from 3D pieces works its door (the touch event
+      // on that tile), like scenes/map.ts bumpDoor.
+      if (this.runtime && grid.build && (dx === 0 || dy === 0) && coverAt(grid.build, nx, ny))
+        this.runtime.onArrive(e.id, nx, ny);
+      return;
+    }
     for (const other of this.world.roster.players.values()) {
       if (other === e) continue;
       const ox = other.moving ? other.tx : other.x;

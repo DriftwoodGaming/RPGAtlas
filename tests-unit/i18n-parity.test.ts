@@ -7,10 +7,11 @@
    command shipped without translations) and no orphans (a renamed key left
    rotting in a dictionary). GPL-3.0-or-later. */
 
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EDITOR_LOCALE_MESSAGES } from "../js/editor/i18n.js";
+import { STUDIO_KEYS } from "../js/editor/i18n-studio.js";
 
 const root = join(__dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -88,7 +89,7 @@ function requiredKeys(): Set<string> {
     keys.add(m[1]);
   }
   // 2. Registered commands + menu names (localized via actionLabel()/t()).
-  for (const file of ["src/editor/workspace.ts", "src/editor/dock/panels.ts"]) {
+  for (const file of ["src/editor/workspace.ts", "src/editor/dock/panels.ts", "src/editor/studio/commands.ts"]) {
     for (const m of read(file).matchAll(/label: "([^"]+)"/g)) {
       if (!LABEL_EXCLUDES.has(m[1])) keys.add(m[1]);
     }
@@ -106,8 +107,30 @@ function requiredKeys(): Set<string> {
   for (const table of tables) {
     for (const m of table.matchAll(/: "([^"]+)"/g)) keys.add(m[1]);
   }
+  // 4. Atlas Studio: mood names, plus the labels its panels build by hand. Those
+  // live in i18n-studio.js, and each must still be written somewhere in Studio.
+  for (const m of read("src/shared/moods.ts").matchAll(/name: "([^"]+)"/g)) keys.add(m[1]);
+  for (const k of STUDIO_KEYS) keys.add(k);
   return keys;
 }
+
+const STUDIO_SOURCES = [
+  ...readdirSync(join(root, "src/editor/studio")).map((f) => "src/editor/studio/" + f),
+  "src/editor/dock/panels.ts", "src/editor/workspace.ts", "src/editor/map-editor/status.ts",
+  "src/shared/moods.ts", "src/shared/piece-library.ts",
+];
+
+describe("Atlas Studio labels", () => {
+  it("are all still in use (no stale rows in i18n-studio.js)", () => {
+    const code = STUDIO_SOURCES.map(read).join("\n");
+    expect(STUDIO_KEYS.filter((k) => !code.includes(JSON.stringify(k)))).toEqual([]);
+  });
+  it("have a word in every column", () => {
+    for (const pack of Object.values(EDITOR_LOCALE_MESSAGES) as { messages: Record<string, string> }[]) {
+      expect(STUDIO_KEYS.filter((k) => !pack.messages[k])).toEqual([]);
+    }
+  });
+});
 
 describe("editor i18n dictionaries", () => {
   const required = requiredKeys();

@@ -33,6 +33,8 @@ import { resetZoneState, zonePassAt, mapHasZones } from "./zone-runtime.js";
 import { rebuildTileBehaviors, ladderAt, terrainTagAt, wrapX, wrapY } from "./tile-behavior.js";
 import { resolvePictureSrc } from "./presentation-runtime.js";
 
+import { buildGridOf, coverAt, hasBuild, mapStepAllowed } from "../../shared/blocks.js";
+
 const TILE = Assets.TILE;
 
 // dev override until the editor exposes per-map HD-2D settings:
@@ -42,6 +44,7 @@ export function hdMapEnabled(candidateMap: any): boolean {
   if (!candidateMap) return false;
   const hd = candidateMap.hd2d;
   if (hd && Object.prototype.hasOwnProperty.call(hd, "enabled")) return hd.enabled === true;
+  if (hasBuild(candidateMap) && candidateMap.build.pieces.length) return true; // 3D pieces need the 3D view
   if (hd && (hd.lights || hd.tilt != null || hd.ambient != null)) return true;
   return !!(candidateMap.lights && candidateMap.lights.length > 0);
 }
@@ -71,6 +74,13 @@ export function tilePassable(x: any, y: any): boolean {
   const ov = ctx.map.passOv ? ctx.map.passOv[y * ctx.map.width + x] : 0;
   if (ov === 1) return true;
   if (ov === 2 || ov === 3) return false; // 3 = ledge: blocked for walking, jumped over (Phase 5)
+  // 3D pieces cover the tiles beneath them: a deck over water is walkable, a
+  // wall on grass is not. Null on maps without any — the classic read below.
+  const build = buildGridOf(ctx.map);
+  if (build) {
+    const cover = coverAt(build, x, y);
+    if (cover) return cover === 1;
+  }
   // Mask the Stage-E transform-flag bits off the raw id before the tile-def
   // lookup: a flipped/rotated floor is as passable as its unflipped self.
   const d2 = tileId(tileAt("decor2", x, y));
@@ -396,7 +406,7 @@ export function canEntityPass(rt: any, nx: any, ny: any): boolean {
   // below is the authored, permanent one).
   if (rt.routeThrough) return true;
   if (rt.page && rt.page.through) return true;
-  if (!tilePassable(nx, ny)) return false;
+  if (!tilePassable(nx, ny) || !stepLevel(rt.x, rt.y, nx, ny)) return false;
   if (blockingEventAt(nx, ny, rt)) return false;
   const p = G.player;
   if (
@@ -407,6 +417,20 @@ export function canEntityPass(rt: any, nx: any, ny: any): boolean {
   )
     return false;
   return true;
+}
+/** Whether heights, fences and ladders allow the step between two neighbouring
+ *  tiles (3D pieces, Atlas Studio). Always true on maps without pieces, and for
+ *  anything longer than one step. */
+export function stepLevel(x: any, y: any, nx: any, ny: any): boolean {
+  if (!hasBuild(ctx.map)) return true;
+  // On a looping map the two sides of the seam are one step apart.
+  const near = (from: number, to: number, size: number, loops: boolean) =>
+    loops ? to - Math.round((to - from) / size) * size : to;
+  const loop = ctx.map.loop || {};
+  return mapStepAllowed(
+    ctx.map, x, y,
+    near(x, nx, ctx.map.width, !!loop.h), near(y, ny, ctx.map.height, !!loop.v),
+  );
 }
 export function eventBlocksChaseTile(mover: any, other: any, x: any, y: any): boolean {
   if (mover && mover.page && mover.page.through) return false;
@@ -926,6 +950,8 @@ function vehicleCanPass(type: any, nx: any, ny: any): boolean {
   if (nx < 0 || ny < 0 || nx >= ctx.map.width || ny >= ctx.map.height) return false;
   if (type === "airship") return true;
   if (tileAt("decor", nx, ny) !== 0 || tileAt("decor2", nx, ny) !== 0) return false;
+  const build = buildGridOf(ctx.map);
+  if (build && coverAt(build, nx, ny)) return false; // a pier or dam stops a hull
   const k = groundKeyAt(nx, ny);
   if (type === "boat") return k === "water";
   return k === "water" || k === "deepwater";
@@ -939,6 +965,7 @@ export function playerStepPassable(nx: any, ny: any): boolean {
   if (G.player && G.player.routeThrough) return true;
   if (developerThroughActive()) return true;
   if (G.vehicle) return vehicleCanPass(G.vehicle, nx, ny);
+  if (G.player && !stepLevel(G.player.x, G.player.y, nx, ny)) return false;
   return tilePassable(nx, ny) && !blockingEventAt(nx, ny);
 }
 /** Ctrl is a temporary Through flag only in an editor-launched playtest. */

@@ -7,7 +7,9 @@
    neighbours are probed in a fixed order, so the same grid always yields
    the same path. GPL-3.0-or-later (see LICENSE). */
 
-export type PassableFn = (x: number, y: number) => boolean;
+/** May the mover stand on (x, y), arriving from the neighbouring (fromX, fromY)?
+ *  Oracles that only care about the tile itself can ignore the last two. */
+export type PassableFn = (x: number, y: number, fromX: number, fromY: number) => boolean;
 
 export interface PathOptions {
   /** Search budget: maximum nodes expanded (default 600). */
@@ -120,7 +122,7 @@ export function findPath(
       // every stepped-onto tile must be passable, the goal included — in
       // `near` mode a blocked goal is simply never reached and the caller
       // gets the path to the closest reachable tile instead
-      if (!passable(nx, ny)) continue;
+      if (!passable(nx, ny, cur.x, cur.y)) continue;
       const g = cur.g + 1;
       const k = key(nx, ny);
       if (g >= (best.get(k) ?? Infinity)) continue;

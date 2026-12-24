@@ -40,7 +40,7 @@ function afterZoneEdit() {
 }
 
 /** The vertices of a zone shape, in tile units (for handle hit-testing). */
-function verticesOf(shape: ZoneShape): { x: number; y: number }[] {
+export function verticesOf(shape: ZoneShape): { x: number; y: number }[] {
   if (shape.type === "rect") return [{ x: shape.x, y: shape.y }, { x: shape.x + shape.w, y: shape.y }, { x: shape.x + shape.w, y: shape.y + shape.h }, { x: shape.x, y: shape.y + shape.h }];
   if (shape.type === "ellipse") return [{ x: shape.cx, y: shape.cy }];
   if (shape.type === "point") return [{ x: shape.x, y: shape.y }];
@@ -107,126 +107,133 @@ function vertexNear(zone: MapZone, px: number, py: number): number {
   return -1;
 }
 
-export function attachZoneDrawing(canvas: HTMLCanvasElement) {
-  let drawStart: { x: number; y: number } | null = null;
+let drawStart: { x: number; y: number } | null = null;
 
-  canvas.addEventListener("mousedown", (e: MouseEvent) => {
-    if (advState.rail !== "objects" || e.button !== 0) return;
-    const m = curMap();
-    if (!m) return;
-    const raw = tileCoord(canvas, e);
-    const cell = snap(raw);
-    if (!inBounds(m, cell)) return;
+/** The zone tool itself. Points are in tiles, with fractions; whichever picture
+ *  the author draws on (the Advanced canvas, Atlas Studio's stage) supplies them. */
+export function zoneDown(raw: { x: number; y: number }) {
+  const m = curMap();
+  if (!m) return;
+  const cell = snap(raw);
+  if (!inBounds(m, cell)) return;
 
-    if (advState.zoneTool === "select") {
-      // vertex drag on the selected zone, else pick a zone under the cursor
-      const sel = advState.selectedZoneId != null ? findZone(m, advState.selectedZoneId) : null;
-      if (sel) {
-        const vi = vertexNear(sel, raw.x, raw.y);
-        if (vi >= 0) { advState.vertexDrag = { zoneId: sel.id, index: vi }; pushUndo("Edit zone"); return; }
-      }
-      const hit = zoneAtPoint((m.zones as MapZone[]) || [], raw.x, raw.y);
-      advState.selectedZoneId = hit ? hit.id : null;
-      advHooks.rebuildObjects();
-      advHooks.render();
-      return;
+  if (advState.zoneTool === "select") {
+    // vertex drag on the selected zone, else pick a zone under the cursor
+    const sel = advState.selectedZoneId != null ? findZone(m, advState.selectedZoneId) : null;
+    if (sel) {
+      const vi = vertexNear(sel, raw.x, raw.y);
+      if (vi >= 0) { advState.vertexDrag = { zoneId: sel.id, index: vi }; pushUndo("Edit zone"); return; }
     }
-
-    if (advState.zoneTool === "point") {
-      pushUndo("Add zone");
-      const z = addZone(m, advState.activeKind, { type: "point", x: cell.x, y: cell.y });
-      advState.selectedZoneId = z.id;
-      afterZoneEdit(); advHooks.rebuildObjects();
-      return;
-    }
-
-    if (advState.zoneTool === "poly") {
-      if (!advState.polyPts) advState.polyPts = [];
-      advState.polyPts.push({ x: cell.x, y: cell.y });
-      advState.zoneDraft = { type: "poly", pts: advState.polyPts.slice() };
-      advHooks.render();
-      return;
-    }
-
-    // rect / ellipse: drag out
-    drawStart = cell;
-    advState.zoneDraft = advState.zoneTool === "rect"
-      ? { type: "rect", x: cell.x, y: cell.y, w: 0, h: 0 }
-      : { type: "ellipse", cx: cell.x, cy: cell.y, rx: 0, ry: 0 };
+    const hit = zoneAtPoint((m.zones as MapZone[]) || [], raw.x, raw.y);
+    advState.selectedZoneId = hit ? hit.id : null;
+    advHooks.rebuildObjects();
     advHooks.render();
-  });
+    return;
+  }
 
-  canvas.addEventListener("mousemove", (e: MouseEvent) => {
-    if (advState.rail !== "objects") return;
-    const m = curMap();
-    if (!m) return;
-    const raw = tileCoord(canvas, e);
-    const cell = snap(raw);
-    advState.hoverCell = inBounds(m, cell) ? cell : null;
-
-    if (advState.vertexDrag) {
-      const z = findZone(m, advState.vertexDrag.zoneId);
-      if (z) { z.shape = moveVertex(z.shape, advState.vertexDrag.index, cell.x, cell.y); advHooks.render(); }
-      return;
-    }
-    if (drawStart) {
-      if (advState.zoneTool === "rect") {
-        const x1 = Math.min(drawStart.x, cell.x), y1 = Math.min(drawStart.y, cell.y);
-        advState.zoneDraft = { type: "rect", x: x1, y: y1, w: Math.abs(cell.x - drawStart.x), h: Math.abs(cell.y - drawStart.y) };
-      } else {
-        const cx = (drawStart.x + cell.x) / 2, cy = (drawStart.y + cell.y) / 2;
-        advState.zoneDraft = { type: "ellipse", cx, cy, rx: Math.abs(cell.x - drawStart.x) / 2, ry: Math.abs(cell.y - drawStart.y) / 2 };
-      }
-      advHooks.render();
-    } else if (advState.zoneTool === "poly" && advState.polyPts && advState.polyPts.length) {
-      // rubber-band the last segment to the cursor
-      advState.zoneDraft = { type: "poly", pts: [...advState.polyPts, { x: cell.x, y: cell.y }] };
-      advHooks.render();
-    }
-  });
-
-  const finishDrag = () => {
-    if (advState.vertexDrag) {
-      advState.vertexDrag = null;
-      afterZoneEdit(); advHooks.rebuildObjects();
-      return;
-    }
-    if (!drawStart) return;
-    const m = curMap();
-    const draft = advState.zoneDraft;
-    drawStart = null;
-    advState.zoneDraft = null;
-    if (!m || !draft) return;
-    // reject a zero-area drag (a stray click)
-    if (draft.type === "rect" && (draft.w < 1 || draft.h < 1)) { advHooks.render(); return; }
-    if (draft.type === "ellipse" && (draft.rx < 0.5 || draft.ry < 0.5)) { advHooks.render(); return; }
+  if (advState.zoneTool === "point") {
     pushUndo("Add zone");
-    const z = addZone(m, advState.activeKind, draft);
+    const z = addZone(m, advState.activeKind, { type: "point", x: cell.x, y: cell.y });
     advState.selectedZoneId = z.id;
     afterZoneEdit(); advHooks.rebuildObjects();
-  };
-  canvas.addEventListener("mouseup", finishDrag);
+    return;
+  }
 
-  // double-click commits the in-progress polygon (needs ≥3 points)
+  if (advState.zoneTool === "poly") {
+    if (!advState.polyPts) advState.polyPts = [];
+    advState.polyPts.push({ x: cell.x, y: cell.y });
+    advState.zoneDraft = { type: "poly", pts: advState.polyPts.slice() };
+    advHooks.render();
+    return;
+  }
+
+  // rect / ellipse: drag out
+  drawStart = cell;
+  advState.zoneDraft = advState.zoneTool === "rect"
+    ? { type: "rect", x: cell.x, y: cell.y, w: 0, h: 0 }
+    : { type: "ellipse", cx: cell.x, cy: cell.y, rx: 0, ry: 0 };
+  advHooks.render();
+}
+
+export function zoneMove(raw: { x: number; y: number }) {
+  const m = curMap();
+  if (!m) return;
+  const cell = snap(raw);
+  advState.hoverCell = inBounds(m, cell) ? cell : null;
+
+  if (advState.vertexDrag) {
+    const z = findZone(m, advState.vertexDrag.zoneId);
+    if (z) { z.shape = moveVertex(z.shape, advState.vertexDrag.index, cell.x, cell.y); advHooks.render(); }
+    return;
+  }
+  if (drawStart) {
+    if (advState.zoneTool === "rect") {
+      const x1 = Math.min(drawStart.x, cell.x), y1 = Math.min(drawStart.y, cell.y);
+      advState.zoneDraft = { type: "rect", x: x1, y: y1, w: Math.abs(cell.x - drawStart.x), h: Math.abs(cell.y - drawStart.y) };
+    } else {
+      const cx = (drawStart.x + cell.x) / 2, cy = (drawStart.y + cell.y) / 2;
+      advState.zoneDraft = { type: "ellipse", cx, cy, rx: Math.abs(cell.x - drawStart.x) / 2, ry: Math.abs(cell.y - drawStart.y) / 2 };
+    }
+    advHooks.render();
+  } else if (advState.zoneTool === "poly" && advState.polyPts && advState.polyPts.length) {
+    // rubber-band the last segment to the cursor
+    advState.zoneDraft = { type: "poly", pts: [...advState.polyPts, { x: cell.x, y: cell.y }] };
+    advHooks.render();
+  }
+}
+
+/** A zone is being drawn or resized right now. */
+export function zoneBusy(): boolean { return !!(advState.vertexDrag || drawStart); }
+
+export function zoneUp() {
+  if (advState.vertexDrag) {
+    advState.vertexDrag = null;
+    afterZoneEdit(); advHooks.rebuildObjects();
+    return;
+  }
+  if (!drawStart) return;
+  const m = curMap();
+  const draft = advState.zoneDraft;
+  drawStart = null;
+  advState.zoneDraft = null;
+  if (!m || !draft) return;
+  // reject a zero-area drag (a stray click)
+  if (draft.type === "rect" && (draft.w < 1 || draft.h < 1)) { advHooks.render(); return; }
+  if (draft.type === "ellipse" && (draft.rx < 0.5 || draft.ry < 0.5)) { advHooks.render(); return; }
+  pushUndo("Add zone");
+  const z = addZone(m, advState.activeKind, draft);
+  advState.selectedZoneId = z.id;
+  afterZoneEdit(); advHooks.rebuildObjects();
+}
+
+/** Double-click commits the in-progress polygon (needs ≥3 points). */
+export function zoneDouble() {
+  const m = curMap();
+  if (advState.zoneTool !== "poly" || !m || !advState.polyPts) return;
+  const pts = advState.polyPts;
+  advState.polyPts = null;
+  advState.zoneDraft = null;
+  if (pts.length < 3) { advHooks.render(); return; }
+  pushUndo("Add zone");
+  const z = addZone(m, advState.activeKind, { type: "poly", pts });
+  advState.selectedZoneId = z.id;
+  afterZoneEdit(); advHooks.rebuildObjects();
+}
+
+export function attachZoneDrawing(canvas: HTMLCanvasElement) {
+  const mine = () => advState.rail === "objects";
+  canvas.addEventListener("mousedown", (e: MouseEvent) => { if (mine() && e.button === 0) zoneDown(tileCoord(canvas, e)); });
+  canvas.addEventListener("mousemove", (e: MouseEvent) => { if (mine()) zoneMove(tileCoord(canvas, e)); });
+  canvas.addEventListener("mouseup", zoneUp);
   canvas.addEventListener("dblclick", (e: MouseEvent) => {
-    if (advState.rail !== "objects" || advState.zoneTool !== "poly") return;
-    const m = curMap();
-    if (!m || !advState.polyPts) return;
+    if (!mine() || advState.zoneTool !== "poly" || !advState.polyPts) return;
     e.preventDefault();
-    const pts = advState.polyPts;
-    advState.polyPts = null;
-    advState.zoneDraft = null;
-    if (pts.length < 3) { advHooks.render(); return; }
-    pushUndo("Add zone");
-    const z = addZone(m, advState.activeKind, { type: "poly", pts });
-    advState.selectedZoneId = z.id;
-    afterZoneEdit(); advHooks.rebuildObjects();
+    zoneDouble();
   });
-
   canvas.addEventListener("mouseleave", () => {
-    if (advState.rail !== "objects") return;
+    if (!mine()) return;
     advState.hoverCell = null;
-    if (advState.vertexDrag || drawStart) finishDrag();
+    if (zoneBusy()) zoneUp();
     else advHooks.render();
   });
 }
@@ -236,6 +243,7 @@ export function cancelZoneDraft() {
   advState.polyPts = null;
   advState.zoneDraft = null;
   advState.vertexDrag = null;
+  drawStart = null;
 }
 
 /** patch helper re-exported so the inspector can nudge a shape numerically. */

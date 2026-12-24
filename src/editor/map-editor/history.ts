@@ -25,7 +25,9 @@ import { type ScopeSpec, cloneScoped, restoreScoped } from "../scoped-restore";
 const STACK_MAX = 60;
 
   // ---- map snapshots (tiles, shadows, passability, heights, events) ----
-  export function snapshotOf(mapId: any, label?: string) {
+  /** `look` also captures the map's lamps and light settings, for edits that
+   *  change them (Studio's Light tab); other steps leave those alone. */
+  export function snapshotOf(mapId: any, label?: string, look = false) {
     const m = RA.byId(S.proj.maps, mapId);
     // layersAdv (Phase 8) carries the generalized stack incl. tile-layer data;
     // clone it too or Advanced-editor paints/reorders would not undo. Absent on
@@ -35,7 +37,9 @@ const STACK_MAX = 60;
     // tags are captured too so a Region-mode paint and an Automap `setRegion`
     // Apply both undo (this closed a latent gap — region edits pushed undo but
     // regions was not in the snapshot). Absent ⇒ undefined round-trips.
-    return { kind: "map", label: label || "Map edit", mapId, layers: RA.clone(m.layers), shadows: shadowsOf(m).slice(), passOv: passOvOf(m).slice(), heights: heightsOf(m).slice(), events: RA.clone(m.events), layersAdv: m.layersAdv ? RA.clone(m.layersAdv) : undefined, zones: m.zones ? RA.clone(m.zones) : undefined, regions: m.regions ? m.regions.slice() : undefined };
+    return { kind: "map", label: label || "Map edit", mapId, layers: RA.clone(m.layers), shadows: shadowsOf(m).slice(), passOv: passOvOf(m).slice(), heights: heightsOf(m).slice(), events: RA.clone(m.events), layersAdv: m.layersAdv ? RA.clone(m.layersAdv) : undefined, zones: m.zones ? RA.clone(m.zones) : undefined, regions: m.regions ? m.regions.slice() : undefined,
+      build: m.build ? RA.clone(m.build) : undefined, // 3D pieces (Atlas Studio)
+      look: look ? { hd2d: m.hd2d ? RA.clone(m.hd2d) : undefined, lights: m.lights ? RA.clone(m.lights) : undefined } : undefined };
   }
   export function applySnapshot(s: any) {
     const m = RA.byId(S.proj.maps, s.mapId);
@@ -44,12 +48,14 @@ const STACK_MAX = 60;
     m.layersAdv = s.layersAdv;
     m.zones = s.zones;
     m.regions = s.regions;
+    if (s.build) m.build = s.build; else delete m.build;
+    if (s.look) { m.hd2d = s.look.hd2d; m.lights = s.look.lights; }
     if (S.curMapId !== s.mapId) { S.curMapId = s.mapId; rebuildMapList(); }
     S.selectedEvent = null;
     touch(); renderMap(); refreshToolbar();
   }
-  export function pushUndo(label?: string) {
-    S.undoStack.push(snapshotOf(S.curMapId, label));
+  export function pushUndo(label?: string, look = false) {
+    S.undoStack.push(snapshotOf(S.curMapId, label, look));
     if (S.undoStack.length > STACK_MAX) S.undoStack.shift();
     S.redoStack.length = 0;
     refreshToolbar();
@@ -78,7 +84,7 @@ const STACK_MAX = 60;
   function captureOf(e: any) {
     return e.kind === "scope"
       ? { kind: "scope", label: e.label, scope: e.scope, data: cloneScoped(e.scope) }
-      : snapshotOf(e.mapId, e.label);
+      : snapshotOf(e.mapId, e.label, !!e.look);
   }
   function applyEntry(e: any) {
     if (e.kind === "scope") applyScoped(e); else applySnapshot(e);

@@ -38,6 +38,8 @@ import { Plugins } from "../plugin-runtime.js";
 import { updateZonePresence, seedZonePresence, zoneEncounterPool, mapHasZones } from "./zone-runtime.js";
 import { cameraView, hdIsLive } from "../camera.js";
 import { makeCam, pickTile } from "../../shared/hd-camera.js";
+import { buildGridOf, coverAt } from "../../shared/blocks.js";
+import { pickMap, screenRay } from "../../shared/build-pick.js";
 import { updatePresentation, tickTimer, resetScroll } from "./presentation-runtime.js";
 import { fadeTo } from "../message.js";
 import { render } from "../render-glue.js";
@@ -49,6 +51,7 @@ import {
   entityAt,
   blockingEventAt,
   tilePassable,
+  stepLevel,
   canEntityPass,
   startMove,
   dirTo,
@@ -446,9 +449,11 @@ function applyPlayerIntent(intent: InputIntent): void {
           blocker.page.commands.length
         ) {
           runEventBlocking(blocker, PLAYER_CTX); // the walking player triggered it
-        } else if (tilePassable(nx, ny) && !blocker) {
+        } else if (tilePassable(nx, ny) && stepLevel(p.x, p.y, nx, ny) && !blocker) {
           startMove(p, d);
           p.animT = p.animT || 0;
+        } else if (!blocker && (dx === 0 || dy === 0)) {
+          bumpDoor(nx, ny);
         }
       }
     }
@@ -462,6 +467,19 @@ function applyPlayerIntent(intent: InputIntent): void {
   // channel as everyone else's (§C5). Unreachable in solo — nothing emits
   // these intents there (the dev/e2e hook and future UI are room-only).
   if (intent.k === "partyInvite" || intent.k === "partyLeave") handlePartyIntent(0, intent);
+}
+
+/** A house built from 3D pieces has no tile to step onto behind its door: the
+ *  door is a picture on a solid wall. So walking INTO a wall runs the touch
+ *  event placed on that tile, and doors work the way beginners expect. Only on
+ *  maps with 3D pieces — everywhere else a wall is just a wall. */
+function bumpDoor(x: number, y: number): void {
+  const build = buildGridOf(ctx.map);
+  if (!build || !coverAt(build, x, y)) return;
+  const door = entityAt(x, y).find(
+    (rt: any) => rt.page.trigger === "touch" && rt.page.commands.length,
+  );
+  if (door) runEventBlocking(door, PLAYER_CTX);
 }
 
 /** Beacon MP6·A: one party-verb dispatcher for the authority's own player and
@@ -523,6 +541,7 @@ function applyRemoteIntent(pid: number, intent: InputIntent): void {
   // peer on another map free-roams (D-0: headless per-zone collision is MP8).
   if (e.mapId === G.mapId) {
     if (!diagonalStepClear(e.x, e.y, d, tilePassable)) return;
+    if (!stepLevel(e.x, e.y, nx, ny)) return;
     if (!tilePassable(nx, ny) || blockingEventAt(nx, ny)) return;
     if (G.player && G.player.x === nx && G.player.y === ny) return; // don't stack on the host
   }
@@ -792,6 +811,10 @@ function tileAtScreen(sx: number, sy: number): { x: number; y: number } | null {
   if (hd) {
     const tilt = m.hd2d && m.hd2d.tilt != null ? Number(m.hd2d.tilt) : 50;
     const cam = makeCam(camX, camY, ctx.SCREEN_W, ctx.SCREEN_H, ctx.cameraZoom, tilt);
+    if (buildGridOf(m)) { // 3D pieces: whatever solid the tap really landed on
+      const hit = pickMap(m, screenRay(cam, sx, sy, TILE));
+      return hit && { x: hit.x, y: hit.y };
+    }
     const heightAt = (x: number, y: number) =>
       m.heights && x >= 0 && y >= 0 && x < m.width && y < m.height
         ? Number(m.heights[y * m.width + x]) || 0
@@ -822,7 +845,8 @@ export function handleMapTap(clientX: number, clientY: number): void {
   const tapped = tileAtScreen(sx, sy);
   if (!tapped) return;
   const { x: tx, y: ty } = tapped;
-  const passable = (x: number, y: number) => tilePassable(x, y) && !blockingEventAt(x, y);
+  const passable = (x: number, y: number, fx: number, fy: number) =>
+    tilePassable(x, y) && !blockingEventAt(x, y) && stepLevel(fx, fy, x, y);
   const target = entityAt(tx, ty).find(
     (rt: any) => rt.page.trigger === "action" && rt.page.commands.length,
   );

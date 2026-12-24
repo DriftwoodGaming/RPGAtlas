@@ -49,6 +49,10 @@ import {
 import { openTutorials } from "./tutorials";
 import { openCommandPalette } from "./command-palette";
 import { managerActive } from "./project-manager/manager-host";
+import { studioChanged, studioOn } from "./studio/studio-state";
+import { buildStudioBar, cycleTask } from "./studio/bar";
+import { in3d, setView } from "./studio/stage";
+import { liveStart } from "./studio/live";
 
 const t = editorI18n.t;
 // The dialogue workspace's dense authoring body is English-first like the
@@ -85,6 +89,7 @@ export interface EditorCommand {
   run: () => void;
   labelKey?: string;          // set at registration (label/tip are re-localized on language change)
   tipKey?: string;
+  studio?: boolean;           // only makes sense in Atlas Studio (kept out of the classic palette)
   btn?: any;                  // toolbar button, when the command is on the toolbar
 }
 export const ACT: Record<string, EditorCommand> = {};
@@ -141,6 +146,7 @@ act("play", { label: "Playtest", icon: "play", key: "F5", tip: "Save and run the
   // we never build a window from a command (trap 2). saves/ slots stay in browser
   // storage for 2.0.0.
   saveNow();
+  liveStart(); // from here on, map edits follow into the running game
   if (host.isTauri) {
     host.openPlaytest().catch((e: any) => alert("Could not open play-test window: " + ((e && e.message) || e)));
   } else {
@@ -175,7 +181,8 @@ function showDesktopFoldersNote() {
   });
 }
 act("mapprops", { label: "Map Properties…", run: openMapProps });
-act("hdpreview", { label: "HD-2D Viewport", icon: "hd2d", key: "F2", tip: "Show the live HD-2D viewport panel (renders this map with its HD-2D settings; drag light gizmos)", active: () => isViewportVisible(), run: toggleViewport });
+act("hdpreview", { label: "HD-2D Viewport", icon: "hd2d", key: "F2", tip: "Show the live HD-2D viewport panel (renders this map with its HD-2D settings; drag light gizmos)", active: () => (studioOn() ? in3d() : isViewportVisible()),
+  run() { if (studioOn()) setView(in3d() ? "flat" : "3d"); else toggleViewport(); } });
 act("worldview", { label: "World View", icon: "map", key: "F3", tip: "Show the World View — a bird's-eye map-connection graph (drag maps to arrange, drag arrows to re-link)", active: () => isWorldVisible(), run: toggleWorld });
 
 // Unified undo (Stage F): the menu/palette rows and toolbar tooltips name what
@@ -265,6 +272,8 @@ const TOOLBAR = [
 export function buildToolbar() {
   const bar = $("toolbar");
   bar.innerHTML = "";
+  for (const id of Object.keys(ACT)) ACT[id].btn = undefined;
+  if (studioOn()) { buildStudioBar(bar); return; }
   TOOLBAR.forEach((group, gi) => {
     if (gi) bar.appendChild(h("span", { class: "tb-sep" }));
     for (const id of group) {
@@ -289,6 +298,7 @@ export function refreshToolbar() {
     a.btn.disabled = !!(a.enabled && !a.enabled());
     if (a.menuLabel) a.btn.title = a.menuLabel() + (a.key ? "  (" + a.key + ")" : "");
   }
+  studioChanged(); // Atlas Studio's panels follow the same state
 }
 
 // The browser build gains the "Where's my game saved?" note (H6·B); desktop/fakehost,
@@ -304,12 +314,28 @@ const MENUS = [
   { label: "Layer", items: ["layer-auto", "layer-ground", "layer-decor", "layer-decor2", "layer-over"] },
   { label: "Advanced", items: ["panel-advanced", "terrain-studio", "-", "adv-automap", "adv-automap-preview", "adv-automap-apply", "-", "adv-flip-h", "adv-flip-v", "adv-rotate", "-", "adv-capture-stamp", "adv-stamp-random"] },
   { label: "Scale", items: ["zoomin", "zoomout", "zoom1", "zoomfit"] },
-  { label: "View", items: ["panel-maps", "panel-tiles", "panel-map", "panel-advanced", "panel-console", "panel-inspector", "hdpreview", "worldview", "-", "focus-next-panel", "-", "dock-reset", "dock-save", "dock-load"] },
+  { label: "View", items: ["panel-maps", "panel-tiles", "panel-map", "panel-advanced", "panel-console", "panel-inspector", "hdpreview", "worldview", "-", "focus-next-panel", "-", "dock-reset", "dock-save", "dock-load", "-", "ui-switch"] },
   { label: "Tools", items: ["db", "dialogue", "plugins", "audio", "search", "resources", "assetbrowser", "import-assets", "chargen", "-", "autotile-import", "-", "cmdpal"] },
   { label: "Generators", items: ["generators", "-", ...QUICK_GENERATOR_IDS.map((id) => "generator-" + id)] },
   { label: "Game", items: ["play", "panel-inspector", "projectcheck", "build", "-", "mapprops", "hdpreview", "mode-start"] },
   { label: "Help", items: ["language", "-", "shortcuts", "patchnotes", "help", "tutorials", "about"] },
 ];
+// Atlas Studio's menus: the same commands, sorted by its task tabs.
+const STUDIO_MENUS = [
+  { label: "File", items: FILE_ITEMS },
+  { label: "Edit", items: ["undo", "redo", "-", "cut", "copy", "paste", "-", "deselect"] },
+  { label: "Map", items: ["mapprops", "mode-start", "-", "tool-pen", "tool-erase", "tool-rect", "tool-circle", "tool-fill", "tool-shadow", "-",
+    "mode-height", "build-height-picture", "-", "mode-pass", "mode-region", "mode-zone", "-", "adv-capture-stamp", "adv-automap", "terrain-studio", "autotile-import"] },
+  { label: "Build", items: ["build-select", "build-place", "build-paint", "build-erase", "light-lamp", "-", "build-turn", "build-raise", "build-lower", "build-duplicate", "build-delete", "-",
+    "build-group", "build-ungroup", "build-save"] },
+  { label: "View", items: ["view-3d", "view-flat", "view-grid", "-", "zoomin", "zoomout", "zoom1", "zoomfit", "-",
+    "panel-maps", "panel-library", "panel-outline", "panel-settings", "panel-console", "panel-inspector", "worldview", "-", "dock-reset", "dock-save", "dock-load", "-", "ui-switch"] },
+  { label: "Tools", items: ["db", "dialogue", "plugins", "audio", "search", "resources", "assetbrowser", "import-assets", "chargen", "-", "cmdpal"] },
+  { label: "Generators", items: ["generators", "-", ...QUICK_GENERATOR_IDS.map((id) => "generator-" + id)] },
+  { label: "Game", items: ["play", "live-playtest", "panel-inspector", "projectcheck", "build", "-", "mode-start"] },
+  { label: "Help", items: ["language", "-", "shortcuts", "patchnotes", "help", "tutorials", "about"] },
+];
+const menusNow = () => (studioOn() ? STUDIO_MENUS : MENUS);
 // Palette feed: every registered command with its localized label, key hint,
 // and a category derived from MENUS membership (first menu containing the id
 // wins; commands on no menu get "Other") — one source of truth for grouping.
@@ -322,12 +348,12 @@ export interface CommandEntry {
 }
 export function commandEntries(): CommandEntry[] {
   const category: Record<string, string> = {};
-  for (const menu of MENUS) {
+  for (const menu of menusNow()) {
     for (const it of menu.items) {
       if (it !== "-" && !(it in category)) category[it] = menu.label;
     }
   }
-  return Object.keys(ACT).map((id) => {
+  return Object.keys(ACT).filter((id) => studioOn() || !ACT[id].studio).map((id) => {
     const a = ACT[id];
     return {
       id,
@@ -373,7 +399,7 @@ function openMenuFor(menu: any, lab: any) {
 export function buildMenubar() {
   const nav = $("menus");
   nav.innerHTML = "";
-  for (const menu of MENUS) {
+  for (const menu of menusNow()) {
     const lab = h("span", { class: "menu-label" }, t(menu.label));
     lab.addEventListener("mousedown", (e: any) => {
       e.preventDefault(); e.stopPropagation();
@@ -394,6 +420,9 @@ export function buildMenubar() {
 }
 
 // ============================ modes / zoom ============================
+/** Atlas Studio's 3D view has its own camera; it answers these while it is on
+ *  screen (returning true = handled). */
+export const zoomHooks: { step?: (d: number) => boolean; set?: (z: number) => boolean; fit?: () => boolean; now?: () => number } = {};
 export function setMode(m: any) {
   S.mode = m;
   S.selectedEvent = null;
@@ -402,6 +431,7 @@ export function setMode(m: any) {
 }
 const MODE_CYCLE = ["map", "event", "pass", "height", "region"]; // "start" intentionally excluded
 export function cycleMode(dir: any) {
+  if (studioOn()) { cycleTask(dir); return; }
   let i = MODE_CYCLE.indexOf(S.mode);
   if (i < 0) i = 0; // "start"/unexpected -> enter at "map"
   const n = MODE_CYCLE.length;
@@ -416,25 +446,31 @@ export function setLayer(l: any) {
   renderMap(); refreshToolbar(); setStatus();
 }
 export function setZoom(z: any, pivot?: any) {
+  if (zoomHooks.set && zoomHooks.set(z)) return;
   z = Math.max(0.15, Math.min(3, z));
   const sc = $("mapscroll");
   const px = pivot ? pivot.x : sc.clientWidth / 2;
   const py = pivot ? pivot.y : sc.clientHeight / 2;
-  const wx = (sc.scrollLeft + px - 14) / S.zoom;  // 14 = #mapscroll padding
-  const wy = (sc.scrollTop + py - 14) / S.zoom;
+  const css = getComputedStyle(sc), padX = parseFloat(css.paddingLeft) || 0, padY = parseFloat(css.paddingTop) || 0;
+  const wx = (sc.scrollLeft + px - padX) / S.zoom;
+  const wy = (sc.scrollTop + py - padY) / S.zoom;
   S.zoom = z;
   renderMap();
-  sc.scrollLeft = wx * S.zoom + 14 - px;
-  sc.scrollTop = wy * S.zoom + 14 - py;
+  sc.scrollLeft = wx * S.zoom + padX - px;
+  sc.scrollTop = wy * S.zoom + padY - py;
   setStatus(); refreshToolbar();
 }
 export function zoomStep(d: any, pivot?: any) {
+  if (zoomHooks.step && zoomHooks.step(d)) return;
   let best = 0, bd = Infinity;
   ZOOMS.forEach((z: any, i: any) => { const dd = Math.abs(z - S.zoom); if (dd < bd) { bd = dd; best = i; } });
   setZoom(ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, best + d))], pivot);
 }
 export function zoomFit() {
+  if (zoomHooks.fit && zoomHooks.fit()) return;
   const m = curMap(), sc = $("mapscroll");
   if (!m) return;
-  setZoom(Math.min((sc.clientWidth - 30) / (m.width * TILE), (sc.clientHeight - 30) / (m.height * TILE), 1.5));
+  const css = getComputedStyle(sc);
+  const padX = parseFloat(css.paddingLeft) + parseFloat(css.paddingRight) + 2, padY = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) + 2;
+  setZoom(Math.min((sc.clientWidth - padX) / (m.width * TILE), (sc.clientHeight - padY) / (m.height * TILE), 1.5));
 }

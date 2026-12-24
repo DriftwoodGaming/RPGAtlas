@@ -18,6 +18,7 @@ import { viewportDirty } from "./hd-viewport";
 import { walkCommands } from "../event-editor/command-list";
 import { beginEdit, endEdit } from "../edit-scope";
 import { subTabs } from "../database/shared";
+import { shiftBuild } from "../../shared/blocks";
 
   // ============================ map list ============================
   export function rebuildMapList() {
@@ -847,19 +848,22 @@ import { subTabs } from "../database/shared";
             if (b1 || b2) m.battleback = { ...(b1 ? { back1: b1 } : {}), ...(b2 ? { back2: b2 } : {}) };
             else delete m.battleback; }
           { const nv = String(notesIn.value || ""); if (nv) m.notes = nv; else delete m.notes; }
+          // A tick keeps the strength that was set (by a mood, or in the Light tab).
+          const keep = (was: any, on: boolean) => (on ? was || true : false);
           m.hd2d = {
             enabled: hdW.enabled, tilt: hdW.tilt,
-            bloom: hdW.bloom, dof: hdW.dof,
-            fog: hdW.fog ? { color: hdW.fogColor } : false,
+            bloom: keep(hd.bloom, hdW.bloom), dof: keep(hd.dof, hdW.dof),
+            fog: hdW.fog ? { ...(hd.fog && typeof hd.fog === "object" ? hd.fog : {}), color: hdW.fogColor } : false,
             lights: hdW.lights, ambient: hdW.ambient,
-            shadows: hdW.shadows,
-            pointShadows: hdW.pointShadows,
-            water: hdW.water,
+            shadows: keep(hd.shadows, hdW.shadows),
+            pointShadows: keep(hd.pointShadows, hdW.pointShadows),
+            water: keep(hd.water, hdW.water),
             materials: hdW.materials,
             cliffs: hdW.cliffs,
             weather: hdW.weather || "",
             dropShadows: hdW.dropShadows,
-            aces: hdW.aces, fxaa: hdW.fxaa, ssao: hdW.ssao, vignette: hdW.vignette,
+            aces: hdW.aces, fxaa: hdW.fxaa, ssao: keep(hd.ssao, hdW.ssao), vignette: keep(hd.vignette, hdW.vignette),
+            ...(hd.sun ? { sun: hd.sun } : {}),
             lut: hdW.lut || "",
             dayNight: hdW.dayNight,
             timeOfDay: String(hdW.timeOfDay).trim() === ""
@@ -908,5 +912,6 @@ import { subTabs } from "../database/shared";
     };
     remapAdvLayers(m.layersAdv); // must run BEFORE m.width/m.height change
     m.width = w; m.height = h2;
+    if (m.build) m.build = shiftBuild(m.build, 0, 0, w, h2); // 3D pieces left on the map
     m.events = m.events.filter((e: any) => e.x < w && e.y < h2);
   }

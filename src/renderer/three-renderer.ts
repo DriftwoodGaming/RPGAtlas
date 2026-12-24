@@ -25,6 +25,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import * as THREE from "three";
+import { drawLayerCell } from "../shared/autotile-draw.js";
+import { buildGridOf, pieceShownAt, walkerHeight, type BuildGrid } from "../shared/blocks.js";
+import { buildQuads, tileRefKey, type TileRef } from "../shared/build-mesh.js";
+import type { MapPiece } from "../shared/schema.js";
 
 // Raw display-space pipeline: the prerendered canvases are authored in display
 // space and the classic renderer never color-converted anything.
@@ -1017,6 +1021,8 @@ export function createThreeRenderer(): any {
   // Bilinear height in tile units at a continuous tile position, so sprites
   // glide up cliffs during a step instead of popping.
   function sampleH(rx: number, ry: number): number {
+    // With 3D pieces a character stands on the exact surface (stairs, decks).
+    if (pieceGrid) return walkerHeight(pieceGrid, rx, ry);
     const x0 = Math.floor(rx),
       y0 = Math.floor(ry);
     const fx = rx - x0,
@@ -1269,6 +1275,7 @@ export function createThreeRenderer(): any {
     mapW = map.width;
     mapH = map.height;
     heights = map.heights || null;
+    pieceGrid = buildGridOf(map);
     mapDiag = (mapW + mapH) * TILE;
 
     const c = map.hd2d || {};
@@ -1504,6 +1511,268 @@ export function createThreeRenderer(): any {
       overheadGroup.add(mesh);
       mapDisposables.push(mesh.geometry, mesh.material as THREE.Material, ch.tex);
     }
+    rebuildPieces(map, map.build ? map.build.pieces : []);
+  }
+
+  // ---------------------------- 3D pieces (Atlas Studio) ----------------------------
+  // Blocks, slopes, roofs, fences and upright props of `map.build`, drawn from
+  // the shared quad list (src/shared/build-mesh.ts) into a few batches in the
+  // terrain group — so sun shadows, lamps, fog and reflections treat them like
+  // any other wall. Maps without pieces never reach any of this.
+  let pieceGrid: BuildGrid | null = null;
+  let pieceMeshes: THREE.Mesh[] = [];
+  let pieceDisposables: Array<{ dispose(): void }> = [];
+  const SLOT = TILE + 2; // one pixel of bleed guard around every picture
+  const PAGE_COLS = Math.floor(2048 / SLOT);
+  const PIECE_CHUNK = 12; // tiles per batch side, for view and lamp culling
+
+  const tileGlows = (id: number) => EMIS_TILES.has(TID(id)) || !!matOf(TID(id))?.glow;
+
+  /** Paint one square's picture (and what of it glows) for the pieces atlas. */
+  function paintTileRef(ref: TileRef, allGlow: boolean): { img: HTMLCanvasElement; glow: HTMLCanvasElement | null } {
+    const A = (window as any).Assets;
+    const mk = () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = TILE;
+      return c;
+    };
+    let base = mk();
+    const over = ref.over ? mk() : null;
+    if (ref.id) {
+      const g = base.getContext("2d")!;
+      if (ref.nb.length === 8) {
+        // Through the shared cell painter, so walls, roofs and terrain join up
+        // across the face exactly as they do when painted on the ground. The
+        // art varies with the cell's place in a four-tile pattern, so the cell
+        // is drawn at that place in a small stand-in map.
+        const S = 6, cx = 1 + ((ref.px + 3) & 3), cy = 1 + ((ref.py + 3) & 3);
+        const arr = new Array(S * S).fill(0);
+        const around = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+        around.forEach(([dx, dy], i) => { arr[(cy + dy) * S + cx + dx] = Math.max(0, ref.nb[i]); });
+        arr[cy * S + cx] = ref.id;
+        drawLayerCell(g, arr, S, S, cx, cy, 0, 0, TILE, A.drawTile);
+      } else drawLayerCell(g, [ref.id], 1, 1, 0, 0, 0, 0, TILE, A.drawTile);
+      if (ref.solid) base = fillSquare(base);
+    }
+    if (over) drawLayerCell(over.getContext("2d")!, [ref.over], 1, 1, 0, 0, 0, 0, TILE, A.drawTile);
+    const img = mk();
+    const ig = img.getContext("2d")!;
+    ig.drawImage(base, 0, 0);
+    if (over) ig.drawImage(over, 0, 0);
+    let glow: HTMLCanvasElement | null = null;
+    if (allGlow) glow = img;
+    else if (over && tileGlows(ref.over)) glow = over;
+    else if (ref.id && tileGlows(ref.id)) glow = base;
+    return { img, glow };
+  }
+
+  /** Make a picture cover its whole square. Furniture tiles (crates, shelves)
+   *  are drawn with a see-through margin: on the side of a block that margin
+   *  would be a hole, so the drawn part is stretched to the edges and any gap
+   *  left inside is backed with a darker shade of the picture. */
+  function fillSquare(src: HTMLCanvasElement): HTMLCanvasElement {
+    const px = src.getContext("2d")!.getImageData(0, 0, TILE, TILE).data;
+    let x0 = TILE, y0 = TILE, x1 = -1, y1 = -1, n = 0, holes = 0;
+    const sum = [0, 0, 0];
+    for (let y = 0; y < TILE; y++) {
+      for (let x = 0; x < TILE; x++) {
+        const i = (y * TILE + x) * 4;
+        if (px[i + 3] < 128) { holes++; continue; }
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        sum[0] += px[i]; sum[1] += px[i + 1]; sum[2] += px[i + 2]; n++;
+      }
+    }
+    if (!holes || !n) return src;
+    const out = document.createElement("canvas");
+    out.width = out.height = TILE;
+    const g = out.getContext("2d")!;
+    g.imageSmoothingEnabled = false;
+    g.fillStyle = "rgb(" + sum.map((v) => Math.round((v / n) * 0.5)).join(",") + ")";
+    g.fillRect(0, 0, TILE, TILE);
+    g.drawImage(src, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, 0, TILE, TILE);
+    return out;
+  }
+
+  /** Replace the drawn pieces. The editor calls this (through updatePieces) on
+   *  every drag, so it touches nothing else in the scene. */
+  function rebuildPieces(map: any, pieces: MapPiece[]): void {
+    for (const m of pieceMeshes) {
+      terrainGroup.remove(m);
+      (m.userData.depthMat as THREE.Material | undefined)?.dispose();
+    }
+    for (const d of pieceDisposables) d.dispose();
+    pieceMeshes = [];
+    pieceDisposables = [];
+    if (!pieces.length) return;
+
+    const slots = new Map<string, { page: number; col: number; row: number; glows: boolean }>();
+    type Page = { canvas: HTMLCanvasElement; glow: HTMLCanvasElement | null; used: number };
+    const pages: Page[] = [];
+    // Every picture first, so the pages can be sized to what is really used.
+    const quads = buildQuads(pieces);
+    const need = new Set(quads.map((q) => (q.piece.glow ? "g" : "") + tileRefKey(q.ref))).size;
+    const perPage = PAGE_COLS * PAGE_COLS;
+    const pageFor = (): Page => {
+      let p = pages[pages.length - 1];
+      if (!p || p.used >= perPage) {
+        const left = Math.min(perPage, need - pages.length * perPage);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.min(PAGE_COLS, left) * SLOT;
+        canvas.height = Math.ceil(left / PAGE_COLS) * SLOT;
+        p = { canvas, glow: null, used: 0 };
+        pages.push(p);
+      }
+      return p;
+    };
+    // A picture with its outermost pixels repeated once all round.
+    const blit = (g: CanvasRenderingContext2D, src: HTMLCanvasElement, x: number, y: number) => {
+      const T1 = TILE - 1;
+      g.drawImage(src, 0, 0, TILE, 1, x + 1, y, TILE, 1);
+      g.drawImage(src, 0, T1, TILE, 1, x + 1, y + TILE + 1, TILE, 1);
+      g.drawImage(src, 0, 0, 1, TILE, x, y + 1, 1, TILE);
+      g.drawImage(src, T1, 0, 1, TILE, x + TILE + 1, y + 1, 1, TILE);
+      g.drawImage(src, x + 1, y + 1);
+    };
+    const slotOf = (ref: TileRef, allGlow: boolean) => {
+      const key = (allGlow ? "g" : "") + tileRefKey(ref);
+      let s = slots.get(key);
+      if (!s) {
+        const p = pageFor();
+        const col = p.used % PAGE_COLS, row = Math.floor(p.used / PAGE_COLS);
+        p.used++;
+        const { img, glow } = paintTileRef(ref, allGlow);
+        blit(p.canvas.getContext("2d")!, img, col * SLOT, row * SLOT);
+        if (glow) {
+          if (!p.glow) {
+            p.glow = document.createElement("canvas");
+            p.glow.width = p.canvas.width;
+            p.glow.height = p.canvas.height;
+          }
+          blit(p.glow.getContext("2d")!, glow, col * SLOT, row * SLOT);
+        }
+        s = { page: pages.length - 1, col, row, glows: !!glow };
+        slots.set(key, s);
+      }
+      return s;
+    };
+
+    type Batch = { page: number; glows: boolean; when: string; lamp: boolean; verts: number[]; rect: any };
+    const batches = new Map<string, Batch>();
+    for (const q of quads) {
+      const s = slotOf(q.ref, !!q.piece.glow);
+      const cx = Math.floor(q.p[0] / PIECE_CHUNK), cz = Math.floor(q.p[2] / PIECE_CHUNK);
+      const when = q.piece.when || "", lamp = !!q.piece.light;
+      const key = [s.page, s.glows, when, lamp, cx, cz].join("|");
+      let b = batches.get(key);
+      if (!b) {
+        b = { page: s.page, glows: s.glows, when, lamp, verts: [], rect: { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity } };
+        batches.set(key, b);
+      }
+      const cv = pages[s.page].canvas;
+      const P = (i: number, k: number) => q.p[i * 3 + k] * TILE;
+      const U_ = (i: number) => (s.col * SLOT + 1 + q.t[i * 2] * TILE) / cv.width;
+      const V_ = (i: number) => (s.row * SLOT + 1 + q.t[i * 2 + 1] * TILE) / cv.height;
+      quad(b.verts,
+        P(0, 0), P(0, 1), P(0, 2), U_(0), V_(0), P(1, 0), P(1, 1), P(1, 2), U_(1), V_(1),
+        P(2, 0), P(2, 1), P(2, 2), U_(2), V_(2), P(3, 0), P(3, 1), P(3, 2), U_(3), V_(3), q.tint);
+      for (let i = 0; i < 4; i++) {
+        b.rect.x0 = Math.min(b.rect.x0, P(i, 0)); b.rect.x1 = Math.max(b.rect.x1, P(i, 0));
+        b.rect.z0 = Math.min(b.rect.z0, P(i, 2)); b.rect.z1 = Math.max(b.rect.z1, P(i, 2));
+      }
+    }
+
+    const texes = pages.map((p) => makeTexture(p.canvas));
+    const auxes = pages.map((p) => (p.glow ? glowAux(p.glow) : null));
+    for (const t of texes) pieceDisposables.push(t);
+    for (const a of auxes) if (a) pieceDisposables.push(a.mat, a.emis);
+    for (const b of batches.values()) {
+      const mesh = batchMesh(b.verts, texes[b.page], b.glows ? auxes[b.page] : null);
+      mesh.userData.rect = b.rect;
+      mesh.userData.when = b.when;
+      mesh.userData.lamp = b.lamp;
+      terrainGroup.add(mesh);
+      pieceMeshes.push(mesh);
+      pieceDisposables.push(mesh.geometry, mesh.material as THREE.Material);
+    }
+  }
+
+  /** Material maps for glowing pieces: a flat normal, and the lit pixels. */
+  function glowAux(src: HTMLCanvasElement): { mat: THREE.DataTexture; emis: THREE.DataTexture } {
+    const w = src.width, h = src.height;
+    const px = src.getContext("2d")!.getImageData(0, 0, w, h).data;
+    const emis = new Uint8Array(w * h * 4);
+    for (let i = 0; i < w * h * 4; i += 4) {
+      if (!px[i + 3]) continue;
+      const lum = (px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114) / 255;
+      const e = Math.pow(lum, 1.2) * (px[i + 3] / 255);
+      emis[i] = px[i] * e; emis[i + 1] = px[i + 1] * e; emis[i + 2] = px[i + 2] * e; emis[i + 3] = 255;
+    }
+    const tex = (data: Uint8Array, tw: number, th: number) => {
+      const t = new THREE.DataTexture(data, tw, th, THREE.RGBAFormat, THREE.UnsignedByteType);
+      t.magFilter = t.minFilter = THREE.NearestFilter;
+      t.generateMipmaps = false;
+      t.colorSpace = THREE.NoColorSpace;
+      t.needsUpdate = true;
+      return t;
+    };
+    return { mat: tex(new Uint8Array([128, 255, 128, 0]), 1, 1), emis: tex(emis, w, h) };
+  }
+
+  /** Redraw only the 3D pieces of the map passed to setMap (after an edit).
+   *  `pieces` may differ from the map's own list: the editor adds the piece
+   *  being placed and leaves out hidden ones. False = no such map; the caller
+   *  does a full setMap. */
+  function updatePieces(map: any, pieces: MapPiece[]): boolean {
+    if (!ok || !lastMapArgs || lastMapArgs[2] !== map || (gl && gl.isContextLost())) return false;
+    pieceGrid = buildGridOf(map);
+    if (cfg.shadows > 0) fitSunCamera(map, cfg.sun);
+    rebuildPieces(map, pieces);
+    return true;
+  }
+
+  // The hero's outline when a wall hides them (maps with 3D pieces only): the
+  // same sprite quad again, drawn only where something is already in FRONT.
+  const outlineGroup = new THREE.Group();
+  outlineGroup.matrixAutoUpdate = false;
+  scene.add(outlineGroup);
+  let outline: { mesh: THREE.Mesh; buf: THREE.InterleavedBuffer; mat: THREE.RawShaderMaterial } | null = null;
+  function showOutline(from: ArrayLike<number> | null, tex: THREE.Texture | null): void {
+    if (!from) {
+      if (outline) outline.mesh.visible = false;
+      return;
+    }
+    if (!outline) {
+      const { geo, buf } = batchGeometry(new Array(36).fill(0), true);
+      const mat = new THREE.RawShaderMaterial({
+        vertexShader: DEPTH_VS,
+        fragmentShader:
+          "precision mediump float;\n" +
+          "in vec2 vUV;\nuniform sampler2D uTex;\nout vec4 outColor;\n" +
+          "void main() {\n  if (texture(uTex, vUV).a < 0.25) discard;\n" +
+          "  outColor = vec4(0.62, 0.78, 1.0, 1.0) * 0.42;\n}",
+        uniforms: { uDepthMVP: U.uMVP, uTex: { value: null } },
+      });
+      mat.glslVersion = THREE.GLSL3;
+      mat.blending = THREE.CustomBlending;
+      mat.blendEquation = THREE.AddEquation;
+      mat.blendSrc = THREE.OneFactor;
+      mat.blendDst = THREE.OneMinusSrcAlphaFactor;
+      mat.depthTest = true;
+      mat.depthWrite = false;
+      mat.depthFunc = THREE.GreaterDepth;
+      mat.transparent = false;
+      mat.side = THREE.DoubleSide;
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      mesh.matrixAutoUpdate = false;
+      outlineGroup.add(mesh);
+      outline = { mesh, buf, mat };
+    }
+    (outline.buf.array as Float32Array).set(from);
+    outline.buf.needsUpdate = true;
+    outline.mat.uniforms.uTex.value = tex;
+    outline.mesh.visible = true;
   }
 
   // ---------------------------- sun shadows (Stage B) ----------------------------
@@ -1547,6 +1816,7 @@ export function createThreeRenderer(): any {
     const dir = [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
     let maxH = 0;
     if (map.heights) for (const v of map.heights) if (v > maxH) maxH = Number(v);
+    if (pieceGrid) maxH = Math.max(maxH, pieceGrid.maxH);
     const wpx = map.width * TILE,
       hpx = map.height * TILE,
       top = (maxH + 2) * TILE;
@@ -1613,7 +1883,7 @@ export function createThreeRenderer(): any {
     // reach the depth passes at all — they'd draw with their own camera-space
     // shaders and pollute the light's depth map.
     const wasVisible: Array<[THREE.Group, boolean]> = [];
-    for (const g of [waterGroup, dropGroup, weatherGroup]) {
+    for (const g of [waterGroup, dropGroup, weatherGroup, outlineGroup]) {
       wasVisible.push([g, g.visible]);
       g.visible = false;
     }
@@ -1701,7 +1971,8 @@ export function createThreeRenderer(): any {
         for (const mesh of meshes) {
           const ud = mesh.userData;
           let out = false;
-          if (ud.rect) {
+          if (ud.lamp) out = true; // a lamp must not stand in its own light
+          else if (ud.rect) {
             const dx = Math.max(ud.rect.x0 - lx, 0, lx - ud.rect.x1);
             const dz = Math.max(ud.rect.z0 - lz, 0, lz - ud.rect.z1);
             out = Math.hypot(dx, dz) > range + TILE;
@@ -1768,6 +2039,7 @@ export function createThreeRenderer(): any {
     waterGroup.visible = false;
     dropGroup.visible = false;
     weatherGroup.visible = false;
+    outlineGroup.visible = false;
     U.uClipY.value[0] = 1;
     U.uClipY.value[1] = WATER_Y + 0.5;
     U.uMVP.value.fromArray(mul(mvp, MIRROR_Y));
@@ -1780,6 +2052,7 @@ export function createThreeRenderer(): any {
     waterGroup.visible = true;
     dropGroup.visible = true;
     weatherGroup.visible = true;
+    outlineGroup.visible = true;
     U.uReflect.value = reflectRT!.texture;
   }
 
@@ -1797,6 +2070,7 @@ export function createThreeRenderer(): any {
       for (const child of g.children) {
         const rect = child.userData.rect;
         if (!rect) continue;
+        if (child.userData.off) { child.visible = false; continue; } // asleep until night/day
         child.visible =
           !on || !(rect.x1 < x0 || rect.x0 > x1 || rect.z1 < z0 || rect.z0 > z1);
       }
@@ -1983,7 +2257,20 @@ export function createThreeRenderer(): any {
   // Render one frame. camX/camY are the engine's clamped 2D camera origin; the
   // look-at target reuses them so the 3D camera tracks like the 2D one.
   // sprites: [{canvas, rx, ry, pr}] in tile coords; pr 0|1|2 = below/same/above.
+  /** `extra.look` is for the editor only: "sharp" leaves out the blur, "plain"
+   *  also leaves out fog, vignette and colour, so a dark map can be worked on. */
   function renderFrame(w: number, h: number, camX: number, camY: number, sprites: any[], extra: any) {
+    if (!extra || !extra.look) return drawFrame(w, h, camX, camY, sprites, extra);
+    const own = cfg;
+    cfg = { ...cfg, dof: 0 };
+    if (extra.look === "plain") cfg = { ...cfg, fog: null, vignette: 0, grade: gradeFor(""), dayNight: false };
+    try {
+      return drawFrame(w, h, camX, camY, sprites, extra);
+    } finally {
+      cfg = own;
+    }
+  }
+  function drawFrame(w: number, h: number, camX: number, camY: number, sprites: any[], extra: any) {
     if (!ok || !renderer || !gl || gl.isContextLost()) return null;
     extra = extra || {};
     const r = renderer;
@@ -2015,8 +2302,10 @@ export function createThreeRenderer(): any {
 
     if (cfg.fog) {
       U.uFog.value.set([cfg.fog.color[0], cfg.fog.color[1], cfg.fog.color[2], 1]);
-      U.uFogRange.value[0] = cfg.fog.near || dist;
-      U.uFogRange.value[1] = cfg.fog.far || dist * 2.2;
+      // `fogShift`: the editor looks from further away than the game does.
+      const shift = Number(extra.fogShift) || 0;
+      U.uFogRange.value[0] = cfg.fog.near ? cfg.fog.near + shift : dist;
+      U.uFogRange.value[1] = cfg.fog.far ? cfg.fog.far + shift : dist * 2.2;
     } else {
       U.uFog.value.set([0, 0, 0, 0]);
       U.uFogRange.value[0] = 1;
@@ -2031,11 +2320,16 @@ export function createThreeRenderer(): any {
       const d2 = (L: any) => ((L.rx + 0.5) * TILE - tX) ** 2 + ((L.ry + 0.5) * TILE - tZ) ** 2;
       lights = lights.slice().sort((a: any, b: any) => d2(a) - d2(b));
     }
+    if (lights.length > MAX_LIGHTS && pieceMeshes.length) {
+      // A town full of lamps: the ones nearest the view win.
+      const d2 = (L: any) => ((L.rx + 0.5) * TILE - tX) ** 2 + ((L.ry + 0.5) * TILE - tZ) ** 2;
+      lights = lights.slice().sort((a: any, b: any) => d2(a) - d2(b));
+    }
     const nLights = Math.min(lights.length, MAX_LIGHTS);
     for (let i = 0; i < nLights; i++) {
       const L = lights[i];
       lightPos[i * 4] = (L.rx + 0.5) * TILE;
-      lightPos[i * 4 + 1] = sampleH(L.rx, L.ry) * TILE + TILE * 0.75;
+      lightPos[i * 4 + 1] = L.h != null ? L.h * TILE : sampleH(L.rx, L.ry) * TILE + TILE * 0.75;
       lightPos[i * 4 + 2] = (L.ry + 0.5) * TILE;
       lightPos[i * 4 + 3] = Math.max(1, L.radius);
       const rgb = hexRGB(L.color);
@@ -2076,6 +2370,12 @@ export function createThreeRenderer(): any {
     }
     U.uGlow.value = Math.min(1, Math.max(0, (0.45 - effAmbient) / 0.45));
 
+    for (const m of pieceMeshes) { // pieces that only exist by day or by night
+      const when = m.userData.when;
+      m.userData.off = when ? !pieceShownAt({ when } as MapPiece, extra.timeOfDay) : false;
+      m.visible = !m.userData.off;
+    }
+
     // far-to-near so soft alpha edges blend correctly between sprites
     sprites.sort((a, b) => a.ry - b.ry);
     for (let i = 0; i < sprites.length; i++) {
@@ -2112,6 +2412,13 @@ export function createThreeRenderer(): any {
       }
     }
     for (let i = sprites.length; i < spritePool.length; i++) spritePool[i].mesh.visible = false;
+    if (pieceGrid) {
+      const hero = sprites.findIndex((s) => s.id === "player");
+      showOutline(
+        hero >= 0 ? spritePool[hero].buf.array : null,
+        hero >= 0 ? (spritePool[hero].mat.uniforms.uTex.value as THREE.Texture) : null,
+      );
+    } else showOutline(null, null);
     for (let i = cfg.dropShadows ? sprites.length : 0; i < dropPool.length; i++) {
       dropPool[i].mesh.visible = false;
     }
@@ -2271,5 +2578,5 @@ export function createThreeRenderer(): any {
     };
   }
 
-  return { available, setMap, updateLowerCells, renderFrame, releaseSprite, isLost, stats };
+  return { available, setMap, updateLowerCells, updatePieces, renderFrame, releaseSprite, isLost, stats };
 }
