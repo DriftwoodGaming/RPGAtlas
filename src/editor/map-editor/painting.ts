@@ -23,11 +23,28 @@ import {
 import { openEventEditor } from "../event-editor/event-editor";
 import { setMode, refreshToolbar } from "../workspace";
 import { isAutotileId } from "../../shared/autotile-registry";
-import { tileId } from "../../shared/tile-flags";
+import { tileId, withFlags } from "../../shared/tile-flags";
+import { entryArray, layerView } from "../../shared/layer-view";
+import { advState } from "../advanced/adv-state";
+import { studioOn } from "../studio/studio-state";
 import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
+
+  /** Atlas Studio's way in: in its 3D view a mouse position means whatever the
+   *  camera sees there, and its Build and Light tabs take the mouse over. All
+   *  unset in the classic editor. Handlers return true when they used the event. */
+  export const stageHooks: {
+    cell?: (e: any) => { x: number; y: number } | null | undefined;
+    quad?: (e: any) => number;
+    down?: (e: any) => boolean;
+    move?: (e: any) => boolean;
+    up?: () => boolean;
+    dbl?: (e: any) => boolean;
+  } = {};
 
   // ============================ painting ============================
   export function cellFromMouse(e: any) {
+    const seen = stageHooks.cell && stageHooks.cell(e);
+    if (seen !== undefined) return seen;
     const r = S.mapCanvas.getBoundingClientRect();
     const x = Math.floor((e.clientX - r.left) / (TILE * S.zoom));
     const y = Math.floor((e.clientY - r.top) / (TILE * S.zoom));
@@ -36,6 +53,7 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
     return { x, y };
   }
   export function quadFromMouse(e: any) {
+    if (stageHooks.cell && stageHooks.quad && stageHooks.cell(e) !== undefined) return stageHooks.quad(e);
     const r = S.mapCanvas.getBoundingClientRect();
     const fx = (e.clientX - r.left) / (TILE * S.zoom), fy = (e.clientY - r.top) / (TILE * S.zoom);
     const qx = (fx - Math.floor(fx)) >= 0.5 ? 1 : 0;
@@ -43,13 +61,27 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
     return 1 << (qy * 2 + qx);
   }
   // ---- layer resolution ----
+  /** The tiles of a layer: one of the four classic ones, or an added layer
+   *  ("adv:7"). Null when it is gone, or locked in Atlas Studio. */
+  function layerCells(m: any, ln: string, reading = false): number[] | null {
+    if (!m.layersAdv) return m.layers[ln] || null;
+    const e = layerView(m).find((x) => (x.role || "adv:" + x.id) === ln);
+    if (e && e.locked && !reading && studioOn()) return null;
+    return m.layers[ln] || (e ? entryArray(m, e) : null);
+  }
   export function setCell(x: any, y: any, t: any, ln: any) {
-    const m = curMap();
-    m.layers[ln][y * m.width + x] = t;
+    const m = curMap(), arr = layerCells(m, ln);
+    if (arr) arr[y * m.width + x] = t;
   }
   export function getCell(x: any, y: any, ln: any) {
-    const m = curMap();
-    return m.layers[ln][y * m.width + x];
+    const m = curMap(), arr = layerCells(m, ln, true);
+    return arr ? arr[y * m.width + x] : 0;
+  }
+  /** What the pen writes: the chosen tile, turned the way the Studio brush is. */
+  function brushTile(): number {
+    const f = advState.brushFlags;
+    if (!studioOn() || !S.selectedTile || isAutotileId(S.selectedTile) || !(f.h || f.v || f.r)) return S.selectedTile;
+    return withFlags(S.selectedTile, f);
   }
   export function topLayerAt(x: any, y: any) {
     const m = curMap(), i = y * m.width + x;
@@ -69,7 +101,8 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
   }
   export function floodFill(x: any, y: any, t: any, ln: any) {
     const m = curMap();
-    const arr = m.layers[ln];
+    const arr = layerCells(m, ln);
+    if (!arr) return;
     const target = arr[y * m.width + x];
     if (target === t) return;
     const stack: any[] = [[x, y]];
@@ -116,13 +149,13 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
   }
   function applyPaint(cell: any) {
     if (S.tool === "pen") {
-      forBrush(cell, (x, y) => setCell(x, y, S.selectedTile, resolvePaintLayer(S.selectedTile, x, y)));
+      forBrush(cell, (x, y) => setCell(x, y, brushTile(), resolvePaintLayer(S.selectedTile, x, y)));
     } else if (S.tool === "erase") {
       forBrush(cell, eraseCell);
     } else if (S.tool === "fill") {
       const def = Assets.tiles[S.selectedTile];
       const ln = S.layer === "auto" ? (def && def.terrain ? "ground" : "decor") : S.layer;
-      floodFill(cell.x, cell.y, S.selectedTile, ln);
+      floodFill(cell.x, cell.y, brushTile(), ln);
     }
   }
   export function paintShadow(cell: any, bit: any, add: any) {
@@ -284,6 +317,7 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
     }
   }
   export function onCanvasDown(e: any) {
+    if (stageHooks.down && stageHooks.down(e)) return;
     const cell = cellFromMouse(e);
     if (!cell) return;
     // A stroke starts here: the next mouse move is joined up from this cell.
@@ -374,6 +408,7 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
     else paintAt(cell);
   }
   export function onCanvasMove(e: any) {
+    if (stageHooks.move && stageHooks.move(e)) return;
     const cell = cellFromMouse(e);
     const q = cell && S.tool === "shadow" && S.mode === "map" ? quadFromMouse(e) : 0;
     const last = S.hoverCell, lastQuad = S.hoverQuad;
@@ -419,6 +454,7 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
     setStatus();
   }
   export function onCanvasUp() {
+    if (stageHooks.up && stageHooks.up()) return;
     // Bound to the window, so it hears every click in the whole editor; without a
     // map gesture in progress there is nothing to finish or redraw.
     if (!S.selecting && !S.painting && !S.dragEvent && !S.rectStart) return;
@@ -438,7 +474,7 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
             if (nx * nx + ny * ny > 1) continue;
           }
           if (S.mode === "height") heightsOf(m)[y * m.width + x] = S.heightVal;
-          else setCell(x, y, S.selectedTile, resolvePaintLayer(S.selectedTile, x, y));
+          else setCell(x, y, brushTile(), resolvePaintLayer(S.selectedTile, x, y));
         }
       }
       touch();
@@ -447,6 +483,7 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
     renderMap();
   }
   export function onCanvasDbl(e: any) {
+    if (stageHooks.dbl && stageHooks.dbl(e)) return;
     if (S.mode !== "event") return;
     const cell = cellFromMouse(e);
     if (!cell) return;

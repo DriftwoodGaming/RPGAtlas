@@ -35,6 +35,9 @@ import { applyEditorFontScale, openKeyboardShortcuts } from "./help";
 import { dispatchKey, type KeyBinding } from "./keymap";
 import { activeEditScope } from "./edit-scope";
 import { initDockWorkspace } from "./dock/panels";
+import { STUDIO_KEYS } from "./studio/commands";
+import { initStudio } from "./studio/switch-ui";
+import { refreshLibraryArt } from "./studio/library";
 import { advFocus } from "./advanced/adv-transform";
 import { initAutotileUI, renderAutotileBar, stepBrush } from "./map-editor/autotile-ui";
 import { syncAutotileRegistry } from "./autotile-store";
@@ -65,6 +68,7 @@ import "../shared/audio-deck";
 const mapMode = () => S.mode === "map";
 const mapOrHeight = () => S.mode === "map" || S.mode === "height";
 const EDITOR_KEYS: KeyBinding[] = [
+  ...STUDIO_KEYS,
   { codes: ["Escape"], run() {
     if (isMenuOpen()) { closeMenus(); return; }
     if (S.pasteMode || S.selection) { clearSelection(); return; }
@@ -142,7 +146,7 @@ export function rebuildAll() {
   // Decode this project's autotile sheets, then repaint once they're ready so
   // saved/imported groups render their blobs (import registers synchronously,
   // but a freshly loaded project decodes off-thread).
-  syncAutotileRegistry(S.proj, () => { renderMap(); renderAutotileBar(); });
+  syncAutotileRegistry(S.proj, () => { renderMap(); renderAutotileBar(); refreshLibraryArt(); });
   renderAutotileBar();
   renderMap();
   refreshToolbar();
@@ -189,7 +193,7 @@ export async function bootWithProject(project: any) {
   // Until the bind lands, imported tiles render empty, exactly like autotile
   // sheets that are still decoding.
   const externalAssetsReady = Assets.loadExternalAssets(S.proj)
-    .then(() => { rebuildAll(); saveNow(); })
+    .then(() => { refreshLibraryArt(); rebuildAll(); saveNow(); })
     .catch((e: any) => console.warn("External assets failed to bind:", e));
   void externalAssetsReady;
   S.mapCanvas = $("mapcanvas");
@@ -203,6 +207,7 @@ export async function bootWithProject(project: any) {
   initDockWorkspace();
   buildMenubar();
   buildToolbar();
+  initStudio(); // Atlas Studio's stage and tools; asleep in the classic layout
   initAutotileUI();
   initRmImport(); // wire the RPG Maker MZ/MV import pickers (Project Compass M1·D)
 

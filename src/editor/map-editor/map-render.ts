@@ -15,6 +15,8 @@ import { frameAt, mapHasAnimatedTerrain } from "../../shared/autotile-anim";
 import { tileId } from "../../shared/tile-flags";
 import { layerView, shadowIndex, entryArray, BLEND_COMPOSITE } from "../../shared/layer-view";
 import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
+import { buildGridOf, coverAt, hasBuild } from "../../shared/blocks";
+import { drawPiecesFlat } from "../../shared/build-flat";
 
   // ============================ map rendering ============================
   /** Everything renderMapView reads besides the map itself: the classic
@@ -61,6 +63,8 @@ import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
       x: number; y: number;
       role?: string; layerId?: number; tile?: number; region?: number;
     }[];
+    /** Atlas Studio's "eye" switches: "p12" / "e4" left out of the picture. */
+    hides?: (key: string) => boolean;
   }
   function viewFromS(): MapView {
     return {
@@ -69,6 +73,9 @@ import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
       rectStart: S.rectStart, painting: S.painting, pasteMode: S.pasteMode,
       clipTiles: S.clipTiles, selectedEvent: S.selectedEvent,
       system: S.proj.system, frame: mapAnimFrame(curMap()),
+      zoneOverlay: studioDraw.zones && studioDraw.zones(),
+      automapPreview: studioDraw.preview && studioDraw.preview(),
+      hides: studioDraw.hides,
     };
   }
   function layerAlpha(v: MapView, li: any) {
@@ -123,6 +130,9 @@ import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
     const ov = m.passOv[i];
     if (ov === 1) return true;
     if (ov === 2) return false;
+    const grid = buildGridOf(m);
+    const cover = grid ? coverAt(grid, x, y) : 0;
+    if (cover) return cover === 1; // a 3D piece decides for the tile under it
     // Mask Stage-E transform-flag bits before the tile-def lookup so a flipped/
     // rotated floor keeps its base tile's passability (matches engine tilePassable).
     // Autotile terrain ids resolve from the project's group `pass` flag — they
@@ -230,7 +240,7 @@ import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
     encounter: "#ff6a8a", transfer: "#7ac8ff", sound: "#8affc8", weather: "#c9a2ff",
     spawn: "#ffd86a", collision: "#ff5555", nav: "#55dd88", custom: "#c0c0c0",
   };
-  function zoneColor(kind: string) { return ZONE_COLORS[kind] || "#c0c0c0"; }
+  export function zoneColor(kind: string) { return ZONE_COLORS[kind] || "#c0c0c0"; }
   function shapePath(g: any, shape: any) {
     g.beginPath();
     if (shape.type === "rect") {
@@ -426,6 +436,14 @@ import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
     scheduleAnimTick();
     g.globalAlpha = 1;
     g.globalCompositeOperation = "source-over";
+    // 3D pieces, seen from straight above (Atlas Studio)
+    if (hasBuild(m)) {
+      const seen = v.hides ? m.build.pieces.filter((p: any) => !v.hides!("p" + p.id)) : m.build.pieces;
+      // Faded while painting the ground, so what is underneath can be seen.
+      g.globalAlpha = v.mode === "map" ? 0.72 : v.mode === "pass" || v.mode === "height" || v.mode === "region" ? 0.5 : 1;
+      drawPiecesFlat(g, seen, TILE, Assets.drawTile);
+      g.globalAlpha = 1;
+    }
     // grid
     g.strokeStyle = "rgba(255,255,255,0.09)";
     g.lineWidth = 1 / v.zoom;
@@ -441,6 +459,7 @@ import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
     if (v.mode !== "pass" && v.mode !== "height" && v.mode !== "region") {
       const interactiveEvents = v.mode === "event" || v.mode === "start";
       for (const ev of m.events) {
+        if (v.hides && v.hides("e" + ev.id)) continue;
         g.fillStyle = interactiveEvents
           ? (ev === v.selectedEvent ? "rgba(120,200,255,0.35)" : "rgba(255,255,255,0.14)")
           : "rgba(120,200,255,0.10)";
@@ -532,9 +551,20 @@ import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
     // Automap drawer (Phase 8 Stage F): the pending Preview diff, on top.
     drawAutomapPreview(g, v);
   }
+  /** Atlas Studio's additions to the shared map picture. Unset in the classic
+   *  editor. */
+  export const studioDraw: {
+    /** A brush stroke touched these tiles (the 3D view repaints just them). */
+    painted?: (m: any, dirty: CellRect[]) => void;
+    /** The 3D view covers the flat map: skip drawing what nobody sees. */
+    covered?: () => boolean;
+    zones?: () => MapView["zoneOverlay"];
+    preview?: () => MapView["automapPreview"];
+    hides?: (key: string) => boolean;
+  } = {};
   export function renderMap() {
     const m = curMap();
-    if (!m) return;
+    if (!m || (studioDraw.covered && studioDraw.covered())) return;
     renderMapView(S.mapCtx, m, viewFromS());
   }
   /** Repaint after an edit that touched only the tiles in `dirty` (none = the
@@ -543,6 +573,8 @@ import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
   export function renderMapCells(...dirty: CellRect[]) {
     const m = curMap();
     if (!m) return;
+    if (studioDraw.painted) studioDraw.painted(m, dirty);
+    if (studioDraw.covered && studioDraw.covered()) return;
     renderMapViewCells(S.mapCtx, m, viewFromS(), dirty);
   }
 
@@ -569,7 +601,7 @@ import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
         animLastFrame = f;
         const m = curMap();
         if (mapHasAnimatedTerrain(m)) {
-          if (S.mapCtx) renderMapView(S.mapCtx, m, viewFromS());
+          if (S.mapCtx) renderMap();
           for (const hook of ADV_ANIM_HOOKS) hook();
         }
       }

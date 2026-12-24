@@ -15,6 +15,7 @@ export const $ = (id: any): any => document.getElementById(id);
   export function h(tag: any, attrs?: any, ...kids: any[]): any {
     const e = document.createElement(tag);
     if (attrs) for (const [k, v] of Object.entries(attrs)) {
+      if (v == null) continue; // null = leave the attribute off (selected: null)
       if (k === "class") e.className = v;
       else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
       else if (k === "html") e.innerHTML = v;

@@ -32,6 +32,7 @@ import { updateHud } from "./hud.js";
 import { drawPresentation } from "./scenes/presentation-runtime.js";
 import { cameraView, hdIsLive } from "./camera.js";
 import { buildLights } from "../shared/blocks.js";
+import { flatPieces } from "./flat-pieces.js";
 import { VariantCache } from "../shared/variant-cache.js";
 import { motionReduced } from "./state/player-options.js";
 import { weatherMotionScale } from "../shared/a11y.js";
@@ -210,7 +211,9 @@ export async function render(): Promise<void> {
     // A sprite's screen alias nearest the wrapped view (plus the seam twin).
     const charXs = (sx: number) => (loopH ? [((sx % mpw) + mpw) % mpw, (((sx % mpw) + mpw) % mpw) - mpw] : [sx]);
     const charYs = (sy: number) => (loopV ? [((sy % mph) + mph) % mph, (((sy % mph) + mph) % mph) - mph] : [sy]);
+    const flat = flatPieces(ctx.map, G.timeOfDay);
     drawBuf(ctx.lowerBuf);
+    if (flat) drawBuf(flat.lower);
     for (const d of drawables) {
       const idx = d === p ? p.charsetIdx : d.charsetIdx;
       const frame = walkFrame(d);
@@ -229,6 +232,7 @@ export async function render(): Promise<void> {
       }
       if (alpha < 1) g.restore();
     }
+    if (flat) drawBuf(flat.upper);
     drawBuf(ctx.upperBuf);
     g.restore();
   }

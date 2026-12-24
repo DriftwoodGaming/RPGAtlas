@@ -48,6 +48,19 @@ export function defaultLayout(): DockLayout {
   };
 }
 
+/** Atlas Studio's layout: maps on the left, one big map with the Library under
+ *  it, and the Outline over the Settings on the right. */
+export function studioLayout(): DockLayout {
+  return {
+    root: split("row", [
+      tabs(["maps"]),
+      split("col", [tabs(["map"]), tabs(["library"])], [0.73, 0.27]),
+      split("col", [tabs(["outline"]), tabs(["settings"])], [0.38, 0.62]),
+    ], [0.14, 0.65, 0.21]),
+    floats: [],
+  };
+}
+
 // ---- queries ----
 export function collectPanels(layout: DockLayout): string[] {
   const out: string[] = [];

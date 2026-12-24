@@ -11,11 +11,12 @@ import { $ } from "../dom";
 import { effectivePass } from "./map-render";
 import { topLayerAt, getCell, eventAt } from "./painting";
 import { tileId } from "../../shared/tile-flags";
+import { zoomHooks } from "../workspace";
 
   export function setStatus() {
     const m = curMap();
     let s = m ? m.name + " (" + m.width + "×" + m.height + ")" : "";
-    s += "  ·  " + (S.mode === "map" ? t(TOOL_LABELS[S.tool]) + " / " + t(LAYER_LABELS[S.layer])
+    s += "  ·  " + (S.mode === "map" ? t(TOOL_LABELS[S.tool]) + " / " + t(LAYER_LABELS[S.layer] || "Layer")
       : S.mode === "event" ? t("Event mode (double-click = new/edit, drag = move, right-click = menu)")
       : S.mode === "pass" ? t("Passability (click cycles auto → ✕ block → ○ pass → ⌒ ledge)")
       : S.mode === "height" ? t("Heights — painting {value} with {tool} (keys 0–9 set the value, right-click picks, Eraser clears)", {
@@ -26,6 +27,9 @@ import { tileId } from "../../shared/tile-flags";
         value: S.regionVal,
         tool: t(TOOL_LABELS[S.tool]),
       })
+      : S.mode === "build" ? t("Build — pick something in the Library, then click or drag on the map")
+      : S.mode === "light" ? t("Light — choose a mood, or add lamps to the map")
+      : S.mode === "zone" ? t("Zones — drag on the map to draw an area")
       : t("Click the map to set the start position"));
     if (S.hoverCell && m) {
       s += "  ·  " + S.hoverCell.x + "," + S.hoverCell.y;
@@ -38,13 +42,13 @@ import { tileId } from "../../shared/tile-flags";
         s += "  ·  " + (effectivePass(S.hoverCell.x, S.hoverCell.y) ? "○ " + t("passable") : "✕ " + t("blocked")) +
           (m.passOv[S.hoverCell.y * m.width + S.hoverCell.x] ? " (" + t("override") + ")" : "");
       }
-      const ev = S.mode !== "pass" && S.mode !== "height" && eventAt(S.hoverCell.x, S.hoverCell.y);
+      const ev = S.mode !== "pass" && S.mode !== "height" && S.mode !== "zone" && eventAt(S.hoverCell.x, S.hoverCell.y);
       if (ev) s += "  ·  " + ev.name;
     }
     if (S.mode === "map" && S.selection) s += "  ·  " + t("selection") + " " + (S.selection.x2 - S.selection.x1 + 1) + "×" + (S.selection.y2 - S.selection.y1 + 1);
     if (S.mode === "map") s += "  ·  " + t("brush") + ": " + (Assets.tiles[S.selectedTile] ? Assets.tiles[S.selectedTile].name : "?");
     $("status-text").textContent = s;
-    $("zoom-ind").textContent = Math.round(S.zoom * 100) + "%";
+    $("zoom-ind").textContent = Math.round(((zoomHooks.now && zoomHooks.now()) || S.zoom) * 100) + "%";
   }
   let statusFlashT: any = null;
   export function flashStatus(msg: any) {

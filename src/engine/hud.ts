@@ -11,6 +11,7 @@ import { ctx, fns } from "./state/engine-context.js";
 import { G, Quests, param } from "./state/game-state.js";
 import { saveOptions } from "./state/player-options.js";
 import { vehicleDrawables } from "./scenes/map-runtime.js";
+import { flatPieces } from "./flat-pieces.js";
 
 interface WidgetNode {
   widget: any;
@@ -142,6 +143,8 @@ function rebuildBase(node: WidgetNode): void {
   const g = node.baseCanvas.getContext("2d");
   g.imageSmoothingEnabled = true;
   g.drawImage(ctx.lowerBuf, 0, 0, w, h);
+  const flat = flatPieces(ctx.map, G.timeOfDay);
+  if (flat) { g.drawImage(flat.lower, 0, 0, w, h); g.drawImage(flat.upper, 0, 0, w, h); }
   node.builtForMap = m;
 }
 

@@ -31,8 +31,25 @@ export interface DockPanelDef {
   closable?: boolean;          // may be closed/floated out (default true; map is false)
 }
 
-const LS_CUR = "rpgatlas_dock_v1";
-const LS_NAMED = "rpgatlas_dock_named_v1";
+/** Which arrangement is on: Atlas Studio and the classic editor each keep their
+ *  own current layout and their own saved ones. */
+export interface DockProfile {
+  key: string;                 // storage key of the current layout
+  named: string;               // storage key of the saved layouts
+  start: () => DockLayout;     // the layout "Reset Panel Layout" returns to
+  skip: string[];              // panels that belong to the other editor
+  intro?: string;              // a panel to add once to layouts older than it
+}
+let profile: DockProfile = { key: "rpgatlas_dock_v1", named: "rpgatlas_dock_named_v1", start: defaultLayout, skip: [], intro: "console" };
+/** Switch arrangement; at boot, call it before initDock. */
+export function setDockProfile(p: DockProfile) {
+  profile = p;
+  if (!host) return;
+  readLayout();
+  focused = null;
+  render();
+  if (onChange) onChange();
+}
 
 const defs = new Map<string, DockPanelDef>();
 const resolved = new Map<string, HTMLElement>();
@@ -45,7 +62,7 @@ let onChange: (() => void) | null = null;
 
 export function registerDockPanel(def: DockPanelDef) { defs.set(def.id, def); }
 export function setDockChangeHook(fn: () => void) { onChange = fn; }
-function knownPanels() { return [...defs.keys()]; }
+function knownPanels() { return [...defs.keys()].filter((id) => !profile.skip.includes(id)); }
 
 function panelEl(id: string): HTMLElement | null {
   if (resolved.has(id)) return resolved.get(id)!;
@@ -62,34 +79,37 @@ function isClosable(id: string) { return defs.get(id)?.closable !== false; }
 
 // ---- persistence ----
 function persist() {
-  try { localStorage.setItem(LS_CUR, JSON.stringify(layout)); } catch { /* quota/denied */ }
+  try { localStorage.setItem(profile.key, JSON.stringify(layout)); } catch { /* quota/denied */ }
   if (onChange) onChange();
 }
 function readNamed(): Record<string, DockLayout> {
-  try { return JSON.parse(localStorage.getItem(LS_NAMED) || "{}") || {}; } catch { return {}; }
+  try { return JSON.parse(localStorage.getItem(profile.named) || "{}") || {}; } catch { return {}; }
 }
 function writeNamed(m: Record<string, DockLayout>) {
-  try { localStorage.setItem(LS_NAMED, JSON.stringify(m)); } catch { /* ignore */ }
+  try { localStorage.setItem(profile.named, JSON.stringify(m)); } catch { /* ignore */ }
 }
 
 // ---- init ----
 export function initDock(hostEl: HTMLElement) {
   host = hostEl;
   store = $("panel-store");
-  const raw = (() => { try { return JSON.parse(localStorage.getItem(LS_CUR) || "null"); } catch { return null; } })();
-  layout = validateLayout(raw, knownPanels()) || defaultLayout();
+  readLayout();
+  render();
+}
+function readLayout() {
+  const raw = (() => { try { return JSON.parse(localStorage.getItem(profile.key) || "null"); } catch { return null; } })();
+  layout = validateLayout(raw, knownPanels()) || profile.start();
   if (!hasPanel(layout, "map")) showPanel(layout, "map"); // map view can never be lost
   // Introduce the Console tab ONCE into layouts saved before it existed
   // (validateLayout can't know about it). The flag means "the user has seen
   // it" — closing it afterwards sticks; View ▸ Console Panel brings it back.
   const CONSOLE_SEEN = "rpgatlas_console_intro_v1";
   try {
-    if (!localStorage.getItem(CONSOLE_SEEN)) {
+    if (profile.intro === "console" && !localStorage.getItem(CONSOLE_SEEN)) {
       if (defs.has("console")) insertPanelBefore(layout, "console", "map");
       localStorage.setItem(CONSOLE_SEEN, "1");
     }
   } catch { /* storage denied — default layout already carries the tab */ }
-  render();
 }
 
 // ---- scroll preservation across re-parenting ----
@@ -145,7 +165,9 @@ function buildNode(node: any, grow: number): HTMLElement {
 }
 
 function buildRegion(node: TabsNode, grow: number): HTMLElement {
-  const region = h("div", { class: "dock-region" });
+  // A map with the region to itself needs no tab (Atlas Studio hides it).
+  const solo = node.panels.length === 1 && node.panels[0] === "map";
+  const region = h("div", { class: "dock-region" + (solo ? " solo-map" : "") });
   region.style.flexGrow = String(grow);
   const bar = h("div", { class: "dock-tabbar" });
   for (const id of node.panels) {
@@ -375,6 +397,7 @@ export function focusNextPanel() {
 
 // ---- public panel commands (bound to the registry by panels.ts) ----
 export function focusPanel(id: string) {
+  if (profile.skip.includes(id)) return; // the other editor's panel
   showPanel(layout, id);
   setFocus(id);
   persist();
@@ -394,7 +417,7 @@ function closePanelById(id: string) {
 }
 
 export function resetLayout() {
-  layout = defaultLayout();
+  layout = profile.start();
   focused = null;
   persist();
   render();

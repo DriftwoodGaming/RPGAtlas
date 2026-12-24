@@ -26,15 +26,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Assets, TILE, curMap } from "../editor-state";
-import { drawLayerCell } from "../../shared/autotile-draw";
-import {
-  composeAdvBuffers, drawCellShadow, lowerEntries, recomposeLowerCell,
-} from "../../shared/layer-composite";
-import { entryArray } from "../../shared/layer-view";
-import { anyAutotileAnimated } from "../../shared/autotile-registry";
-import { frameAt, scanAnimatedCells } from "../../shared/autotile-anim";
-import { Renderer as GLRender } from "../../renderer/index.js";
 import { h } from "../dom";
+import { GLRender, claimCanvas, mapHour, rendererReady, sceneActors, sceneDirty, scenePieces, syncScene } from "./hd-scene";
 import { effectivePass } from "./map-render";
 import { flashStatus } from "./status";
 import { touch } from "../persistence";
@@ -51,16 +44,11 @@ let hud: HTMLElement | null = null;
 let msg: HTMLElement | null = null; // WebGL-unavailable fallback
 
 // ---- renderer / loop state ----
-let rendererReady: boolean | null = null; // null = not probed, false = unavailable
-let probing = false;
+let glOk: boolean | null = null; // null = not probed, false = unavailable
 let raf = 0;
-let dirty = true;
-let builtMapId = 0;
-let lastBuild = 0;
-let lastAnimFrame = 0; // terrain-anim frame the buffers were last built at
-let builtLower: HTMLCanvasElement | null = null; // the ground picture setMap was given
 let tick = 0; // preview animation clock (water waves etc.)
 let kick: any = null; // one-shot re-render covering rAF pauses in hidden panels
+let onlyPieces = false;
 
 // ---- viewport camera (decoupled from the game camera) ----
 let camX = 0, camY = 0; // look-at center → world box top-left, matching renderFrame
@@ -76,70 +64,15 @@ let lastCam: ViewCam | null = null;
 
 // ============================ dirty / rebuild ============================
 export function viewportDirty() {
-  dirty = true;
+  if (onlyPieces) scenePieces(); else sceneDirty();
   if (!root) return;
   clearTimeout(kick);
   kick = setTimeout(renderOnce, 400);
 }
-
-function hdParseLight(name: any) { // mirrors the engine's light-event convention
-  if (!/^light\b/i.test(name || "")) return null;
-  const light = { color: "#ffcc88", radius: 180 };
-  for (const tok of String(name).slice(5).trim().split(/\s+/)) {
-    if (/^#[0-9a-fA-F]{6}$/.test(tok)) light.color = tok;
-    else if (/^\d+$/.test(tok)) light.radius = Number(tok);
-  }
-  return light;
-}
-function buildBuffers(m: any, frame = 0) { // same composition as the engine's prerenderMap
-  const lower = document.createElement("canvas");
-  lower.width = m.width * TILE; lower.height = m.height * TILE;
-  const upper = document.createElement("canvas");
-  upper.width = lower.width; upper.height = lower.height;
-  const lg: any = lower.getContext("2d"), ug: any = upper.getContext("2d");
-  lg.fillStyle = "#101018"; lg.fillRect(0, 0, lower.width, lower.height);
-  if (!m.layersAdv) {
-    for (let y = 0; y < m.height; y++) {
-      for (let x = 0; x < m.width; x++) {
-        drawLayerCell(lg, m.layers.ground, m.width, m.height, x, y, x * TILE, y * TILE, TILE, Assets.drawTile, frame);
-        drawLayerCell(lg, m.layers.decor, m.width, m.height, x, y, x * TILE, y * TILE, TILE, Assets.drawTile, frame);
-        drawLayerCell(lg, m.layers.decor2, m.width, m.height, x, y, x * TILE, y * TILE, TILE, Assets.drawTile, frame);
-        drawLayerCell(ug, m.layers.over, m.width, m.height, x, y, x * TILE, y * TILE, TILE, Assets.drawTile, frame);
-      }
-    }
-  } else {
-    composeAdvBuffers(lg, ug, m, Assets.drawTile, TILE, frame);
-  }
-  if (m.shadows) {
-    const H = TILE / 2;
-    lg.fillStyle = "rgba(10,10,26,0.35)";
-    for (let y = 0; y < m.height; y++) {
-      for (let x = 0; x < m.width; x++) {
-        const mask = m.shadows[y * m.width + x];
-        if (!mask) continue;
-        if (mask & 1) lg.fillRect(x * TILE, y * TILE, H, H);
-        if (mask & 2) lg.fillRect(x * TILE + H, y * TILE, H, H);
-        if (mask & 4) lg.fillRect(x * TILE, y * TILE + H, H, H);
-        if (mask & 8) lg.fillRect(x * TILE + H, y * TILE + H, H, H);
-      }
-    }
-  }
-  return { lower, upper };
-}
-
-/** Advance the animated tiles of the already-built ground picture. False when
- *  the renderer can't patch it and needs a full rebuild. */
-function animateTerrain(m: any, frame: number): boolean {
-  const entries = lowerEntries(m);
-  const cells = scanAnimatedCells(entries.map((e) => entryArray(m, e)!), m.width, m.height);
-  if (!cells.length) return true;
-  if (!builtLower) return false;
-  const lg = builtLower.getContext("2d");
-  for (const c of cells) {
-    recomposeLowerCell(lg, m, c.x, c.y, frame, Assets.drawTile, TILE, "#101018", entries);
-    drawCellShadow(lg, m, c.x, c.y, TILE);
-  }
-  return GLRender.updateLowerCells(builtLower, cells);
+/** Run an edit that changed nothing but 3D pieces: the ground stays as drawn. */
+export function editingPieces(fn: () => void) {
+  onlyPieces = true;
+  try { fn(); } finally { onlyPieces = false; }
 }
 
 // Tile-space height (floor) under a light, matching the renderer's per-tile
@@ -153,11 +86,11 @@ function heightAt(m: any, rx: number, ry: number): number {
 
 // ============================ the frame ============================
 function isShowing() {
-  return !!root && !!canvas && root.offsetParent !== null && root.clientWidth > 0 && root.clientHeight > 0;
+  return !!root && !!canvas && canvas.parentElement === root && root.offsetParent !== null && root.clientWidth > 0 && root.clientHeight > 0;
 }
 
 function renderOnce() {
-  if (rendererReady !== true || !canvas || !root) return;
+  if (glOk !== true || !canvas || !root) return;
   if (!isShowing()) return; // parked / hidden — no GPU work
   const m = curMap();
   if (!m) return;
@@ -165,44 +98,15 @@ function renderOnce() {
   const w = Math.max(1, root.clientWidth), hgt = Math.max(1, root.clientHeight);
   if (m.id !== camMapId) recenterCamera(m); // fresh map → recenter + seed tilt
 
-  const now = performance.now();
-  // Animated terrain (Phase 8 Stage C): when the shared preview frame (a
-  // nominal 4fps clock) advances, repaint the animated tiles in place so water
-  // moves in the live HD viewport. No animated group ⇒ curFrame stays 0 and
-  // nothing happens — classic behaviour untouched.
-  const curFrame = anyAutotileAnimated() ? frameAt(now, 4, 60) : 0;
-  if ((dirty || builtMapId !== m.id) && now - lastBuild > 200) {
-    const b = buildBuffers(m, curFrame);
-    GLRender.setMap(b.lower, b.upper, m);
-    builtLower = b.lower;
-    builtMapId = m.id; dirty = false; lastBuild = now; lastAnimFrame = curFrame;
-  } else if (!dirty && builtMapId === m.id && curFrame !== lastAnimFrame) {
-    lastAnimFrame = curFrame;
-    if (!animateTerrain(m, curFrame)) dirty = true; // couldn't patch it → rebuild
-  }
+  syncScene(m);
 
   const camXc = Math.max(-w, Math.min(camX, m.width * TILE));
   const camYc = Math.max(-hgt, Math.min(camY, m.height * TILE));
   camX = camXc; camY = camYc;
 
-  // Gather sprites + event/light data exactly like the engine's frame builder.
-  const sprites: any[] = [], lights: any[] = [];
-  for (const ev of m.events) {
-    const pg = ev.pages[0];
-    const L = hdParseLight(ev.name);
-    if (L) lights.push({ rx: ev.x, ry: ev.y, color: L.color, radius: L.radius });
-    if (pg && pg.charset) {
-      const ci = Assets.charsetIndex(pg.charset);
-      if (ci >= 0) sprites.push({
-        id: "hdview_ev_" + ev.id,
-        canvas: Assets.charFrameCanvas(ci, pg.dir || 0, 1),
-        rx: ev.x, ry: ev.y, pr: 1,
-      });
-    }
-  }
+  const hour = mapHour(m);
+  const { sprites, lights, lightsOn } = sceneActors(m, hour);
   const hd2d = m.hd2d || {};
-  const lightsOn = hd2d.lights !== false;
-  if (lightsOn && Array.isArray(m.lights)) lights.push(...m.lights);
   const ambient = hd2d.ambient != null ? Number(hd2d.ambient) : 0.45;
   const tilt = clampTilt(vpTilt);
   const zoom = clampZoom(vpZoom);
@@ -212,7 +116,7 @@ function renderOnce() {
     focus: { rx: (camX + w / zoom / 2) / TILE, ry: (camY + hgt / zoom / 2) / TILE },
     tilePassable: effectivePass,
     t: tick++,
-    timeOfDay: hd2d.timeOfDay != null && hd2d.timeOfDay !== "" ? Number(hd2d.timeOfDay) : 12,
+    timeOfDay: hour,
   });
 
   lastCam = makeCam(camX, camY, w, hgt, zoom, tilt);
@@ -221,6 +125,9 @@ function renderOnce() {
 
 function frame() {
   if (!root) return;
+  // Take the shared 3D canvas back from the Studio when this panel is the one
+  // on screen.
+  if (canvas && canvas.parentElement !== root && root.offsetParent !== null) claimCanvas(root);
   if (isShowing()) renderOnce();
   raf = requestAnimationFrame(frame);
 }
@@ -252,8 +159,8 @@ function bindCameraControls() {
   let pan: { cam0: ViewCam; anchor: { wx: number; wz: number }; camX0: number; camY0: number } | null = null;
   let tiltDrag: { y: number; tilt0: number } | null = null;
 
-  canvas!.addEventListener("mousedown", (e: MouseEvent) => {
-    if ((e.target as HTMLElement).closest(".hd-light-handle")) return;
+  root!.addEventListener("mousedown", (e: MouseEvent) => {
+    if (e.target !== canvas) return;
     const [sx, sy] = localXY(e);
     // Shift+left or right button → tilt (the renderer's only free camera axis:
     // fixed azimuth, variable pitch). Otherwise grab-the-ground pan.
@@ -287,9 +194,10 @@ function bindCameraControls() {
     if (pan || tiltDrag) canvas!.style.cursor = "grab";
     pan = null; tiltDrag = null;
   });
-  canvas!.addEventListener("contextmenu", (e) => e.preventDefault());
+  root!.addEventListener("contextmenu", (e) => e.preventDefault());
 
-  canvas!.addEventListener("wheel", (e: WheelEvent) => {
+  root!.addEventListener("wheel", (e: WheelEvent) => {
+    if (e.target !== canvas) return;
     e.preventDefault();
     const [sx, sy] = localXY(e);
     const before = screenToPlane(camAt(), sx, sy);
@@ -302,8 +210,8 @@ function bindCameraControls() {
   }, { passive: false });
 
   // Double-click empty space → add a point light on the ground there.
-  canvas!.addEventListener("dblclick", (e: MouseEvent) => {
-    if ((e.target as HTMLElement).closest(".hd-light-handle")) return;
+  root!.addEventListener("dblclick", (e: MouseEvent) => {
+    if (e.target !== canvas) return;
     const m = curMap();
     if (!m) return;
     const [sx, sy] = localXY(e);
@@ -437,12 +345,12 @@ function updateHud() {
 // ============================ mount / dock integration ============================
 export function mountViewport(): HTMLElement {
   if (root) return root;
-  canvas = h("canvas", { class: "hd-viewport-canvas" }) as HTMLCanvasElement;
   overlay = h("div", { class: "hd-viewport-overlay" });
   hud = h("div", { class: "hd-viewport-hud" });
   msg = h("div", { class: "hd-viewport-msg", style: "display:none" },
     "The live HD-2D viewport needs WebGL2, which is unavailable in this browser.");
-  root = h("div", { class: "hd-viewport dock-panel-content" }, canvas, overlay, hud, msg) as HTMLElement;
+  root = h("div", { class: "hd-viewport dock-panel-content" }, overlay, hud, msg) as HTMLElement;
+  canvas = claimCanvas(root);
   updateHud();
   bindCameraControls();
   void ensureRenderer();
@@ -450,16 +358,8 @@ export function mountViewport(): HTMLElement {
 }
 
 async function ensureRenderer() {
-  if (rendererReady !== null || probing || !canvas) return;
-  probing = true;
-  try {
-    const okay = typeof GLRender !== "undefined" && (await GLRender.available({ canvas }));
-    rendererReady = !!okay;
-  } catch {
-    rendererReady = false;
-  }
-  probing = false;
-  if (!rendererReady) {
+  glOk = await rendererReady();
+  if (!glOk) {
     if (msg) msg.style.display = "";
     if (hud) hud.style.display = "none";
     return;

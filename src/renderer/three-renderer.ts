@@ -2257,7 +2257,20 @@ export function createThreeRenderer(): any {
   // Render one frame. camX/camY are the engine's clamped 2D camera origin; the
   // look-at target reuses them so the 3D camera tracks like the 2D one.
   // sprites: [{canvas, rx, ry, pr}] in tile coords; pr 0|1|2 = below/same/above.
+  /** `extra.look` is for the editor only: "sharp" leaves out the blur, "plain"
+   *  also leaves out fog, vignette and colour, so a dark map can be worked on. */
   function renderFrame(w: number, h: number, camX: number, camY: number, sprites: any[], extra: any) {
+    if (!extra || !extra.look) return drawFrame(w, h, camX, camY, sprites, extra);
+    const own = cfg;
+    cfg = { ...cfg, dof: 0 };
+    if (extra.look === "plain") cfg = { ...cfg, fog: null, vignette: 0, grade: gradeFor(""), dayNight: false };
+    try {
+      return drawFrame(w, h, camX, camY, sprites, extra);
+    } finally {
+      cfg = own;
+    }
+  }
+  function drawFrame(w: number, h: number, camX: number, camY: number, sprites: any[], extra: any) {
     if (!ok || !renderer || !gl || gl.isContextLost()) return null;
     extra = extra || {};
     const r = renderer;
@@ -2289,8 +2302,10 @@ export function createThreeRenderer(): any {
 
     if (cfg.fog) {
       U.uFog.value.set([cfg.fog.color[0], cfg.fog.color[1], cfg.fog.color[2], 1]);
-      U.uFogRange.value[0] = cfg.fog.near || dist;
-      U.uFogRange.value[1] = cfg.fog.far || dist * 2.2;
+      // `fogShift`: the editor looks from further away than the game does.
+      const shift = Number(extra.fogShift) || 0;
+      U.uFogRange.value[0] = cfg.fog.near ? cfg.fog.near + shift : dist;
+      U.uFogRange.value[1] = cfg.fog.far ? cfg.fog.far + shift : dist * 2.2;
     } else {
       U.uFog.value.set([0, 0, 0, 0]);
       U.uFogRange.value[0] = 1;

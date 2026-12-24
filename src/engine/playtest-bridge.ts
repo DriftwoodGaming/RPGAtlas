@@ -19,7 +19,8 @@
 
 import { ctx } from "./state/engine-context.js";
 import { G, addInv, invCount } from "./state/game-state.js";
-import { refreshAllPages } from "./scenes/map-runtime.js";
+import { loadMap, refreshAllPages } from "./scenes/map-runtime.js";
+import { dropFlatPieces } from "./flat-pieces.js";
 import { transferPlayer } from "./scenes/map.js";
 
 export const PLAYTEST_START_KEY = "rpgatlas_playtest_start";
@@ -96,9 +97,35 @@ async function handle(msg: any): Promise<Reply> {
       await transferPlayer(msg.mapId, x, y, G.player.dir);
       return { ok: true, text: "Teleported to " + map.name + " (" + x + "," + y + ")." };
     }
+    case "map": // Atlas Studio's live playtest: this map was just edited
+      return liveMap(msg.map);
     default:
       return { ok: false, text: "Unknown playtest op: " + msg.op };
   }
+}
+
+/** Put an edited map into the running game. The player stays where they are, and
+ *  so does everyone whose event was not touched. */
+async function liveMap(map: any): Promise<Reply> {
+  if (!map || typeof map.id !== "number") return { ok: false, text: "No map was sent." };
+  const maps = ctx.proj.maps, i = maps.findIndex((m: any) => m.id === map.id);
+  const put = () => { if (i < 0) maps.push(map); else maps[i] = map; };
+  if (!ctx.map || ctx.map.id !== map.id || !G.player) { put(); return { ok: true, text: "Map updated." }; }
+  // Never swap the floor out from under a scene that is playing.
+  for (let n = 0; n < 60 && (ctx.scene !== "map" || ctx.blockingRun); n++) await new Promise((r) => setTimeout(r, 20));
+  const old = ctx.map, was = new Map<number, any>();
+  if (old.width === map.width && old.height === map.height)
+    for (const rt of ctx.evRTs) if (rt.ev) was.set(rt.ev.id, rt);
+  put();
+  const pinned = map.hd2d && map.hd2d.timeOfDay, time = G.timeOfDay;
+  dropFlatPieces();
+  await loadMap(map.id);
+  if (pinned === (old.hd2d && old.hd2d.timeOfDay)) G.timeOfDay = time;
+  ctx.evRTs = ctx.evRTs.map((rt: any) => {
+    const before = was.get(rt.ev.id);
+    return before && JSON.stringify(before.ev) === JSON.stringify(rt.ev) ? before : rt;
+  });
+  return { ok: true, text: "Map updated." };
 }
 
 /** Open the live-command channel. Called from boot for the LOCAL player only
