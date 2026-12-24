@@ -1773,6 +1773,68 @@ export interface Hd2dConfig {
   dropShadows?: boolean;
 }
 
+/** What a 3D map piece is (Atlas Studio). */
+export type PieceKind =
+  | "block" | "slope" | "stairs" | "roof" | "column"
+  | "fence" | "ladder" | "prop" | "light";
+
+/** One 3D piece placed on a map (Atlas Studio). All measures are in tiles:
+ *  x/y = north-west corner, z = base height above the ground plane (half steps),
+ *  w/d/h = width (east), depth (south) and height. */
+export interface MapPiece {
+  id: number;
+  kind: PieceKind;
+  name?: string;
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  d: number;
+  h: number;
+  /** 0 south, 1 west, 2 east, 3 north. Slopes, stairs and ladders: the way you
+   *  walk to go up. Fences: the edge they stand on. Roofs: 0/3 = ridge runs
+   *  west–east, 1/2 = north–south. */
+  dir?: 0 | 1 | 2 | 3;
+  /** Tile pictures. `side` falls back to `front`, `front` to `top`. */
+  top?: number;
+  front?: number;
+  side?: number;
+  /** Pictures laid over single squares (doors, windows, moss): "face:u,v" →
+   *  tile. Face is t/s/n/w/e; u counts from the west (or north) end; v counts
+   *  up from the bottom, or southward from the north edge on top. */
+  paint?: Record<string, number>;
+  /** Stretch one picture over each whole face instead of repeating it. */
+  stretch?: boolean;
+  /** Walking: absent = automatic (stand on solids, blocked by props, walk under
+   *  anything a tile or more overhead). */
+  walk?: "over" | "block" | "through";
+  /** Only there by day, or only by night. Never changes walking. */
+  when?: "day" | "night";
+  /** Shines in the dark. */
+  glow?: boolean;
+  /** Carries a light source. */
+  light?: { color: string; radius: number };
+  /** Pieces sharing a group select and move together. */
+  group?: number;
+  /** Editor-only: cannot be selected or moved by accident. */
+  locked?: boolean;
+}
+
+/** The 3D pieces of a map. Absent = a classic flat/heights map, unchanged. */
+export interface MapBuild {
+  pieces: MapPiece[];
+  /** Painted terrain heights stop walkers (default true). */
+  cliffs?: boolean;
+}
+
+/** A saved set of pieces in the project's own library ("My pieces"). */
+export interface PiecePreset {
+  id: number;
+  name: string;
+  /** Positions are relative to the set's north-west bottom corner. */
+  pieces: MapPiece[];
+}
+
 export interface GameMap {
   id: number;
   name: string;
@@ -1791,8 +1853,11 @@ export interface GameMap {
   shadows?: number[];
   /** passability override per tile: 0=auto 1=force pass 2=force block. */
   passOv?: number[];
-  /** HD-2D elevation in tile units per tile (visual only). */
+  /** HD-2D elevation in tile units per tile. Visual only, unless the map has
+   *  3D pieces (`build`) with `cliffs` on: then steep edges stop walkers. */
   heights?: number[];
+  /** 3D pieces (Atlas Studio). Absent = classic map, byte-identical. */
+  build?: MapBuild;
   /** Region tag per tile: 0 = none, 1–63 (Phase 5). Backfilled by v2. */
   regions?: number[];
   events: MapEvent[];
@@ -2146,6 +2211,8 @@ export interface Project {
   autotiles?: Autotile[];
   /** Persisted tile stamps (Phase 8). Optional; absent = none. */
   stamps?: Stamp[];
+  /** The author's own saved 3D pieces (Atlas Studio). Absent = none. */
+  piecePresets?: PiecePreset[];
   /** Map-tree folders (Phase 8). Editor-only; absent = flat tree. */
   mapFolders?: MapFolder[];
   assets: ProjectAssets;

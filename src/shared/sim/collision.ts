@@ -27,6 +27,7 @@ import { tileId } from "../tile-flags.js";
 import { isAutotileId, autotilePassable } from "../autotile-registry.js";
 import { wrapCoord } from "../tile-behavior-core.js";
 import { BUILTIN_TILE_PASS } from "./builtin-tile-pass.js";
+import { buildGridOf, stepAllowed, type BuildGrid } from "../blocks.js";
 
 /** The engine's numeric grid-direction offsets (DIRD keys): 0=down 1=left
  *  2=right 3=up, then diagonals 4=down-left 5=down-right 6=up-left 7=up-right.
@@ -43,6 +44,8 @@ export interface MapCollision {
   loopH: boolean;
   loopV: boolean;
   pass: Uint8Array;
+  /** Heights, fences and ladders of the map's 3D pieces; null without any. */
+  build: BuildGrid | null;
 }
 
 /** Reverse of `proj.assets.tiles` (a key→id map the engine persists so project
@@ -103,8 +106,15 @@ export function bakeMapCollision(proj: any, map: any): MapCollision {
   for (let idx = 0; idx < pass.length; idx++) {
     pass[idx] = cellPass(proj, map, idx, projPassSet) ? 1 : 0;
   }
+  // 3D pieces override the tiles they cover, but never an explicit mark.
+  const build = buildGridOf(map);
+  if (build) {
+    for (let idx = 0; idx < pass.length; idx++) {
+      if (build.cover[idx] && !(map.passOv && map.passOv[idx])) pass[idx] = build.cover[idx] === 1 ? 1 : 0;
+    }
+  }
   const loop = map.loop || {};
-  return { width, height, loopH: !!loop.h, loopV: !!loop.v, pass };
+  return { width, height, loopH: !!loop.h, loopV: !!loop.v, pass, build };
 }
 
 /** True when tile (x,y) is walkable. Looping maps fold out-of-range coords in;
@@ -126,6 +136,12 @@ export function diagStepClear(mc: MapCollision, x: number, y: number, dir: numbe
   return isPassable(mc, x + dx, y) && isPassable(mc, x, y + dy);
 }
 
+/** Whether heights, fences and ladders let a walker cross between two
+ *  neighbouring tiles (always true on maps without 3D pieces). */
+export function stepLevel(mc: MapCollision, x: number, y: number, nx: number, ny: number): boolean {
+  return !mc.build || stepAllowed(mc.build, x, y, nx, ny);
+}
+
 /** True when a walker at (x,y) may take a step in grid direction `dir` on this
  *  map: the corner check passes AND the destination tile is walkable. The
  *  server's authoritative movement calls this before committing a step. */
@@ -133,5 +149,5 @@ export function canStep(mc: MapCollision, x: number, y: number, dir: number): bo
   const [dx, dy] = DIR_OFFSET[dir] || [0, 0];
   if (dx === 0 && dy === 0) return false;
   if (!diagStepClear(mc, x, y, dir)) return false;
-  return isPassable(mc, x + dx, y + dy);
+  return isPassable(mc, x + dx, y + dy) && stepLevel(mc, x, y, x + dx, y + dy);
 }
