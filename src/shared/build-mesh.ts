@@ -9,7 +9,7 @@
    World axes, in tiles: X east, Y UP, Z south.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 
-import { EAST, NORTH, SOUTH, WEST, isRampKind, pieceBox, topAt } from "./blocks.js";
+import { EAST, NORTH, SOUTH, WEST, isRampKind, isSolidKind, pieceBox, topAt } from "./blocks.js";
 import type { MapPiece } from "./schema";
 
 export type Face = "t" | "s" | "n" | "w" | "e";
@@ -21,9 +21,15 @@ export interface TileRef {
   over: number;
   /** Neighbour ids N, NE, E, SE, S, SW, W, NW; -1 = past the edge of the face. */
   nb: number[];
+  /** Place in the four-tile pattern ground pictures are painted with, so a
+   *  wide lawn on a block does not repeat one tile. */
+  px: number;
+  py: number;
+  /** Skin of a solid: must cover its square, whatever holes the picture has. */
+  solid: boolean;
 }
 export function tileRefKey(r: TileRef): string {
-  return r.id + "/" + r.over + "/" + r.nb.join(",");
+  return r.id + "/" + r.over + "/" + r.nb.join(",") + "/" + r.px + r.py + (r.solid ? "s" : "");
 }
 
 export interface MeshQuad {
@@ -75,16 +81,17 @@ export function pieceQuads(p: MapPiece): MeshQuad[] {
   const refAt = (face: Face, u: number, v: number, cols: number, rows: number): TileRef => {
     const id = faceTile(p, face);
     const over = (p.paint && Number(p.paint[face + ":" + u + "," + v])) || 0;
-    if (p.stretch) return { id, over, nb: [] };
+    const solid = isSolidKind(p.kind);
+    if (p.stretch) return { id, over, nb: [], px: 0, py: 0, solid };
+    const at = (face === "w" || face === "e" ? b.y : b.x) + u;
+    const px = at & 3, py = (face === "t" ? b.y + v : -Math.floor(b.z + v) - 1) & 3;
     // Vertical faces count rows upward, the top face counts them southward.
     const up = face === "t" ? -1 : 1;
-    const nb = ([[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]] as const).map(
-      ([du, dn]) => {
-        const x = u + du, y = v + dn * up;
-        return x < 0 || y < 0 || x >= cols || y >= rows ? -1 : id;
-      },
-    );
-    return { id, over, nb };
+    const nb = AROUND.map(([du, dn]) => {
+      const x = u + du, y = v + dn * up;
+      return x < 0 || y < 0 || x >= cols || y >= rows ? -1 : id;
+    });
+    return { id, over, nb, px, py, solid };
   };
   const add = (
     face: Face, u: number, v: number, cols: number, rows: number,
@@ -159,13 +166,15 @@ export function pieceQuads(p: MapPiece): MeshQuad[] {
     const alongZ = dir === NORTH || dir === SOUTH;
     const run = alongZ ? b.d : b.w, across = alongZ ? b.w : b.d;
     const rising = dir === SOUTH || dir === EAST; // height grows with the coordinate
-    const steps = p.kind === "stairs" ? Math.max(2, Math.round(b.h * 4)) : 0;
+    const steps = p.kind === "stairs" ? Math.max(3, Math.round(b.h * 6)) : 0;
     const smooth = (s: number) => b.h * (rising ? s / run : 1 - s / run);
     // Tread boundaries along the run, and the height of each tread.
     const cuts: Array<[number, number, number, number]> = []; // s0, s1, h at s0, h at s1
     if (steps) {
       for (let k = 0; k < steps; k++) {
-        const h = b.h * ((rising ? k + 1 : steps - k) / steps);
+        // Treads sit close to the smooth ramp a walker's feet follow, so shoes
+        // neither sink into the stone nor hover over it.
+        const h = b.h * (((rising ? k : steps - 1 - k) + 0.4) / steps);
         cuts.push([(run * k) / steps, (run * (k + 1)) / steps, h, h]);
       }
     } else cuts.push([0, run, smooth(0), smooth(run)]);
@@ -277,6 +286,41 @@ export function pieceQuads(p: MapPiece): MeshQuad[] {
   // prop: an upright picture facing the camera
   wallPoly("s", rect(b.w, b.h), b.w, b.h, south(b.y + PROP_V), 1);
   return out;
+}
+
+const AROUND = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]] as const;
+
+/** Quads of a whole set of pieces. Blocks standing flush side by side join up:
+ *  their lawns and walls run on across the gap instead of each ending in its
+ *  own border. */
+export function buildQuads(pieces: MapPiece[]): MeshQuad[] {
+  const quads = pieces.flatMap(pieceQuads);
+  if (pieces.length < 2) return quads;
+  const place = (q: MeshQuad): [string, number, number] | null => {
+    const p = q.piece;
+    if (p.kind !== "block" || p.stretch) return null;
+    const b = pieceBox(p);
+    if (q.face === "t") return ["t" + (b.z + b.h), b.x + q.u, b.y + q.v];
+    if (q.face === "s" || q.face === "n") return [q.face + (q.face === "s" ? b.y + b.d : b.y), b.x + q.u, b.z + q.v];
+    return [q.face + (q.face === "e" ? b.x + b.w : b.x), b.y + q.u, b.z + q.v];
+  };
+  const at = new Map<string, number>();
+  for (const q of quads) {
+    const k = place(q);
+    if (k) at.set(k.join("|"), q.ref.id);
+  }
+  for (const q of quads) {
+    if (!q.ref.nb.includes(-1)) continue;
+    const k = place(q);
+    if (!k) continue;
+    const up = q.face === "t" ? -1 : 1;
+    AROUND.forEach(([dx, dn], i) => {
+      if (q.ref.nb[i] !== -1) return;
+      const id = at.get([k[0], k[1] + dx, k[2] + dn * up].join("|"));
+      if (id !== undefined) q.ref.nb[i] = id;
+    });
+  }
+  return quads;
 }
 
 function isRect(c: Array<[number, number]>): boolean {

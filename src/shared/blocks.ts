@@ -356,7 +356,7 @@ export function buildLights(
     const b = pieceBox(p);
     out.push({
       rx: b.x + (b.w - 1) / 2,
-      ry: b.y + (b.d - 1) / 2 + (p.kind === "prop" ? 0.4 : 0),
+      ry: b.y + (b.d - 1) / 2 + (p.kind === "prop" ? 0.45 : 0),
       h: b.z + (p.kind === "light" ? 0.75 : Math.max(0.5, b.h * 0.7)),
       color: p.light.color || "#ffcc88",
       radius: Number(p.light.radius) || 180,

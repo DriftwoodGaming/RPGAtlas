@@ -9,7 +9,7 @@
 
 import type { ViewCam } from "./hd-camera";
 import type { GameMap, MapPiece } from "./schema";
-import { pieceQuads, type Face, type MeshQuad } from "./build-mesh.js";
+import { buildQuads, type Face, type MeshQuad } from "./build-mesh.js";
 
 export interface Ray { o: [number, number, number]; d: [number, number, number] }
 
@@ -135,7 +135,7 @@ export function pickGround(map: GameMap, r: Ray): PickHit | null {
 /** The nearest solid thing — piece or ground — under the ray. */
 export function pickMap(map: GameMap, r: Ray, quads?: Iterable<MeshQuad>): PickHit | null {
   const ground = pickGround(map, r);
-  const pieces = quads || (map.build ? map.build.pieces.flatMap(pieceQuads) : []);
+  const pieces = quads || (map.build ? buildQuads(map.build.pieces) : []);
   const hit = pickQuads(pieces, r);
   if (hit && (!ground || hit.t < ground.t)) return hit;
   return ground;

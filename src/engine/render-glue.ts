@@ -31,6 +31,7 @@ import { bushAt } from "./scenes/tile-behavior.js";
 import { updateHud } from "./hud.js";
 import { drawPresentation } from "./scenes/presentation-runtime.js";
 import { cameraView, hdIsLive } from "./camera.js";
+import { buildLights } from "../shared/blocks.js";
 import { VariantCache } from "../shared/variant-cache.js";
 import { motionReduced } from "./state/player-options.js";
 import { weatherMotionScale } from "../shared/a11y.js";
@@ -167,6 +168,8 @@ export async function render(): Promise<void> {
       if (ctx.map.lights) {
         for (const l of ctx.map.lights) lights.push(l);
       }
+      // Lamps, campfires and glowing props placed as 3D pieces
+      for (const l of buildLights(ctx.map, G.timeOfDay)) lights.push(l);
     }
     const ambient =
       ctx.map.hd2d && ctx.map.hd2d.ambient != null ? Number(ctx.map.hd2d.ambient) : 0.45;
