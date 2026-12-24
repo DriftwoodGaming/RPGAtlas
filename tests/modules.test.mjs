@@ -5,10 +5,16 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-async function importBrowserModule(relativePath) {
-  const source = await fs.readFile(path.join(root, relativePath), "utf8");
-  return import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+// A data: URL has no folder, so a module's own "./" imports are inlined first.
+async function moduleUrl(relativePath) {
+  let source = await fs.readFile(path.join(root, relativePath), "utf8");
+  for (const [whole, from] of [...source.matchAll(/ from "(\.[^"]+)"/g)]) {
+    const url = await moduleUrl(path.join(path.dirname(relativePath), from));
+    source = source.replace(whole, ` from "${url}"`);
+  }
+  return "data:text/javascript;base64," + Buffer.from(source).toString("base64");
 }
+const importBrowserModule = async (relativePath) => import(await moduleUrl(relativePath));
 // Some runtime files (e.g. runtime/messages.js) are loaded as classic <script>s in the
 // browser and export via the window global rather than ESM exports. Evaluate those the
 // same way the browser does, with a window shim, and return what they hung off it.

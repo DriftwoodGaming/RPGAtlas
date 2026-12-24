@@ -218,7 +218,7 @@ export class BeaconRoom {
       const map = proj && proj.maps ? proj.maps.find((m) => Number(m.id) === mapId) : null;
       mc = map
         ? bakeMapCollision(this.world.proj, map)
-        : { width: 0, height: 0, loopH: false, loopV: false, pass: new Uint8Array(0) };
+        : { width: 0, height: 0, loopH: false, loopV: false, pass: new Uint8Array(0), build: null };
       this.collisionCache.set(mapId, mc);
     }
     return mc;
