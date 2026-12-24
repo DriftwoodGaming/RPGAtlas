@@ -241,6 +241,68 @@ the wiki has <b>Online Safety (Parents &amp; Teachers)</b>.</div>
 `,
   },
   {
+    id: "build-in-3d",
+    icon: "🏠",
+    title: "Build a House in 3D",
+    blurb: "Place walls, a roof, stairs and a lamp in Atlas Studio, then walk around them.",
+    meta: "About 10 minutes · Easy — start here",
+    html: `
+<p>In <b>Atlas Studio</b> you build maps like toy bricks. This guide uses the Studio layout. If your
+editor looks different, choose <b>View ▸ Classic Editor Layout</b> to switch.</p>
+
+<h3>Part 1 — Walls and a roof</h3>
+<ol>
+<li>Open the <b>Build</b> tab at the top. If the map is flat, click <b>3D</b> at its top right.</li>
+<li>In the Library, click <b>House Walls</b>. On the map, <b>drag</b> to draw a house about 4 tiles
+wide and 3 deep.</li>
+<li>Click a roof under <b>Roofs</b>, then click the top of your walls. The roof fits itself to the
+house.</li>
+<li>Press <kbd>Esc</kbd> to put the piece away. Wrong size? Click the piece and pull its round
+handles. <kbd>Ctrl+Z</kbd> undoes anything.</li>
+</ol>
+
+<h3>Part 2 — A door and windows</h3>
+<ol>
+<li>Click <b>Paint</b> on the left of the map, or press <kbd>N</kbd>. The Library now shows tiles.</li>
+<li>Pick a <b>door</b> tile and click the front wall. Pick a <b>window</b> and click next to it.</li>
+<li>Changed your mind? The first tile, the empty one, takes a picture off again.</li>
+</ol>
+
+<h3>Part 3 — A hill with stairs</h3>
+<ol>
+<li>Pick <b>Grass Cliff</b> and drag out a hill. Pull its top handle up to make it taller.</li>
+<li>Pick <b>Stone Stairs</b> and click the ground right beside the hill. The stairs turn to face it
+and grow to the right height.</li>
+</ol>
+<div class="tut-tip">💡 Heroes walk on top of blocks and climb slopes, stairs and ladders. A steep edge
+stops them, so nobody falls off.</div>
+
+<h3>Part 4 — Evening light</h3>
+<ol>
+<li>Open the <b>Light</b> tab and click the mood <b>Moonlit Night</b>.</li>
+<li>Click <b>Add a lamp</b>, then click beside the door.</li>
+<li>Try the other moods too. One click changes everything, and your lamp stays.</li>
+</ol>
+
+<h3>Part 5 — Walk around, and keep building</h3>
+<ol>
+<li>Press <b>Play</b> and walk up your stairs.</li>
+<li>Leave the game window open and go back to the editor. Add a tree from <b>Props</b>. With
+<b>Live</b> on, it appears in the game by itself.</li>
+</ol>
+
+<h3>Part 6 — Use your house again</h3>
+<ol>
+<li>In <b>Build</b>, click the walls, then hold <kbd>Shift</kbd> and click the roof. Press
+<kbd>Ctrl+G</kbd> to group them.</li>
+<li>Click <b>Save to My Pieces…</b> and give it a name. It now waits in the Library under
+<b>Mine</b>, for every map in your project.</li>
+</ol>
+<div class="tut-done">✅ You can build a whole village from here: place your saved house, turn it with
+<kbd>R</kbd>, and paint each door a different color.</div>
+`,
+  },
+  {
     id: "advanced-map-editor",
     icon: "🗺️",
     title: "Use the Advanced Map Editor",
@@ -251,6 +313,10 @@ the wiki has <b>Online Safety (Parents &amp; Teachers)</b>.</div>
 for when you want more: it works on the <i>same map</i>, side by side, and a map you never touch
 with these tools is saved byte-for-byte exactly as before. <kbd>Ctrl+Z</kbd> undo spans both
 editors.</p>
+
+<div class="tut-tip">💡 This guide shows the classic layout. In <b>Atlas Studio</b> the same tools are
+built in: layers are in the <b>Outline</b>, stamps are in the Library under <b>Mine</b>, zones are in
+the <b>Rules</b> tab, and Automap and Terrain Studio are in the <b>Map</b> menu.</div>
 
 <h3>Part 1 — Open it and look around</h3>
 <ol>

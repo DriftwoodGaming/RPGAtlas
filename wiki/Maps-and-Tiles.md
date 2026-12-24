@@ -3,6 +3,8 @@
 Maps are the stage your whole game plays out on. This page covers building them well: layers,
 passability, shadows, map properties, encounters, and the optional HD-2D height system.
 
+> To put blocks, stairs, roofs and fences on a map, see [Building in 3D](Building-in-3D).
+
 ---
 
 ## Creating and managing maps
@@ -157,7 +159,8 @@ viewport to drop a point light and drag its gizmo to position it. See [The Edito
 
 ### Lights
 
-Place a light by creating an event named like:
+In Atlas Studio, open the **Light** tab and click **Add a lamp**. You can also place a light by creating
+an event named like:
 
 ```
 light #ffaa55 4

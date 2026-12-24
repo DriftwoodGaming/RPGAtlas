@@ -4,6 +4,28 @@
 
 export const PATCH_NOTES = [
   {
+    date: "December 24, 2026",
+    title: "Atlas Studio: build your maps in 3D",
+    summary:
+      "The map editor has been redesigned around one big 3D map. You can now build with blocks, stairs, roofs, fences and props, and heroes can walk on what you build.",
+    items: [
+      "Five tabs hold every job: Ground, Build, Events, Light and Rules. A picture Library is along the bottom, and an Outline and Settings are on the right.",
+      "Build: place, stack, stretch, turn and copy over 50 ready-made pieces, or stand any tile up as a prop. Paint a different picture on each side of a block.",
+      "Heroes climb slopes, stairs and ladders and walk on roofs and cliffs. Steep edges stop them.",
+      "Group pieces with Ctrl+G, and keep your own houses and towers with Save to My Pieces…",
+      "The Outline lists everything on the map, so you can find, hide or lock it.",
+      "Moods: 12 one-click looks, such as Golden Sunset, Moonlit Night and Foggy Forest. Change anything you like afterwards.",
+      "Pieces and lamps can show only by day or only at night, and can glow in the dark.",
+      "Hills from a Picture… turns a black-and-white picture into hills: light is high, dark is low.",
+      "Live playtest: leave the game window open and your map changes appear in it at once.",
+      "Work light shows dark maps bright and clear while you edit.",
+      "Layers, stamps, zones and Automap rules from the Advanced Map Editor are built into Studio.",
+      "Prefer the old editor? View ▸ Classic Editor Layout switches back and forth.",
+      "Maps you already made look and play the same as before.",
+      "New guide: Help ▸ Detailed Tutorials ▸ Build a House in 3D.",
+    ],
+  },
+  {
     date: "December 23, 2026",
     title: "All-new music and sound",
     summary:

@@ -39,10 +39,10 @@ export function shelfItems(tileOf: (key: string) => number): ShelfItem[] {
       return t;
     };
     const pieces = drafts.map((d, i) => {
-      const p: any = { x: 0, y: 0, z: 0, w: 1, d: 1, h: 1, ...d, id: i + 1, name };
+      const p: Record<string, unknown> = { x: 0, y: 0, z: 0, w: 1, d: 1, h: 1, ...d, id: i + 1, name };
       for (const k of ["top", "front", "side"]) { if (d[k as "top"]) p[k] = T(d[k as "top"]); else delete p[k]; }
       if (d.paint) p.paint = Object.fromEntries(Object.entries(d.paint).map(([k, v]) => [k, T(v)]));
-      return p as MapPiece;
+      return p as unknown as MapPiece;
     });
     if (!missing) out.push({ id, name, group, pieces });
   };

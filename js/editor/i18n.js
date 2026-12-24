@@ -8,6 +8,8 @@
    project content is never translated. */
 "use strict";
 
+import { STUDIO_MESSAGES } from "./i18n-studio.js";
+
 export const EDITOR_LOCALE_STORAGE_KEY = "rpgatlas_editor_locale";
 
 const SHARED = {
@@ -882,6 +884,10 @@ const SHARED = {
     },
   },
 };
+
+// Atlas Studio keeps its labels in a file of its own; a label both have keeps
+// the wording that was here first.
+for (const [id, pack] of Object.entries(SHARED)) pack.messages = { ...STUDIO_MESSAGES[id], ...pack.messages };
 
 /** Test hook (i18n-parity vitest): the non-English message tables. */
 export const EDITOR_LOCALE_MESSAGES = SHARED;

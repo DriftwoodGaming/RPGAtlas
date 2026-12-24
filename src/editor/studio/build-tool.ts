@@ -13,7 +13,7 @@ import { pushUndo } from "../map-editor/history";
 import { flashStatus } from "../map-editor/status";
 import { DIR4, EAST, NORTH, SOUTH, WEST, isRampKind, pieceBox, restingHeight } from "../../shared/blocks";
 import {
-  adopt, boundsOf, fitToWall, gripsOf, movedTo, nudge, paintPiece, pulled, stretched, touchesMap, type Grip,
+  adopt, boundsOf, fitRoof, fitToWall, gripsOf, movedTo, nudge, paintPiece, pulled, stretched, touchesMap, type Grip,
 } from "../../shared/build-edit";
 import type { PickHit } from "../../shared/build-pick";
 import type { MapPiece } from "../../shared/schema";
@@ -27,7 +27,8 @@ type Drag =
   | { kind: "grip"; grip: Grip; sx: number; sy: number; from: MapPiece; axis: [number, number]; pushed: boolean }
   | { kind: "move"; from: MapPiece[]; x: number; y: number; z: number; rests: boolean; rest: any; pushed: boolean }
   | { kind: "box"; x: number; y: number; cx: number; cy: number; add: boolean }
-  | { kind: "place"; x: number; y: number }
+  /** x, y: the first cell; cx, cy: the cell under the mouse at that moment. */
+  | { kind: "place"; x: number; y: number; cx: number; cy: number; moved?: boolean }
   | { kind: "paint"; piece: number; clear: boolean }
   | { kind: "erase" }
   | { kind: "lamp"; dx: number; dy: number; pushed: boolean };
@@ -102,16 +103,24 @@ export function gripAt(ptr: Pointer): GripSpot | null {
 
 // ------------------------------- placing -------------------------------
 
+/** The cell a click means: on a wall, the one in front of it. */
+function cellOf(hit: PickHit): { x: number; y: number } {
+  const { x, y, piece } = hit;
+  if (!piece || hit.face === "t" || piece.kind === "prop" || piece.kind === "fence") return { x, y };
+  const d = DIR4[hit.face === "s" ? SOUTH : hit.face === "w" ? WEST : hit.face === "e" ? EAST : NORTH];
+  return { x: x + d[0], y: y + d[1] };
+}
+/** The cell under the mouse at height z, kept on the map. */
+function cellUnder(ptr: Pointer, z: number): { x: number; y: number; px: number; py: number } | null {
+  const m = curMap(), at = ptr.P.at(ptr.sx, ptr.sy, z);
+  return at && { x: Math.floor(at.x), y: Math.floor(at.y), px: Math.max(0, Math.min(m.width - 0.01, at.x)), py: Math.max(0, Math.min(m.height - 0.01, at.y)) };
+}
 /** The armed set where it would land for this hit (and drag start). */
 function ghostFor(hit: PickHit, from: { x: number; y: number } | null): MapPiece[] | null {
   const m = curMap();
   if (!ST.armed) return null;
-  let { x, y } = hit;
+  const { x, y } = cellOf(hit);
   const onTop = hit.piece && hit.face === "t";
-  if (hit.piece && !onTop) { // clicked a wall: the cell in front of it
-    const d = DIR4[hit.face === "s" ? SOUTH : hit.face === "w" ? WEST : hit.face === "e" ? EAST : NORTH];
-    if (hit.piece.kind !== "prop" && hit.piece.kind !== "fence") { x += d[0]; y += d[1]; }
-  }
   const set = ST.armed.pieces;
   const rest = (p: { x: number; y: number; w: number; d: number }) => {
     const z = restingHeight(m, p.x, p.y, p.w, p.d);
@@ -131,6 +140,8 @@ function ghostFor(hit: PickHit, from: { x: number; y: number } | null): MapPiece
   }
   if (from && (from.x !== x || from.y !== y)) p = stretched(p, from.x, from.y, x, y);
   else {
+    const roof = onTop ? fitRoof(hit.piece!, p, ST.turned) : null;
+    if (roof) return [roof];
     const b = pieceBox(p);
     p.x = p.kind === "prop" || p.kind === "roof" ? x - Math.floor((b.w - 1) / 2) : x;
     p.y = p.kind === "roof" ? y - b.d + 1 : y;
@@ -169,8 +180,8 @@ export function buildDown(ptr: Pointer) {
   if (ST.tool === "place" && ST.armed) {
     if (!hit) return;
     ST.ghost = ghostFor(hit, null);
-    const g = ST.ghost && ST.ghost[0];
-    drag = { kind: "place", x: g && ST.ghost!.length === 1 ? g.x : hit.x, y: g && ST.ghost!.length === 1 ? g.y : hit.y };
+    const start = cellOf(hit), under = cellUnder(ptr, ST.ghost && ST.ghost[0] ? ST.ghost[0].z : 0);
+    drag = { kind: "place", ...start, cx: under ? under.x : start.x, cy: under ? under.y : start.y };
     return;
   }
   if (ST.tool === "paint") { startPaint(hit, ptr.alt || ptr.shift); return; }
@@ -231,10 +242,12 @@ export function buildMove(ptr: Pointer) {
   if (drag.kind === "place") {
     // Follow the floor the drag began on, not whatever it passes over.
     const z = ST.ghost && ST.ghost[0] ? ST.ghost[0].z : 0;
-    const at = ptr.P.at(ptr.sx, ptr.sy, z);
-    if (!at || !ST.armed) return;
-    const cell = { x: Math.max(0, Math.min(m.width - 1, Math.floor(at.x))), y: Math.max(0, Math.min(m.height - 1, Math.floor(at.y))) };
-    const g = ghostFor({ t: 0, x: cell.x, y: cell.y, face: "t", u: 0, v: 0, point: [at.x, z, at.y] }, drag);
+    const at = cellUnder(ptr, z);
+    // A shaky click is still a click: nothing changes inside the first cell.
+    if (!at || !ST.armed || (!drag.moved && at.x === drag.cx && at.y === drag.cy)) return;
+    drag.moved = true;
+    const x = Math.max(0, Math.min(m.width - 1, drag.x + at.x - drag.cx)), y = Math.max(0, Math.min(m.height - 1, drag.y + at.y - drag.cy));
+    const g = ghostFor({ t: 0, x, y, face: "t", u: 0, v: 0, point: [at.px, z, at.py] }, drag);
     if (g) ST.ghost = g;
   } else if (drag.kind === "grip") {
     const [ax, ay] = drag.axis, len = ax * ax + ay * ay;

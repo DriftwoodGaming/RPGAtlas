@@ -126,6 +126,15 @@ export function fitToWall(map: GameMap, t: MapPiece): MapPiece {
   };
 }
 
+/** A roof laid over the walls it was dropped on: the same width and depth, with
+ *  its ridge along the longer side (or as the author turned it). Null when the
+ *  piece below is not a house: too big, or not a block. */
+export function fitRoof(walls: MapPiece, t: MapPiece, turned = false): MapPiece | null {
+  const p = copy(t), b = pieceBox(walls);
+  if (p.kind !== "roof" || walls.kind !== "block" || b.w > 10 || b.d > 10) return null;
+  return { ...p, x: b.x, y: b.y, z: half(b.z + b.h), w: b.w, d: b.d, dir: turned ? p.dir : b.d > b.w ? EAST : SOUTH };
+}
+
 // ------------------------------- shaping -------------------------------
 
 export type Grip = Face | "up";
@@ -199,7 +208,7 @@ export function turnSet(pieces: MapPiece[]): void {
   for (const p of pieces) {
     const b = pieceBox(p);
     const nx = all.x + depth - (b.y - all.y) - b.d, ny = all.y + (b.x - all.x);
-    turnPaint(p, b.w, b.d);
+    turnPaint(p, b.d);
     rotatePiece(p);
     p.x = nx;
     p.y = ny;
@@ -207,7 +216,7 @@ export function turnSet(pieces: MapPiece[]): void {
 }
 
 /** Carry a piece's side pictures round with it (call before turning). */
-function turnPaint(p: MapPiece, w: number, d: number): void {
+function turnPaint(p: MapPiece, d: number): void {
   if (p.kind === "prop" || p.kind === "fence" || p.kind === "ladder") return;
   if (p.side && p.front) { const f = p.front; p.front = p.side; p.side = f; }
   if (!p.paint) return;
@@ -218,7 +227,6 @@ function turnPaint(p: MapPiece, w: number, d: number): void {
     if (f === "n") return ["e", u, v];
     return ["s", d - 1 - u, v];
   });
-  void w;
 }
 
 /** Slide pieces, keeping the set on the map and above the ground. */

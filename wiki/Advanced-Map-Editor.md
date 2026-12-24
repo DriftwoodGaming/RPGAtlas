@@ -6,6 +6,10 @@ never touch with these tools is saved byte-for-byte exactly as before, and the c
 working on any map, advanced or not. Undo (`Ctrl+Z`) spans both editors — paint in one, undo in the
 other.
 
+> **In Atlas Studio** these tools are built in, so there is no separate panel: layers are in the
+> **Outline**, stamps are in the Library under **Mine**, zones are in the **Rules** tab, and Automap and
+> Terrain Studio are in the **Map** menu. This page shows them in the classic layout.
+
 Want a guided tour? The sample project ships a showcase map, **Meridian Village — Advanced**, with a
 full layer stack, one zone of every kind, and two ready-to-run Automap rules.
 

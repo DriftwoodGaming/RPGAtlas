@@ -51,6 +51,12 @@ export default defineConfig({
   },
   use: {
     baseURL: BASE_URL,
+    // The specs from before Atlas Studio drive the classic editor layout, which
+    // is still one View-menu click away. studio.spec.mjs turns Studio back on.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: BASE_URL, localStorage: [{ name: "rpgatlas_editor_ui", value: "classic" }] }],
+    },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",

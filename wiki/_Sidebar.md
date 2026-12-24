@@ -9,6 +9,7 @@
 - [Coming from RPG Maker](Coming-from-RPG-Maker)
 
 **Building your world**
+- [Building in 3D](Building-in-3D)
 - [Maps & Tiles](Maps-and-Tiles)
 - [Advanced Map Editor](Advanced-Map-Editor)
 - [Events](Events)

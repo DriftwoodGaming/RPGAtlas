@@ -13,10 +13,16 @@ import { topLayerAt, getCell, eventAt } from "./painting";
 import { tileId } from "../../shared/tile-flags";
 import { zoomHooks } from "../workspace";
 
+  /** Extra layers are called "adv:<id>" inside; show the name the author gave. */
+  const layerName = (ln: string) => {
+    if (LAYER_LABELS[ln]) return t(LAYER_LABELS[ln]);
+    const e = ((curMap() || {}).layersAdv || []).find((x: any) => "adv:" + x.id === ln);
+    return (e && e.name) || t("Layer");
+  };
   export function setStatus() {
     const m = curMap();
     let s = m ? m.name + " (" + m.width + "×" + m.height + ")" : "";
-    s += "  ·  " + (S.mode === "map" ? t(TOOL_LABELS[S.tool]) + " / " + t(LAYER_LABELS[S.layer] || "Layer")
+    s += "  ·  " + (S.mode === "map" ? t(TOOL_LABELS[S.tool]) + " / " + layerName(S.layer)
       : S.mode === "event" ? t("Event mode (double-click = new/edit, drag = move, right-click = menu)")
       : S.mode === "pass" ? t("Passability (click cycles auto → ✕ block → ○ pass → ⌒ ledge)")
       : S.mode === "height" ? t("Heights — painting {value} with {tool} (keys 0–9 set the value, right-click picks, Eraser clears)", {
@@ -36,7 +42,7 @@ import { zoomHooks } from "../workspace";
       if (S.mode === "map") {
         const ln = S.layer === "auto" ? topLayerAt(S.hoverCell.x, S.hoverCell.y) : S.layer;
         const t = tileId(getCell(S.hoverCell.x, S.hoverCell.y, ln)); // mask Stage-E flags
-        s += "  ·  " + ln + ": " + (Assets.tiles[t] ? Assets.tiles[t].name : "?");
+        s += "  ·  " + (ln.startsWith("adv:") ? layerName(ln) : ln) + ": " + (Assets.tiles[t] ? Assets.tiles[t].name : "?");
       }
       if (S.mode === "pass") {
         s += "  ·  " + (effectivePass(S.hoverCell.x, S.hoverCell.y) ? "○ " + t("passable") : "✕ " + t("blocked")) +

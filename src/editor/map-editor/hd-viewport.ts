@@ -25,7 +25,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { Assets, TILE, curMap } from "../editor-state";
+import { TILE, curMap } from "../editor-state";
 import { h } from "../dom";
 import { GLRender, claimCanvas, mapHour, rendererReady, sceneActors, sceneDirty, scenePieces, syncScene } from "./hd-scene";
 import { effectivePass } from "./map-render";

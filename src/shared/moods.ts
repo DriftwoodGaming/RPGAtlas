@@ -53,15 +53,15 @@ export const MOODS: Mood[] = [
 
 /** The map's look settings with a mood laid over them. */
 export function withMood(hd2d: Hd2dConfig | undefined, mood: Mood): Hd2dConfig {
-  const out: any = { ...(hd2d || {}) };
+  const out: Partial<Hd2dConfig> = { ...(hd2d || {}) };
   for (const k of OWNED) delete out[k];
   return { ...out, ...JSON.parse(JSON.stringify(mood.look)), enabled: true, lights: true };
 }
 
 /** The mood a map is wearing right now, if none of its settings were changed. */
 export function currentMood(map: GameMap): string {
-  const look: any = map.hd2d || {};
-  const same = (a: any, b: any) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-  const hit = MOODS.find((m) => OWNED.every((k) => same(look[k] || null, (m.look as any)[k] || null)));
+  const look: Partial<Hd2dConfig> = map.hd2d || {};
+  const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const hit = MOODS.find((m) => OWNED.every((k) => same(look[k] || null, m.look[k] || null)));
   return hit ? hit.id : "";
 }
