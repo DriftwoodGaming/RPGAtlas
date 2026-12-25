@@ -34,7 +34,7 @@
    GPL-3.0-or-later. */
 
 import { test, expect } from "@playwright/test";
-import { gotoWithAtlasQuest, pinMovers } from "./fixtures/atlas-quest.mjs";
+import { cycleShots, gotoWithAtlasQuest, pinMovers } from "./fixtures/atlas-quest.mjs";
 
 const SCREEN_SIZE = { width: 816, height: 624 }; // matches Atlas_Quest system.screenWidth/Height
 
@@ -278,22 +278,31 @@ test.describe("generalized layers (map.layersAdv)", () => {
     }, [a.toString("base64"), b.toString("base64")]);
   }
 
+  /** Is one of the page's frames over a whole object-animation cycle (96 ticks,
+   * 1.6 s) byte-identical to `want`? Which of them a single capture lands on
+   * depends on how fast the machine booted — see cycleShots. */
+  async function showsExactly(page, want) {
+    if (await pixelDiff(page, want, await page.locator("#stage").screenshot()) === 0) return true;
+    for (const shot of await cycleShots(page, 200, 9)) if (await pixelDiff(page, want, shot) === 0) return true;
+    return false;
+  }
+
   test("2D: a defaults-only core stack composites byte-identically to classic", async ({ page }) => {
     const classic = await frame(page, 0, null);
-    const composite = await frame(page, 0, classicEquivalent);
+    await frame(page, 0, classicEquivalent);
     // The 2D path is pure Canvas2D (deterministic) — exact byte equality proves
     // composeAdvBuffers reproduces the four-array loop, buffer for buffer.
-    expect(await pixelDiff(page, classic, composite)).toBe(0);
+    expect(await showsExactly(page, classic)).toBe(true);
   });
 
   test("2D: user blend/opacity layers change the frame and render deterministically", async ({ page }) => {
     const classic = await frame(page, 0, null);
     const layered1 = await frame(page, 0, withUserLayers);
-    const layered2 = await frame(page, 0, withUserLayers);
     // The added "add"-blend ground copy + translucent overhead visibly alter the
     // frame, and two identical boots must be pixel-stable.
     expect(await pixelDiff(page, classic, layered1)).toBeGreaterThan(0);
-    expect(await pixelDiff(page, layered1, layered2)).toBe(0);
+    await frame(page, 0, withUserLayers);
+    expect(await showsExactly(page, layered1)).toBe(true);
   });
 
   test("HD-2D: buffer folding adds no divergence beyond WebGL boot noise", async ({ page }) => {

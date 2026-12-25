@@ -16,7 +16,7 @@
    advancing the clock deterministically drives the water frame. GPL-3.0-or-later. */
 
 import { test, expect } from "@playwright/test";
-import { gotoWithAtlasQuest } from "./fixtures/atlas-quest.mjs";
+import { cycleShots, gotoWithAtlasQuest } from "./fixtures/atlas-quest.mjs";
 
 const SCREEN_SIZE = { width: 816, height: 624 };
 test.use({ viewport: SCREEN_SIZE });
@@ -121,14 +121,23 @@ async function pixelDiff(page, a, b) {
 
 test.describe("animated terrain (Phase 8 Stage C)", () => {
   test("classic 2D: animated water changes frame over time, deterministically", async ({ page }) => {
-    // Two captures at the SAME virtual time must be byte-identical…
-    const t0a = await bootTo(page, 0, withAnimatedWater, 0);
-    const t0b = await bootTo(page, 0, withAnimatedWater, 0);
-    expect(await pixelDiff(page, t0a, t0b)).toBe(0);
-    // …and a capture ~half a second later (past the 4fps frame boundary) must
-    // differ — the water advanced to the next, differently-coloured frame.
-    const t1 = await bootTo(page, 0, withAnimatedWater, 500);
-    expect(await pixelDiff(page, t0a, t1)).toBeGreaterThan(0);
+    // One cycle is 3 frames of 250 ms: watching a little longer must show exactly
+    // three different pictures…
+    const cycle = async () => {
+      await bootTo(page, 0, withAnimatedWater, 0);
+      const seen = [];
+      for (const shot of await cycleShots(page, 100, 9)) if (!(await has(seen, shot))) seen.push(shot);
+      return seen;
+    };
+    const has = async (list, shot) => {
+      for (const s of list) if (await pixelDiff(page, s, shot) === 0) return true;
+      return false;
+    };
+    const first = await cycle(), second = await cycle();
+    expect(first.length).toBe(3);
+    // …and another boot must show the same three, byte for byte.
+    expect(second.length).toBe(3);
+    for (const shot of second) expect(await has(first, shot)).toBe(true);
   });
 
   test("HD-2D: animated water animates without diverging on a static frame", async ({ page }) => {
