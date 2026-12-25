@@ -11,6 +11,7 @@ layout; the panels, tools, layers and big managers work the same in Studio.
 
 | In the classic layout | In Atlas Studio |
 |---|---|
+| Toolbar ▸ **Save** | **Save**, beside Undo and Redo |
 | Map mode, the Tiles panel | **Ground** tab, Library ▸ **Tiles** |
 | Height mode | **Ground** tab ▸ **Height** |
 | Event mode | **Events** tab |

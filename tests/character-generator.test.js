@@ -50,7 +50,7 @@ function loadAssets() {
     },
   });
   // Same order as index.html: the painters first, then the registry.
-  for (const file of ["art-core.js", "art-tiles.js", "art-people.js", "art-battlers.js", "assets.js"]) {
+  for (const file of ["art-core.js", "art-tiles.js", "art-tiles-land.js", "art-tiles-things.js", "art-people.js", "art-battlers.js", "assets.js"]) {
     vm.runInContext(fs.readFileSync(path.join(root, "js", file), "utf8"), context, { filename: "js/" + file });
   }
   return window.Assets;

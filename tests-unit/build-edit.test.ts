@@ -224,8 +224,9 @@ describe("moods", () => {
 
 describe("the ready-made shelf", () => {
   const items = shelfItems((k) => Math.max(0, BUILTIN_TILE_KEYS.indexOf(k as never)));
-  it("fills every group from the built-in tiles", () => {
-    for (const g of SHELF_GROUPS) expect(items.some((i) => i.group === g.id), g.id).toBe(true);
+  // The newer tiles, which Scenes are made of, are tested in builtin-art.test.ts.
+  it("fills every group but Scenes from the first built-in tiles", () => {
+    for (const g of SHELF_GROUPS) if (g.id !== "scenes") expect(items.some((i) => i.group === g.id), g.id).toBe(true);
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
   });
   it("every piece can be drawn", () => {

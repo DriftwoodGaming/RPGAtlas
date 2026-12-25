@@ -35,7 +35,7 @@ function loadAssets() {
   const window = {};
   const quietConsole = { ...console, warn() {} };
   const context = vm.createContext({ console: quietConsole, document, Image: FakeImage, location: { href: "https://example.test/index.html" }, queueMicrotask, URL, window });
-  for (const file of ["art-core", "art-tiles", "art-people", "art-battlers"]) {
+  for (const file of ["art-core", "art-tiles", "art-tiles-land", "art-tiles-things", "art-people", "art-battlers"]) {
     vm.runInContext(fs.readFileSync("js/" + file + ".js", "utf8"), context, { filename: "js/" + file + ".js" });
   }
   vm.runInContext(fs.readFileSync("js/assets.js", "utf8"), context, { filename: "js/assets.js" });

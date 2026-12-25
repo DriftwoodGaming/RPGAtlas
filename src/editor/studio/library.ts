@@ -4,7 +4,8 @@
    standing up), and Mine (your saved pieces and tile stamps).
 
    Tiles and Props can run to thousands of imported pictures, so those two tabs
-   draw only the rows in view on one canvas; the short lists are plain buttons.
+   draw only the rows in view on one canvas. Blocks are buttons whose pictures
+   are drawn when they scroll into view.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -21,7 +22,7 @@ import { stamps, deleteStamp } from "../advanced/adv-stamps";
 import { advState } from "../advanced/adv-state";
 import { openAssetBrowser } from "../tools/asset-browser";
 import { CATEGORY_LABEL_KEY, CATEGORY_ORDER, filterTileIds, type TileCategory } from "../../shared/tile-categories";
-import { SHELF_GROUPS, propFromTile, shelfItems, standsUp, type ShelfGroup, type ShelfItem } from "../../shared/piece-library";
+import { PROP_THEMES, SHELF_GROUPS, propFromTile, shelfItems, standsUp, type PropTheme, type ShelfGroup, type ShelfItem } from "../../shared/piece-library";
 import { groupIdOf, isAutotileId, tileIdOf } from "../../shared/autotile-registry";
 import type { MapPiece, PiecePreset, Stamp } from "../../shared/schema";
 import { arm, deleteMine, disarm } from "./pieces";
@@ -33,6 +34,7 @@ let root: HTMLElement, tabsEl: HTMLElement, chipsEl: HTMLElement, body: HTMLElem
 let query = "";
 let kind: TileCategory | "all" | "mine" | "auto" = "all";
 let group: ShelfGroup | "all" = "all";
+let theme: PropTheme | "all" | "mine" = "all";
 let shownFor = "";
 
 /** Tile ids by plain key: "atlas:door_arch.pass" answers to "door_arch". */
@@ -104,12 +106,36 @@ function stampThumb(s: Stamp): HTMLElement {
   return c;
 }
 
+/** Block pictures take a moment each, so one is drawn when its button comes near
+ *  the visible part of the list. */
+let watcher: IntersectionObserver | null = null;
+const waiting = new WeakMap<Element, () => HTMLElement>();
+function lazyThumb(key: string, pieces: MapPiece[]): HTMLElement {
+  const ready = thumbs.get(key);
+  if (ready) return ready;
+  if (!watcher) {
+    watcher = new IntersectionObserver((seen) => {
+      for (const e of seen) {
+        if (!e.isIntersecting) continue;
+        watcher!.unobserve(e.target);
+        const make = waiting.get(e.target);
+        if (make && e.target.isConnected) e.target.replaceWith(make());
+      }
+    }, { root: body, rootMargin: "240px" });
+  }
+  const box = h("span", { class: "piece-thumb", style: "width:72px;height:72px" }) as HTMLElement;
+  waiting.set(box, () => thumb(key, pieces));
+  watcher.observe(box);
+  return box;
+}
+
 function drawBlocks() {
   const all = shelf().filter((i) => (group === "all" || i.group === group) && matches(i.name));
   const wrap = h("div", { class: "lib-cards" });
-  for (const i of all) wrap.appendChild(card("shelf:" + i.id, t(i.name), () => thumb("shelf:" + i.id, i.pieces), isArmed("shelf:" + i.id), () => pickPieces("shelf:" + i.id, t(i.name), i.pieces)));
+  for (const i of all) wrap.appendChild(card("shelf:" + i.id, t(i.name), () => lazyThumb("shelf:" + i.id, i.pieces), isArmed("shelf:" + i.id), () => pickPieces("shelf:" + i.id, t(i.name), i.pieces)));
   if (!all.length) wrap.appendChild(empty("Nothing matches your search."));
   body.appendChild(wrap);
+  redraw = () => { for (const b of Array.from(wrap.children) as HTMLElement[]) b.classList.toggle("sel", isArmed(b.dataset.item || "")); };
 }
 function drawMine() {
   const wrap = h("div", { class: "lib-cards" });
@@ -158,13 +184,14 @@ export function setLibraryTab(tab: LibraryTab) { ST.libTab = tab; body.scrollTop
 function draw() {
   if (!root || !root.offsetParent) { shownFor = ""; return; }
   // Rebuild only when the list itself changed; otherwise just move highlights.
-  const key = [ST.libTab, query, kind, group, Assets.tiles.length, ((S.proj as any).piecePresets || []).map((p: any) => p.id), stamps().map((s) => s.id + s.name),
-    ensureAutotiles(S.proj).length, ST.libTab === "tiles" || ST.libTab === "props" ? "" : [ST.armed && ST.armed.key, S.selectedTile, advState.placingStamp && advState.placingStamp.id].join()].join("|");
+  const key = [ST.libTab, query, kind, group, theme, Assets.tiles.length, ((S.proj as any).piecePresets || []).map((p: any) => p.id), stamps().map((s) => s.id + s.name),
+    ensureAutotiles(S.proj).length, ST.libTab !== "mine" && !(ST.libTab === "tiles" && kind === "auto") ? "" : [ST.armed && ST.armed.key, S.selectedTile, advState.placingStamp && advState.placingStamp.id].join()].join("|");
   if (key === shownFor) { if (redraw) redraw(); return; }
   shownFor = key;
   const keep = body.scrollTop;
   tabsEl.innerHTML = ""; chipsEl.innerHTML = ""; body.innerHTML = "";
   redraw = null;
+  if (watcher) watcher.disconnect();
   for (const [id, label] of TABS) tabsEl.appendChild(h("button", { class: "lib-tab" + (ST.libTab === id ? " sel" : ""), role: "tab", "aria-selected": String(ST.libTab === id), onclick: () => setLibraryTab(id) }, t(label)));
   const ids: number[] = [];
   for (let id = 1; id < Assets.tiles.length; id++) if (Assets.tiles[id]) ids.push(id);
@@ -182,9 +209,13 @@ function draw() {
       else body.appendChild(noTiles());
     }
   } else if (ST.libTab === "props") {
-    const cells = cellsOf(filterTileIds(ids, (id) => Assets.tiles[id], "all", query).filter((id) => standsUp(Assets.tiles[id])));
-    if (cells.length) redraw = pictureGrid(body, t("Props"), cells, (c) => isArmed("prop:" + c.id), (c) => pickPieces("prop:" + c.id, c.name, [propFromTile(c.id, Assets.tiles[c.id].key, c.name)]));
-    else body.appendChild(empty("Nothing matches your search."));
+    chipsEl.append(chip("All", theme === "all", () => { theme = "all"; draw(); }));
+    for (const g of PROP_THEMES) chipsEl.append(chip(g.name, theme === g.id, () => { theme = g.id; draw(); }));
+    chipsEl.append(chip("My Tiles", theme === "mine", () => { theme = "mine"; draw(); }));
+    const onShelf = (d: any) => theme === "all" || (theme === "mine" ? !!d.external : !!d.prop && d.prop.theme === theme);
+    const cells = cellsOf(filterTileIds(ids, (id) => Assets.tiles[id], "all", query).filter((id) => standsUp(Assets.tiles[id]) && onShelf(Assets.tiles[id])));
+    if (cells.length) redraw = pictureGrid(body, t("Props"), cells, (c) => isArmed("prop:" + c.id), (c) => pickPieces("prop:" + c.id, c.name, [propFromTile(c.id, Assets.tiles[c.id].key, c.name, Assets.tiles[c.id].prop)]));
+    else body.appendChild(theme === "mine" && !query ? noImports() : empty("Nothing matches your search."));
   } else if (ST.libTab === "blocks") {
     chipsEl.append(chip("All", group === "all", () => { group = "all"; draw(); }));
     for (const g of SHELF_GROUPS) chipsEl.append(chip(g.name, group === g.id, () => { group = g.id; draw(); }));
@@ -193,7 +224,9 @@ function draw() {
   body.scrollTop = keep;
 }
 function noTiles() {
-  if (kind !== "mine" || query) return empty("No tiles match your search.");
+  return kind !== "mine" || query ? empty("No tiles match your search.") : noImports();
+}
+function noImports() {
   return h("div", { class: "lib-empty" }, h("p", { class: "dim" }, t("Pictures you import show up here.")), h("button", { onclick: () => openAssetBrowser() }, t("Asset Browser…")));
 }
 

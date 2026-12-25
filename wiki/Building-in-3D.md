@@ -14,6 +14,7 @@ players get, and heroes can walk on what you build.
 | Part | What it is for |
 |---|---|
 | **Tabs along the top** | The five jobs: **Ground**, **Build**, **Events**, **Light** and **Rules**. Press `Tab` for the next one |
+| **Save** (beside Undo and Redo) | Saves your game right away and shows a tick when it is done. `Ctrl+S` does the same |
 | **The map** | Click to work on it. The buttons on its left are the tools for the open tab |
 | **Flat / 3D** (top right of the map) | See the map from straight above, or in 3D. `F2` switches too. The slider tilts the view |
 | **Work light** | Shows dark or foggy maps bright and clear while you work. It never changes the game |
@@ -48,6 +49,21 @@ Then click a piece to select it:
 **Roofs, stairs and ladders help you out.** Click the top of a house with a roof and it covers the whole
 house. Place one next to a wall and it turns to face the wall and grows to
 the right height.
+
+### What is in the Library
+
+The small buttons beside the Library's tabs show one kind of thing at a time, and **Search** finds
+anything by name.
+
+| Tab | What you find there |
+|---|---|
+| **Tiles** | More than 700 pictures to paint with: grounds, waters, floors, walls, windows, doors, roofs, cliffs, fences and every prop |
+| **Blocks** | More than 300 ready-made 3D pieces: **Blocks**, **Slopes & Stairs**, **Roofs**, **Fences & Pillars**, **Buildings**, **Scenes** and **Lamps** |
+| **Props** | More than 400 things that stand up, sorted into **Trees**, **Plants**, **Rocks**, **Home**, **Town**, **Farm**, **Dungeon**, **Magic**, **Seaside** and **Modern** |
+| **Mine** | Pieces and stamps you saved yourself |
+
+**Scenes** are furnished places, such as a bedroom, a tavern, a market or a graveyard. Every building and
+scene is made of ordinary pieces: double-click one to move, change or delete just that part.
 
 ### Give each side its own picture
 

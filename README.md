@@ -207,7 +207,7 @@ Return to Title · Script (JS)
 - Turn-based battles in **side view** (animated party sprites) or classic front view:
   Attack / Skills / Items / Guard / Escape, agility turn order, multi-target spells,
   **states** (poison, stun, regen…), EXP/levels/skill learning, gold drops, random encounters
-- 182 map tiles, 48 people, 14 walking creatures, 26 battle monsters and 19 painted battle/title scenes built in
+- 735 map tiles, more than 300 ready-made 3D blocks and buildings, 48 people, 14 walking creatures, 26 battle monsters and 19 painted battle/title scenes built in
 - Pooled combat particles for movement, impacts, skills, magic, healing, guarding, states, and defeats
 - Configurable class traits for stats, resistances, skill bonuses, equipment, and combat rules
 - Shops with buy/sell, 17 built-in songs, 8 jingles, over 70 sound effects and 12 background sounds, all made by the engine itself

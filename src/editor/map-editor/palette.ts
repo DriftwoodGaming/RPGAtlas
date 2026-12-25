@@ -14,6 +14,8 @@ let kind: TileCategory | "all" | "mine" = "all";
 let query = "";
 let ids: number[] = [];
 let cols = 1;
+let later = 0; // the rest of the pictures, still to be drawn
+const SLICE_MS = 10;
 
 function listTiles(): number[] {
   const all: number[] = [];
@@ -23,7 +25,11 @@ function listTiles(): number[] {
   return kind === "mine" ? found.filter((id) => Assets.tiles[id].external) : found;
 }
 
+/** Draw the palette. A picture shown before costs next to nothing, but the first
+ *  time each one has to be painted, and there are hundreds: so the rows in view
+ *  come first and the rest follow in short turns that never hold up the editor. */
 export function renderPalette(): void {
+  clearTimeout(later);
   if (!S.palCanvas) return;
   ids = listTiles();
   const room = S.palCanvas.parentElement ? Math.floor(S.palCanvas.parentElement.clientWidth / TILE) : 0;
@@ -33,13 +39,25 @@ export function renderPalette(): void {
   const g = S.palCanvas.getContext("2d");
   g.fillStyle = "#222";
   g.fillRect(0, 0, S.palCanvas.width, S.palCanvas.height);
-  ids.forEach((id, i) => Assets.drawTile(g, id, (i % cols) * TILE, Math.floor(i / cols) * TILE));
+  const first = Math.min(ids.length, Math.floor((S.palCanvas.parentElement?.scrollTop || 0) / TILE) * cols);
+  const drawFrom = (done: number) => {
+    const end = performance.now() + SLICE_MS;
+    while (done < ids.length && performance.now() < end) {
+      const i = (first + done++) % ids.length;
+      Assets.drawTile(g, ids[i], (i % cols) * TILE, Math.floor(i / cols) * TILE);
+    }
+    markChosen(g);
+    if (done < ids.length) later = window.setTimeout(() => drawFrom(done), 0);
+  };
+  drawFrom(0);
   if (!ids.length) {
     g.fillStyle = "#8a8da4";
     g.font = "13px 'Segoe UI', sans-serif";
     g.textBaseline = "middle";
     g.fillText(t("No tiles match your search."), 8, TILE / 2);
   }
+}
+function markChosen(g: any): void {
   // An autotile is chosen in the strip below, not in this grid.
   const at = isAutotileId(S.selectedTile) ? -1 : ids.indexOf(S.selectedTile);
   if (at < 0) return;

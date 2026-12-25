@@ -38,7 +38,7 @@ export function openResourceManager() {
     { label: "Tiles", build() {
       const grid = h("div", { class: "res-grid" });
       Assets.tiles.forEach((t: any, i: any) => {
-        if (i === 0) return;
+        if (i === 0 || !t) return;
         grid.appendChild(resCell(copyCanvas(Assets.tileCanvas(i)), t.name + (t.pass ? " ○" : " ✕"), "tile-" + t.key, Assets.tileCanvas(i)));
       });
       return h("div", null,

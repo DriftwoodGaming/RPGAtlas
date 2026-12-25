@@ -236,11 +236,14 @@ const projectRepo = new BrowserProjectRepository(
   }
 
   /** Ctrl+S / File ▸ Save on desktop: flush any pending autosave to the folder now
-   *  (no debounce). The atomic write + the mirror both run inside saveNow(). */
-  export function desktopFlush(): void {
-    clearTimeout(saveTimer);
-    saveNow();
-    flashStatus("Saved to your game's folder");
+   *  (no debounce). The atomic write + the mirror both run inside saveNow().
+   *  Resolves once it is really on disk, to whether that worked. */
+  export async function desktopFlush(): Promise<boolean> {
+    if (folderRoot) await flushFolderNow();
+    else saveNow();
+    const ok = !($("save-ind").textContent || "").startsWith("⚠");
+    flashStatus(ok ? "Saved to your game's folder" : "Your game could not be saved. Check that its folder is still there, then try again.");
+    return ok;
   }
 
   // --- H3·B: external-change detection on focus ------------------------------

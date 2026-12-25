@@ -33,6 +33,8 @@ export const STANDALONE_EXPORT_FILES = [
   "css/play.css",
   "js/art-core.js",
   "js/art-tiles.js",
+  "js/art-tiles-land.js",
+  "js/art-tiles-things.js",
   "js/art-people.js",
   "js/art-battlers.js",
   "js/assets.js",

@@ -65,6 +65,42 @@ test("Studio is the default layout, with its five tasks", async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test("the Save button saves right away and shows a tick", async ({ page }) => {
+  await openStudio(page);
+  const save = page.locator("#toolbar [data-act=save]");
+  // Right beside Undo and Redo.
+  expect(await page.locator("#toolbar .bar-group").first().locator("button").evaluateAll((all) => all.map((b) => b.dataset.act))).toEqual(["undo", "redo", "save"]);
+  await page.evaluate(() => localStorage.removeItem("rpgatlas_project"));
+  await save.click();
+  await expect(save).toHaveClass(/\bsaved\b/);
+  expect((await pieces(page)).length).toBe(3);
+  await expect(save).not.toHaveClass(/\bsaved\b/);
+});
+
+test("the Library sorts props and places a whole furnished scene", async ({ page }) => {
+  await openStudio(page);
+  await page.click("[data-task=build]");
+  // Only the pictures near the visible part of the long Blocks list are drawn.
+  await expect(page.locator(".lib-card canvas").first()).toBeVisible();
+  const cards = await page.locator(".lib-card").count();
+  expect(cards).toBeGreaterThan(300);
+  expect(await page.locator(".lib-card canvas").count()).toBeLessThan(cards / 2);
+  await page.locator(".lib-chips .chip", { hasText: "Scenes" }).click();
+  await page.click('[data-item="shelf:scene-camp"]');
+  await expect(page.locator('[data-item="shelf:scene-camp"]')).toHaveClass(/\bsel\b/);
+  const [x, y] = await middle(page);
+  await page.mouse.move(x, y);
+  await page.mouse.click(x, y);
+  await expect.poll(async () => (await pieces(page)).length).toBeGreaterThan(8);
+  const camp = (await pieces(page)).slice(3);
+  expect(new Set(camp.map((p) => p.group)).size).toBe(1);
+  expect(camp.some((p) => p.light)).toBe(true);
+  await page.locator(".lib-tab", { hasText: "Props" }).click();
+  await page.locator(".lib-chips .chip", { hasText: "Seaside" }).click();
+  await expect(page.locator(".lib-chips .chip.sel")).toHaveText("Seaside");
+  await expect(page.locator(".lib-grid")).toBeVisible();
+});
+
 test("place a block, move it, duplicate it and undo it all", async ({ page }) => {
   await openStudio(page);
   await page.click("[data-task=build]");

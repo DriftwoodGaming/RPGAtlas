@@ -54,7 +54,7 @@ export function studioLayout(): DockLayout {
   return {
     root: split("row", [
       tabs(["maps"]),
-      split("col", [tabs(["map"]), tabs(["library"])], [0.73, 0.27]),
+      split("col", [tabs(["map"]), tabs(["library"])], [0.7, 0.3]),
       split("col", [tabs(["outline"]), tabs(["settings"])], [0.38, 0.62]),
     ], [0.14, 0.65, 0.21]),
     floats: [],
