@@ -5,7 +5,8 @@
 export const PATCH_NOTES = [
   {
     date: "December 25, 2026",
-    title: "Easier to read event and command windows",
+    version: "2.4.1",
+    title: "RPGAtlas 2.4.1, with easier to read event and command windows",
     summary:
       "The event editor, every event command window and Generate Random Map now have the larger text and tidier layout of Map Properties and the Database.",
     items: [
