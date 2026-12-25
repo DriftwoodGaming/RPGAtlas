@@ -10,7 +10,7 @@ import { Assets, RA, Sfx, curMap, editorState as S } from "../editor-state";
 import { characterSel, faceSel, pictureSel } from "../art-picker";
 import { describeStep } from "../../shared/move-route";
 import {
-  h, tIn, nIn, sel, chk, field, row,
+  h, tIn, nIn, sel, chk, field, row, tick, ticks, tickStrip,
   dbOpts, switchOpts, varOpts, cmpOpts,
   DIR_OPTS, SE_OPTS, MUSIC_OPTS, BGS_OPTS, ME_OPTS, stringSelOpts,
 } from "../dom";
@@ -732,6 +732,7 @@ import { openLocationPicker } from "./location-picker";
           modal({
             title: "Show this choice only if…",
             content: group.el,
+            class: "roomy",
             wide: true, // the inline condition builder needs the room
             buttons: [
               { label: "OK", primary: true, onClick(close: any) { conds[i] = group.value(); close(); redrawConds(); } },
@@ -743,7 +744,7 @@ import { openLocationPicker } from "./location-picker";
         ta.addEventListener("input", redrawConds);
         redrawConds();
         box.appendChild(h("div", { class: "fld" }, h("span", null, "Show each choice… (optional)"), condList));
-        box.appendChild(row(field("Player can cancel (Esc closes, nothing runs)", chk(w, "cancelable"))));
+        box.appendChild(ticks(tick("Player can cancel", chk(w, "cancelable"), "Esc closes the list and nothing runs.")));
         box.appendChild(h("div", { class: "dim" },
           "A choice whose condition isn't met is hidden when the event runs — its branch and the others keep their places. If every choice is hidden, the command is skipped."));
         box.appendChild(textCodesHelp());
@@ -949,18 +950,20 @@ import { openLocationPicker } from "./location-picker";
     { t: "heal", label: "Heal Party", make: () => ({ t: "heal", full: true, hp: 0, mp: 0 }),
       form(c: any, box: any) {
         const w = { full: !!c.full, hp: c.hp || 0, mp: c.mp || 0 };
-        box.appendChild(row(field("Full recovery", chk(w, "full")), field("…or HP", nIn(w, "hp", 0)), field("MP", nIn(w, "mp", 0))));
+        box.appendChild(ticks(tick("Full recovery", chk(w, "full"), "Heals everyone completely. Turn it off to heal the amounts below.")));
+        box.appendChild(row(field("…or HP", nIn(w, "hp", 0)), field("MP", nIn(w, "mp", 0))));
         return () => Object.assign(c, w);
       } },
     { t: "battle", label: "Start Battle", make: () => ({ t: "battle", troopId: 1, escape: true, lose: false }),
       form(c: any, box: any) {
         const w = { troopId: c.troopId, escape: c.escape !== false, lose: !!c.lose,
           bw: !!c.onWin, be: !!c.onEscape, bl: !!c.onLose };
-        box.appendChild(row(field("Troop", sel(w, "troopId", dbOpts(S.proj.troops))),
-          field("Can escape", chk(w, "escape")), field("Continue on loss", chk(w, "lose"))));
+        box.appendChild(row(field("Troop", sel(w, "troopId", dbOpts(S.proj.troops)))));
+        box.appendChild(ticks(tick("Can escape", chk(w, "escape"), "The party may run away."),
+          tick("Continue on loss", chk(w, "lose"), "Losing carries on with the event instead of ending the game.")));
         // M3·C: optional result branches (RM If Win / If Escape / If Lose).
-        box.appendChild(row(field("If-Win branch", chk(w, "bw")),
-          field("If-Escape branch", chk(w, "be")), field("If-Lose branch", chk(w, "bl"))));
+        box.appendChild(tickStrip(tick("If-Win branch", chk(w, "bw")),
+          tick("If-Escape branch", chk(w, "be")), tick("If-Lose branch", chk(w, "bl"))));
         box.appendChild(h("div", { class: "dim" },
           "Checked branches appear under this command — put what happens after each battle result inside. The If-Lose branch only runs with “Continue on loss” on."));
         return () => {
@@ -978,7 +981,7 @@ import { openLocationPicker } from "./location-picker";
         const w = { enemyIndex: c.enemyIndex == null ? -1 : c.enemyIndex, op: c.op || "sub", value: c.value || 0, allowKo: !!c.allowKo };
         box.appendChild(row(field("Enemy", sel(w, "enemyIndex", TROOP_SLOT_OPTS())),
           field("Op", sel(w, "op", [{ v: "add", l: "Heal" }, { v: "sub", l: "Damage" }])),
-          field("Amount", nIn(w, "value", 0)), field("Can knock out", chk(w, "allowKo"))));
+          field("Amount", nIn(w, "value", 0)), tick("Can knock out", chk(w, "allowKo"))));
         box.appendChild(h("div", { class: "dim" }, "Without “Can knock out”, damage stops at 1 HP."));
         return () => Object.assign(c, w);
       } },
@@ -1102,7 +1105,7 @@ import { openLocationPicker } from "./location-picker";
         box.appendChild(row(field("Volume %", nIn(w, "vol", 0, 100)),
           field("Pitch %", nIn(w, "pitch", 50, 200)),
           field("Pan −100…100", nIn(w, "pan", -100, 100))));
-        box.appendChild(row(field("Positional (louder up close, and from the side the event is on)", chk(w, "positional"))));
+        box.appendChild(ticks(tick("Positional", chk(w, "positional"), "Louder up close, and from the side the event is on.")));
         return () => {
           c.name = w.name;
           if (w.positional) c.at = "event"; else delete c.at;
@@ -1300,11 +1303,12 @@ import { openLocationPicker } from "./location-picker";
             { v: "player", l: "The Player" },
             { v: "other", l: "Another Event…" },
           ], syncTarget)),
-          idField,
-          field("Wait for it to finish", chk(w, "wait")),
-          field("Repeat forever", chk(w, "repeat")),
-          field("Skip blocked steps", chk(w, "skippable"))));
+          idField));
         syncTarget();
+        box.appendChild(ticks(
+          tick("Wait for it to finish", chk(w, "wait")),
+          tick("Repeat forever", chk(w, "repeat")),
+          tick("Skip blocked steps", chk(w, "skippable"))));
         box.appendChild(h("div", { class: "fld" }, h("span", null, "Steps, in order"), listBox));
         box.appendChild(h("div", { class: "dim" },
           "“Wait for it to finish” holds the event until the route is done — that's what makes a cutscene play in order. " +
@@ -1344,7 +1348,7 @@ import { openLocationPicker } from "./location-picker";
           field("Power (1-9)", nIn(w, "power", 1, 9)),
           field("Speed (1-9)", nIn(w, "speed", 1, 9)),
           field("Duration (frames)", nIn(w, "duration", 1, 600)),
-          field("Wait for completion", chk(w, "wait"))
+          tick("Wait for completion", chk(w, "wait"))
         ));
         return () => {
           c.power = Number(w.power);
@@ -1379,7 +1383,7 @@ import { openLocationPicker } from "./location-picker";
           field("Color", colorIn),
           field("Opacity (0.1-1.0)", nIn(w, "opacity", 0.1, 1.0, 0.1)),
           field("Duration (frames)", nIn(w, "duration", 1, 300)),
-          field("Wait for completion", chk(w, "wait"))
+          tick("Wait for completion", chk(w, "wait"))
         ));
         return () => {
           c.color = w.color;
@@ -1398,7 +1402,7 @@ import { openLocationPicker } from "./location-picker";
             { v: "this", l: "This Event" },
             { v: "screen", l: "Screen center" },
           ])),
-          field("Wait for completion", chk(w, "wait"))
+          tick("Wait for completion", chk(w, "wait"))
         ));
         return () => {
           c.animationId = Number(w.animationId);
@@ -1424,7 +1428,7 @@ import { openLocationPicker } from "./location-picker";
         box.appendChild(row(field("Picture #", nIn(w, "id", 1, 100)), field("Origin", sel(w, "origin", ORIGIN_OPTS)), field("Blend", sel(w, "blend", BLEND_OPTS))));
         box.appendChild(row(field("X (px)", nIn(w, "x")), field("Y (px)", nIn(w, "y"))));
         box.appendChild(row(field("Scale X %", nIn(w, "scaleX", 0, 2000)), field("Scale Y %", nIn(w, "scaleY", 0, 2000)), field("Opacity", nIn(w, "opacity", 0, 255))));
-        box.appendChild(row(field("Duration (frames)", nIn(w, "frames", 0, 6000)), field("Wait for completion", chk(w, "wait"))));
+        box.appendChild(row(field("Duration (frames)", nIn(w, "frames", 0, 6000)), tick("Wait for completion", chk(w, "wait"))));
         return () => Object.assign(c, w);
       } },
     { t: "rotatePic", label: "Rotate Picture", make: () => ({ t: "rotatePic", id: 1, speed: 5 }),
@@ -1436,7 +1440,7 @@ import { openLocationPicker } from "./location-picker";
     { t: "tintPic", label: "Tint Picture", make: () => ({ t: "tintPic", id: 1, tone: [0, 0, 0, 0], frames: 60, wait: true }),
       form(c: any, box: any) {
         const w: any = { id: c.id || 1, tone: Array.isArray(c.tone) ? c.tone.slice() : [0, 0, 0, 0], frames: c.frames == null ? 60 : c.frames, wait: c.wait !== false };
-        box.appendChild(row(field("Picture #", nIn(w, "id", 1, 100)), field("Duration (frames)", nIn(w, "frames", 0, 6000)), field("Wait", chk(w, "wait"))));
+        box.appendChild(row(field("Picture #", nIn(w, "id", 1, 100)), field("Duration (frames)", nIn(w, "frames", 0, 6000)), tick("Wait", chk(w, "wait"))));
         box.appendChild(toneEditor(w, "tone"));
         return () => { c.id = w.id; c.tone = w.tone; c.frames = w.frames; c.wait = w.wait; };
       } },
@@ -1450,7 +1454,7 @@ import { openLocationPicker } from "./location-picker";
       form(c: any, box: any) {
         const w: any = { tone: Array.isArray(c.tone) ? c.tone.slice() : [0, 0, 0, 0], frames: c.frames == null ? 60 : c.frames, wait: !!c.wait };
         box.appendChild(toneEditor(w, "tone"));
-        box.appendChild(row(field("Duration (frames)", nIn(w, "frames", 0, 6000)), field("Wait for completion", chk(w, "wait"))));
+        box.appendChild(row(field("Duration (frames)", nIn(w, "frames", 0, 6000)), tick("Wait for completion", chk(w, "wait"))));
         box.appendChild(h("div", { class: "dim" }, "Colour-tints the whole screen. Use “Dark” for a fade to dusk, or drag all channels to −255 for a fade to black. Set “Normal” to clear it."));
         return () => { c.tone = w.tone; c.frames = w.frames; c.wait = w.wait; };
       } },
@@ -1470,7 +1474,7 @@ import { openLocationPicker } from "./location-picker";
           field("Direction", sel(w, "dir", [{ v: "up", l: "Up" }, { v: "down", l: "Down" }, { v: "left", l: "Left" }, { v: "right", l: "Right" }])),
           field("Distance (tiles)", nIn(w, "distance", 0, 200)),
           field("Speed (1–6)", nIn(w, "speed", 1, 6)),
-          field("Wait for completion", chk(w, "wait"))));
+          tick("Wait for completion", chk(w, "wait"))));
         box.appendChild(h("div", { class: "dim" }, "Pans the camera away from the player. The view returns to the player when they move. Can't scroll past the edge of the map."));
         return () => Object.assign(c, w);
       } },
@@ -1480,11 +1484,11 @@ import { openLocationPicker } from "./location-picker";
         const w = { vehicle: c.vehicle || "boat", byVar: !!c.byVar, mapId: c.mapId || 1, x: c.x || 0, y: c.y || 0 };
         box.appendChild(row(
           field("Vehicle", sel(w, "vehicle", VEHICLE_OPTS)),
-          field("Read map/x/y from variables", chk(w, "byVar")),
           field("Map id (or variable)", nIn(w, "mapId", 0, 9999)),
           field("X (or variable)", nIn(w, "x", 0, 9999)),
           field("Y (or variable)", nIn(w, "y", 0, 9999))));
-        box.appendChild(h("div", { class: "dim" }, "Parks the vehicle at a spot. With the variables box checked, the three numbers are variable ids read when the event runs."));
+        box.appendChild(ticks(tick("Read map/x/y from variables", chk(w, "byVar"), "The three numbers above are variable ids, read when the event runs.")));
+        box.appendChild(h("div", { class: "dim" }, "Parks the vehicle at a spot."));
         return () => { c.vehicle = w.vehicle; c.byVar = w.byVar || undefined; c.mapId = Number(w.mapId); c.x = Number(w.x); c.y = Number(w.y); };
       } },
     { t: "vehicle", label: "Get on/off Vehicle", make: () => ({ t: "vehicle" }),
@@ -1515,9 +1519,10 @@ import { openLocationPicker } from "./location-picker";
         const w = { key: c.key || "", loopX: !!c.loopX, loopY: !!c.loopY, sx: c.sx || 0, sy: c.sy || 0, lock: !!c.lock };
         box.appendChild(row(field("Picture", pictureSel(w, "key", "(none)"))));
         box.appendChild(row(
-          field("Loop ↔", chk(w, "loopX")), field("Loop ↕", chk(w, "loopY")),
-          field("Drift X", nIn(w, "sx", -32, 32)), field("Drift Y", nIn(w, "sy", -32, 32)),
-          field("Locked to map", chk(w, "lock"))));
+          field("Drift X", nIn(w, "sx", -32, 32)), field("Drift Y", nIn(w, "sy", -32, 32))));
+        box.appendChild(ticks(tick("Loop ↔", chk(w, "loopX"), "Repeat it sideways."),
+          tick("Loop ↕", chk(w, "loopY"), "Repeat it up and down."),
+          tick("Locked to map", chk(w, "lock"), "It moves with the ground.")));
         box.appendChild(h("div", { class: "dim" }, "Swaps the map's scrolling background picture until the player changes maps. An empty image removes it."));
         return () => {
           c.key = w.key; c.loopX = w.loopX || undefined; c.loopY = w.loopY || undefined;
@@ -1527,17 +1532,15 @@ import { openLocationPicker } from "./location-picker";
     { t: "balloon", label: "Show Balloon Icon", make: () => ({ t: "balloon", target: "this", balloonId: 1, wait: false }),
       form(c: any, box: any) {
         const w = { target: typeof c.target === "number" ? "event" : (c.target || "this"), eventId: typeof c.target === "number" ? c.target : 1, balloonId: c.balloonId || 1, wait: !!c.wait };
-        const evWrap = h("span");
+        const evField = field("Event #", nIn(w, "eventId", 1, 999));
         function redraw() {
-          evWrap.innerHTML = "";
-          if (w.target === "event") evWrap.appendChild(nIn(w, "eventId", 1, 999));
-          else evWrap.appendChild(h("span", { class: "dim" }, "—"));
+          evField.style.display = w.target === "event" ? "" : "none";
         }
         box.appendChild(row(
           field("Over", sel(w, "target", [{ v: "player", l: "Player" }, { v: "this", l: "This Event" }, { v: "event", l: "Event # …" }], redraw)),
-          field("Event #", evWrap),
+          evField,
           field("Balloon", sel(w, "balloonId", BALLOON_OPTS)),
-          field("Wait", chk(w, "wait"))));
+          tick("Wait", chk(w, "wait"))));
         redraw();
         return () => { c.target = w.target === "event" ? Number(w.eventId) : w.target; c.balloonId = Number(w.balloonId); c.wait = w.wait; };
       } },
@@ -1546,7 +1549,7 @@ import { openLocationPicker } from "./location-picker";
         const w = { speed: c.speed == null ? 2 : c.speed, noFast: !!c.noFast };
         const ta = h("textarea", { rows: 5 }, c.text || "");
         box.appendChild(field("Text (one line per line)", ta));
-        box.appendChild(row(field("Speed (1 slow – 8 fast)", nIn(w, "speed", 1, 8)), field("Can't speed up (hold OK)", chk(w, "noFast"))));
+        box.appendChild(row(field("Speed (1 slow – 8 fast)", nIn(w, "speed", 1, 8)), tick("Can't speed up (hold OK)", chk(w, "noFast"))));
         box.appendChild(h("div", { class: "dim" }, "Full-screen credits-style crawl. Players can hold OK to speed it up (unless disabled) or press Cancel to skip."));
         return () => { c.text = ta.value; c.speed = Number(w.speed); c.noFast = w.noFast; };
       } },
@@ -1747,7 +1750,7 @@ import { openLocationPicker } from "./location-picker";
     { t: "totitle", label: "Return to Title", make: () => ({ t: "totitle" }), form: () => () => {} },
     { t: "script", label: "Script (JavaScript)", make: () => ({ t: "script", code: "" }),
       form(c: any, box: any) {
-        const ta = h("textarea", { rows: 6, spellcheck: "false" }, c.code || "");
+        const ta = h("textarea", { rows: 10, class: "code", spellcheck: "false" }, c.code || "");
         box.appendChild(field("JS — api: game.setSwitch(id,v) getSwitch setVar getVar addGold(n) callCommonEvent(id) party() quest(id) questStatus startQuest advanceQuestObjective setQuestObjective completeQuest failQuest abandonQuest state()", ta));
         return () => { c.code = ta.value; };
       } },
@@ -1763,7 +1766,7 @@ import { openLocationPicker } from "./location-picker";
           "A little piece of RPG Maker script that Atlas checked and runs read-only — it can look at " +
           "switches, variables, and the party, but it can't change anything."));
         box.appendChild(field("Script (read-only)",
-          h("textarea", { rows: 4, spellcheck: "false", readonly: "" }, c.code || "")));
+          h("textarea", { rows: 4, class: "code", spellcheck: "false", readonly: "" }, c.code || "")));
         box.appendChild(h("div", { class: "dim" },
           "Want it to do something different? Replace it with regular Atlas commands (or a Script command)."));
         return () => {};
@@ -1812,6 +1815,7 @@ import { openLocationPicker } from "./location-picker";
       // is one line of four or five controls, and the default 480-ish column
       // wrapped it onto three.
       wide: !!def.wide,
+      class: "roomy cmd-modal",
       draft: true,
       buttons: [
         { label: "OK", primary: true, onClick(close: any) { if (!skipSnapshot && snapFn) snapFn(); apply(); close(); touch(); onDone(); } },
@@ -1825,13 +1829,13 @@ import { openLocationPicker } from "./location-picker";
     const PAGE_SIZE = 24;
     const tabs = h("div", { class: "cmdtabs" });
     const grid = h("div", { class: "cmdgrid" });
-    const m = modal({ title: "Add Command", content: h("div", null, tabs, grid), buttons: [{ label: "Cancel" }], dialogKeys: true });
+    const m = modal({ title: "Add Command", class: "roomy pick-modal", content: h("div", null, tabs, grid), buttons: [{ label: "Cancel" }], dialogKeys: true });
     let page = 0;
 
     function editPreset(preset: any) {
       const draft = { name: preset ? preset.name : "", code: preset ? preset.code : "" };
       const nameInput = tIn(draft, "name");
-      const codeInput = h("textarea", { rows: 8, spellcheck: "false" }, draft.code);
+      const codeInput = h("textarea", { rows: 10, class: "code", spellcheck: "false" }, draft.code);
       const buttons: any[] = [
         { label: "Save", primary: true, onClick(close: any) {
           const name = nameInput.value.trim();
@@ -1863,6 +1867,7 @@ import { openLocationPicker } from "./location-picker";
       } });
       modal({
         title: preset ? "Edit Command Button" : "Add Command Button",
+        class: "roomy cmd-modal",
         content: h("div", null,
           field("Button name", nameInput),
           field("JavaScript (runs as an event Script command; API is available as game)", codeInput),

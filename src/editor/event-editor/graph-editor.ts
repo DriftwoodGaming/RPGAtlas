@@ -369,6 +369,7 @@ export function graphEditorWidget(getPage: () => any, undoApi: any, onSelect?: a
       const ta = h("textarea", { rows: 4 }, n.text || "");
       modal({
         title: t("Comment"),
+        class: "roomy",
         content: h("div", null, ta),
         buttons: [
           { label: t("OK"), primary: true, onClick(close: any) { change(() => { n.text = ta.value; }); close(); } },

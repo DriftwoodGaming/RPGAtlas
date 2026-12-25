@@ -5,6 +5,20 @@
 export const PATCH_NOTES = [
   {
     date: "December 25, 2026",
+    version: "2.4.1",
+    title: "RPGAtlas 2.4.1, with easier to read event and command windows",
+    summary:
+      "The event editor, every event command window and Generate Random Map now have the larger text and tidier layout of Map Properties and the Database.",
+    items: [
+      "The event editor is bigger. Its settings, its command list and the command you are editing each scroll on their own.",
+      "Tick boxes sit to the left of their names, and many say what they do, such as Can escape and Continue on loss in Start Battle.",
+      "Add Command has larger buttons, and Script gives you a taller box to write in.",
+      "The quick event windows, such as New Villager, New Chest and New Door, match too.",
+      "Generate Random Map fits its choices on two rows, with Set as Starting Map below them.",
+    ],
+  },
+  {
+    date: "December 25, 2026",
     version: "2.4.0",
     title: "RPGAtlas 2.4.0, with easier to read Map Properties and Database",
     summary:

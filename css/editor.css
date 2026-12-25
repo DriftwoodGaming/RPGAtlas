@@ -1841,3 +1841,61 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 .db-modal .trait-row { grid-template-columns: minmax(110px, 1.1fr) minmax(110px, 1fr) minmax(100px, .9fr) auto; }
 .db-modal .input-grid { grid-template-columns: 130px 1fr 1fr; max-width: 680px; }
 .db-modal .minilist > div:not([class]) { display: flex; flex-wrap: wrap; gap: 7px; }
+
+/* ---- the event editor, its command windows and the quick-event windows ---- */
+.modal.event-modal { width: min(1500px, 96vw); height: min(940px, 94vh); max-height: 94vh; }
+.modal.event-modal .modal-body { flex: 1; overflow: hidden; }
+.event-head, .event-pagebox { flex: 1; }
+.event-ide { grid-template-columns: 350px minmax(0, 1fr) 370px; grid-template-rows: minmax(0, 1fr); }
+.event-topbar { grid-template-columns: 350px minmax(0, 1fr) auto; }
+.event-ide-left { overflow-y: auto; padding-right: 6px; }
+.event-modal .event-ide-center .cmdlist { max-height: none; }
+.event-ide-left > .ev-section { flex: 0 0 auto; }
+.event-name-input { font-size: 16px; }
+.event-ide .ev-sec-head { color: var(--heading); }
+.event-ide .ev-badge { font-size: 12px; line-height: 18px; }
+.event-modal .prop-label { width: 104px; }
+.event-modal .prop-rows .tick { margin: 2px 0 4px; }
+.event-modal .prop-rows .dim { margin: 0 0 4px; }
+.event-modal .prop-ctrl .artsel { flex: 1; }
+.event-modal .cond-var input[type=number] { width: 62px; }
+.event-modal .cond-var { flex-wrap: wrap; } /* the variable on its own line, its test below */
+.event-modal .cond-var select:first-child { flex: 1 1 100%; }
+.event-modal .cond-var select:nth-child(2) { flex: 1 1 60px; }
+.event-ide-right .fld.tick { margin: 4px 0; }
+.event-ide-right .fld:not(.tick) > :is(input[type=text], input[type=number], select, textarea) { width: 100%; }
+.event-ide-right .tick-grid, .event-ide-right .tick-strip { margin: 6px 0; }
+.event-ide-right .tick-grid { grid-template-columns: minmax(0, 1fr); }
+.event-ide-right .tick-grid > .fld.tick, .event-ide-right .tick-strip > .fld.tick { margin: 0; }
+.event-ide-right .tick-strip > .fld.tick { flex: 1 1 0; width: auto; min-width: 0; padding: 7px 5px; text-align: center; }
+.modal.cmd-modal:not(.wide) { width: 700px; }
+.cmd-modal .fld:has(> textarea) { display: flex; margin-right: 0; }
+.cmd-modal .fld > textarea { width: 100%; }
+.roomy .fld > textarea.code { font-family: Consolas, monospace; }
+.modal.pick-modal { width: min(900px, 96vw); }
+.pick-modal .cmdgrid { gap: 8px; }
+.pick-modal .cmdgrid button { padding: 8px 12px; }
+.roomy .condrow > .mini { margin-top: 27px; }
+.roomy .condgroup-join { margin-top: 32px; }
+.cmd-modal > .modal-body { padding: 14px 20px; }
+.cmd-modal .fld > input[type=text] { width: 310px; }
+.cmd-modal .tick-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.cmd-modal .frow > .mini { margin-bottom: 10px; }
+.event-ide-right .fld { margin-right: 0; }
+.event-modal .cmdbtns button { white-space: nowrap; }
+.appearance-row .artsel { flex-wrap: wrap; }
+.event-modal .appearance-row .artsel select { flex: 1 1 100%; max-width: none; }
+.event-modal .appearance-row .char-preview { align-self: flex-start; width: 84px; height: 84px; }
+@media (max-width: 1300px) {
+  .event-ide { grid-template-columns: 290px minmax(0, 1fr) 280px; }
+  .event-topbar { grid-template-columns: 290px minmax(0, 1fr) auto; }
+  .event-modal .prop-label { width: 84px; }
+  .event-modal .appearance-row .char-preview { width: 58px; height: 58px; min-height: 0; }
+  .event-modal .appearance-row .prop-label { width: 60px; }
+}
+@media (max-width: 900px) {
+  .modal.event-modal .modal-body { overflow-y: auto; }
+  .event-ide { grid-template-columns: 1fr; grid-template-rows: none; }
+  .event-ide-left { overflow: visible; }
+  .event-modal .event-ide-center .cmdlist { max-height: 240px; }
+}

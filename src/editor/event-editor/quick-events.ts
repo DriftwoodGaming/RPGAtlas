@@ -15,7 +15,7 @@
 
 import { Assets, DataDefaults, RA, editorState as S, curMap } from "../editor-state";
 import { characterSel } from "../art-picker";
-import { h, sel, tIn, nIn, chk, field, row, dbOpts, DIR_OPTS } from "../dom";
+import { h, sel, tIn, nIn, chk, field, row, tick, ticks, dbOpts, DIR_OPTS } from "../dom";
 import { modal } from "../modals";
 import { touch } from "../persistence";
 import { renderMap } from "../map-editor/map-render";
@@ -78,6 +78,7 @@ import { openLocationPicker } from "./location-picker";
       } }, "📍 Pick destination on map…"));
     modal({
       title: "New Transfer Event",
+      class: "roomy cmd-modal",
       content,
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
@@ -112,6 +113,7 @@ import { openLocationPicker } from "./location-picker";
     redrawEntry();
     modal({
       title: "New Chest",
+      class: "roomy cmd-modal",
       content,
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
@@ -155,11 +157,12 @@ import { openLocationPicker } from "./location-picker";
     const ta = h("textarea", { rows: 3, oninput(e: any) { w.text = e.target.value; } }, w.text);
     const content = h("div", null,
       charsetField(w, "charset", "Looks like"),
-      row(field("Name shown over the text (optional)", tIn(w, "name")),
-        field("Wanders around", chk(w, "wander"))),
-      field("What they say", ta));
+      field("Name shown over the text (optional)", tIn(w, "name")),
+      field("What they say", ta),
+      ticks(tick("Wanders around", chk(w, "wander"), "Walks about at random instead of standing still.")));
     modal({
       title: "New Villager",
+      class: "roomy cmd-modal",
       content,
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
@@ -211,6 +214,7 @@ import { openLocationPicker } from "./location-picker";
       h("div", { class: "fld" }, h("span", null, "Goods for sale"), list));
     modal({
       title: "New Shopkeeper",
+      class: "roomy cmd-modal",
       content,
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
@@ -235,6 +239,7 @@ import { openLocationPicker } from "./location-picker";
       row(field("Price per night (" + S.proj.system.currency + ")", nIn(w, "price", 0, 99999))));
     modal({
       title: "New Innkeeper",
+      class: "roomy cmd-modal",
       content,
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
@@ -294,6 +299,7 @@ import { openLocationPicker } from "./location-picker";
         "Place it on the doorway tile. The player presses it to open — it plays the door sound, then takes them across."));
     modal({
       title: "New Door",
+      class: "roomy cmd-modal",
       content,
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
@@ -314,11 +320,12 @@ import { openLocationPicker } from "./location-picker";
     if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
     const w = { heal: true };
     const content = h("div", null,
-      row(field("Also fully heal the party", chk(w, "heal"))),
+      ticks(tick("Also fully heal the party", chk(w, "heal"))),
       h("div", { class: "dim" },
         "A glowing save point. The player presses it to open the Save screen — and, if you like, wakes up fully restored first."));
     modal({
       title: "New Save Point",
+      class: "roomy cmd-modal",
       content,
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
@@ -345,6 +352,7 @@ import { openLocationPicker } from "./location-picker";
         "A glowing crystal that fully restores the party's HP and MP every time it's touched."));
     modal({
       title: "New Healing Crystal",
+      class: "roomy cmd-modal",
       content,
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
@@ -375,6 +383,7 @@ import { openLocationPicker } from "./location-picker";
         "Blocks the way and fights (no escape) when the player steps up to it. Beaten, it hands over the reward and vanishes for good (self-switch A). Lose and it's Game Over."));
     modal({
       title: "New Monster",
+      class: "roomy cmd-modal",
       content,
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
@@ -430,6 +439,7 @@ import { openLocationPicker } from "./location-picker";
     redrawEntry();
     modal({
       title: "New Gift NPC",
+      class: "roomy cmd-modal",
       content,
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
@@ -469,6 +479,7 @@ import { openLocationPicker } from "./location-picker";
         "Speaks the first line and starts the quest, then only repeats the afterward line (self-switch A). Add quests in Database ▸ Quests first."));
     modal({
       title: "New Quest Giver",
+      class: "roomy cmd-modal",
       content,
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
@@ -496,7 +507,7 @@ import { openLocationPicker } from "./location-picker";
     const yIn = nIn(w, "y", 0);
     const content = h("div", null,
       row(field("Key item", sel(w, "keyId", dbOpts(S.proj.items))),
-        field("Key is used up", chk(w, "consume"))),
+        tick("Key is used up", chk(w, "consume"))),
       row(field("Leads to — Map", mapSel), field("X", xIn), field("Y", yIn),
         field("Facing", sel(w, "dir", DIR_OPTS))),
       h("button", { class: "mini", onclick() {
@@ -509,6 +520,7 @@ import { openLocationPicker } from "./location-picker";
         "Place it on the doorway tile: it blocks the way and says it's locked until the player has the key — after that it works like a normal door."));
     modal({
       title: "New Locked Door",
+      class: "roomy cmd-modal",
       content,
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {

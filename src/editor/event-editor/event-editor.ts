@@ -13,7 +13,7 @@ import { Assets, DataDefaults, RA, t, editorState as S } from "../editor-state";
 import { characterSel } from "../art-picker";
 import { ICONS } from "../icons";
 import {
-  h, tIn, sel, chk, nIn, esc,
+  h, tIn, sel, chk, nIn, tick, esc,
   dbOpts, switchOpts, varOpts, cmpOpts, DIR_OPTS, stringSelOpts,
 } from "../dom";
 import { modalRoot, modal, confirmBox } from "../modals";
@@ -341,7 +341,7 @@ import { compileGraph, decompileCommands } from "../../shared/event-graph";
             "Max wander: how many tiles this event may get from where you placed it — 0 means no limit. " +
             "A wandering shopkeeper with 3 stays in their shop, and an Action Combat enemy set to Chase gives up at the end of its rope instead of following the player across the map."),
           propRow("Priority", sel(pg, "priority", [{ v: "below", l: "Below player" }, { v: "same", l: "Same as player" }, { v: "above", l: "Above player" }])),
-          propRow("Through", chk(pg, "through"))),
+          tick("Through", chk(pg, "through"), "Nothing blocks it, and it blocks nothing.")),
       ]);
       pg.combat = Object.assign(RA.defaultActionCombat(), pg.combat || {});
       const combatBadge = h("span", { class: "ev-badge" }, pg.combat.enabled ? "enabled" : "");
@@ -352,7 +352,7 @@ import { compileGraph, decompileCommands } from "../../shared/event-graph";
       };
       const combatSection = section("Action Combat", [
         h("div", { class: "prop-rows" },
-          propRow("Enabled", chk(pg.combat, "enabled")),
+          tick("Enabled", chk(pg.combat, "enabled"), "The player can fight this event right on the map."),
           propRow("Enemy", sel(pg.combat, "enemyId", dbOpts(S.proj.enemies, "(none)"))),
           h("div", { class: "subhead" }, "Enemy AI"),
           propRow("AI", sel(pg.combat, "ai", RA.ACTION_COMBAT_AI || [{ v: "none", l: "None" }])),
@@ -463,7 +463,7 @@ import { compileGraph, decompileCommands } from "../../shared/event-graph";
       title: "Event — " + esc(evOriginal.name),
       content: head,
       wide: true,
-      class: "event-modal",
+      class: "roomy event-modal",
       draft: true, // everything in here edits `ev`, the clone; OK writes it back
       dismissable: false,
       onClose() { closePageMenu(); document.removeEventListener("keydown", onEvKey); },

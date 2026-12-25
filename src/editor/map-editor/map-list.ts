@@ -83,12 +83,12 @@ import { shiftBuild } from "../../shared/blocks";
     };
 
     const content = h("div", null,
-      field("Name", tIn(work, "name")),
       row(
+        field("Name", tIn(work, "name")),
         field("Width", nIn(work, "width", 8, 100)),
         field("Height", nIn(work, "height", 8, 100))
       ),
-      field("Theme", sel(work, "theme", [
+      row(field("Theme", sel(work, "theme", [
         { v: "grassland", l: "Grassland / Forest" },
         { v: "desert", l: "Desert / Oasis" },
         { v: "cave", l: "Cave / Lava" },
@@ -105,15 +105,13 @@ import { shiftBuild } from "../../shared/blocks";
         { v: "sparse", l: "Sparse" },
         { v: "medium", l: "Medium" },
         { v: "dense", l: "Dense" }
-      ])),
-      h("label", { class: "fld" },
-        h("span", null, "Set as Starting Map"),
-        chk(work, "setStart")
-      )
+      ]))),
+      ticks(tick("Set as Starting Map", chk(work, "setStart"), "New games begin here."))
     );
 
     modal({
       title: "Generate Random Map",
+      class: "roomy cmd-modal",
       content,
       buttons: [
         { label: "Generate", primary: true, onClick(close: any) {
