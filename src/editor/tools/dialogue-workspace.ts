@@ -7,7 +7,7 @@
 import { Assets, RA, Sfx, editorState as S } from "../editor-state";
 import { faceSel } from "../art-picker";
 import {
-  h, tIn, nIn, sel, chk, field, row, SE_OPTS,
+  h, tIn, nIn, sel, chk, field, row, tick, SE_OPTS,
 } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
@@ -31,6 +31,13 @@ function facePreview(key: string): any {
   if (index >= 0) box.appendChild(Assets.faceCanvas(index));
   else box.appendChild(h("span", { class: "dim" }, "No portrait"));
   return box;
+}
+
+/** A field that takes the whole width of its pane or card. */
+function wideField(label: string, control: any): any {
+  const el = field(label, control);
+  el.classList.add("full");
+  return el;
 }
 
 function targetOpts(dialogue: any): any[] {
@@ -68,6 +75,7 @@ function conditionCell(owner: any, redraw: () => void, alwaysLabel: string): any
     });
     modal({
       title: "Only if…",
+      class: "roomy",
       content: group.el,
       wide: true, // the inline condition builder needs the room
       buttons: [
@@ -110,7 +118,7 @@ function openSpeakerManager(dialogue: any, after: () => void): void {
     } }, "+ Add Speaker"));
   }
   redraw();
-  modal({ title: "Dialogue Speakers", wide: true, content, onClose: after });
+  modal({ title: "Dialogue Speakers", class: "roomy", wide: true, content, onClose: after });
 }
 
 function openPreview(dialogue: any): void {
@@ -167,7 +175,7 @@ function openPreview(dialogue: any): void {
     }
   }
   show(nodeId);
-  modal({ title: "Dialogue Preview · " + dialogue.name, wide: true, content });
+  modal({ title: "Dialogue Preview · " + dialogue.name, class: "roomy", wide: true, content });
 }
 
 function generateKeys(dialogue: any): void {
@@ -278,7 +286,7 @@ export function openDialogueWorkspace(initialDialogueId?: number, initialNodeId?
           S.proj.dialogues.splice(S.proj.dialogues.indexOf(dialogue), 1); touch(); selectDialogue(S.proj.dialogues[0] || null);
         });
       } }, "Delete")));
-    treePane.appendChild(field("Production notes", tIn(dialogue, "description")));
+    treePane.appendChild(wideField("Production notes", tIn(dialogue, "description")));
     treePane.appendChild(h("div", { class: "dialogue-node-toolbar" },
       h("b", null, "Conversation tree"),
       h("button", { onclick: () => addNode("line") }, "+ Line"),
@@ -345,7 +353,7 @@ export function openDialogueWorkspace(initialDialogueId?: number, initialNodeId?
           tree.appendChild(h("div", { class: "dialogue-end", style: "--depth:" + (depth + 1) },
             "+ topics from " + (extra ? extra.name : "missing dialogue #" + id2)));
         }
-        renderBranch(Number(current.nextId) || 0, depth + 1, (current.exitText || "Leave") + " →");
+        renderBranch(Number(current.nextId) || 0, depth + 1, current.exitText || "Leave");
       } else renderBranch(Number(current.nextId) || 0, depth, undefined);
       visiting.delete(id);
     };
@@ -358,8 +366,16 @@ export function openDialogueWorkspace(initialDialogueId?: number, initialNodeId?
     treePane.appendChild(tree);
   }
 
+  /** The top line of a choice or topic card: its number, and a remove button. */
+  function cardHead(title: string, remove: () => void): any {
+    return h("div", { class: "dialogue-card-head" }, h("b", null, title),
+      h("button", { class: "mini danger", title: "Remove " + title, onclick() { remove(); touch(); redraw(); } }, "✕"));
+  }
+
+  let shownNode: any = null;
   function redrawInspector() {
     inspector.innerHTML = "";
+    if (node !== shownNode) { inspector.scrollTop = 0; shownNode = node; } // another node starts at its top
     inspector.appendChild(h("div", { class: "dialogue-pane-title" }, "Node Inspector"));
     if (!dialogue || !node) {
       inspector.appendChild(h("div", { class: "dim dialogue-empty" }, "Select a node to edit its dialogue, routing, conditions, portrait, voice, or cutscene commands."));
@@ -368,10 +384,10 @@ export function openDialogueWorkspace(initialDialogueId?: number, initialNodeId?
     inspector.appendChild(h("div", { class: "dialogue-inspector-actions" },
       h("button", { class: node.id === dialogue.startNodeId ? "sel" : "", onclick() { dialogue.startNodeId = node.id; touch(); redraw(); } }, node.id === dialogue.startNodeId ? "✓ Start node" : "Make start"),
       h("button", { class: "danger", onclick: () => confirmBox("Delete node #" + node.id + "?", () => deleteNode(node)) }, "Delete node")));
-    inspector.appendChild(field("Run this node when", conditionCell(node, () => { redrawInspector(); redrawTree(); }, "always")));
+    inspector.appendChild(wideField("Run this node when", conditionCell(node, () => { redrawInspector(); redrawTree(); }, "always")));
     if (node.kind === "cutscene") {
-      inspector.appendChild(field("Label", tIn(node, "label")));
-      inspector.appendChild(field("After commands", sel(node, "nextId", targetOpts(dialogue), redrawTree)));
+      inspector.appendChild(wideField("Label", tIn(node, "label")));
+      inspector.appendChild(wideField("After commands", sel(node, "nextId", targetOpts(dialogue), redrawTree)));
       inspector.appendChild(h("div", { class: "subhead" }, "Event commands"));
       inspector.appendChild(h("div", { class: "dim" }, "Use the same movement, camera, pictures, audio, waits, switches, and other commands available on event pages and Atlas Graph."));
       node.commands = Array.isArray(node.commands) ? node.commands : [];
@@ -386,23 +402,22 @@ export function openDialogueWorkspace(initialDialogueId?: number, initialNodeId?
     inspector.appendChild(row(field("Voice cue", sel(node, "voice", voices)), node.voice ? h("button", { class: "mini", onclick: () => Sfx.play(node.voice) }, "▶") : null));
     const isHub = node.kind === "hub";
     const textarea = h("textarea", { rows: node.kind === "choice" || isHub ? 3 : 6, oninput(e: any) { node.text = e.target.value; touch(); redrawTree(); } }, node.text || "");
-    inspector.appendChild(field(node.kind === "choice" ? "Prompt" : isHub ? "Prompt shown above the topic list (optional)" : "Dialogue text", textarea));
-    inspector.appendChild(field("Localization key", tIn(node, "key")));
-    inspector.appendChild(field(node.kind === "choice" ? "Fallback when no option is linked"
+    inspector.appendChild(wideField(node.kind === "choice" ? "Prompt" : isHub ? "Prompt shown above the topic list (optional)" : "Dialogue text", textarea));
+    inspector.appendChild(wideField("Localization key", tIn(node, "key")));
+    inspector.appendChild(wideField(node.kind === "choice" ? "Fallback when no option is linked"
       : isHub ? "After leaving the topic list" : "Next node", sel(node, "nextId", targetOpts(dialogue), redrawTree)));
     if (node.kind === "choice") {
       inspector.appendChild(h("div", { class: "subhead" }, "Player choices"));
       node.options = Array.isArray(node.options) ? node.options : [];
       const options = h("div", { class: "dialogue-choice-options" });
       node.options.forEach((option: any, index: number) => options.appendChild(h("div", { class: "dialogue-choice-row" },
-        h("span", { class: "dialogue-choice-number" }, String(index + 1)),
-        field("Text", tIn(option, "text")),
-        field("Localization key", tIn(option, "key")),
-        field("Goes to", sel(option, "nextId", targetOpts(dialogue), redrawTree)),
+        cardHead("Choice " + (index + 1), () => node.options.splice(index, 1)),
+        wideField("Text", tIn(option, "text")),
+        wideField("Goes to", sel(option, "nextId", targetOpts(dialogue), redrawTree)),
         // Per-option show condition — the Dialogue System's own "Only if…",
         // matching Show Choices on event pages.
-        field("Show this option", conditionCell(option, () => { redrawInspector(); redrawTree(); }, "always shown")),
-        h("button", { class: "mini danger", onclick() { node.options.splice(index, 1); touch(); redraw(); } }, "×"))));
+        wideField("Show this option", conditionCell(option, () => { redrawInspector(); redrawTree(); }, "always shown")),
+        wideField("Localization key", tIn(option, "key")))));
       options.appendChild(h("button", { onclick() { node.options.push({ text: "Choice", key: "", nextId: 0 }); touch(); redraw(); } }, "+ Add choice"));
       inspector.appendChild(options);
       inspector.appendChild(h("div", { class: "dim" },
@@ -446,13 +461,13 @@ export function openDialogueWorkspace(initialDialogueId?: number, initialNodeId?
     dialogue.topics = Array.isArray(dialogue.topics) ? dialogue.topics : [];
     const topics = h("div", { class: "dialogue-topics" });
     dialogue.topics.forEach((topic: any, index: number) => topics.appendChild(h("div", { class: "dialogue-topic-row" },
-      field("Topic", tIn(topic, "text")),
+      cardHead("Topic " + (index + 1), () => dialogue.topics.splice(index, 1)),
+      wideField("Topic", tIn(topic, "text")),
       field("Goes to", sel(topic, "nextId", targetOpts(dialogue), redrawTree)),
       field("Priority", nIn(topic, "priority", -99, 99)),
-      field("Ask once", chk(topic, "once")),
-      field("Localization key", tIn(topic, "key")),
-      field("Offer this topic", conditionCell(topic, () => { redrawInspector(); redrawTree(); }, "always offered")),
-      h("button", { class: "mini danger", onclick() { dialogue.topics.splice(index, 1); touch(); redraw(); } }, "×"))));
+      tick("Ask once", chk(topic, "once"), "Once the player picks it, it is gone for the rest of that save."),
+      wideField("Offer this topic", conditionCell(topic, () => { redrawInspector(); redrawTree(); }, "always offered")),
+      wideField("Localization key", tIn(topic, "key")))));
     topics.appendChild(h("button", { onclick() {
       dialogue.topics.push({ id: RA.nextId(dialogue.topics), text: "New topic", key: "", nextId: 0 });
       touch(); redraw();
@@ -467,7 +482,7 @@ export function openDialogueWorkspace(initialDialogueId?: number, initialNodeId?
   modal({
     title: "Dialogue & Cutscenes",
     content: wrap,
-    class: "dialogue-modal",
+    class: "roomy dialogue-modal",
     dismissable: false,
     onClose() { liveRefresh = null; endEdit(); },
     buttons: [{ label: "Close", primary: true }],
