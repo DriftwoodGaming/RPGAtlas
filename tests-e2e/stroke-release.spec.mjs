@@ -27,12 +27,14 @@ function world(kind) {
   });
   delete m.layersAdv; delete m.zones; delete m.build;
   Object.assign(p.system, { startMapId: m.id, startX: 21, startY: 12 }); // the view opens where four chunks meet
-  if (kind === "layers") {
+  if (kind !== "plain") {
     const core = (id, role, more) => ({ id, name: role, type: "core", role, ...more });
     m.layersAdv = [core(1, "ground"), core(2, "decor", { opacity: 0.7 }),
       { id: 5, name: "Mist", type: "tile", slot: "below", blend: "add", opacity: 0.4, data: each((x, y) => ((x + y) % 5 === 0 ? T.snow : 0)) },
       core(3, "decor2"), core(4, "over", { opacity: 0.8 }),
       { id: 6, name: "Sky", type: "tile", slot: "above", blend: "screen", opacity: 0.5, data: each((x) => (x % 7 === 0 ? T.water : 0)) }];
+    if (kind === "tinted layers") [["ground", "#ffd9a0"], ["Mist", "#9db4ff"], ["over", "#a0ffb0"], ["Sky", "#ff90c0"]]
+      .forEach(([name, tint]) => { m.layersAdv.find((l) => l.name === name).tint = tint; });
   }
   return JSON.stringify(p);
 }
@@ -48,6 +50,13 @@ function instrument() {
     return el;
   };
   window.__whole = () => window.__made.filter((c) => c.width === 44 * 48 && c.height === 24 * 48);
+  // The two ground pictures are the ones the renderer cuts its chunks from (a tint makes map-sized pictures too).
+  const cut = new Set(), drawImage = CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage = function (...a) {
+    if (a.length === 9) cut.add(a[0]);
+    return drawImage.apply(this, a);
+  };
+  window.__ground = () => window.__whole().filter((c) => cut.has(c)).slice(-2);
   const now = performance.now.bind(performance);
   performance.now = () => window.__still || now();
   let drew = false;
@@ -92,12 +101,12 @@ async function look(page) {
   await page.waitForTimeout(500);
   return page.evaluate(async () => {
     const view = await new Promise((done) => { window.__grab = done; });
-    const [lower, upper] = window.__whole().slice(-2).map((c) => c.toDataURL());
+    const [lower, upper] = window.__ground().map((c) => c.toDataURL());
     return { lower, upper, view };
   });
 }
 
-for (const kind of ["plain", "layers"]) {
+for (const kind of ["plain", "layers", "tinted layers"]) {
   test("painting patches the 3D map exactly: " + kind, async ({ page }) => {
     test.setTimeout(180_000); // software rendering, and the map is drawn twice
     await open(page, kind);
@@ -128,7 +137,7 @@ for (const kind of ["plain", "layers"]) {
     await drag([0.4, 0.25], [0.8, 0.75]); // over the hills, so some become ramps
     await pick("Blue Roof", "over"); // also where no treetops were before
     await drag([0.6, 0.6], [0.75, 0.75]);
-    if (kind === "layers") {
+    if (kind !== "plain") {
       await pick("Snow", "adv:5");
       await drag([0.35, 0.6], [0.65, 0.35]);
       await pick("Lava", "adv:6");
@@ -157,24 +166,3 @@ for (const kind of ["plain", "layers"]) {
     for (const part of ["lower", "upper", "view"]) expect(patched[part] === fresh[part], part + " is the same as drawn from scratch").toBe(true);
   });
 }
-
-test("a tinted layer still gets the full redraw it needs", async ({ page }) => {
-  await open(page, "layers");
-  await page.evaluate(() => {
-    const p = JSON.parse(localStorage.getItem("rpgatlas_project"));
-    p.maps[0].layersAdv[2].tint = "#9db4ff";
-    window.__seed = JSON.stringify(p);
-  });
-  const seed = await page.evaluate(() => window.__seed);
-  await page.addInitScript((json) => localStorage.setItem("rpgatlas_project", json), seed);
-  await page.goto("/index.html");
-  await ready(page);
-  const whole = await page.evaluate(() => window.__whole().length);
-  const box = await page.locator("#stage").boundingBox();
-  await page.click("[data-act=tool-erase]");
-  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.5);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5, { steps: 5 });
-  await page.mouse.up();
-  await expect.poll(() => page.evaluate(() => window.__whole().length)).toBeGreaterThan(whole);
-});

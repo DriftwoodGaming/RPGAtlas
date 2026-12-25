@@ -45,18 +45,44 @@ export function drawEntryTiles(
   };
   if (!tint) { paint(g, 0, 0); return; }
   const left = x1 * TILE, top = y1 * TILE;
-  const tmp = document.createElement("canvas");
-  tmp.width = (x2 - x1 + 1) * TILE;
-  tmp.height = (y2 - y1 + 1) * TILE;
-  const tg = tmp.getContext("2d") as any;
-  paint(tg, left, top);
+  const offscreen = () => {
+    const c = document.createElement("canvas");
+    c.width = (x2 - x1 + 1) * TILE;
+    c.height = (y2 - y1 + 1) * TILE;
+    return c;
+  };
+  const tiles = offscreen(), tinted = offscreen();
+  paint(tiles.getContext("2d"), left, top);
+  const tg = tinted.getContext("2d") as any;
+  tg.imageSmoothingEnabled = false;
+  tg.drawImage(tiles, 0, 0);
   tg.globalCompositeOperation = "multiply";
   tg.fillStyle = tint;
-  tg.fillRect(0, 0, tmp.width, tmp.height);
-  tg.globalCompositeOperation = "destination-in"; // clip the tint back to painted pixels
-  paint(tg, left, top);
-  tg.globalCompositeOperation = "source-over";
-  g.drawImage(tmp, left, top);
+  tg.fillRect(0, 0, tinted.width, tinted.height);
+  // Clip the tint back to the painted pixels. This has to be one single draw:
+  // "destination-in" also wipes everything outside the picture being drawn, so
+  // going tile by tile would leave nothing.
+  tg.globalCompositeOperation = "destination-in";
+  tg.drawImage(tiles, 0, 0);
+  g.drawImage(tinted, left, top);
+}
+
+/** Lay one entry of the stack over an engine buffer, all of it or one block of
+ *  cells, with its opacity, blend and tint. */
+function layEntry(
+  g: any, e: LayerViewEntry, arr: number[], m: any, drawTile: DrawTile, TILE: number, frame: number,
+  cells?: CellRect,
+): void {
+  const smooth = g.imageSmoothingEnabled;
+  g.globalAlpha = e.opacity;
+  g.globalCompositeOperation = BLEND_COMPOSITE[e.blend];
+  // The buffers are never scaled. Smoothing would only let the size of the tint
+  // offscreen nudge the rounding, and one cell would not match the whole layer.
+  if (e.tint) g.imageSmoothingEnabled = false;
+  drawEntryTiles(g, arr, m, drawTile, TILE, e.tint, frame, cells);
+  g.imageSmoothingEnabled = smooth;
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = "source-over";
 }
 
 /** The stack entries that fold into the LOWER buffer, bottom → top: visible and
@@ -82,12 +108,7 @@ export function composeAdvBuffers(
     if (!e.visible) continue;
     const arr = entryArray(m, e);
     if (!arr) continue;
-    const g = e.slot === "above" ? ug : lg;
-    g.globalAlpha = e.opacity;
-    g.globalCompositeOperation = BLEND_COMPOSITE[e.blend];
-    drawEntryTiles(g, arr, m, drawTile, TILE, e.tint, frame);
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = "source-over";
+    layEntry(e.slot === "above" ? ug : lg, e, arr, m, drawTile, TILE, frame);
   }
 }
 
@@ -139,12 +160,7 @@ function recomposeCell(
   const cell = { x1: x, y1: y, x2: x, y2: y };
   for (const e of entries) {
     const arr = entryArray(m, e)!;
-    if (!arr[y * m.width + x]) continue;
-    g.globalAlpha = e.opacity;
-    g.globalCompositeOperation = BLEND_COMPOSITE[e.blend];
-    drawEntryTiles(g, arr, m, drawTile, TILE, e.tint, frame, cell);
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = "source-over";
+    if (arr[y * m.width + x]) layEntry(g, e, arr, m, drawTile, TILE, frame, cell);
   }
   g.restore();
 }

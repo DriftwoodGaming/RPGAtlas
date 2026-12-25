@@ -61,7 +61,7 @@ export function createGroundPicture(TILE: number, drawTile: any) {
      *  `art` names the state of the tile art: when it changes, all is redrawn. */
     update(m: any, frame: number, art: string): TileChanges | null {
       const now = recipeOf(m, art), sources = sourcesOf(m);
-      const changes = pic.lower && now === recipe && !tinted(m) ? compare(m, sources) : null;
+      const changes = pic.lower && now === recipe ? compare(m, sources) : null;
       if (changes) {
         pic.repaintLower(m, changes.lower);
         repaintUpper(m, changes.upper);
@@ -87,10 +87,6 @@ export function createGroundPicture(TILE: number, drawTile: any) {
     const g = pic.upper!.getContext("2d"), entries = upperEntries(m);
     for (const c of cells) recomposeUpperCell(g, m, c.x, c.y, upperFrame, drawTile, TILE, entries);
   }
-
-  // A tint is laid over a whole layer at once (drawEntryTiles), which does not
-  // give the same picture as laying it over one cell at a time.
-  const tinted = (m: any) => !!m.layersAdv && layerView(m).some((e) => e.visible && !!e.tint);
 
   /** The cells to redraw, or null when that is so many that starting over with
    *  the whole map is quicker. */
