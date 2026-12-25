@@ -1849,6 +1849,7 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 .event-ide { grid-template-columns: 350px minmax(0, 1fr) 370px; grid-template-rows: minmax(0, 1fr); }
 .event-topbar { grid-template-columns: 350px minmax(0, 1fr) auto; }
 .event-ide-left { overflow-y: auto; padding-right: 6px; }
+.event-modal .event-ide-center .cmdlist { max-height: none; }
 .event-ide-left > .ev-section { flex: 0 0 auto; }
 .event-name-input { font-size: 16px; }
 .event-ide .ev-sec-head { color: var(--heading); }
@@ -1864,6 +1865,9 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 .event-ide-right .fld.tick { margin: 4px 0; }
 .event-ide-right .fld:not(.tick) > :is(input[type=text], input[type=number], select, textarea) { width: 100%; }
 .event-ide-right .tick-grid, .event-ide-right .tick-strip { margin: 6px 0; }
+.event-ide-right .tick-grid { grid-template-columns: minmax(0, 1fr); }
+.event-ide-right .tick-grid > .fld.tick, .event-ide-right .tick-strip > .fld.tick { margin: 0; }
+.event-ide-right .tick-strip > .fld.tick { flex: 1 1 0; width: auto; min-width: 0; padding: 7px 5px; text-align: center; }
 .modal.cmd-modal:not(.wide) { width: 700px; }
 .cmd-modal .fld:has(> textarea) { display: flex; margin-right: 0; }
 .cmd-modal .fld > textarea { width: 100%; }
@@ -1886,9 +1890,12 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
   .event-ide { grid-template-columns: 290px minmax(0, 1fr) 280px; }
   .event-topbar { grid-template-columns: 290px minmax(0, 1fr) auto; }
   .event-modal .prop-label { width: 84px; }
+  .event-modal .appearance-row .char-preview { width: 58px; height: 58px; min-height: 0; }
+  .event-modal .appearance-row .prop-label { width: 60px; }
 }
 @media (max-width: 900px) {
   .modal.event-modal .modal-body { overflow-y: auto; }
   .event-ide { grid-template-columns: 1fr; grid-template-rows: none; }
   .event-ide-left { overflow: visible; }
+  .event-modal .event-ide-center .cmdlist { max-height: 240px; }
 }

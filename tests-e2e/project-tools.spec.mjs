@@ -69,6 +69,18 @@ test("event options have their box on the left, and are saved", async ({ page })
   await boxIsLeft(lose);
   await lose.locator(".tick-name").click();
   await battle.getByRole("button", { name: "OK", exact: true }).click();
+
+  // The side form fits its column, and the command list fills the window.
+  await editor.locator(".cmdrow", { hasText: "Battle:" }).click();
+  const room = await editor.evaluate((el) => {
+    const side = el.querySelector(".event-inspector"), list = el.querySelector(".cmdlist");
+    return {
+      sideways: side.scrollWidth - side.clientWidth,
+      below: side.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom,
+    };
+  });
+  expect(room.sideways).toBeLessThanOrEqual(1);
+  expect(Math.abs(room.below)).toBeLessThan(4);
   await editor.locator(".event-footer button", { hasText: "OK" }).click();
   await expect(editor).toHaveCount(0);
 
