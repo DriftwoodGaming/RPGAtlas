@@ -1,12 +1,14 @@
 /* RPGAtlas — tests-e2e/above-layers-3d.spec.mjs
    Added layers in the "above" slot used to show in the 3D view only over tiles
    of the core Overhead layer, and see-through ones hardly at all. These specs
-   play the sample village in 3D and look at the pixels. GPL-3.0-or-later. */
+   play a map in 3D and look at the pixels. GPL-3.0-or-later. */
 
 import { test, expect } from "@playwright/test";
-import { gotoWithAtlasQuest, pinMovers } from "./fixtures/atlas-quest.mjs";
+import { gotoWithAtlasQuest } from "./fixtures/atlas-quest.mjs";
 
 test.use({ viewport: { width: 816, height: 624 } });
+
+const GRASS = 1, ROOF = 5; // any two solid tiles that differ do
 
 /** Start the game on map 1 with `sky` as its overhead layers; returns the picture. */
 async function shot(page, sky, hd2d = {}) {
@@ -21,10 +23,14 @@ async function shot(page, sky, hd2d = {}) {
         return Math.abs(y - p.system.startY) < 3 && Math.abs(x - p.system.startX) < 4 ? sky.tile : 0;
       });
       Object.assign(m.hd2d, { ambient: 1, lights: false }, hd2d);
+      // Plain grass and nobody about: nothing moves, so it does not matter which
+      // moment a slow machine captures.
+      m.events = [];
+      for (const role of ["ground", "decor", "decor2"]) m.layers[role] = Array(n).fill(role === "ground" ? GRASS : 0);
       m.layers.over = sky.core ? band : Array(n).fill(0);
       m.layersAdv = [core(1, "ground"), core(2, "decor"), core(3, "decor2"), core(4, "over")];
       if (sky.opacity) m.layersAdv.push({ id: 5, name: "Sky", type: "tile", slot: "above", opacity: sky.opacity, data: band });
-      return pinMovers(p) ?? p; // people walking about would differ between two pictures
+      return p;
     },
   });
   await expect(page.getByText("New Game", { exact: true })).toBeVisible({ timeout: 15_000 });
@@ -53,7 +59,6 @@ const compare = (page, a, b) => page.evaluate(async (both) => {
   return { pixels, most };
 }, [a, b]);
 
-const ROOF = 5; // any solid tile does
 
 test("a solid added layer above the hero looks like the core Overhead layer", async ({ page }) => {
   const none = await shot(page, { tile: 0 });
