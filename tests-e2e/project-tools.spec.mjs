@@ -46,6 +46,39 @@ test("Check My Project lists mistakes and opens the event to fix", async ({ page
   await expect(page.locator(".project-check")).toHaveCount(0);
 });
 
+test("event options have their box on the left, and are saved", async ({ page }) => {
+  await openEditor(page, brokenProject());
+  await menu(page, "Game", "Check My Project");
+  await page.locator(".project-check .search-row").first().click();
+  const editor = page.locator(".event-modal");
+  const boxIsLeft = async (option) => {
+    const [a, b] = [await option.locator("input").boundingBox(), await option.locator(".tick-name").boundingBox()];
+    expect(a.x + a.width).toBeLessThan(b.x);
+    expect(Math.abs(a.y + a.height / 2 - (b.y + b.height / 2))).toBeLessThan(6);
+  };
+  const through = editor.locator(".event-ide-left .tick", { hasText: "Through" });
+  await through.scrollIntoViewIfNeeded();
+  await boxIsLeft(through);
+  const was = await through.locator("input").isChecked();
+  await through.locator(".tick-name").click();
+
+  await editor.getByRole("button", { name: "+ Add", exact: true }).click();
+  await page.locator(".cmdgrid button", { hasText: "Start Battle" }).click();
+  const battle = page.locator(".cmd-modal");
+  const lose = battle.locator(".tick", { hasText: "Continue on loss" });
+  await boxIsLeft(lose);
+  await lose.locator(".tick-name").click();
+  await battle.getByRole("button", { name: "OK", exact: true }).click();
+  await editor.locator(".event-footer button", { hasText: "OK" }).click();
+  await expect(editor).toHaveCount(0);
+
+  await expect.poll(() => page.evaluate(() => {
+    const pages = JSON.parse(localStorage.getItem("rpgatlas_project")).maps[0].events.at(-1).pages;
+    const fight = pages[0].commands.find((c) => c.t === "battle");
+    return { through: !!pages[0].through, lose: fight?.lose, escape: fight?.escape };
+  })).toEqual({ through: !was, lose: true, escape: true });
+});
+
 test("the Database shows where an entry is used, and warns before deleting it", async ({ page }) => {
   const p = brokenProject();
   const potion = p.items[0];

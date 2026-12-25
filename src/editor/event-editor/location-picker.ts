@@ -70,7 +70,7 @@ import { drawLayerCell } from "../../shared/autotile-draw";
     );
     draw();
     modal({
-      title: "Pick Transfer Location", wide: true, dismissable: false, content,
+      title: "Pick Transfer Location", class: "roomy", wide: true, dismissable: false, content,
       buttons: [
         { label: "OK", primary: true, onClick(close: any) { cb({ mapId: pick.mapId, x: pick.x, y: pick.y }); close(); } },
         { label: "Cancel" },
