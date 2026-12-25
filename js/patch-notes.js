@@ -5,13 +5,15 @@
 export const PATCH_NOTES = [
   {
     date: "December 24, 2026",
-    title: "Tinted layers show up again",
+    title: "Tinted and overhead layers show up again",
     summary:
-      "A map layer with a Tint colour no longer disappears. It now looks the same while you paint, after you let go of the brush, and in the finished game.",
+      "Map layers with a Tint colour no longer disappear, and layers you add above the characters now show in the 3D view too.",
     items: [
       "Before, a tinted layer with more than one tile was left out of the map in the editor and in the game.",
-      "Maps that already have a tinted layer will look different: the layer you set up is now really there. If you don't want it, hide the layer or clear its Tint in the Layers panel.",
-      "In the sample game, the bluish Evening Haze along the top of the Meridian Village — Advanced map can now be seen in the flat (2D) view.",
+      "In 3D, a layer with its slot set to Above used to show only where the Overhead layer had a tile too. Now all of it shows, one tile above the ground.",
+      "Faint layers work in 3D as well, even below 25% opacity. Anything less than half solid, like haze, casts no shadow.",
+      "Maps that already use such layers will look different: what you set up is now really there. If you don't want it, hide the layer in the Layers panel.",
+      "In the sample game, you can now see the bluish Evening Haze along the top of the Meridian Village — Advanced map.",
       "Maps with tinted layers are now as quick to paint on in 3D as other maps.",
     ],
   },

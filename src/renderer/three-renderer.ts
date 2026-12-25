@@ -27,6 +27,7 @@
 import * as THREE from "three";
 import { drawLayerCell } from "../shared/autotile-draw.js";
 import { buildGridOf, pieceShownAt, walkerHeight, type BuildGrid } from "../shared/blocks.js";
+import { entryArray, layerView } from "../shared/layer-view.js";
 import { buildQuads, tileRefKey, type TileRef } from "../shared/build-mesh.js";
 import type { MapPiece } from "../shared/schema.js";
 
@@ -109,6 +110,10 @@ export function createThreeRenderer(): any {
     "  gl_Position = uMVP * vec4(aPos, 1.0);\n" +
     "  vUV = aUV; vTint = aTint; vWorld = aPos;\n" +
     "}";
+  // Pixels fainter than CUT are left out. Overhead tiles that may be see-through
+  // are drawn in two goes, split at SOLID (shapeOverhead).
+  const SOLID = "0.5";
+  const ALPHA_CUT = "#ifndef CUT\n#define CUT 0.25\n#endif\n";
   const SCENE_FS =
     "precision mediump float;\n" +
     "in vec2 vUV; in float vTint; in vec3 vWorld;\n" +
@@ -210,12 +215,16 @@ export function createThreeRenderer(): any {
     "#ifdef DAYNIGHT\n" +
     "uniform vec3 uAmbTint;\n" +
     "#endif\n" +
+    ALPHA_CUT +
     "void main() {\n" +
     "#ifdef CLIPY\n" +
     "  if (uClipY.x > 0.5 && vWorld.y < uClipY.y) discard;\n" +
     "#endif\n" +
     "  vec4 c = texture(uTex, vUV);\n" +
-    "  if (c.a < 0.25) discard;\n" +
+    "  if (c.a < CUT) discard;\n" +
+    "#ifdef VEIL\n" + // the solid pass has drawn the rest
+    "  if (c.a >= " + SOLID + ") discard;\n" +
+    "#endif\n" +
     "  vec3 rgb = c.rgb * vTint;\n" +
     "  if (uAmbient >= 0.0) {\n" +
     "    vec3 lit = vec3(uAmbient);\n" +
@@ -276,8 +285,9 @@ export function createThreeRenderer(): any {
     "in vec2 vUV;\n" +
     "uniform sampler2D uTex;\n" +
     "out vec4 outColor;\n" +
+    ALPHA_CUT +
     "void main() {\n" +
-    "  if (texture(uTex, vUV).a < 0.25) discard;\n" +
+    "  if (texture(uTex, vUV).a < CUT) discard;\n" +
     "  outColor = vec4(1.0);\n" +
     "}";
 
@@ -651,9 +661,10 @@ export function createThreeRenderer(): any {
   const dropGroup = new THREE.Group(); // soft blob shadows under sprites
   const spriteGroup = new THREE.Group();
   const overheadGroup = new THREE.Group();
+  const veilGroup = new THREE.Group(); // the see-through part of the overhead tiles
   const weatherGroup = new THREE.Group(); // particles draw last, over everything
-  scene.add(terrainGroup, waterGroup, dropGroup, spriteGroup, overheadGroup, weatherGroup);
-  [scene, terrainGroup, waterGroup, dropGroup, spriteGroup, overheadGroup, weatherGroup].forEach(
+  scene.add(terrainGroup, waterGroup, dropGroup, spriteGroup, overheadGroup, veilGroup, weatherGroup);
+  [scene, terrainGroup, waterGroup, dropGroup, spriteGroup, overheadGroup, veilGroup, weatherGroup].forEach(
     (o) => (o.matrixAutoUpdate = false),
   );
 
@@ -1231,9 +1242,27 @@ export function createThreeRenderer(): any {
     tex: THREE.CanvasTexture; aux: { mat: THREE.DataTexture; emis: THREE.DataTexture } | null;
     mesh: THREE.Mesh; water: THREE.Mesh | null;
   };
-  type UpperChunk = { x: number; y: number; w: number; h: number; pic: { canvas: HTMLCanvasElement; tex: THREE.CanvasTexture } | null; mesh: THREE.Mesh | null };
+  type UpperChunk = {
+    x: number; y: number; w: number; h: number;
+    pic: { canvas: HTMLCanvasElement; tex: THREE.CanvasTexture } | null;
+    mesh: THREE.Mesh | null; veil: THREE.Mesh | null;
+  };
   let lowerChunks: LowerChunk[] = [];
   let upperChunks: UpperChunk[] = [];
+  // The tiles of every visible layer drawn over the characters, and whether some
+  // of them may be see-through (an added layer, or Overhead with less opacity).
+  let above: number[][] = [];
+  let veiled = false;
+  function readAbove(map: any): void {
+    above = [];
+    veiled = false;
+    for (const e of map.layers ? layerView(map) : []) {
+      const arr = e.visible && e.slot === "above" ? entryArray(map, e) : null;
+      if (!arr) continue;
+      above.push(arr);
+      if (e.data || e.opacity < 1) veiled = true;
+    }
+  }
   type Cells = Array<{ x: number; y: number }>;
 
   /** Which chunk each cell is in, with the cells grouped by chunk. */
@@ -1309,13 +1338,14 @@ export function createThreeRenderer(): any {
       swapGeometry(ch.mesh, groundVerts(ch, map));
       shapeWater(ch, map);
     }
+    readAbove(map);
     for (const [ci, list] of byChunk(upperBuf, upperCells)) {
       const ch = upperChunks[ci];
       if (ch.pic) {
         copyCells(upperBuf, ch.pic.canvas, ch, list);
         ch.pic.tex.needsUpdate = true;
       }
-      shapeOverhead(ch, upperBuf, map);
+      shapeOverhead(ch, upperBuf);
     }
     listChunks();
     return true;
@@ -1348,24 +1378,38 @@ export function createThreeRenderer(): any {
     }
   }
   /** Give an upper chunk the picture and mesh its overhead tiles call for. */
-  function shapeOverhead(ch: UpperChunk, upperBuf: HTMLCanvasElement, map: any): void {
-    const verts = overheadVerts(ch, map);
+  function shapeOverhead(ch: UpperChunk, upperBuf: HTMLCanvasElement): void {
+    const verts = overheadVerts(ch);
     if (!verts.length) {
       dropOverhead(ch);
       return;
     }
     if (ch.mesh) {
       swapGeometry(ch.mesh, verts);
+      if (ch.veil) ch.veil.geometry = ch.mesh.geometry;
       return;
     }
     ch.pic = chopChunk(upperBuf, ch.x, ch.y);
     ch.mesh = batchMesh(verts, ch.pic.tex);
     ch.mesh.userData.rect = chunkRect(ch);
+    if (!veiled) return;
+    // Haze and the like: pixels under half strength are drawn after the solid
+    // ones. They cast no shadow and hide nothing, so they write no depth.
+    (ch.mesh.material as THREE.RawShaderMaterial).defines.CUT = SOLID;
+    ch.veil = batchMesh([], ch.pic.tex);
+    ch.veil.geometry.dispose();
+    ch.veil.geometry = ch.mesh.geometry;
+    ch.veil.userData.rect = ch.mesh.userData.rect;
+    const mat = ch.veil.material as THREE.RawShaderMaterial;
+    Object.assign(mat.defines, { CUT: "0.002", VEIL: 1 });
+    mat.depthWrite = false;
   }
   function dropOverhead(ch: UpperChunk): void {
     if (ch.mesh) dropMesh(ch.mesh);
+    if (ch.veil) dropMesh(ch.veil);
     ch.pic?.tex.dispose();
     ch.mesh = null;
+    ch.veil = null;
     ch.pic = null;
   }
   /** Water and overhead meshes in chunk order: nothing sorts them later. */
@@ -1373,7 +1417,11 @@ export function createThreeRenderer(): any {
     waterGroup.clear();
     for (const ch of lowerChunks) if (ch.water) waterGroup.add(ch.water);
     overheadGroup.clear();
-    for (const ch of upperChunks) if (ch.mesh) overheadGroup.add(ch.mesh);
+    veilGroup.clear();
+    for (const ch of upperChunks) {
+      if (ch.mesh) overheadGroup.add(ch.mesh);
+      if (ch.veil) veilGroup.add(ch.veil);
+    }
   }
   function dropChunks(): void {
     for (const ch of lowerChunks) {
@@ -1480,12 +1528,14 @@ export function createThreeRenderer(): any {
       shapeWater(ch, map);
       lowerChunks.push(ch);
     }
+    readAbove(map);
     for (let y = 0; y < upperBuf.height; y += CHUNK) {
       for (let x = 0; x < upperBuf.width; x += CHUNK) {
         const ch: UpperChunk = {
-          x, y, w: Math.min(CHUNK, upperBuf.width - x), h: Math.min(CHUNK, upperBuf.height - y), pic: null, mesh: null,
+          x, y, w: Math.min(CHUNK, upperBuf.width - x), h: Math.min(CHUNK, upperBuf.height - y),
+          pic: null, mesh: null, veil: null,
         };
-        shapeOverhead(ch, upperBuf, map);
+        shapeOverhead(ch, upperBuf);
         upperChunks.push(ch);
       }
     }
@@ -1619,8 +1669,7 @@ export function createThreeRenderer(): any {
   }
 
   /** The overhead tiles of one chunk: they float one tile above their ground. */
-  function overheadVerts(ch: ChunkBox, map: any): number[] {
-    const over = map.layers && map.layers.over;
+  function overheadVerts(ch: ChunkBox): number[] {
     const verts: number[] = [];
     const tx0 = ch.x / TILE,
       ty0 = ch.y / TILE;
@@ -1628,7 +1677,7 @@ export function createThreeRenderer(): any {
       ty1 = Math.min(mapH, (ch.y + ch.h) / TILE);
     for (let ty = ty0; ty < ty1; ty++) {
       for (let tx = tx0; tx < tx1; tx++) {
-        if (!over || !over[ty * mapW + tx]) continue;
+        if (!above.some((tiles) => tiles[ty * mapW + tx])) continue;
         const uv = tileUV(ch, tx, ty);
         const y = (hAt(tx, ty) + 1) * TILE;
         quad(verts,
@@ -1983,6 +2032,8 @@ export function createThreeRenderer(): any {
         fragmentShader: DEPTH_FS,
         uniforms: { uDepthMVP: depthMVP, uTex: (mesh.material as any).uniforms.uTex },
       });
+      const cut = (mesh.material as THREE.RawShaderMaterial).defines.CUT;
+      if (cut) dm.defines.CUT = cut;
       dm.glslVersion = THREE.GLSL3;
       dm.blending = THREE.NoBlending;
       dm.depthTest = true;
@@ -2008,11 +2059,11 @@ export function createThreeRenderer(): any {
         mesh.material = depthMatFor(mesh);
       }
     }
-    // Non-casters (water surface, drop blobs, weather particles) must not
+    // Non-casters (water surface, drop blobs, veils, weather particles) must not
     // reach the depth passes at all — they'd draw with their own camera-space
     // shaders and pollute the light's depth map.
     const wasVisible: Array<[THREE.Group, boolean]> = [];
-    for (const g of [waterGroup, dropGroup, weatherGroup, outlineGroup]) {
+    for (const g of [waterGroup, dropGroup, veilGroup, weatherGroup, outlineGroup]) {
       wasVisible.push([g, g.visible]);
       g.visible = false;
     }
@@ -2195,7 +2246,7 @@ export function createThreeRenderer(): any {
       x1 = camX + viewW + m;
     const z0 = camY - 10 * TILE,
       z1 = camY + viewH + m;
-    for (const g of [terrainGroup, waterGroup, overheadGroup]) {
+    for (const g of [terrainGroup, waterGroup, overheadGroup, veilGroup]) {
       for (const child of g.children) {
         const rect = child.userData.rect;
         if (!rect) continue;
