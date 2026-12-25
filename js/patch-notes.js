@@ -4,6 +4,18 @@
 
 export const PATCH_NOTES = [
   {
+    date: "December 25, 2026",
+    version: "2.3.0",
+    title: "RPGAtlas 2.3.0, with hundreds of new map pieces",
+    summary:
+      "This release brings together everything new since 2.2.0: a much bigger Library, a Save button, smoother typing and painting, and fixes for map layers.",
+    items: [
+      "Download it from the Releases page on GitHub: an installer, or a single RPGAtlas-Desktop.exe that runs without installing.",
+      "Projects from older versions open as before.",
+      "The notes below, down to 2.2.0, tell you about each new thing.",
+    ],
+  },
+  {
     date: "December 24, 2026",
     title: "Hundreds of new tiles, blocks and props",
     summary:
