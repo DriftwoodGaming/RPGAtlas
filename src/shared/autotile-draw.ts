@@ -2,8 +2,8 @@
    The one shared "draw a map cell" primitive (Phase 3 Stage D).
 
    Four cell-draw loops used to call `Assets.drawTile(g, id, dx, dy)` directly:
-   the 2D editor canvas (map-render.ts), the live HD-2D viewport buildBuffers
-   (hd-viewport.ts), the tile-paste preview, and the engine's prerenderMap
+   the 2D editor canvas (map-render.ts), the live 3D view
+   (ground-picture.ts), the tile-paste preview, and the engine's prerenderMap
    (map-runtime.ts). Routing them all through drawLayerCell keeps autotile
    resolution in lockstep: a plain tile id falls through to the caller's
    `drawTile`; a reserved autotile id resolves its blob from same-group

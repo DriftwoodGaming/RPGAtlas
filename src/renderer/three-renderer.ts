@@ -1012,7 +1012,6 @@ export function createThreeRenderer(): any {
       elevation: 15 + 60 * daylight,
     };
   }
-  let mapDisposables: Array<{ dispose(): void }> = [];
 
   function hAt(tx: number, ty: number): number {
     if (!heights || tx < 0 || ty < 0 || tx >= mapW || ty >= mapH) return 0;
@@ -1090,17 +1089,18 @@ export function createThreeRenderer(): any {
       h: number;
     }> = [];
     for (let y = 0; y < buf.height; y += CHUNK) {
-      for (let x = 0; x < buf.width; x += CHUNK) {
-        const w = Math.min(CHUNK, buf.width - x),
-          h = Math.min(CHUNK, buf.height - y);
-        const piece = document.createElement("canvas");
-        piece.width = w;
-        piece.height = h;
-        piece.getContext("2d")!.drawImage(buf, x, y, w, h, 0, 0, w, h);
-        list.push({ tex: makeTexture(piece), canvas: piece, x, y, w, h });
-      }
+      for (let x = 0; x < buf.width; x += CHUNK) list.push(chopChunk(buf, x, y));
     }
     return list;
+  }
+  function chopChunk(buf: HTMLCanvasElement, x: number, y: number) {
+    const w = Math.min(CHUNK, buf.width - x),
+      h = Math.min(CHUNK, buf.height - y);
+    const piece = document.createElement("canvas");
+    piece.width = w;
+    piece.height = h;
+    piece.getContext("2d")!.drawImage(buf, x, y, w, h, 0, 0, w, h);
+    return { tex: makeTexture(piece), canvas: piece, x, y, w, h };
   }
 
   // ---------------------- auto materials (Stage C) ----------------------
@@ -1133,10 +1133,11 @@ export function createThreeRenderer(): any {
   // Fill the material maps for the tile-aligned chunk rect [rx0,rx1)×[ry0,ry1).
   // A pixel's normal reads its four neighbours, so the ring one pixel outside
   // the rect is refreshed too — the result equals a full build either way.
-  // Returns whether any glowing tile was in the rect (else emis is untouched).
+  // Returns whether emis changed (a glowing tile is in the rect, or was).
+  // `again` = the maps are already filled: also wipe what a replaced tile left.
   function fillAuxRegion(
     ch: MapChunk, map: any, mat: Uint8Array, emis: Uint8Array,
-    rx0: number, ry0: number, rx1: number, ry1: number,
+    rx0: number, ry0: number, rx1: number, ry1: number, again = false,
   ): boolean {
     let glows = false;
     const w = ch.w,
@@ -1177,10 +1178,21 @@ export function createThreeRenderer(): any {
         const ids = [tileAt(L.ground, tx, ty), tileAt(L.decor, tx, ty), tileAt(L.decor2, tx, ty)].map(TID);
         const isSpec = ids.some((id) => SPEC_TILES.has(id) || matOf(id)?.water || matOf(id)?.shiny);
         const isEmis = ids.some((id) => EMIS_TILES.has(id) || matOf(id)?.glow);
-        if (!isSpec && !isEmis) continue;
+        if (!isSpec && !isEmis && !again) continue;
         if (isEmis) glows = true;
         const px0 = tx * TILE - ch.x,
           py0 = ty * TILE - ch.y;
+        if (again) {
+          for (let py = py0; py < py0 + TILE; py++) {
+            const row = (py * w + px0) * 4;
+            for (let i = row + 3; i < row + TILE * 4; i += 4) {
+              mat[i] = 0;
+              if (emis[i]) glows = true;
+            }
+            emis.fill(0, row, row + TILE * 4);
+          }
+          if (!isSpec && !isEmis) continue;
+        }
         for (let py = py0; py < py0 + TILE; py++) {
           for (let px = px0; px < px0 + TILE; px++) {
             const i = py * w + px;
@@ -1211,67 +1223,179 @@ export function createThreeRenderer(): any {
   // the flat ground + extruded blocks and the elevated overhead tiles.
   // Remembered so a webglcontextrestored handler can replay the last call.
   let lastMapArgs: any = null;
-  // The live ground chunks of the current map, so animated terrain can repaint
-  // single tiles in place (updateLowerCells) instead of rebuilding the scene.
-  let lowerChunks: Array<
-    MapChunk & { tex: THREE.CanvasTexture; aux: { mat: THREE.DataTexture; emis: THREE.DataTexture } | null }
-  > = [];
+  // The live chunks of the current map, so animated terrain and the editor's
+  // brush can change single tiles in place (updateLowerCells, updateTiles)
+  // instead of rebuilding the scene. An upper chunk without overhead tiles has
+  // no picture and no mesh.
+  type LowerChunk = MapChunk & {
+    tex: THREE.CanvasTexture; aux: { mat: THREE.DataTexture; emis: THREE.DataTexture } | null;
+    mesh: THREE.Mesh; water: THREE.Mesh | null;
+  };
+  type UpperChunk = { x: number; y: number; w: number; h: number; pic: { canvas: HTMLCanvasElement; tex: THREE.CanvasTexture } | null; mesh: THREE.Mesh | null };
+  let lowerChunks: LowerChunk[] = [];
+  let upperChunks: UpperChunk[] = [];
+  type Cells = Array<{ x: number; y: number }>;
 
-  /** Re-texture just the given tiles after the host repainted them on the lower
-   *  buffer it passed to setMap. Only pictures may have changed — not heights,
-   *  tile classes or map settings. Returns false when it can't apply (another
-   *  buffer, no map yet, context lost); the caller then does a full setMap. */
-  function updateLowerCells(lowerBuf: HTMLCanvasElement, cells: Array<{ x: number; y: number }>): boolean {
-    if (!ok || !lastMapArgs || lastMapArgs[0] !== lowerBuf || !lowerChunks.length) return false;
-    if (gl && gl.isContextLost()) return false;
-    const perRow = Math.ceil(lowerBuf.width / CHUNK);
-    const dirty = new Map<number, { x0: number; y0: number; x1: number; y1: number }>();
+  /** Which chunk each cell is in, with the cells grouped by chunk. */
+  function byChunk(buf: HTMLCanvasElement, cells: Cells): Map<number, Cells> {
+    const perRow = Math.ceil(buf.width / CHUNK), out = new Map<number, Cells>();
     for (const c of cells) {
       const px = c.x * TILE, py = c.y * TILE;
-      if (px < 0 || py < 0 || px >= lowerBuf.width || py >= lowerBuf.height) continue;
+      if (px < 0 || py < 0 || px >= buf.width || py >= buf.height) continue;
       // CHUNK is a whole number of tiles, so one tile never straddles two chunks.
       const ci = Math.floor(py / CHUNK) * perRow + Math.floor(px / CHUNK);
-      const ch = lowerChunks[ci];
-      const x = px - ch.x, y = py - ch.y;
-      const g = ch.canvas.getContext("2d")!;
-      g.clearRect(x, y, TILE, TILE);
-      g.drawImage(lowerBuf, px, py, TILE, TILE, x, y, TILE, TILE);
-      const d = dirty.get(ci);
-      if (!d) dirty.set(ci, { x0: x, y0: y, x1: x + TILE, y1: y + TILE });
-      else {
-        d.x0 = Math.min(d.x0, x); d.y0 = Math.min(d.y0, y);
-        d.x1 = Math.max(d.x1, x + TILE); d.y1 = Math.max(d.y1, y + TILE);
-      }
+      const list = out.get(ci);
+      if (list) list.push(c); else out.set(ci, [c]);
     }
-    for (const [ci, d] of dirty) {
-      const ch = lowerChunks[ci];
-      ch.tex.needsUpdate = true;
-      if (!ch.aux) continue;
-      const glows = fillAuxRegion(
-        ch, lastMapArgs[2], ch.aux.mat.image.data as Uint8Array, ch.aux.emis.image.data as Uint8Array,
-        d.x0, d.y0, d.x1, d.y1,
-      );
-      ch.aux.mat.needsUpdate = true;
-      if (glows) ch.aux.emis.needsUpdate = true;
+    return out;
+  }
+  /** Copy the given cells of a map buffer into the canvas of their chunk. */
+  function copyCells(buf: HTMLCanvasElement, canvas: HTMLCanvasElement, ch: { x: number; y: number }, cells: Cells): void {
+    const g = canvas.getContext("2d")!;
+    for (const c of cells) {
+      const px = c.x * TILE, py = c.y * TILE;
+      g.clearRect(px - ch.x, py - ch.y, TILE, TILE);
+      g.drawImage(buf, px, py, TILE, TILE, px - ch.x, py - ch.y, TILE, TILE);
     }
+  }
+  function patchLower(ch: LowerChunk, buf: HTMLCanvasElement, map: any, cells: Cells): void {
+    copyCells(buf, ch.canvas, ch, cells);
+    ch.tex.needsUpdate = true;
+    if (!ch.aux) return;
+    let x0 = Infinity, y0 = Infinity, x1 = 0, y1 = 0;
+    for (const c of cells) {
+      const x = c.x * TILE - ch.x, y = c.y * TILE - ch.y;
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x + TILE); y1 = Math.max(y1, y + TILE);
+    }
+    const glows = fillAuxRegion(
+      ch, map, ch.aux.mat.image.data as Uint8Array, ch.aux.emis.image.data as Uint8Array, x0, y0, x1, y1, true,
+    );
+    ch.aux.mat.needsUpdate = true;
+    if (glows) ch.aux.emis.needsUpdate = true;
+  }
+
+  /** Re-texture just the given tiles after the host repainted them on the lower
+   *  buffer it passed to setMap. Only pictures may have changed — not heights
+   *  or map settings, and water, stairs and overhead tiles keep their old shape
+   *  until updateTiles. Returns false when it can't apply (another buffer, no
+   *  map yet, context lost); the caller then does a full setMap. */
+  function updateLowerCells(lowerBuf: HTMLCanvasElement, cells: Cells): boolean {
+    if (!ok || !lastMapArgs || lastMapArgs[0] !== lowerBuf || !lowerChunks.length) return false;
+    if (gl && gl.isContextLost()) return false;
+    for (const [ci, list] of byChunk(lowerBuf, cells)) patchLower(lowerChunks[ci], lowerBuf, lastMapArgs[2], list);
     return true;
+  }
+
+  /** Bring the scene up to date after tiles were painted or erased: the same
+   *  result as setMap with the same arguments, but only the chunks holding the
+   *  given cells are touched. The host has redrawn those cells on the two buffers
+   *  it passed to setMap; the lists must include the ring of neighbours around
+   *  each changed tile (water foam reaches one tile over). Size, heights and
+   *  map settings must be the same as before. False = can't apply, as above. */
+  function updateTiles(
+    lowerBuf: HTMLCanvasElement, upperBuf: HTMLCanvasElement, map: any, lowerCells: Cells, upperCells: Cells,
+  ): boolean {
+    if (!ok || !lastMapArgs || lastMapArgs[0] !== lowerBuf || lastMapArgs[1] !== upperBuf || !lowerChunks.length) return false;
+    if (gl && gl.isContextLost()) return false;
+    if (lastMapArgs[2] !== map) {
+      lastMapArgs = [lowerBuf, upperBuf, map];
+      heights = map.heights || null;
+      pieceGrid = buildGridOf(map);
+    }
+    for (const [ci, list] of byChunk(lowerBuf, lowerCells)) {
+      const ch = lowerChunks[ci];
+      patchLower(ch, lowerBuf, map, list);
+      swapGeometry(ch.mesh, groundVerts(ch, map));
+      shapeWater(ch, map);
+    }
+    for (const [ci, list] of byChunk(upperBuf, upperCells)) {
+      const ch = upperChunks[ci];
+      if (ch.pic) {
+        copyCells(upperBuf, ch.pic.canvas, ch, list);
+        ch.pic.tex.needsUpdate = true;
+      }
+      shapeOverhead(ch, upperBuf, map);
+    }
+    listChunks();
+    return true;
+  }
+
+  function swapGeometry(mesh: THREE.Mesh, verts: number[]): void {
+    mesh.geometry.dispose();
+    mesh.geometry = batchGeometry(verts).geo;
+  }
+  function dropMesh(mesh: THREE.Mesh): void {
+    mesh.geometry.dispose();
+    (mesh.material as THREE.Material).dispose();
+    (mesh.userData.depthMat as THREE.Material | undefined)?.dispose();
+  }
+  const chunkRect = (ch: { x: number; y: number; w: number; h: number }) =>
+    ({ x0: ch.x, z0: ch.y, x1: ch.x + ch.w, z1: ch.y + ch.h });
+
+  /** Give a ground chunk the water surface its tiles call for, if any. */
+  function shapeWater(ch: LowerChunk, map: any): void {
+    const verts = cfg.water > 0 ? waterVerts(ch, map) : [];
+    if (!verts.length) {
+      if (ch.water) dropMesh(ch.water);
+      ch.water = null;
+    } else if (ch.water) swapGeometry(ch.water, verts);
+    else {
+      ch.water = new THREE.Mesh(batchGeometry(verts).geo, waterMaterial(ch.tex, ch.w, ch.h));
+      ch.water.frustumCulled = false;
+      ch.water.matrixAutoUpdate = false;
+      ch.water.userData.rect = chunkRect(ch);
+    }
+  }
+  /** Give an upper chunk the picture and mesh its overhead tiles call for. */
+  function shapeOverhead(ch: UpperChunk, upperBuf: HTMLCanvasElement, map: any): void {
+    const verts = overheadVerts(ch, map);
+    if (!verts.length) {
+      dropOverhead(ch);
+      return;
+    }
+    if (ch.mesh) {
+      swapGeometry(ch.mesh, verts);
+      return;
+    }
+    ch.pic = chopChunk(upperBuf, ch.x, ch.y);
+    ch.mesh = batchMesh(verts, ch.pic.tex);
+    ch.mesh.userData.rect = chunkRect(ch);
+  }
+  function dropOverhead(ch: UpperChunk): void {
+    if (ch.mesh) dropMesh(ch.mesh);
+    ch.pic?.tex.dispose();
+    ch.mesh = null;
+    ch.pic = null;
+  }
+  /** Water and overhead meshes in chunk order: nothing sorts them later. */
+  function listChunks(): void {
+    waterGroup.clear();
+    for (const ch of lowerChunks) if (ch.water) waterGroup.add(ch.water);
+    overheadGroup.clear();
+    for (const ch of upperChunks) if (ch.mesh) overheadGroup.add(ch.mesh);
+  }
+  function dropChunks(): void {
+    for (const ch of lowerChunks) {
+      dropMesh(ch.mesh);
+      if (ch.water) dropMesh(ch.water);
+      ch.tex.dispose();
+      ch.aux?.mat.dispose();
+      ch.aux?.emis.dispose();
+    }
+    for (const ch of upperChunks) dropOverhead(ch);
+    lowerChunks = [];
+    upperChunks = [];
   }
 
   function setMap(lowerBuf: HTMLCanvasElement, upperBuf: HTMLCanvasElement, map: any): void {
     if (!ok) return;
     lastMapArgs = [lowerBuf, upperBuf, map];
-    for (const d of mapDisposables) d.dispose();
-    mapDisposables = [];
     // Depth-pass companions of the per-map meshes go with them (sprite-pool
     // meshes are persistent and keep theirs).
-    for (const group of [terrainGroup, overheadGroup]) {
-      for (const child of group.children) {
-        (child.userData.depthMat as THREE.Material | undefined)?.dispose();
-      }
-    }
+    dropChunks();
+    dropPieces();
     terrainGroup.clear();
-    waterGroup.clear();
-    overheadGroup.clear();
     mapW = map.width;
     mapH = map.height;
     heights = map.heights || null;
@@ -1344,174 +1468,175 @@ export function createThreeRenderer(): any {
     }
     if (cfg.shadows > 0) fitSunCamera(map, c.sun);
 
-    const lower = chopBuffer(lowerBuf),
-      upper = chopBuffer(upperBuf);
-    lowerChunks = [];
-
-    // ground + blocks, batched per lower chunk texture
-    for (const ch of lower) {
-      const verts: number[] = [];
-      // flat ground plane for this chunk (raised blocks simply cover their cells)
-      quad(verts,
-        ch.x, 0, ch.y, 0, 0, ch.x + ch.w, 0, ch.y, 1, 0,
-        ch.x, 0, ch.y + ch.h, 0, 1, ch.x + ch.w, 0, ch.y + ch.h, 1, 1, 1);
-      const tx0 = ch.x / TILE,
-        ty0 = ch.y / TILE;
-      const tx1 = Math.min(mapW, (ch.x + ch.w) / TILE),
-        ty1 = Math.min(mapH, (ch.y + ch.h) / TILE);
-      const Lyr = map.layers || {};
-      const stairsAt = (tx: number, ty: number) => {
-        if (T.stairs == null) return false;
-        const i = ty * mapW + tx;
-        return (
-          (Lyr.ground && TID(Lyr.ground[i]) === T.stairs) ||
-          (Lyr.decor && TID(Lyr.decor[i]) === T.stairs) ||
-          (Lyr.decor2 && TID(Lyr.decor2[i]) === T.stairs)
-        );
-      };
-      for (let ty = ty0; ty < ty1; ty++) {
-        for (let tx = tx0; tx < tx1; tx++) {
-          const h = hAt(tx, ty);
-          // Stage E ramps: a stairs tile below a higher north neighbour slopes
-          // up to it instead of rendering a flat top.
-          const hN = hAt(tx, ty - 1);
-          const ramp = hN > h && stairsAt(tx, ty);
-          if (h <= 0 && !ramp) continue;
-          const uv = tileUV(ch, tx, ty);
-          const x0 = tx * TILE,
-            x1 = x0 + TILE,
-            z0 = ty * TILE,
-            z1 = z0 + TILE,
-            top = h * TILE;
-          if (ramp) {
-            const yN = hN * TILE;
-            // sloped surface: north edge lifted to the neighbour's height
-            quad(verts,
-              x0, yN, z0, uv.u0, uv.v0, x1, yN, z0, uv.u1, uv.v0,
-              x0, top, z1, uv.u0, uv.v1, x1, top, z1, uv.u1, uv.v1, 1);
-            // triangular side skirts so the ramp reads as solid from the side
-            verts.push(
-              x1, yN, z0, uv.u1, uv.v0, TINT_EW, x1, top, z1, uv.u1, uv.v1, TINT_EW, x1, top, z0, uv.u1, uv.v1, TINT_EW,
-              x0, yN, z0, uv.u0, uv.v0, TINT_EW, x0, top, z0, uv.u0, uv.v1, TINT_EW, x0, top, z1, uv.u0, uv.v1, TINT_EW,
-            );
-          } else {
-            // top face, textured with the tile's own prerendered appearance
-            quad(verts,
-              x0, top, z0, uv.u0, uv.v0, x1, top, z0, uv.u1, uv.v0,
-              x0, top, z1, uv.u0, uv.v1, x1, top, z1, uv.u1, uv.v1, 1);
-          }
-          // exposed walls, one tile-unit segment at a time, auto-shaded. With
-          // map.hd2d.cliffs on each face is sculpted per-corner (Stage D2); off,
-          // the four corners collapse to the flat face tint and the verts are
-          // byte-identical to Stage E. North walls face away from the fixed
-          // camera and are never visible.
-          const cl = cfg.cliffs;
-          for (let foot = hAt(tx, ty + 1), k = foot; k < h; k++) { // south
-            const eW = cl && hAt(tx - 1, ty) <= k, eE = cl && hAt(tx + 1, ty) <= k;
-            const uT = cl ? cliffShade(TINT_S, k + 1, h, foot, eW) : TINT_S,
-              vT = cl ? cliffShade(TINT_S, k + 1, h, foot, eE) : TINT_S,
-              uB = cl ? cliffShade(TINT_S, k, h, foot, eW) : TINT_S,
-              vB = cl ? cliffShade(TINT_S, k, h, foot, eE) : TINT_S;
-            quad4(verts,
-              x0, (k + 1) * TILE, z1, uv.u0, uv.v0, uT, x1, (k + 1) * TILE, z1, uv.u1, uv.v0, vT,
-              x0, k * TILE, z1, uv.u0, uv.v1, uB, x1, k * TILE, z1, uv.u1, uv.v1, vB);
-          }
-          for (let foot = hAt(tx + 1, ty), k = foot; k < h; k++) { // east
-            const eS = cl && hAt(tx, ty + 1) <= k, eN = cl && hAt(tx, ty - 1) <= k;
-            const uT = cl ? cliffShade(TINT_EW, k + 1, h, foot, eS) : TINT_EW,
-              vT = cl ? cliffShade(TINT_EW, k + 1, h, foot, eN) : TINT_EW,
-              uB = cl ? cliffShade(TINT_EW, k, h, foot, eS) : TINT_EW,
-              vB = cl ? cliffShade(TINT_EW, k, h, foot, eN) : TINT_EW;
-            quad4(verts,
-              x1, (k + 1) * TILE, z1, uv.u0, uv.v0, uT, x1, (k + 1) * TILE, z0, uv.u1, uv.v0, vT,
-              x1, k * TILE, z1, uv.u0, uv.v1, uB, x1, k * TILE, z0, uv.u1, uv.v1, vB);
-          }
-          for (let foot = hAt(tx - 1, ty), k = foot; k < h; k++) { // west
-            const eN = cl && hAt(tx, ty - 1) <= k, eS = cl && hAt(tx, ty + 1) <= k;
-            const uT = cl ? cliffShade(TINT_EW, k + 1, h, foot, eN) : TINT_EW,
-              vT = cl ? cliffShade(TINT_EW, k + 1, h, foot, eS) : TINT_EW,
-              uB = cl ? cliffShade(TINT_EW, k, h, foot, eN) : TINT_EW,
-              vB = cl ? cliffShade(TINT_EW, k, h, foot, eS) : TINT_EW;
-            quad4(verts,
-              x0, (k + 1) * TILE, z0, uv.u0, uv.v0, uT, x0, (k + 1) * TILE, z1, uv.u1, uv.v0, vT,
-              x0, k * TILE, z0, uv.u0, uv.v1, uB, x0, k * TILE, z1, uv.u1, uv.v1, vB);
-          }
-        }
-      }
-      const aux = cfg.materials ? buildAuxTextures(ch, map) : null;
-      lowerChunks.push({ ...ch, aux });
-      const mesh = batchMesh(verts, ch.tex, aux);
+    // One ground mesh (flat ground + blocks) and maybe a water surface per chunk
+    // of the lower buffer; one mesh of floating tiles per chunk of the upper.
+    for (const pic of chopBuffer(lowerBuf)) {
+      const aux = cfg.materials ? buildAuxTextures(pic, map) : null;
+      const mesh = batchMesh(groundVerts(pic, map), pic.tex, aux);
       // XZ bounds for the point-shadow pass's per-light cull.
-      mesh.userData.rect = { x0: ch.x, z0: ch.y, x1: ch.x + ch.w, z1: ch.y + ch.h };
+      mesh.userData.rect = chunkRect(pic);
       terrainGroup.add(mesh);
-      mapDisposables.push(mesh.geometry, mesh.material as THREE.Material, ch.tex);
-      if (aux) mapDisposables.push(aux.mat, aux.emis);
-
-      // ---- animated water surface for this chunk (Stage C) ----
-      if (cfg.water > 0) {
-        const ground = map.layers && map.layers.ground;
-        const isWater = (tx: number, ty: number) =>
-          !!ground && tx >= 0 && ty >= 0 && tx < mapW && ty < mapH &&
-          isWaterTile(TID(ground[ty * mapW + tx]));
-        // foam at corners that touch any non-water tile
-        const foamAt = (cx: number, cy: number) =>
-          isWater(cx - 1, cy - 1) && isWater(cx, cy - 1) && isWater(cx - 1, cy) && isWater(cx, cy) ? 0 : 1;
-        const wverts: number[] = [];
-        for (let ty = ty0; ty < ty1; ty++) {
-          for (let tx = tx0; tx < tx1; tx++) {
-            if (!isWater(tx, ty)) continue;
-            const uv = tileUV(ch, tx, ty);
-            const y = hAt(tx, ty) * TILE + WATER_Y;
-            const x0 = tx * TILE, x1 = x0 + TILE, z0 = ty * TILE, z1 = z0 + TILE;
-            const fA = foamAt(tx, ty), fB = foamAt(tx + 1, ty),
-              fC = foamAt(tx, ty + 1), fD = foamAt(tx + 1, ty + 1);
-            wverts.push(
-              x0, y, z0, uv.u0, uv.v0, fA, x1, y, z0, uv.u1, uv.v0, fB, x0, y, z1, uv.u0, uv.v1, fC,
-              x0, y, z1, uv.u0, uv.v1, fC, x1, y, z0, uv.u1, uv.v0, fB, x1, y, z1, uv.u1, uv.v1, fD,
-            );
-          }
-        }
-        if (wverts.length) {
-          const { geo } = batchGeometry(wverts);
-          const wmesh = new THREE.Mesh(geo, waterMaterial(ch.tex, ch.w, ch.h));
-          wmesh.frustumCulled = false;
-          wmesh.matrixAutoUpdate = false;
-          wmesh.userData.rect = { x0: ch.x, z0: ch.y, x1: ch.x + ch.w, z1: ch.y + ch.h };
-          waterGroup.add(wmesh);
-          // ch.tex is disposed with the terrain mesh above — only our own here.
-          mapDisposables.push(wmesh.geometry, wmesh.material as THREE.Material);
-        }
+      const ch: LowerChunk = { ...pic, aux, mesh, water: null };
+      shapeWater(ch, map);
+      lowerChunks.push(ch);
+    }
+    for (let y = 0; y < upperBuf.height; y += CHUNK) {
+      for (let x = 0; x < upperBuf.width; x += CHUNK) {
+        const ch: UpperChunk = {
+          x, y, w: Math.min(CHUNK, upperBuf.width - x), h: Math.min(CHUNK, upperBuf.height - y), pic: null, mesh: null,
+        };
+        shapeOverhead(ch, upperBuf, map);
+        upperChunks.push(ch);
       }
     }
-
-    // overhead tiles float one tile unit above their ground height
-    const over = map.layers && map.layers.over;
-    for (const ch of upper) {
-      const verts: number[] = [];
-      const tx0 = ch.x / TILE,
-        ty0 = ch.y / TILE;
-      const tx1 = Math.min(mapW, (ch.x + ch.w) / TILE),
-        ty1 = Math.min(mapH, (ch.y + ch.h) / TILE);
-      for (let ty = ty0; ty < ty1; ty++) {
-        for (let tx = tx0; tx < tx1; tx++) {
-          if (!over || !over[ty * mapW + tx]) continue;
-          const uv = tileUV(ch, tx, ty);
-          const y = (hAt(tx, ty) + 1) * TILE;
-          quad(verts,
-            tx * TILE, y, ty * TILE, uv.u0, uv.v0, (tx + 1) * TILE, y, ty * TILE, uv.u1, uv.v0,
-            tx * TILE, y, (ty + 1) * TILE, uv.u0, uv.v1, (tx + 1) * TILE, y, (ty + 1) * TILE, uv.u1, uv.v1, 1);
-        }
-      }
-      if (!verts.length) {
-        ch.tex.dispose(); // chunk has no overhead tiles — no mesh, no texture
-        continue;
-      }
-      const mesh = batchMesh(verts, ch.tex);
-      mesh.userData.rect = { x0: ch.x, z0: ch.y, x1: ch.x + ch.w, z1: ch.y + ch.h };
-      overheadGroup.add(mesh);
-      mapDisposables.push(mesh.geometry, mesh.material as THREE.Material, ch.tex);
-    }
+    listChunks();
     rebuildPieces(map, map.build ? map.build.pieces : []);
+  }
+
+  type ChunkBox = { x: number; y: number; w: number; h: number };
+  /** The flat ground and extruded blocks of one chunk. */
+  function groundVerts(ch: ChunkBox, map: any): number[] {
+    const verts: number[] = [];
+    // flat ground plane for this chunk (raised blocks simply cover their cells)
+    quad(verts,
+      ch.x, 0, ch.y, 0, 0, ch.x + ch.w, 0, ch.y, 1, 0,
+      ch.x, 0, ch.y + ch.h, 0, 1, ch.x + ch.w, 0, ch.y + ch.h, 1, 1, 1);
+    const tx0 = ch.x / TILE,
+      ty0 = ch.y / TILE;
+    const tx1 = Math.min(mapW, (ch.x + ch.w) / TILE),
+      ty1 = Math.min(mapH, (ch.y + ch.h) / TILE);
+    const Lyr = map.layers || {};
+    const stairsAt = (tx: number, ty: number) => {
+      if (T.stairs == null) return false;
+      const i = ty * mapW + tx;
+      return (
+        (Lyr.ground && TID(Lyr.ground[i]) === T.stairs) ||
+        (Lyr.decor && TID(Lyr.decor[i]) === T.stairs) ||
+        (Lyr.decor2 && TID(Lyr.decor2[i]) === T.stairs)
+      );
+    };
+    for (let ty = ty0; ty < ty1; ty++) {
+      for (let tx = tx0; tx < tx1; tx++) {
+        const h = hAt(tx, ty);
+        // Stage E ramps: a stairs tile below a higher north neighbour slopes
+        // up to it instead of rendering a flat top.
+        const hN = hAt(tx, ty - 1);
+        const ramp = hN > h && stairsAt(tx, ty);
+        if (h <= 0 && !ramp) continue;
+        const uv = tileUV(ch, tx, ty);
+        const x0 = tx * TILE,
+          x1 = x0 + TILE,
+          z0 = ty * TILE,
+          z1 = z0 + TILE,
+          top = h * TILE;
+        if (ramp) {
+          const yN = hN * TILE;
+          // sloped surface: north edge lifted to the neighbour's height
+          quad(verts,
+            x0, yN, z0, uv.u0, uv.v0, x1, yN, z0, uv.u1, uv.v0,
+            x0, top, z1, uv.u0, uv.v1, x1, top, z1, uv.u1, uv.v1, 1);
+          // triangular side skirts so the ramp reads as solid from the side
+          verts.push(
+            x1, yN, z0, uv.u1, uv.v0, TINT_EW, x1, top, z1, uv.u1, uv.v1, TINT_EW, x1, top, z0, uv.u1, uv.v1, TINT_EW,
+            x0, yN, z0, uv.u0, uv.v0, TINT_EW, x0, top, z0, uv.u0, uv.v1, TINT_EW, x0, top, z1, uv.u0, uv.v1, TINT_EW,
+          );
+        } else {
+          // top face, textured with the tile's own prerendered appearance
+          quad(verts,
+            x0, top, z0, uv.u0, uv.v0, x1, top, z0, uv.u1, uv.v0,
+            x0, top, z1, uv.u0, uv.v1, x1, top, z1, uv.u1, uv.v1, 1);
+        }
+        // exposed walls, one tile-unit segment at a time, auto-shaded. With
+        // map.hd2d.cliffs on each face is sculpted per-corner (Stage D2); off,
+        // the four corners collapse to the flat face tint and the verts are
+        // byte-identical to Stage E. North walls face away from the fixed
+        // camera and are never visible.
+        const cl = cfg.cliffs;
+        for (let foot = hAt(tx, ty + 1), k = foot; k < h; k++) { // south
+          const eW = cl && hAt(tx - 1, ty) <= k, eE = cl && hAt(tx + 1, ty) <= k;
+          const uT = cl ? cliffShade(TINT_S, k + 1, h, foot, eW) : TINT_S,
+            vT = cl ? cliffShade(TINT_S, k + 1, h, foot, eE) : TINT_S,
+            uB = cl ? cliffShade(TINT_S, k, h, foot, eW) : TINT_S,
+            vB = cl ? cliffShade(TINT_S, k, h, foot, eE) : TINT_S;
+          quad4(verts,
+            x0, (k + 1) * TILE, z1, uv.u0, uv.v0, uT, x1, (k + 1) * TILE, z1, uv.u1, uv.v0, vT,
+            x0, k * TILE, z1, uv.u0, uv.v1, uB, x1, k * TILE, z1, uv.u1, uv.v1, vB);
+        }
+        for (let foot = hAt(tx + 1, ty), k = foot; k < h; k++) { // east
+          const eS = cl && hAt(tx, ty + 1) <= k, eN = cl && hAt(tx, ty - 1) <= k;
+          const uT = cl ? cliffShade(TINT_EW, k + 1, h, foot, eS) : TINT_EW,
+            vT = cl ? cliffShade(TINT_EW, k + 1, h, foot, eN) : TINT_EW,
+            uB = cl ? cliffShade(TINT_EW, k, h, foot, eS) : TINT_EW,
+            vB = cl ? cliffShade(TINT_EW, k, h, foot, eN) : TINT_EW;
+          quad4(verts,
+            x1, (k + 1) * TILE, z1, uv.u0, uv.v0, uT, x1, (k + 1) * TILE, z0, uv.u1, uv.v0, vT,
+            x1, k * TILE, z1, uv.u0, uv.v1, uB, x1, k * TILE, z0, uv.u1, uv.v1, vB);
+        }
+        for (let foot = hAt(tx - 1, ty), k = foot; k < h; k++) { // west
+          const eN = cl && hAt(tx, ty - 1) <= k, eS = cl && hAt(tx, ty + 1) <= k;
+          const uT = cl ? cliffShade(TINT_EW, k + 1, h, foot, eN) : TINT_EW,
+            vT = cl ? cliffShade(TINT_EW, k + 1, h, foot, eS) : TINT_EW,
+            uB = cl ? cliffShade(TINT_EW, k, h, foot, eN) : TINT_EW,
+            vB = cl ? cliffShade(TINT_EW, k, h, foot, eS) : TINT_EW;
+          quad4(verts,
+            x0, (k + 1) * TILE, z0, uv.u0, uv.v0, uT, x0, (k + 1) * TILE, z1, uv.u1, uv.v0, vT,
+            x0, k * TILE, z0, uv.u0, uv.v1, uB, x0, k * TILE, z1, uv.u1, uv.v1, vB);
+        }
+      }
+    }
+    return verts;
+  }
+
+  /** The animated water surface of one chunk (Stage C). */
+  function waterVerts(ch: ChunkBox, map: any): number[] {
+    const tx0 = ch.x / TILE,
+      ty0 = ch.y / TILE;
+    const tx1 = Math.min(mapW, (ch.x + ch.w) / TILE),
+      ty1 = Math.min(mapH, (ch.y + ch.h) / TILE);
+    const ground = map.layers && map.layers.ground;
+    const isWater = (tx: number, ty: number) =>
+      !!ground && tx >= 0 && ty >= 0 && tx < mapW && ty < mapH &&
+      isWaterTile(TID(ground[ty * mapW + tx]));
+    // foam at corners that touch any non-water tile
+    const foamAt = (cx: number, cy: number) =>
+      isWater(cx - 1, cy - 1) && isWater(cx, cy - 1) && isWater(cx - 1, cy) && isWater(cx, cy) ? 0 : 1;
+    const verts: number[] = [];
+    for (let ty = ty0; ty < ty1; ty++) {
+      for (let tx = tx0; tx < tx1; tx++) {
+        if (!isWater(tx, ty)) continue;
+        const uv = tileUV(ch, tx, ty);
+        const y = hAt(tx, ty) * TILE + WATER_Y;
+        const x0 = tx * TILE, x1 = x0 + TILE, z0 = ty * TILE, z1 = z0 + TILE;
+        const fA = foamAt(tx, ty), fB = foamAt(tx + 1, ty),
+          fC = foamAt(tx, ty + 1), fD = foamAt(tx + 1, ty + 1);
+        verts.push(
+          x0, y, z0, uv.u0, uv.v0, fA, x1, y, z0, uv.u1, uv.v0, fB, x0, y, z1, uv.u0, uv.v1, fC,
+          x0, y, z1, uv.u0, uv.v1, fC, x1, y, z0, uv.u1, uv.v0, fB, x1, y, z1, uv.u1, uv.v1, fD,
+        );
+      }
+    }
+    return verts;
+  }
+
+  /** The overhead tiles of one chunk: they float one tile above their ground. */
+  function overheadVerts(ch: ChunkBox, map: any): number[] {
+    const over = map.layers && map.layers.over;
+    const verts: number[] = [];
+    const tx0 = ch.x / TILE,
+      ty0 = ch.y / TILE;
+    const tx1 = Math.min(mapW, (ch.x + ch.w) / TILE),
+      ty1 = Math.min(mapH, (ch.y + ch.h) / TILE);
+    for (let ty = ty0; ty < ty1; ty++) {
+      for (let tx = tx0; tx < tx1; tx++) {
+        if (!over || !over[ty * mapW + tx]) continue;
+        const uv = tileUV(ch, tx, ty);
+        const y = (hAt(tx, ty) + 1) * TILE;
+        quad(verts,
+          tx * TILE, y, ty * TILE, uv.u0, uv.v0, (tx + 1) * TILE, y, ty * TILE, uv.u1, uv.v0,
+          tx * TILE, y, (ty + 1) * TILE, uv.u0, uv.v1, (tx + 1) * TILE, y, (ty + 1) * TILE, uv.u1, uv.v1, 1);
+      }
+    }
+    return verts;
   }
 
   // ---------------------------- 3D pieces (Atlas Studio) ----------------------------
@@ -1594,9 +1719,7 @@ export function createThreeRenderer(): any {
     return out;
   }
 
-  /** Replace the drawn pieces. The editor calls this (through updatePieces) on
-   *  every drag, so it touches nothing else in the scene. */
-  function rebuildPieces(map: any, pieces: MapPiece[]): void {
+  function dropPieces(): void {
     for (const m of pieceMeshes) {
       terrainGroup.remove(m);
       (m.userData.depthMat as THREE.Material | undefined)?.dispose();
@@ -1604,6 +1727,12 @@ export function createThreeRenderer(): any {
     for (const d of pieceDisposables) d.dispose();
     pieceMeshes = [];
     pieceDisposables = [];
+  }
+
+  /** Replace the drawn pieces. The editor calls this (through updatePieces) on
+   *  every drag, so it touches nothing else in the scene. */
+  function rebuildPieces(map: any, pieces: MapPiece[]): void {
+    dropPieces();
     if (!pieces.length) return;
 
     const slots = new Map<string, { page: number; col: number; row: number; glows: boolean }>();
@@ -2578,5 +2707,5 @@ export function createThreeRenderer(): any {
     };
   }
 
-  return { available, setMap, updateLowerCells, updatePieces, renderFrame, releaseSprite, isLost, stats };
+  return { available, setMap, updateLowerCells, updateTiles, updatePieces, renderFrame, releaseSprite, isLost, stats };
 }

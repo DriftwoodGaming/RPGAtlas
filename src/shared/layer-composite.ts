@@ -3,7 +3,7 @@
    engine buffers" routine (Phase 8 Stage B).
 
    The engine (map-runtime.ts prerenderMap) and the live HD-2D viewport
-   (hd-viewport.ts buildBuffers) both fold a map into a lower buffer (drawn
+   (ground-picture.ts drawAll) both fold a map into a lower buffer (drawn
    under characters) and an upper/overhead buffer. Classic maps run their
    verbatim four-array loops (byte-identical, golden-proof). When map.layersAdv
    is present those callers hand off to composeAdvBuffers here, which walks the
@@ -66,6 +66,11 @@ export function lowerEntries(m: any): LayerViewEntry[] {
   return layerView(m).filter((e) => e.visible && e.slot !== "above" && !!entryArray(m, e));
 }
 
+/** The same for the UPPER (overhead) buffer: just "over" on a classic map. */
+export function upperEntries(m: any): LayerViewEntry[] {
+  return layerView(m).filter((e) => e.visible && e.slot === "above" && !!entryArray(m, e));
+}
+
 /** Composite a layersAdv map into the engine's two buffers. `lg`/`ug` are the
  *  lower and upper (overhead) buffer contexts, already background-filled by the
  *  caller. Shadows stay the caller's job (drawn into `lg` after this, matching
@@ -102,36 +107,46 @@ export function recomposeLowerCell(
   drawTile: DrawTile, TILE: number, bg: string | null,
   entries?: LayerViewEntry[],
 ): void {
-  lg.save();
+  recomposeCell(lg, m, x, y, frame, drawTile, TILE, bg, entries || lowerEntries(m));
+}
+
+/** Re-composite one map cell of the upper (overhead) buffer: what
+ *  recomposeLowerCell does, for the layers drawn over the characters. */
+export function recomposeUpperCell(
+  ug: any, m: any, x: number, y: number, frame: number,
+  drawTile: DrawTile, TILE: number, entries?: LayerViewEntry[],
+): void {
+  recomposeCell(ug, m, x, y, frame, drawTile, TILE, null, entries || upperEntries(m));
+}
+
+function recomposeCell(
+  g: any, m: any, x: number, y: number, frame: number,
+  drawTile: DrawTile, TILE: number, bg: string | null, entries: LayerViewEntry[],
+): void {
+  g.save();
   // Clip to the one cell so a tint offscreen / blend stays confined and the
   // clear + redraw cannot spill into neighbours.
-  lg.beginPath();
-  lg.rect(x * TILE, y * TILE, TILE, TILE);
-  lg.clip();
-  lg.globalCompositeOperation = "source-over";
-  lg.globalAlpha = 1;
-  if (bg == null) lg.clearRect(x * TILE, y * TILE, TILE, TILE);
+  g.beginPath();
+  g.rect(x * TILE, y * TILE, TILE, TILE);
+  g.clip();
+  g.globalCompositeOperation = "source-over";
+  g.globalAlpha = 1;
+  if (bg == null) g.clearRect(x * TILE, y * TILE, TILE, TILE);
   else {
-    lg.fillStyle = bg;
-    lg.fillRect(x * TILE, y * TILE, TILE, TILE);
+    g.fillStyle = bg;
+    g.fillRect(x * TILE, y * TILE, TILE, TILE);
   }
-  if (!m.layersAdv) {
-    drawCellFrame(lg, m.layers.ground, m, x, y, TILE, drawTile, frame);
-    drawCellFrame(lg, m.layers.decor, m, x, y, TILE, drawTile, frame);
-    drawCellFrame(lg, m.layers.decor2, m, x, y, TILE, drawTile, frame);
-  } else {
-    const cell = { x1: x, y1: y, x2: x, y2: y };
-    for (const e of entries || lowerEntries(m)) {
-      const arr = entryArray(m, e)!;
-      if (!arr[y * m.width + x]) continue;
-      lg.globalAlpha = e.opacity;
-      lg.globalCompositeOperation = BLEND_COMPOSITE[e.blend];
-      drawEntryTiles(lg, arr, m, drawTile, TILE, e.tint, frame, cell);
-      lg.globalAlpha = 1;
-      lg.globalCompositeOperation = "source-over";
-    }
+  const cell = { x1: x, y1: y, x2: x, y2: y };
+  for (const e of entries) {
+    const arr = entryArray(m, e)!;
+    if (!arr[y * m.width + x]) continue;
+    g.globalAlpha = e.opacity;
+    g.globalCompositeOperation = BLEND_COMPOSITE[e.blend];
+    drawEntryTiles(g, arr, m, drawTile, TILE, e.tint, frame, cell);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = "source-over";
   }
-  lg.restore();
+  g.restore();
 }
 
 /** Redraw one cell's quadrant shadows after recomposeLowerCell cleared it (the
@@ -149,11 +164,4 @@ export function drawCellShadow(lg: any, m: any, x: number, y: number, TILE: numb
   if (mask & 4) lg.fillRect(x * TILE, y * TILE + H, H, H);
   if (mask & 8) lg.fillRect(x * TILE + H, y * TILE + H, H, H);
   lg.restore();
-}
-
-function drawCellFrame(
-  g: any, arr: number[], m: any, x: number, y: number, TILE: number,
-  drawTile: DrawTile, frame: number,
-): void {
-  drawLayerCell(g, arr, m.width, m.height, x, y, x * TILE, y * TILE, TILE, drawTile, frame);
 }
