@@ -117,7 +117,7 @@ function requiredKeys(): Set<string> {
 const STUDIO_SOURCES = [
   ...readdirSync(join(root, "src/editor/studio")).map((f) => "src/editor/studio/" + f),
   "src/editor/dock/panels.ts", "src/editor/workspace.ts", "src/editor/map-editor/status.ts",
-  "src/shared/moods.ts", "src/shared/piece-library.ts",
+  "src/editor/map-editor/map-list.ts", "src/shared/moods.ts", "src/shared/piece-library.ts",
 ];
 
 describe("Atlas Studio labels", () => {

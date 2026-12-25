@@ -9,7 +9,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Assets, Sfx, editorState as S } from "../editor-state";
-import { h, nIn, sel, chk, field, row, SE_OPTS, stringSelOpts } from "../dom";
+import { h, nIn, sel, chk, field, row, tick, SE_OPTS, stringSelOpts } from "../dom";
 import { touch } from "../persistence";
 import { listFormTab, nameRefresher } from "./shared";
 import { createBattleFx } from "../../shared/battle-fx";
@@ -196,7 +196,7 @@ export const animationsTab = () => listFormTab({
           colorField(item),
           field("Size (px)", nIn(item, "size", 2, 60)),
           field("Duration (ms)", nIn(item, "duration", 50, 4000)),
-          field("Glow trail", chk(item, "trail"))));
+          tick("Glow trail", chk(item, "trail"))));
         params.appendChild(h("div", { class: "dim" }, "Travels from the source battler to each target."));
       } else if (item.type === "flipbook") {
         // Sheet picker (Phase 6): icons · imported library sheets (asset keys,

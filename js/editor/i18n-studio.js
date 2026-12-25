@@ -7,6 +7,7 @@
 
 const COLUMNS = ["es", "fr", "de", "ja", "zh-tw", "zh-cn", "pt", "ko", "it", "ru"];
 const ROWS = `
+Edit Map|Editar mapa|Modifier la carte|Karte bearbeiten|マップを編集|編輯地圖|编辑地图|Editar mapa|맵 편집|Modifica mappa|Изменить карту
 Tasks|Tareas|Tâches|Aufgaben|作業|工作|任务|Tarefas|작업|Attività|Задачи
 Ground|Suelo|Sol|Boden|地面|地面|地面|Chão|지면|Suolo|Земля
 Build|Construir|Construire|Bauen|建築|建造|建造|Construir|건축|Costruisci|Строить

@@ -9,7 +9,7 @@
 import { Assets, RA, editorState as S } from "../editor-state";
 import { characterSel, enemySel } from "../art-picker";
 import {
-  h, nIn, sel, chk, field, row, dbOpts,
+  h, nIn, sel, chk, field, row, tick, ticks, dbOpts,
   elementSelOpts, skillTypeSelOpts, switchOpts, typeSelOpts,
 } from "../dom";
 import { touch } from "../persistence";
@@ -158,9 +158,9 @@ export const skillsTab = () => listFormTab({
       p.appendChild(row(field("Scope", sel(e, "scope", [
         { v: "enemy", l: "One enemy" }, { v: "enemies", l: "All enemies" },
         { v: "ally", l: "One ally" }, { v: "allies", l: "All allies" }])),
-        field("Revives fallen ally", chk(e, "revive")),
+        tick("Revives fallen ally", chk(e, "revive")),
         // M3·C: the MZ escape effect — a "Smoke Bomb" style skill.
-        field("Escapes the battle", chk(e, "escapeBattle"))));
+        tick("Escapes the battle", chk(e, "escapeBattle"))));
       p.appendChild(h("div", { class: "dim" }, "Revive: a heal-type ally/allies skill that targets fallen (0 HP) party members and brings them back to life with its healed amount. Ordinary heals never touch the fallen."));
       // Battle animation + multi-hit + action-sequence hook (Phase 5).
       // Animation "(default FX)" keeps the legacy castFx/travel/burst effects;
@@ -302,7 +302,7 @@ export function damageFormulaEditor(
     ? row(
       field("Formula", fIn),
       field("Variance %", nIn(e, "variance", 0, 100)),
-      field("Can critical", chk(e, "critical")),
+      tick("Can critical", chk(e, "critical")),
     )
     : row(field("Formula", fIn), field("Variance %", nIn(e, "variance", 0, 100))));
   p.appendChild(verdict);
@@ -612,12 +612,13 @@ export const statesTab = () => listFormTab({
       const p = h("div");
       if (e.stepsToRemove == null) e.stepsToRemove = 0;
       if (e.removeByDamage == null) e.removeByDamage = 0;
+      p.appendChild(ticks(
+        tick("Removed after battle", chk(e, "removeAtEnd"), "The state ends when the battle does."),
+        tick("Removed when stunned", chk(e, "removeByRestriction"), "Sheds the state the moment a cannot-act state lands.")));
       p.appendChild(row(
-        field("Removed after battle", chk(e, "removeAtEnd")),
         field("Steps to walk it off (0 = never)", nIn(e, "stepsToRemove", 0, 9999)),
-        field("Chance % removed when hit (0 = never)", nIn(e, "removeByDamage", 0, 100)),
-        field("Removed when stunned", chk(e, "removeByRestriction"))));
-      p.appendChild(h("div", { class: "dim" }, "“Steps to walk it off” cures the state after that many map steps. “Removed when hit” rolls each time the battler takes HP damage. “Removed when stunned” sheds the state the moment a cannot-act state lands."));
+        field("Chance % removed when hit (0 = never)", nIn(e, "removeByDamage", 0, 100))));
+      p.appendChild(h("div", { class: "dim" }, "“Steps to walk it off” cures the state after that many map steps. “Removed when hit” rolls each time the battler takes HP damage."));
       return p;
     }
   },

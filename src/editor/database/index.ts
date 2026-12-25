@@ -79,14 +79,16 @@ export function openDatabase(tab?: string, entryId?: number) {
   const body = h("div", { class: "dbbody" });
   let cur = 0;
   function show(i: any) {
+    const moved = cur !== i;
     cur = i;
     tabBar.querySelectorAll("button").forEach((b: any, bi: any) => b.classList.toggle("sel", bi === i));
     body.innerHTML = "";
     body.appendChild(tabs[i].build());
+    if (moved) body.scrollTop = 0; // a new tab starts at its top; undo keeps your place
   }
   tabs.forEach((t, i) => tabBar.appendChild(h("button", { onclick: () => show(i) }, t.label)));
   const content = h("div", { class: "dbwrap" }, tabBar, body);
-  const dlg = modal({ title: "Database", content, wide: true, class: "db-modal", dismissable: false,
+  const dlg = modal({ title: "Database", content, wide: true, class: "roomy db-modal", dismissable: false,
     onClose() { liveDbRefresh = null; closeOpen = null; endEdit(); },
     buttons: [{ label: "Close", primary: true, onClick(c: any) { c(); rebuildMapList(); renderMap(); } }] });
   liveDbRefresh = () => show(cur); // undo/redo while open rebuilds the current tab

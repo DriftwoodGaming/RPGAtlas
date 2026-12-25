@@ -8,7 +8,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { RA, editorState as S } from "../editor-state";
-import { h, tIn, nIn, sel, chk, field, row, dbOpts, switchOpts, varOpts, stringSelOpts } from "../dom";
+import { h, tIn, nIn, sel, chk, field, row, tick, dbOpts, switchOpts, varOpts, stringSelOpts } from "../dom";
 import { touch } from "../persistence";
 import { listFormTab, nameRefresher, subTabs } from "./shared";
 
@@ -294,7 +294,7 @@ export const questsTab = () => listFormTab({
             rowEl.appendChild(field("Turn-in map", sel(obj, "targetMapId", dbOpts(S.proj.maps, "(any)"), redrawEvent)));
             redrawEvent();
             rowEl.appendChild(field("Turn-in event", eventWrap));
-            rowEl.appendChild(field("Consume on complete", chk(obj, "consumeOnComplete")));
+            rowEl.appendChild(tick("Consume on complete", chk(obj, "consumeOnComplete")));
           }
           rowEl.appendChild(h("button", { class: "mini", onclick() { e.objectives.splice(i, 1); touch(); redraw(); } }, "✕"));
           panel.appendChild(rowEl);
@@ -315,7 +315,7 @@ export const questsTab = () => listFormTab({
     // node, so renderWarnings() calls from any panel keep updating it.
     box.appendChild(row(field("Title", nameRefresher(e, redrawList)),
       field("Category", sel(e, "category", stringSelOpts(["main", "side", "guild", "hidden"]))),
-      field("Visible in journal", chk(e, "visible"))));
+      tick("Visible in journal", chk(e, "visible"))));
     renderWarnings();
     box.appendChild(warningWrap);
     box.appendChild(subTabs("quests", [
@@ -331,9 +331,8 @@ export const questsTab = () => listFormTab({
       const p = h("div");
       const shortDesc = h("input", { type: "text", value: e.shortDesc || "", oninput(ev: any) { e.shortDesc = ev.target.value; touch(); } });
       const desc = h("textarea", { rows: 5, oninput(ev: any) { e.desc = ev.target.value; touch(); } }, e.desc || "");
-      p.appendChild(field("Short description", shortDesc));
-      p.appendChild(field("Long description", desc));
-      p.appendChild(field("Player can abandon", chk(e, "canAbandon")));
+      for (const f of [field("Short description", shortDesc), field("Long description", desc)]) { f.classList.add("full"); p.appendChild(f); }
+      p.appendChild(tick("Player can abandon", chk(e, "canAbandon")));
       return p;
     }
 
@@ -361,7 +360,7 @@ export const questsTab = () => listFormTab({
         { v: "questLock", l: "Lock quest" },
       ]);
       p.appendChild(field("Failure / consequence text", h("textarea", { rows: 3, oninput(ev: any) { e.failText = ev.target.value; touch(); } }, e.failText || "")));
-      p.appendChild(field("Allow restart after fail", chk(e, "allowRestartOnFail")));
+      p.appendChild(tick("Allow restart after fail", chk(e, "allowRestartOnFail")));
       return p;
     }
 
@@ -397,7 +396,7 @@ export const questsTab = () => listFormTab({
       redrawNext();
       p.appendChild(h("div", { class: "subhead" }, "Next quests"));
       p.appendChild(nextBox);
-      p.appendChild(field("Auto-start next quests", chk(e, "autoStartNext")));
+      p.appendChild(tick("Auto-start next quests", chk(e, "autoStartNext")));
       return p;
     }
   },

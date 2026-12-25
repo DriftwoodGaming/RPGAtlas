@@ -5,6 +5,22 @@
 export const PATCH_NOTES = [
   {
     date: "December 25, 2026",
+    version: "2.4.0",
+    title: "RPGAtlas 2.4.0, with easier to read Map Properties and Database",
+    summary:
+      "Map Properties and the Database have larger text and a tidier layout, and you can right-click a map to edit it.",
+    items: [
+      "Right-click a map in the Maps list and choose Edit Map to open its Map Properties.",
+      "Both windows use larger, brighter text.",
+      "Tick boxes now sit to the left of their names, most with a short line saying what they do. Click anywhere on the option to switch it.",
+      "Map Properties groups its settings under headings, such as Lights and shadows, Surfaces and Weather and color.",
+      "The Database is wider and stays the same size on every tab. The tab names, the list and the settings each scroll on their own.",
+      "The Types tab shows all eight lists at once, and descriptions have a full-width box to write in.",
+      "Projects from older versions open as before.",
+    ],
+  },
+  {
+    date: "December 25, 2026",
     version: "2.3.0",
     title: "RPGAtlas 2.3.0, with hundreds of new map pieces",
     summary:

@@ -6,10 +6,10 @@
    Copyright (C) 2026 RPGAtlas contributors - GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { Assets, DataDefaults, RA, LAYER_ORDER, editorState as S, curMap } from "../editor-state";
+import { Assets, DataDefaults, RA, LAYER_ORDER, editorState as S, curMap, t } from "../editor-state";
 import { pictureSel } from "../art-picker";
-import { $, h, tIn, nIn, sel, chk, field, row, dbOpts, MUSIC_OPTS, BGS_OPTS } from "../dom";
-import { modal, confirmBox } from "../modals";
+import { $, h, tIn, nIn, sel, chk, field, row, tick, ticks, group, hint, dbOpts, MUSIC_OPTS, BGS_OPTS } from "../dom";
+import { modal, confirmBox, showPopupMenu } from "../modals";
 import { touch } from "../persistence";
 import { renderMap } from "./map-render";
 import { heightsOf, regionsOf, shadowsOf, passOvOf } from "./painting";
@@ -24,11 +24,18 @@ import { shiftBuild } from "../../shared/blocks";
   export function rebuildMapList() {
     const ul = $("maplist");
     ul.innerHTML = "";
+    // The web view's own menu (Refresh, Print…) has no business over the list.
+    ul.oncontextmenu = (e: MouseEvent) => e.preventDefault();
     for (const m of S.proj.maps) {
+      const pick = () => { S.curMapId = m.id; S.selectedEvent = null; rebuildMapList(); renderMap(); setStatus(); };
       const li = h("li", {
         class: m.id === S.curMapId ? "sel" : "",
-        onclick() { S.curMapId = m.id; S.selectedEvent = null; rebuildMapList(); renderMap(); setStatus(); },
+        onclick: pick,
         ondblclick() { openMapProps(); },
+        oncontextmenu(e: MouseEvent) {
+          if (m.id !== S.curMapId) pick(); // the menu acts on the map under the pointer
+          showPopupMenu(e.clientX, e.clientY, [{ label: t("Edit Map"), onClick: () => openMapProps() }]);
+        },
       }, m.id + ": " + m.name);
       ul.appendChild(li);
     }
@@ -764,62 +771,75 @@ import { shiftBuild } from "../../shared/blocks";
     // tabs never loses unsaved edits; builders re-read current values.
     const content = subTabs("mapprops", [
       { label: "General", build: () => h("div", null,
-        field("Name", tIn(work, "name")),
-        row(field("Width", nIn(work, "width", 5, 200)), field("Height", nIn(work, "height", 5, 200))),
-        row(field("Tileset", sel(work, "tilesetId", dbOpts(tilesets))), field("Music", sel(work, "music", MUSIC_OPTS()))),
-        h("div", { class: "fld" }, h("span", null, "Background sounds (rain, birds, waves… they loop under the music)"), ambBox),
-        row(field("Loop left ↔ right (walk off one edge, appear on the other)", chk(loopW, "h")),
-          field("Loop top ↕ bottom", chk(loopW, "v"))),
-        h("div", { class: "fld" }, h("span", null, "Backdrop picture (shows through empty parts of the map)"),
-          pictureSel(pxW, "key", "(none)"),
-          row(field("Loop ↔", chk(pxW, "loopX")), field("Loop ↕", chk(pxW, "loopY")),
-            field("Drift X", nIn(pxW, "sx", -32, 32)), field("Drift Y", nIn(pxW, "sy", -32, 32)),
-            field("Locked to map", chk(pxW, "lock")))),
-        row(field("Battle background", pictureSel(bbW, "back1", "Automatic (matches the ground)", { none: "See-through (the map shows)", battle: true })),
-          field("Second layer on top (optional)", pictureSel(bbW, "back2", "(none)", { battle: true }))),
-        row(field("Show on the minimap (when System ▸ Minimap is on)", chk(miniW, "show"))),
-        h("div", { class: "fld" }, h("span", null, "Notes (World View)"), notesIn),
+        group("Map",
+          row(field("Name", tIn(work, "name")),
+            field("Width", nIn(work, "width", 5, 200)), field("Height", nIn(work, "height", 5, 200))),
+          row(field("Tileset", sel(work, "tilesetId", dbOpts(tilesets))), field("Music", sel(work, "music", MUSIC_OPTS()))),
+          ticks(tick("Show on the minimap", chk(miniW, "show"), "Only when the game's minimap is on (Database ▸ System ▸ Map systems)."))),
+        group("Background sounds", hint("Rain, birds, waves… they loop under the music."), ambBox),
+        group("Map edges", ticks(
+          tick("Loop left ↔ right", chk(loopW, "h"), "Walk off one side and appear on the other."),
+          tick("Loop top ↕ bottom", chk(loopW, "v"), "The same for the top and bottom edges."))),
+        group("Backdrop picture", hint("Shows through the empty parts of the map."),
+          row(field("Picture", pictureSel(pxW, "key", "(none)")),
+            field("Drift X", nIn(pxW, "sx", -32, 32)), field("Drift Y", nIn(pxW, "sy", -32, 32))),
+          ticks(tick("Loop ↔", chk(pxW, "loopX"), "Repeat it sideways."),
+            tick("Loop ↕", chk(pxW, "loopY"), "Repeat it up and down."),
+            tick("Locked to map", chk(pxW, "lock"), "It moves with the ground."))),
+        group("Battle background",
+          row(field("Background", pictureSel(bbW, "back1", "Automatic (matches the ground)", { none: "See-through (the map shows)", battle: true })),
+            field("Second layer on top (optional)", pictureSel(bbW, "back2", "(none)", { battle: true })))),
+        group("Notes", notesIn),
       ) },
       { label: "Encounters", build: () => h("div", null,
-        field("Encounter rate (steps, 0 = off)", nIn(work, "rate", 0, 999)),
-        h("div", { class: "fld" }, h("span", null, "Encounter troops"), troopBox),
-        h("div", { class: "fld" }, h("span", null, "Region encounter pools (paint regions in Region mode)"), regionBox),
-        h("div", { class: "fld" }, h("span", null, "Night encounter pool (21:00–5:00; empty = default troops)"), nightBox),
+        group("Random battles",
+          field("Encounter rate (steps, 0 = off)", nIn(work, "rate", 0, 999)),
+          h("div", { class: "fld full" }, h("span", null, "Encounter troops"), troopBox)),
+        group("Region encounter pools", hint("Paint regions in Region mode. These troops replace the ones above while the player stands there."), regionBox),
+        group("Night encounter pool", hint("From 21:00 to 5:00 on the game's clock. Leave empty to use the troops above."), nightBox),
       ) },
       { label: "HD-2D", build: () => h("div", null,
-        h("div", { class: "dim" }, "3D perspective rendering. Off = the classic top-down look."),
-        row(field("Enabled", chk(hdW, "enabled")), field("Camera tilt (25–89°)", nIn(hdW, "tilt", 25, 89))),
-        row(field("Point lights", chk(hdW, "lights")), field("Ambient light (0–2)", nIn(hdW, "ambient", 0, 2, 0.05))),
-        row(field("Sun shadows (terrain & characters cast)", chk(hdW, "shadows")),
-          field("Point-light shadows (4 nearest lights cast)", chk(hdW, "pointShadows"))),
-        row(field("Water surface (waves, reflections, foam)", chk(hdW, "water")),
-          field("Auto materials (relief, specular, night glow)", chk(hdW, "materials"))),
-        row(field("Cliff auto-texturing (sculpted block walls)", chk(hdW, "cliffs")),
-          field("Soft character drop shadows", chk(hdW, "dropShadows"))),
-        h("div", { class: "dim" }, "Paint elevation in Height mode (H). Point lights: drag gizmos in the HD-2D Viewport (F2), or place events named “light #rrggbb radius”. See changes live in the HD-2D Viewport."),
+        group("3D view",
+          ticks(tick("Enabled", chk(hdW, "enabled"), "Draw this map in 3D. Off gives the classic top-down look.")),
+          row(field("Camera tilt (25–89°)", nIn(hdW, "tilt", 25, 89)), field("Ambient light (0–2)", nIn(hdW, "ambient", 0, 2, 0.05)))),
+        group("Lights and shadows", ticks(
+          tick("Point lights", chk(hdW, "lights"), "Lamps and torches light up what is around them."),
+          tick("Point-light shadows", chk(hdW, "pointShadows"), "The 4 nearest lights cast shadows."),
+          tick("Sun shadows", chk(hdW, "shadows"), "Cast by the land and the characters."),
+          tick("Soft character drop shadows", chk(hdW, "dropShadows"), "A soft round shadow under everyone's feet."))),
+        group("Surfaces", ticks(
+          tick("Water surface", chk(hdW, "water"), "Waves, reflections and foam."),
+          tick("Auto materials", chk(hdW, "materials"), "Raised detail, shine and night glow."),
+          tick("Cliff auto-texturing", chk(hdW, "cliffs"), "Sculpted walls on the sides of high ground."))),
+        hint("Paint elevation in Height mode (H). Point lights: drag gizmos in the HD-2D Viewport (F2), or place events named “light #rrggbb radius”. See changes live in the HD-2D Viewport."),
       ) },
       { label: "Effects", build: () => h("div", null,
-        h("div", { class: "dim" }, "Screen effects and atmosphere. These show in game when HD-2D is enabled (see the HD-2D tab)."),
-        row(field("Bloom", chk(hdW, "bloom")), field("Depth of field", chk(hdW, "dof"))),
-        row(field("Distance fog", chk(hdW, "fog")), field("Fog color", fogColorIn)),
-        row(field("Weather particles", sel(hdW, "weather", [
+        hint("Screen effects and atmosphere. These show in game when HD-2D is enabled (see the HD-2D tab)."),
+        group("Camera", ticks(
+          tick("Bloom", chk(hdW, "bloom"), "Bright things glow."),
+          tick("Depth of field", chk(hdW, "dof"), "Near and far things blur a little."),
+          tick("Vignette", chk(hdW, "vignette"), "Darker corners."),
+          tick("Ambient occlusion (SSAO)", chk(hdW, "ssao"), "Soft shade in corners and under things."),
+          tick("FXAA anti-aliasing", chk(hdW, "fxaa"), "Smooths jagged edges."),
+          tick("ACES filmic tone mapping", chk(hdW, "aces"), "Film-like colors in bright scenes."))),
+        group("Weather and color",
+          ticks(tick("Distance fog", chk(hdW, "fog"), "Far things fade into the fog color.")),
+          row(field("Fog color", fogColorIn), field("Weather particles", sel(hdW, "weather", [
           { v: "", l: "None" }, { v: "rain", l: "Rain" },
           { v: "snow", l: "Snow" }, { v: "motes", l: "Ambient motes" },
         ])),
           field("Color grade", sel(hdW, "lut", [
             { v: "", l: "None" }, { v: "warm", l: "Warm" }, { v: "cool", l: "Cool" },
             { v: "night", l: "Night" }, { v: "sepia", l: "Sepia" }, { v: "noir", l: "Noir" },
-          ]))),
-        row(field("ACES filmic tone mapping", chk(hdW, "aces")),
-          field("FXAA anti-aliasing", chk(hdW, "fxaa"))),
-        row(field("Ambient occlusion (SSAO)", chk(hdW, "ssao")),
-          field("Vignette", chk(hdW, "vignette"))),
-        row(field("Day/night cycle (sun follows the clock)", chk(hdW, "dayNight"))),
-        field("Time of day on entry (hours 0–24, blank = keep current)", tIn(hdW, "timeOfDay")),
+          ])))),
+        group("Time of day",
+          ticks(tick("Day/night cycle", chk(hdW, "dayNight"), "The sun follows the game's clock.")),
+          field("Time of day on entry (hours 0–24, blank = keep current)", tIn(hdW, "timeOfDay"))),
       ) },
     ]);
     modal({
       title: "Map Properties",
+      class: "roomy map-props",
       content,
       onClose: endEdit,
       buttons: [

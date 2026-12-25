@@ -287,3 +287,27 @@ test("a big, busy map opens and draws inside its budget", async ({ page }) => {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   expect(Date.now() - t0).toBeLessThan(12_000);
 });
+
+test("right-click a map, choose Edit Map, and tick an option by its name", async ({ page }) => {
+  await openStudio(page);
+  const second = page.locator("#maplist li").nth(1);
+  const name = (await second.textContent()).replace(/^\d+: /, "");
+  await second.click({ button: "right" });
+  await expect(second).toHaveClass("sel"); // the menu acts on the map under the pointer
+  await page.locator(".menu-item", { hasText: "Edit Map" }).click();
+  await expect(page.locator(".menu-drop")).toHaveCount(0);
+  const box = page.locator(".modal.map-props");
+  await expect(box.locator("input[type=text]").first()).toHaveValue(name);
+
+  await box.locator(".dbsubtabs button", { hasText: "HD-2D" }).click();
+  const option = box.locator(".tick", { hasText: "Water surface" });
+  const tickBox = option.locator("input[type=checkbox]"), words = option.locator(".tick-name");
+  const [a, b] = [await tickBox.boundingBox(), await words.boundingBox()];
+  expect(a.x + a.width).toBeLessThan(b.x); // the box is on the left, on the same line
+  expect(Math.abs(a.y + a.height / 2 - (b.y + b.height / 2))).toBeLessThan(6);
+  const was = await tickBox.isChecked();
+  await words.click();
+  expect(await tickBox.isChecked()).toBe(!was);
+  await box.getByRole("button", { name: "OK", exact: true }).click();
+  await expect.poll(async () => !!(await saved(page)).maps[1].hd2d?.water).toBe(!was);
+});
