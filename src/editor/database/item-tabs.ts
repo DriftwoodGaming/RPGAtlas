@@ -8,7 +8,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { RA, editorState as S } from "../editor-state";
-import { h, tIn, nIn, sel, chk, field, row, dbOpts, switchOpts, typeSelOpts } from "../dom";
+import { h, tIn, nIn, sel, chk, field, row, tick, ticks, dbOpts, switchOpts, typeSelOpts } from "../dom";
 import { touch } from "../persistence";
 import { cmdListWidget } from "../event-editor/command-list";
 import { PARAM_KEYS, listFormTab, nameRefresher, iconPickerField, subTabs } from "./shared";
@@ -23,14 +23,16 @@ export const itemsTab = () => listFormTab({
     if (e.rarityId == null) e.rarityId = 0;
     box.appendChild(row(field("Name", nameRefresher(e, redrawList)), iconPickerField(e, redrawList), field("Price", nIn(e, "price", 0)),
       field("Rarity", sel(e, "rarityId", typeSelOpts("itemRarities", "(none)")))));
-    box.appendChild(row(field("Restores HP", nIn(e, "hp", 0, 9999)), field("Restores MP", nIn(e, "mp", 0, 9999)),
-      field("Revives fallen ally", chk(e, "revive")),
+    const desc = field("Description", tIn(e, "desc"));
+    desc.classList.add("full");
+    box.appendChild(desc);
+    box.appendChild(row(field("Restores HP", nIn(e, "hp", 0, 9999)), field("Restores MP", nIn(e, "mp", 0, 9999))));
+    box.appendChild(ticks(
+      tick("Revives fallen ally", chk(e, "revive"), "Works only on a fallen (0 HP) ally, bringing them back with the “Restores HP” amount. Other items can't be used on the fallen."),
       // M3·C: the MZ escape effect — a Smoke Bomb item.
-      field("Escapes the battle", chk(e, "escapeBattle")),
+      tick("Escapes the battle", chk(e, "escapeBattle"), "The party runs away when it is used, like a smoke bomb."),
       // Post-1.1: story items — their own tab when item categories are on.
-      field("Key item (story item)", chk(e, "keyItem"))));
-    box.appendChild(field("Description", tIn(e, "desc")));
-    box.appendChild(h("div", { class: "dim" }, "Revive: this item works only on a fallen (0 HP) ally, bringing them back with the “Restores HP” amount. Non-revive items can't be used on the fallen."));
+      tick("Key item (story item)", chk(e, "keyItem"), "Players can look at it but never use it up.")));
     // M3·B: state add/cure (the Antidote pattern) + TP + buff/grow/learn extras.
     if (e.stateId == null) e.stateId = 0;
     if (!e.stateOp) e.stateOp = "remove";
@@ -114,7 +116,7 @@ export const troopsTab = () => listFormTab({
 
     function buildMembers() {
       const p = h("div");
-      const mbox = h("div", { class: "frow" });
+      const mbox = h("div", { class: "troop-slots" });
       // M3·C: per-slot "hidden at start" (revealed by the Enemy Appear
       // command). Stored sparsely — no hidden slots, no field.
       const hiddenSet = new Set<number>(e.hiddenSlots || []);
@@ -127,7 +129,8 @@ export const troopsTab = () => listFormTab({
         mbox.innerHTML = "";
         for (let i = 0; i < 4; i++) {
           const slot = { v: e.enemies[i] || 0 };
-          mbox.appendChild(field("Slot " + (i + 1), sel(slot, "v", dbOpts(S.proj.enemies, "(empty)"), () => {
+          const slotBox = mbox.appendChild(h("div", { class: "troop-slot" }));
+          slotBox.appendChild(field("Slot " + (i + 1), sel(slot, "v", dbOpts(S.proj.enemies, "(empty)"), () => {
             // hiddenSlots indexes the COMPACTED enemies array (that's what the
             // battle reads), while these are four fixed grid slots. Leaving a
             // gap used to shift every flag onto the wrong enemy — or drop it
@@ -151,7 +154,7 @@ export const troopsTab = () => listFormTab({
           // An empty slot can't be hidden — the flag would be thrown away by
           // syncHidden while the box still looked ticked.
           const empty = i >= e.enemies.length;
-          mbox.appendChild(field("hidden at start", h("input", {
+          slotBox.appendChild(tick("Hidden at start", h("input", {
             type: "checkbox",
             title: empty ? "Pick an enemy for this slot first" : "Start this enemy hidden (reveal it with Enemy Appear)",
             onchange(ev2: any) {
@@ -221,7 +224,7 @@ export const troopsTab = () => listFormTab({
           field("+ every b turns", nIn(c.turn, "b", 0, 999)),
           // M3·C: the MZ "Turn End" condition — only the between-turns
           // check can fire the page.
-          field("Only at turn end", chk(c, "turnEnd")),
+          tick("Only at turn end", chk(c, "turnEnd")),
           field("Span", sel(pg, "span", [
             { v: "battle", l: "Once per battle" },
             { v: "turn", l: "Once per turn" },

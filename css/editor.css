@@ -344,16 +344,18 @@ button.danger:hover { background: #6a3636; }
 .tabs input.tab-rename { padding: 4px 8px; border-radius: 5px 5px 0 0; width: 9em; font: inherit; }
 
 /* ---------- database ---------- */
-.modal.db-modal { width: 1040px; }
-.dbwrap { display: flex; gap: 12px; align-items: stretch; min-height: 440px; }
+.modal.db-modal { width: min(1280px, 96vw); height: min(900px, 94vh); }
+.db-modal > .modal-body { flex: 1; min-height: 0; padding: 0; overflow: hidden; }
+.dbwrap { display: flex; height: 100%; }
 .dbtabs-vert {
-  display: flex; flex-direction: column; gap: 3px;
-  width: 138px; flex: 0 0 auto; max-height: 560px; overflow-y: auto;
-  border-right: 1px solid var(--line-2); padding-right: 10px;
+  display: flex; flex-direction: column; gap: 2px;
+  width: 172px; flex: 0 0 auto; overflow-y: auto;
+  background: var(--panel); border-right: 1px solid var(--line-2); padding: 10px 8px;
 }
-.dbtabs-vert button { text-align: left; border-radius: 5px; padding: 5px 11px; }
-.dbtabs-vert button.sel { background: var(--accent); color: #fff; border-color: var(--accent-edge); }
-.dbbody { flex: 1; min-width: 0; }
+.dbtabs-vert button { flex: 0 0 auto; text-align: left; border-radius: 6px; padding: 6px 12px; background: transparent; border-color: transparent; color: var(--text-mid); }
+.dbtabs-vert button:hover { background: var(--hover-2); color: var(--text-bright); }
+.dbtabs-vert button.sel { background: var(--accent); color: #fff; box-shadow: inset 3px 0 0 var(--gold); }
+.dbbody { flex: 1; min-width: 0; overflow-y: auto; padding: 14px 20px 20px; }
 
 /* ---------- Dialogue & Cutscenes workspace ---------- */
 .modal.dialogue-modal { width: min(1500px, 97vw); height: min(880px, 94vh); max-width: 97vw; overflow: hidden; }
@@ -458,9 +460,9 @@ button.danger:hover { background: #6a3636; }
 .dbsubbody { min-width: 0; }
 
 /* Types tab — element / skill / weapon / armor / equipment categories */
-.types-cols { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; align-items: flex-start; }
+.types-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; align-items: start; }
 .types-col {
-  flex: 1 1 0; min-width: 158px;
+  min-width: 0;
   background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px;
   padding: 8px; display: flex; flex-direction: column; gap: 6px;
 }
@@ -471,19 +473,17 @@ button.danger:hover { background: #6a3636; }
 .types-row input { flex: 1; min-width: 0; }
 .types-row .danger { color: #f2a0a0; flex: 0 0 auto; }
 .types-add { align-self: flex-start; }
-@media (max-width: 1080px) {
-  .types-col { flex: 0 0 168px; }
-}
-.dbtab { display: flex; gap: 12px; min-height: 380px; }
-.dbside { width: 190px; flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; }
-/* Toolbar above the entry list. It must survive the 190px .dbside column:
+.dbtab { display: flex; gap: 20px; height: 100%; }
+.dbtab > .dbform { overflow-y: auto; padding-right: 6px; }
+.dbside { width: 256px; flex: 0 0 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+/* Toolbar above the entry list. It must survive the narrow .dbside column:
    labels never wrap inside a button, and overflowing buttons (e.g. the
    reorder pair on the Quests tab) wrap onto their own row instead of
    spilling under the form. */
 .dbbtns { display: flex; flex-wrap: wrap; gap: 5px; }
 .dbbtns button { white-space: nowrap; }
 .dbbtns .dbmove { flex: 1 1 auto; }
-.dblist { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: 420px; border: 1px solid var(--line); border-radius: 5px; }
+.dblist { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 .dblist li { padding: 3px 8px; cursor: pointer; display: flex; align-items: center; gap: 5px; min-height: 30px; }
 .dblist li:hover { background: var(--hover); }
 .dblist li.sel { background: var(--accent); color: #fff; }
@@ -504,13 +504,13 @@ button.danger:hover { background: #6a3636; }
 .trait-empty { padding: 8px; border: 1px dashed var(--line-3); border-radius: 6px; }
 .trait-add { align-self: flex-start; }
 @media (max-width: 760px) {
-  .dbtab { flex-direction: column; }
+  .dbtab { flex-direction: column; height: auto; }
   .dbside { width: 100%; }
   .dblist { max-height: 150px; }
   .trait-row { grid-template-columns: repeat(2, minmax(130px, 1fr)); }
   .trait-actions { justify-content: flex-end; }
 }
-.namegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 2px 10px; max-height: 460px; overflow-y: auto; }
+.namegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 2px 10px; }
 .sysgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 14px; }
 .hud-design-summary { display: grid; grid-template-columns: repeat(3, minmax(120px, 1fr)); gap: 8px; margin: 14px 0; }
 .hud-design-summary > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
@@ -1781,3 +1781,63 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 .cg-preview-stage { grid-auto-flow: column; justify-content: center; gap: 18px; }
 .cg-preview-stage .cg-face canvas { width: 96px; height: 96px; filter: none; image-rendering: pixelated; border: 1px solid var(--line-3); border-radius: 6px; background: var(--bg); display: block; }
 .ab-grid > .dim { grid-column: 1 / -1; }
+
+/* ---- yes/no options and titled groups (tick, ticks, tickStrip, group in src/editor/dom.ts) ---- */
+.fld.tick { flex-direction: row; align-items: flex-start; gap: 10px; cursor: pointer; }
+.tick > input[type=checkbox] { flex: 0 0 auto; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent-edge); cursor: pointer; }
+.fld > .tick-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: inherit; color: var(--text); }
+.tick-hint { font-size: var(--fs-tiny); color: var(--text-dim); }
+.tick:has(> input:disabled) { opacity: 0.5; cursor: default; }
+.frow > .fld.tick { margin-bottom: 11px; } /* level with the boxes beside it */
+.tick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.tick-grid > .fld.tick, .tick-strip > .fld.tick { margin: 0; background: var(--panel-3); border: 1px solid var(--line-3); border-radius: 8px; }
+.tick-grid > .fld.tick { padding: 9px 12px; }
+.tick-grid > .fld.tick:hover, .tick-strip > .fld.tick:hover { border-color: var(--accent-edge); }
+.tick-grid > .fld.tick:has(> input:checked), .tick-strip > .fld.tick:has(> input:checked) { border-color: var(--accent-edge); background: color-mix(in srgb, var(--accent) 24%, var(--panel-3)); }
+.tick-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.tick-strip > .fld.tick { flex-direction: column-reverse; align-items: center; gap: 5px; min-width: 88px; padding: 7px 12px; }
+
+/* ---- the big settings windows: Map Properties and the Database ----
+   Larger type than the rest of the editor, and lighter small print. */
+.modal.roomy { --fs-small: 14px; --fs-tiny: 13px; --text-dim: #a3a7c0; font-size: 15px; }
+.roomy > .modal-title { font-size: 17px; padding: 12px 20px; }
+.roomy > .modal-btns { padding: 12px 20px; }
+.roomy > .modal-btns button { padding: 7px 20px; }
+.roomy input:not([type=checkbox]):not([type=range]):not([type=color]), .roomy select { padding: 6px 9px; }
+.roomy .fld:not(.tick) { gap: 4px; }
+.roomy .fld { margin: 5px 12px 7px 0; max-width: 100%; }
+.roomy .fld > span:first-child { color: var(--text-mid); }
+.roomy .fld > input[type=text] { width: 230px; max-width: 100%; }
+.roomy .fld input[type=number] { width: 84px; }
+/* A picker or slider is a span too: only the caption gets caption type. */
+.roomy .fld > span:not(:first-child) { font-size: inherit; color: inherit; }
+.roomy input[type=color] { width: 54px; height: 36px; padding: 4px; }
+.roomy .icon-pick-button { height: 36px; }
+.roomy .fld.full { display: flex; margin-right: 0; }
+.roomy .fld.full > input[type=text] { width: 100%; }
+.roomy .fld textarea, .roomy .map-notes { font-family: inherit; }
+.roomy .fld > textarea { width: 460px; max-width: 100%; }
+.roomy .fld.full > textarea { width: 100%; }
+.roomy .subhead { margin: 20px 0 8px; padding-bottom: 5px; font-size: 16px; color: var(--heading); border-bottom: 1px solid var(--line-2); }
+.roomy .fgroup:first-child > .subhead, .roomy .dbform > .subhead:first-child { margin-top: 0; }
+.roomy .dim { margin: 3px 0 5px; line-height: 1.5; }
+.roomy span.dim { margin: 0; }
+.roomy .minilist { gap: 7px; align-items: flex-start; }
+.roomy .minirow { flex-wrap: wrap; }
+.roomy .dbsubtabs { position: sticky; top: 0; z-index: 3; gap: 4px; padding: 6px 0 9px; margin-bottom: 14px; background: var(--modal-bg); }
+.roomy .dbsubtabs button { padding: 6px 14px; }
+.roomy .artsel select { max-width: 270px; }
+.roomy .cmdlist { max-height: 46vh; }
+.map-props > .modal-body { flex: 1; min-height: 0; padding: 8px 20px 20px; }
+.modal.map-props { width: 780px; height: min(780px, 92vh); }
+.db-modal .dblist li { min-height: 34px; padding: 4px 10px; gap: 7px; }
+.db-modal .dbbtns button { padding: 5px 11px; font-size: var(--fs-small); }
+.db-modal .ts-tile-grid { max-height: 320px; }
+.db-modal .ts-flag-label, .db-modal .input-act { font-size: inherit; }
+.db-modal .ts-flag-label input[type=checkbox], .db-modal .db-entry-check { width: 17px; height: 17px; accent-color: var(--accent-edge); }
+.troop-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin: 6px 0; }
+.troop-slot { display: flex; flex-direction: column; padding: 8px 12px; background: var(--panel-3); border: 1px solid var(--line-3); border-radius: 8px; }
+.troop-slot > .fld { margin-right: 0; }
+.db-modal .trait-row { grid-template-columns: minmax(110px, 1.1fr) minmax(110px, 1fr) minmax(100px, .9fr) auto; }
+.db-modal .input-grid { grid-template-columns: 130px 1fr 1fr; max-width: 680px; }
+.db-modal .minilist > div:not([class]) { display: flex; flex-wrap: wrap; gap: 7px; }

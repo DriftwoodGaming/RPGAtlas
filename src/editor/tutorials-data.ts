@@ -407,8 +407,8 @@ game, and exports are unchanged by having them.</div>
     blurb: "Name, size, music, encounters, HD-2D rendering, and screen effects — one dialog, four tabs.",
     meta: "About 10 minutes · Easy",
     html: `
-<p>Every map has a settings dialog: <b>Game ▸ Map Properties…</b> (with your map selected in the
-Maps panel; <kbd>Ctrl+P</kbd> then "map properties" works too). It's four tabs — take them one at
+<p>Every map has a settings dialog, <b>Map Properties</b>: right-click the map in the Maps panel and
+choose <b>Edit Map</b> (<b>Game ▸ Map Properties…</b> opens it for the selected map too). It's four tabs — take them one at
 a time. <b>OK</b> applies everything as a single undo step; <b>Cancel</b> changes nothing.</p>
 
 <h3>Part 1 — The General tab</h3>
@@ -423,8 +423,8 @@ you've drawn; shrinking trims from the right and bottom edges.</li>
 fading from map to map. Your own audio works here too.</li>
 <li><b>Loop left ↔ right / top ↕ bottom</b> — walk off one edge, appear on the other (world
 maps!).</li>
-<li><b>Parallax background</b> — an image behind the map, with drift and looping.</li>
-<li><b>Battle backs</b> — this map's battle floor and wall images.</li>
+<li><b>Backdrop picture</b> — an image behind the map, with drift and looping.</li>
+<li><b>Battle background</b> — the picture behind this map's battles.</li>
 <li><b>Show on the minimap</b> and <b>Notes</b> (your notes appear in the World View).</li>
 </ul></li>
 </ol>

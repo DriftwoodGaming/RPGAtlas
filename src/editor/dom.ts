@@ -79,6 +79,21 @@ export const $ = (id: any): any => document.getElementById(id);
     return h("label", { class: "fld" }, h("span", null, t(label)), input);
   }
   export function row(...kids: any[]) { return h("div", { class: "frow" }, ...kids); }
+  /** A yes/no option: the box on the left, its name beside it, and an optional
+   *  quiet line underneath that says what it does. */
+  export function tick(label: any, input: any, hint?: any) {
+    return h("label", { class: "fld tick" }, input, h("span", { class: "tick-text" },
+      h("span", { class: "tick-name" }, t(label)), hint ? h("span", { class: "tick-hint" }, t(hint)) : null));
+  }
+  /** Options side by side, as many to a line as fit. */
+  export function ticks(...kids: any[]) { return h("div", { class: "tick-grid" }, ...kids); }
+  /** Short one-word options in a strip, with each box under its word. */
+  export function tickStrip(...kids: any[]) { return h("div", { class: "tick-strip" }, ...kids); }
+  /** A titled group of settings. */
+  export function group(title: any, ...kids: any[]) {
+    return h("section", { class: "fgroup" }, h("div", { class: "subhead" }, t(title)), ...kids);
+  }
+  export const hint = (text: any) => h("div", { class: "dim" }, t(text));
 
   // option helpers -------------------------------------------------------
   export function dbOpts(arr: any, noneLabel?: any) {

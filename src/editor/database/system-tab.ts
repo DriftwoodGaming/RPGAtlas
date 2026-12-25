@@ -8,7 +8,7 @@
 
 import { Assets, RA, Sfx, editorState as S } from "../editor-state";
 import { characterSel, pictureSel } from "../art-picker";
-import { h, tIn, nIn, sel, chk, rangeIn, field, row, dbOpts, DIR_OPTS, SE_OPTS, MUSIC_OPTS, ME_OPTS } from "../dom";
+import { h, tIn, nIn, sel, chk, rangeIn, field, row, tick, ticks, tickStrip, dbOpts, DIR_OPTS, SE_OPTS, MUSIC_OPTS, ME_OPTS } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
 import { subTabs } from "./shared";
@@ -38,9 +38,9 @@ export function systemTab() {
     p.appendChild(field("Game title", tIn(s, "title")));
     p.appendChild(row(field("Start map", sel(s, "startMapId", dbOpts(S.proj.maps))),
       field("X", nIn(s, "startX", 0, 200)), field("Y", nIn(s, "startY", 0, 200)),
-      field("Facing", sel(s, "startDir", DIR_OPTS)),
-      field("Start transparent", chk(s, "startTransparent"))));
-    p.appendChild(h("div", { class: "dim" }, "Tip: use the “Start” mode button and click the map to set this visually. A transparent player is invisible until an event runs “Change Transparency” — handy for intro cutscenes."));
+      field("Facing", sel(s, "startDir", DIR_OPTS))));
+    p.appendChild(h("div", { class: "dim" }, "Tip: use the “Start” mode button and click the map to set this visually."));
+    p.appendChild(ticks(tick("Start transparent", chk(s, "startTransparent"), "The player is invisible until an event runs “Change Transparency” — handy for intro cutscenes.")));
     // The four visible slots ARE the model; the saved (compacted) party is
     // derived from all four every time one changes. Writing `s.party[i]` and
     // then compacting used to leave the on-screen slot index and the array
@@ -57,32 +57,34 @@ export function systemTab() {
     }
     p.appendChild(h("div", { class: "subhead" }, "Starting party"));
     p.appendChild(h("div", { class: "frow" }, partyRow));
-    p.appendChild(row(field("Starting gold", nIn(s, "startGold", 0)), field("Currency name", tIn(s, "currency")),
-      field("Battle view", sel(s, "battleView", [{ v: "side", l: "Side view (party sprites)" }, { v: "front", l: "Front view (classic)" }]))));
+    p.appendChild(row(field("Starting gold", nIn(s, "startGold", 0)), field("Currency name", tIn(s, "currency"))));
+    p.appendChild(h("div", { class: "subhead" }, "Battles"));
+    p.appendChild(row(field("Battle view", sel(s, "battleView", [{ v: "side", l: "Side view (party sprites)" }, { v: "front", l: "Front view (classic)" }])),
+      battleSystemField()));
     // Battle scheduling mode (Phase 5): classic rounds, ATB gauges, or CTB order
-    if (!s.battleSystem) s.battleSystem = "turn";
-    p.appendChild(row(field("Battle system", sel(s, "battleSystem", [
-      { v: "turn", l: "Turn-based (classic rounds)" },
-      { v: "atb", l: "ATB (active-time gauges)" },
-      { v: "ctb", l: "CTB (turn-order timeline)" },
-    ]))));
+    function battleSystemField() {
+      if (!s.battleSystem) s.battleSystem = "turn";
+      return field("Battle system", sel(s, "battleSystem", [
+        { v: "turn", l: "Turn-based (classic rounds)" },
+        { v: "atb", l: "ATB (active-time gauges)" },
+        { v: "ctb", l: "CTB (turn-order timeline)" },
+      ]));
+    }
     p.appendChild(h("div", { class: "dim" }, "ATB: gauges fill with agility; a battler acts when full (gauges pause during command input). CTB: one battler acts at a time in an agility-driven order shown at the top of the battle."));
     // TP (Project Compass M3·B): the gauge flag; skills with a TP cost also
     // switch the mechanics on even while the gauge stays hidden.
-    p.appendChild(row(field("Show TP in battle (battlers build TP from damage and spend it on skills)", chk(s, "displayTp"))));
-    p.appendChild(h("div", { class: "dim" }, "TP starts each battle low, charges as a battler takes damage, and pays for skills with a TP cost (set on the Skills tab). Leave this off for classic HP/MP battles."));
-    // M3·C: RPG Maker battle pacing (set automatically on imported games).
-    p.appendChild(row(field("RPG Maker battle pacing (first strikes, surprise rounds, RM escape odds)", chk(s, "mzBattleFlow"))));
-    p.appendChild(h("div", { class: "dim" }, "Random encounters can open with a first strike (your side acts alone on turn 1) or a surprise round (the enemies do), and escaping uses RPG Maker's agility-ratio odds, which improve after each failed try. Imported RPG Maker games turn this on automatically."));
+    p.appendChild(ticks(
+      tick("Show TP in battle", chk(s, "displayTp"), "TP starts each battle low, charges as a battler takes damage, and pays for skills with a TP cost (set on the Skills tab). Leave this off for classic HP/MP battles."),
+      // M3·C: RPG Maker battle pacing (set automatically on imported games).
+      tick("RPG Maker battle pacing", chk(s, "mzBattleFlow"), "Random encounters can open with a first strike (your side acts alone on turn 1) or a surprise round (the enemies do), and escaping uses RPG Maker's agility-ratio odds, which improve after each failed try. Imported RPG Maker games turn this on automatically.")));
     // ---- post-1.1: autosave, pause-menu commands, item-menu categories ----
     p.appendChild(h("div", { class: "subhead" }, "Saving"));
-    p.appendChild(row(field("Autosave (the game saves itself after map moves and won battles)", chk(s, "autosave"))));
-    p.appendChild(h("div", { class: "dim" }, "Players load it from the Load menu's “Autosave” slot. The three manual save slots are untouched."));
+    p.appendChild(ticks(tick("Autosave", chk(s, "autosave"), "The game saves itself after map moves and won battles. Players load it from the Load menu's “Autosave” slot. The three manual save slots are untouched.")));
     p.appendChild(h("div", { class: "subhead" }, "Pause-menu commands"));
     const mc: any = (s.menuCommands = s.menuCommands || {});
     for (const k of ["item", "skill", "equip", "status", "formation", "save"]) if (mc[k] == null) mc[k] = true;
-    p.appendChild(row(field("Items", chk(mc, "item")), field("Skills", chk(mc, "skill")), field("Equip", chk(mc, "equip")),
-      field("Status", chk(mc, "status")), field("Formation", chk(mc, "formation")), field("Save", chk(mc, "save"))));
+    p.appendChild(tickStrip(tick("Items", chk(mc, "item")), tick("Skills", chk(mc, "skill")), tick("Equip", chk(mc, "equip")),
+      tick("Status", chk(mc, "status")), tick("Formation", chk(mc, "formation")), tick("Save", chk(mc, "save"))));
     p.appendChild(h("div", { class: "dim" }, "Untick a command to hide it from the pause menu. Journal, Options, Load, and To Title always show."));
     p.appendChild(h("div", { class: "subhead" }, "Item menu"));
     const catRow = h("div");
@@ -96,19 +98,16 @@ export function systemTab() {
         redrawCats();
       },
     });
-    p.appendChild(row(field("Category tabs (Items / Weapons / Armor / Key Items)", masterChk)));
+    p.appendChild(ticks(tick("Category tabs", masterChk, "Split the item menu into Items, Weapons, Armor and Key Items. Off: one simple list (the classic Atlas way).")));
     p.appendChild(catRow);
     redrawCats();
     function redrawCats() {
       catRow.innerHTML = "";
       const ic: any = s.itemCategories;
-      if (!ic) {
-        catRow.appendChild(h("div", { class: "dim" }, "Off: the item menu is one simple list (the classic Atlas way)."));
-        return;
-      }
+      if (!ic) return;
       for (const k of ["item", "weapon", "armor", "keyItem"]) if (ic[k] == null) ic[k] = true;
-      catRow.appendChild(row(field("Items", chk(ic, "item")), field("Weapons", chk(ic, "weapon")),
-        field("Armor", chk(ic, "armor")), field("Key Items", chk(ic, "keyItem"))));
+      catRow.appendChild(tickStrip(tick("Items", chk(ic, "item")), tick("Weapons", chk(ic, "weapon")),
+        tick("Armor", chk(ic, "armor")), tick("Key Items", chk(ic, "keyItem"))));
       catRow.appendChild(h("div", { class: "dim" }, "Mark story items as key items on the Items tab — they get their own tab and can't be used up."));
     }
     p.appendChild(h("div", { class: "dim", style: "margin-top:8px" }, "Default key & gamepad bindings have their own “Controls” tab."));
@@ -121,11 +120,11 @@ export function systemTab() {
     if (s.followers == null) s.followers = false;
     if (s.minimap == null) s.minimap = false;
     if (s.eightDirectionMovement == null) s.eightDirectionMovement = false;
-    p.appendChild(row(
-      field("Party followers (members trail the player)", chk(s, "followers")),
-      field("Minimap (corner map + quest tracker HUD; M toggles)", chk(s, "minimap")),
-      field("Eight-direction movement (allow diagonal grid steps)", chk(s, "eightDirectionMovement"))));
-    p.appendChild(h("div", { class: "dim" }, "Diagonal movement combines held horizontal and vertical controls. Both neighboring tiles must be open, so players cannot cut through blocked corners."));
+    p.appendChild(ticks(
+      tick("Party followers", chk(s, "followers"), "Party members trail behind the player."),
+      tick("Minimap", chk(s, "minimap"), "A corner map with the quest tracker. The M key shows or hides it."),
+      tick("Eight-direction movement", chk(s, "eightDirectionMovement"), "Hold two directions to step diagonally. Both neighboring tiles must be open, so players cannot cut through blocked corners.")));
+    p.appendChild(h("div", { class: "subhead" }, "Vehicles"));
     s.vehicles = s.vehicles && typeof s.vehicles === "object" ? s.vehicles : {};
     const vehicleRows = h("div");
     for (const [type, label] of [["boat", "Boat (shallow water)"], ["ship", "Ship (all water)"], ["airship", "Airship (flies anywhere)"]] as any[]) {
@@ -177,7 +176,7 @@ export function systemTab() {
       h("div", null, h("strong", null, design.messageWindow.enabled ? "Custom" : "Classic"), h("span", null, " message layout")),
     ));
     p.appendChild(row(
-      field("Show authored HUD", chk(design, "enabled")),
+      tick("Show authored HUD", chk(design, "enabled")),
       h("button", { class: "primary hud-open-designer", onclick: openHudDesigner }, "Open Visual UI / HUD Designer…"),
     ));
     p.appendChild(h("div", { class: "dim" }, "The player's HUD toggle still hides or restores the entire authored layout. Minimap widgets also respect each map's Show on the minimap setting."));
@@ -222,8 +221,9 @@ export function systemTab() {
       field(label, sel(s.music, key, ends, (v: any) => { if (!v) delete s.music[key]; })))));
     p.appendChild(h("div", { class: "subhead" }, "Weather"));
     const weather = { on: s.weatherSound !== false };
-    p.appendChild(row(field("Hear the weather (rain, thunder and wind on maps with no background sound of their own)",
-      h("input", { type: "checkbox", ...(weather.on ? { checked: "" } : {}), onchange(e: any) { if (e.target.checked) delete s.weatherSound; else s.weatherSound = false; touch(); } }))));
+    p.appendChild(ticks(tick("Hear the weather",
+      h("input", { type: "checkbox", ...(weather.on ? { checked: "" } : {}), onchange(e: any) { if (e.target.checked) delete s.weatherSound; else s.weatherSound = false; touch(); } }),
+      "Rain, thunder and wind on maps with no background sound of their own.")));
     return p;
   }
 }

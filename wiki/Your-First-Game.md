@@ -41,7 +41,7 @@ You start with one empty map. Let's make it a small town.
 | Zoom | `+` / `-`, or `Ctrl` + mouse wheel; `Ctrl+0` resets to 1:1 |
 | Made a mistake | `Ctrl+Z` to undo, `Ctrl+Y` to redo |
 
-> Want a bigger or smaller town? **Map Properties** (right-click the map in the map list, or the
+> Want a bigger or smaller town? **Map Properties** (right-click the map in the map list and choose **Edit Map**, or the
 > **Map** menu) lets you rename and resize. See [Maps & Tiles](Maps-and-Tiles).
 
 ---

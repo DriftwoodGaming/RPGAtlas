@@ -10,7 +10,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { RA, editorState as S } from "../editor-state";
-import { h, tIn, nIn, sel, chk, field, row, dbOpts } from "../dom";
+import { h, tIn, nIn, sel, chk, field, row, tick, dbOpts } from "../dom";
 import { touch } from "../persistence";
 
 // Display-only mirror of the engine's co-op.ts DEFAULT_RELAY_URL (Driftwood's
@@ -41,7 +41,7 @@ export function multiplayerTab() {
   box.appendChild(h("div", { class: "subhead", style: "margin-top:0" }, "Play Together (online multiplayer)"));
   box.appendChild(h("div", { class: "dim" },
     "Turn this on to let friends join this game online with a room code. It stays completely off until you tick the box — a game with multiplayer off plays exactly as before. Friends connect only to a play server (never to each other), and no names, emails, or accounts are collected."));
-  box.appendChild(row(field("Enable Play Together", chk(mp, "enabled"))));
+  box.appendChild(row(tick("Enable Play Together", chk(mp, "enabled"))));
 
   box.appendChild(h("div", { class: "subhead" }, "Friend room"));
   box.appendChild(row(
