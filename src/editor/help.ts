@@ -241,7 +241,7 @@ export function openAbout() {
 <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px">
   <img src="img/system/rpgatlas-logo.svg" alt="" width="56" height="56">
   <div>
-    <div style="font-size:20px;font-weight:800">RPG<span style="font-weight:300">Atlas</span> <span style="font-weight:400;font-size:14px;color:#ffd86a">2.4.1</span></div>
+    <div style="font-size:20px;font-weight:800">RPG<span style="font-weight:300">Atlas</span> <span style="font-weight:400;font-size:14px;color:#ffd86a">2.4.2</span></div>
     <div class="dim">Chart your world. Tell your story.</div>
   </div>
 </div>

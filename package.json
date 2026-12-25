@@ -1,6 +1,6 @@
 {
   "name": "rpgatlas-desktop",
-  "version": "2.4.1",
+  "version": "2.4.2",
   "private": true,
   "description": "Tauri desktop wrapper for the RPGAtlas editor",
   "license": "GPL-3.0-or-later",

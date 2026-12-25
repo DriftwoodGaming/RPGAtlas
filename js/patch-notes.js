@@ -5,7 +5,8 @@
 export const PATCH_NOTES = [
   {
     date: "December 25, 2026",
-    title: "Easier to read Dialogue & Cutscenes",
+    version: "2.4.2",
+    title: "RPGAtlas 2.4.2, with an easier to read Dialogue & Cutscenes window",
     summary:
       "The Dialogue & Cutscenes window now has the larger text and tidier layout of the event editor and the Database.",
     items: [
