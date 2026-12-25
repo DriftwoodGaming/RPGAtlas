@@ -23,7 +23,7 @@ mkdirSync(outDir, { recursive: true });
 
 async function renderImages() {
   // The painters first, then the registry that uses them (same as index.html).
-  const scripts = ["art-core", "art-tiles", "art-people", "art-battlers", "assets"]
+  const scripts = ["art-core", "art-tiles", "art-tiles-land", "art-tiles-things", "art-people", "art-battlers", "assets"]
     .map((name) => readFileSync(join(root, "js", name + ".js"), "utf8"));
   const browser = await chromium.launch();
   const page = await browser.newPage();

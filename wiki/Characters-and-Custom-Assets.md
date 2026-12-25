@@ -1,6 +1,6 @@
 # Characters & Custom Assets
 
-RPGAtlas comes with 182 map tiles, 48 people, 14 creatures that walk around, 26 battle monsters and
+RPGAtlas comes with 735 map tiles, 48 people, 14 creatures that walk around, 26 battle monsters and
 19 painted scenes, so you can build a whole game without drawing a single pixel. You can also make it
 yours: design characters in the Character Generator, or paste in your own art.
 

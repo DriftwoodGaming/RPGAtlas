@@ -169,6 +169,17 @@ Slopes & Stairs|Rampas y escaleras|Pentes et escaliers|Schrägen & Treppen|坂�
 Roofs|Tejados|Toits|Dächer|屋根|屋頂|屋顶|Telhados|지붕|Tetti|Крыши
 Fences & Pillars|Vallas y pilares|Clôtures et piliers|Zäune & Säulen|柵と柱|柵欄與柱子|栅栏与柱子|Cercas e pilares|울타리와 기둥|Recinti e pilastri|Заборы и колонны
 Buildings|Edificios|Bâtiments|Gebäude|建物|建築|建筑|Construções|건물|Edifici|Здания
+Scenes|Escenas|Scènes|Szenen|シーン|場景|场景|Cenas|장면|Scene|Сцены
+Trees|Árboles|Arbres|Bäume|木|樹木|树木|Árvores|나무|Alberi|Деревья
+Plants|Plantas|Plantes|Pflanzen|植物|植物|植物|Plantas|식물|Piante|Растения
+Rocks|Rocas|Rochers|Felsen|岩|岩石|岩石|Rochas|바위|Rocce|Камни
+Home|Hogar|Maison|Zuhause|家|居家|居家|Casa|집|Casa|Дом
+Town|Pueblo|Village|Stadt|町|城鎮|城镇|Cidade|마을|Città|Город
+Farm|Granja|Ferme|Bauernhof|農場|農場|农场|Fazenda|농장|Fattoria|Ферма
+Dungeon|Mazmorra|Donjon|Verlies|ダンジョン|地下城|地下城|Masmorra|던전|Sotterraneo|Подземелье
+Magic|Magia|Magie|Magie|魔法|魔法|魔法|Magia|마법|Magia|Магия
+Seaside|Costa|Bord de mer|Küste|海辺|海邊|海边|Beira-mar|바닷가|Mare|Море
+Modern|Moderno|Moderne|Modern|現代|現代|现代|Moderno|현대|Moderno|Современность
 Lamps|Lámparas|Lampes|Lampen|ランプ|燈光|灯光|Luzes|등불|Lampade|Лампы
 Build — pick something in the Library, then click or drag on the map|Construir — elige algo en la Biblioteca y haz clic o arrastra en el mapa|Construire — choisissez dans la Bibliothèque, puis cliquez ou glissez sur la carte|Bauen — in der Bibliothek etwas wählen, dann auf die Karte klicken oder ziehen|建築 — ライブラリで選んで、マップをクリックまたはドラッグ|建造 — 從素材庫選擇，然後在地圖上點擊或拖曳|建造 — 从素材库选择，然后在地图上点击或拖动|Construir — escolha algo na Biblioteca e clique ou arraste no mapa|건축 — 라이브러리에서 고른 뒤 맵을 클릭하거나 끌기|Costruisci — scegli dalla Libreria, poi clicca o trascina sulla mappa|Строить — выберите в Библиотеке, затем щёлкните или протяните по карте
 Light — choose a mood, or add lamps to the map|Luz — elige un ambiente o añade lámparas al mapa|Lumière — choisissez une ambiance ou ajoutez des lampes|Licht — eine Stimmung wählen oder Lampen hinzufügen|明かり — ムードを選ぶか、ランプを置く|光線 — 選擇氛圍，或在地圖上新增燈光|光照 — 选择氛围，或在地图上添加灯光|Luz — escolha um clima ou adicione luzes ao mapa|조명 — 분위기를 고르거나 등불 추가|Luce — scegli un'atmosfera o aggiungi lampade|Свет — выберите настроение или добавьте лампы

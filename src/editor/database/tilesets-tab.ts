@@ -154,6 +154,7 @@ export function tilesetTab() {
     const tileGrid = h("div", { class: "ts-tile-grid" });
     for (let i = 1; i < Assets.tiles.length; i++) {
       const tile = Assets.tiles[i];
+      if (!tile) { tileBtns.push(h("button")); continue; } // a number nothing uses any more
       const btn = h("button", { class: "ts-tile-btn", title: tile.name, onclick() { selectTile(i); } });
       const src = Assets.tileCanvas(i);
       const thumb = document.createElement("canvas");

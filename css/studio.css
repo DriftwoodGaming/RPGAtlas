@@ -46,6 +46,9 @@ body.ui-studio #toolbar { flex-wrap: nowrap; gap: 14px; padding: 6px 12px 8px; b
 .bar-btn svg { width: 20px; height: 20px; }
 .bar-btn:hover { background: var(--hover-2); color: var(--text-bright); }
 .bar-btn:disabled { opacity: 0.3; background: transparent; }
+.bar-btn.save { position: relative; }
+.bar-btn.saved { color: #8fe0a8; }
+.bar-btn.save.saved::after { content: "✓"; position: absolute; left: 22px; top: 2px; font-size: 12px; line-height: 1; }
 .bar-btn.live.sel { background: transparent; color: #8fe0a8; }
 .bar-btn.live.sel:hover { background: var(--hover-2); }
 .bar-btn.play-big { background: #2c7a44; color: #fff; padding: 0 18px; margin-left: 6px; font-size: 14px; }
@@ -123,13 +126,13 @@ body.ui-studio #mapscroll.under-stage { visibility: hidden; }
 
 /* ---------- library ---------- */
 #panel-library { padding: 0 8px 8px; }
-.lib-head { display: flex; align-items: center; gap: 10px; padding: 0 2px 7px; flex: 0 0 auto; }
+.lib-head { display: flex; align-items: flex-start; gap: 10px; padding: 0 2px 7px; flex: 0 0 auto; }
 .lib-search { width: 170px; flex: 0 0 auto; height: 30px; }
 .lib-tabs { display: flex; padding: 2px; background: var(--bg-deep); border-radius: 8px; flex: 0 0 auto; }
 .lib-tab { height: 26px; padding: 0 13px; border: 0; background: transparent; color: var(--text-mid); font-weight: 600; }
 .lib-tab:hover { color: #fff; }
-.lib-chips { display: flex; gap: 3px; overflow-x: auto; scrollbar-width: none; }
-.chip { height: 26px; padding: 0 10px; border: 0; background: transparent; color: var(--text-dim); white-space: nowrap; }
+.lib-chips { display: flex; flex-wrap: wrap; gap: 2px 3px; padding-top: 2px; }
+.chip { height: 26px; padding: 0 9px; border: 0; background: transparent; color: var(--text-dim); white-space: nowrap; }
 .chip:hover { background: var(--hover); color: var(--text-bright); }
 body.ui-studio .chip.sel { background: var(--hover-2); color: var(--gold); }
 .lib-body { flex: 1; min-height: 0; overflow-y: auto; position: relative; background: var(--panel); border-radius: 8px; }
@@ -223,6 +226,7 @@ body.ui-studio .quick button.sel { background: rgba(255,216,106,0.16); box-shado
 /* ---------- small windows ---------- */
 @media (max-width: 1250px) {
   .task-tab { padding: 0 11px; }
+  .bar-btn.save span { display: none; }
   .lib-search { width: 120px; }
   .stage-corner .stage-chip { display: none; }
 }

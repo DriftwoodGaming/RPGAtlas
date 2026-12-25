@@ -409,13 +409,13 @@ const Assets = (() => {
 
   // terrain tiles cover the whole cell and belong on the ground layer (used by the
   // editor's Auto-layer mode); everything else is decoration.
-  tiles.forEach((t) => { t.terrain = Art.isGround(t.key); if (t.art) t.category = Art.category(t.art); });
+  tiles.forEach((t) => { t.terrain = Art.isGround(t.key); if (t.art) { t.category = Art.category(t.art); t.prop = Art.prop(t.art); } });
 
   /* Newer built-in tiles: "atlas:birch", "atlas:cobblestone.terrain". The ending
      says whether you can walk on it, which is also how the play server knows. */
   const EXTRA_TILES = Art.EXTRA.map(([art, name, pass]) => {
     const terrain = Art.isGround(art);
-    return { key: "atlas:" + art + (pass ? (terrain ? ".terrain" : ".pass") : ""), name, pass, terrain, art, category: Art.category(art), draw: painted };
+    return { key: "atlas:" + art + (pass ? (terrain ? ".terrain" : ".pass") : ""), name, pass, terrain, art, category: Art.category(art), prop: Art.prop(art), draw: painted };
   });
 
   const tileCache = [];

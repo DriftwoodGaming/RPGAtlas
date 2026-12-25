@@ -10,6 +10,8 @@
 
    EXTRA lists the tiles beyond the original 58; js/assets.js gives those a
    per-project id exactly like imported art, so old maps keep every tile they had.
+   js/art-tiles-land.js (grounds, walls, roofs) and js/art-tiles-things.js (props)
+   add many more with the painters shared through AtlasArt.tileKit below.
    GPL-3.0-or-later (see LICENSE). */
 "use strict";
 
@@ -1063,6 +1065,7 @@
   function category(key) {
     const d = defs[key];
     if (!d) return "other";
+    if (d.cat) return d.cat;
     if (d.wet) return "water";
     if (d.kind === "ground") return FLOORS.has(key) || d.cls === "carpet" ? "floor" : "terrain";
     if (d.kind === "joined") return key === "forest" || key === "hedge" ? "nature" : /^(table|counter)/.test(d.cls) ? "object" : "wall";
@@ -1072,8 +1075,21 @@
   const SHINY = /^(ice|crystal|marble|wall_ice|cavewall_ice|metalfloor|mirror)/;
   const mats = {};
   function material(key) {
-    return mats[key] || (mats[key] = { water: !!(defs[key] && defs[key].wet && !defs[key].molten && !defs[key].still), shiny: SHINY.test(key), glow: GLOW.test(key) });
+    return mats[key] || (mats[key] = { water: !!(defs[key] && defs[key].wet && !defs[key].molten && !defs[key].still), shiny: SHINY.test(key) || !!(defs[key] && defs[key].shiny), glow: GLOW.test(key) || !!(defs[key] && defs[key].glow) });
   }
 
-  A.tiles = { defs, EXTRA, category, material, buffer, tileCanvas, drawCell, pick, drawChest, drawSign, flameAt, shard, has: (k) => !!defs[k], isGround: (k) => !!defs[k] && defs[k].kind === "ground" };
+  // What a tile looks like standing up as a 3D prop, and which shelf it is on.
+  // Only the tiles that say so have one; the Studio guesses for the rest.
+  function prop(key) {
+    const d = defs[key] || {};
+    return { theme: d.theme || "", size: d.size || null, flat: !!d.flat, glow: !!d.glow };
+  }
+
+  // The painters, for the files that add more tiles.
+  A.tileKit = {
+    S, INK, N, E, SO, W, ground, scatter, rough, grain, bricks, bevel, tuft, flower, grassy, blades, pebble, earth, stones, moss, liquid,
+    brickwork, planks, slabs, weave, groundTile, joined, wallEnds, wall, timber, logs, plaster, ashlar, mounted, windowOn, torchOn, flameAt, roof,
+    caveRock, fence, shelfFill, furniture, object, canopy, trunk, ROUND, jitter, tree, conifer, bush, boulder, ROCK, shard, doorPaint, bed, potShape,
+  };
+  A.tiles = { defs, prop, EXTRA, category, material, buffer, tileCanvas, drawCell, pick, drawChest, drawSign, flameAt, shard, has: (k) => !!defs[k], isGround: (k) => !!defs[k] && defs[k].kind === "ground" };
 })();

@@ -130,7 +130,13 @@ act("import-report", { label: "Import Report", tip: "Reopen the report from your
 act("save", { label: "Save Project", icon: "save", key: "Ctrl+S",
   tip: "Save your game to its folder now",
   run() {
-    desktopFlush(); // H3·A: flush to <root>/game.rpgatlas
+    // H3·A: flush to <root>/game.rpgatlas, then show a tick on the Save button.
+    void desktopFlush().then((ok) => {
+      const b = ACT.save.btn;
+      if (!ok || !b) return;
+      b.classList.add("saved");
+      setTimeout(() => b.classList.remove("saved"), 1600);
+    });
   } });
 act("export", { label: "Export Project As File…", run: exportProject });
 act("build", { label: "Export Standalone Game…", run: openStandaloneExport });

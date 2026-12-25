@@ -5,6 +5,23 @@
 export const PATCH_NOTES = [
   {
     date: "December 24, 2026",
+    title: "Hundreds of new tiles, blocks and props",
+    summary:
+      "The Library now has four times as many built-in tiles, five times as many blocks and buildings, and a Save button sits next to Undo and Redo.",
+    items: [
+      "Tiles: over 220 new grounds, waters, floors, walls, windows, doors, roofs, cliffs, fences and shop signs, from lavender fields to city roads.",
+      "Props: over 300 new trees, plants, rocks, furniture, shop goods, farm tools, treasure, seaside and modern things.",
+      "New buttons above the props sort them: Trees, Plants, Rocks, Home, Town, Farm, Dungeon, Magic, Seaside and Modern.",
+      "Blocks: over 250 new blocks, slopes, stairs, roofs, columns and ready-made buildings, such as a castle keep, a chapel, a windmill and a pyramid.",
+      "Scenes is a new group of furnished places: a bedroom, a tavern, a throne room, a market, a graveyard, a campsite and more. Place one, then double-click to change any part of it.",
+      "Save, to the right of Undo and Redo, saves your game right away and shows a tick when it is done. Ctrl+S does the same.",
+      "Lamps and other glowing props now shine in the dark as soon as you place them.",
+      "The Street Lamp in the Lamps group no longer draws two lamps on top of each other.",
+      "Your own games keep every tile they already use. The new ones are added after them.",
+    ],
+  },
+  {
+    date: "December 24, 2026",
     title: "Tinted and overhead layers show up again",
     summary:
       "Map layers with a Tint colour no longer disappear, and layers you add above the characters now show in the 3D view too.",
