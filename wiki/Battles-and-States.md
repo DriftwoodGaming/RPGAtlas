@@ -125,6 +125,28 @@ Restores HP amount, so a classic potion is simply `2d4 + 2`.
 
 ---
 
+## The menus players see
+
+You don't have to build these. Every game has them, and they use the names, icons and descriptions
+from your Database. **Database ▸ System** can hide the entries your game doesn't need.
+
+- **Skills** lists everything the party knows, with the faces of who knows it. If several heroes
+  know a skill, the player picks who uses it. Healing skills can be cast here, outside a battle.
+- **Equip** shows what a hero wears and everything in the bag that fits. Pointing at a piece shows
+  each stat before and after. **Best gear** picks what suits the hero's class: a mage gets Magic
+  before Attack.
+- **Status** draws the stats as a shape. The shaded parts show where the hero is higher or lower
+  than the party average, a friend, themselves without gear, or their next level.
+- **Items** shows what an item would do for each hero, and won't waste one on somebody who doesn't
+  need it.
+
+`Q` and `E` go from hero to hero (also `Page Up` / `Page Down`, or the shoulder buttons on a gamepad).
+
+**Tip:** players read your descriptions here. A short **Description** on each skill and item
+makes these screens much more helpful.
+
+---
+
 ## Luck and two-weapon fighting
 
 - **Luck (LUK)** is the eighth battle stat, on classes (base + growth), enemies, and

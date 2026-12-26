@@ -303,6 +303,13 @@
                 return;
               }
 
+              // The same keys that change heroes and tabs in the other menus.
+              if (k === "pagePrev" || k === "pageNext") {
+                if (focus === "buttons") focus = "quests";
+                moveGroup(k === "pageNext" ? 1 : -1);
+                return;
+              }
+
               if (k === "left") {
                 if (focus === "groups") moveGroup(-1);
                 else if (focus === "quests") {

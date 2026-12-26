@@ -161,7 +161,7 @@ export const skillsTab = () => listFormTab({
         tick("Revives fallen ally", chk(e, "revive")),
         // M3·C: the MZ escape effect — a "Smoke Bomb" style skill.
         tick("Escapes the battle", chk(e, "escapeBattle"))));
-      p.appendChild(row(field("Description (shown when choosing it in battle)", tIn(e, "desc"))));
+      p.appendChild(row(field("Description (shown when players choose it)", tIn(e, "desc"))));
       p.appendChild(h("div", { class: "dim" }, "Revive: a heal-type ally/allies skill that targets fallen (0 HP) party members and brings them back to life with its healed amount. Ordinary heals never touch the fallen."));
       // Battle animation + multi-hit + action-sequence hook (Phase 5).
       // Animation "(default FX)" keeps the legacy castFx/travel/burst effects;

@@ -236,7 +236,9 @@ function placeTracker(node: WidgetNode): void {
     Object.assign(node.el.style, dockTracker(area, stage, menu, node.el.offsetHeight));
   }
   const mine = { x: node.el.offsetLeft, y: node.el.offsetTop, w: node.el.offsetWidth, h: node.el.offsetHeight };
-  node.el.classList.toggle("covered", boxesOverlap(mine, boxOf(open)));
+  // On a small screen the party panel beside the menu can reach it too.
+  const party = ui.querySelector(".menupanel");
+  node.el.classList.toggle("covered", [open, party].some((win: any) => !!win && boxesOverlap(mine, boxOf(win))));
 }
 
 function boundValue(widget: any): { text: string; current: number; max: number } {

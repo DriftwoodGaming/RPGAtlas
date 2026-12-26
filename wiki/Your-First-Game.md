@@ -147,7 +147,7 @@ Hit **▶ Playtest** and play from the start:
 - Win a battle.
 
 Controls while playing: **Arrows/WASD** move, **Shift** dashes, **Z/Enter** confirm/interact,
-**X/Esc** open the menu or cancel. The mouse works too.
+**X/Esc** open the menu or cancel, and **Q/E** go from hero to hero in the menus. The mouse works too.
 
 Found a problem? Close the playtest, fix the event or tile, and playtest again. This loop —
 **edit, playtest, repeat** — is the whole craft of making a game.

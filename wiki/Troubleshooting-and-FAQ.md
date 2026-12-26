@@ -97,8 +97,8 @@ per player, no authoring needed):
   player's operating-system "reduce motion" setting.
 - **Text Size** (Small / Normal / Large / Huge) — scales dialogue and menu text over the game's
   authored base font size.
-- **Colorblind Assist** — switches HP/MP gauges to a colorblind-safe orange/sky-blue palette
-  (damage and healing popups always carry explicit −/+ signs, so color is never the only signal).
+- **Colorblind Assist** — switches HP/MP gauges to a colorblind-safe orange/sky-blue palette,
+  and the better/worse colors in the Equip and Status menus to blue and orange (damage and healing popups always carry explicit −/+ signs, so color is never the only signal).
 - Screen Shake (Off / Reduced / Full) and per-channel volume sliders have been there since earlier
   releases.
 

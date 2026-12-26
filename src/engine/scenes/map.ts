@@ -164,7 +164,8 @@ fns.runHudCommonEvent = runHudCommonEvent;
 
 export function updateCommonEvents(): void {
   const commonEvents = ctx.proj.commonEvents || [];
-  if (!ctx.blockingRun) {
+  // The menu may have opened earlier in this same tick; then the story waits.
+  if (!ctx.blockingRun && !ctx.menuOpen) {
     const autorun = commonEvents.find((commonEvent: any) =>
       commonEvent.trigger === "auto" &&
       commonEvent.commands.length &&
@@ -365,6 +366,7 @@ export function update(): void {
     // a player; solo still resolves their participants to the one player)
     if (
       !ctx.blockingRun &&
+      !ctx.menuOpen &&
       rt.page.trigger === "auto" &&
       rt.page.commands.length
     ) {

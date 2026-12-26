@@ -11,7 +11,12 @@ export function actionLabel(key: any): string {
   return a ? a.label : key;
 }
 
-export const isInputAction = (key: string): boolean => RA.INPUT_ACTIONS.some((a: any) => a.key === key);
+/** The action a name stands for, whatever its capitals, or "". */
+export function inputActionKey(name: any): string {
+  const key = String(name).toLowerCase();
+  const a = RA.INPUT_ACTIONS.find((x: any) => x.key.toLowerCase() === key);
+  return a ? a.key : "";
+}
 
 /** The first key or button bound to `action` on `device`, else on the other
  *  device, else the action's name. */

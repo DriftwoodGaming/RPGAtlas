@@ -11,6 +11,7 @@ export type TouchSetting = "auto" | "on" | "off";
 const LABELS: Record<string, string> = {
   up: "Up", down: "Down", left: "Left", right: "Right",
   ok: "OK", cancel: "Back", dash: "Run", attack: "Attack",
+  pagePrev: "◀", pageNext: "▶",
 };
 export function touchLabel(action: string): string {
   return LABELS[action] || action;

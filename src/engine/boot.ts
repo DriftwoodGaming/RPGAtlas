@@ -40,6 +40,7 @@ import {
 import { applyWindowTone } from "./state/window-tone.js";
 import { styleStage } from "../shared/stage-style.js";
 import {
+  applyColorAssist,
   applyMotionClass,
   applyTextScale,
   loadOptions,
@@ -299,6 +300,7 @@ async function boot(): Promise<void> {
   // track live prefers-reduced-motion changes while the option is "auto".
   applyTextScale();
   applyMotionClass();
+  applyColorAssist();
   watchMotionPreference();
   window.addEventListener("resize", fitStage);
   // touch/click-to-move (Phase 5): taps on the map canvas path the player

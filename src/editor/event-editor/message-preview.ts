@@ -11,12 +11,12 @@ import { Assets, LAYER_ORDER, RA, TILE, curMap, t, editorState as S } from "../e
 import { esc, h } from "../dom";
 import { createMessageSystem } from "../../shared/deps";
 import { drawLayerCell } from "../../shared/autotile-draw";
-import { isInputAction, promptGlyph } from "../../shared/input-prompt";
+import { inputActionKey, promptGlyph } from "../../shared/input-prompt";
 import { styleStage } from "../../shared/stage-style";
 import { gameTextProcessors } from "./text-codes";
 
 /** The stylesheet play.html loads (tests-unit/show-text.test.ts keeps them equal). */
-export const PLAY_CSS = "css/play.css?v=30";
+export const PLAY_CSS = "css/play.css?v=31";
 
 export interface MessageLook {
   name: string; text: string; face: string;
@@ -69,8 +69,8 @@ export function messagePreview(look: () => MessageLook): { el: HTMLElement; refr
   // ---- the game's message system, told about a game that has just begun ----
   const bindings = RA.mergeInputBindings(system.input, null);
   const showInputs = (html: string) => html.replace(/\\input\[(\w+)\]/gi, (_m, key) => {
-    const action = key.toLowerCase();
-    return isInputAction(action) ? promptGlyph(action, bindings, "keyboard", "xbox") : "";
+    const action = inputActionKey(key);
+    return action ? promptGlyph(action, bindings, "keyboard", "xbox") : "";
   });
   const party = (system.party || []).slice(0, 4).map((id: any) => ({ actorId: id }));
   const messages = createMessageSystem({

@@ -5,6 +5,26 @@
 export const PATCH_NOTES = [
   {
     date: "December 26, 2026",
+    title: "New Skills, Equip, Status and Items menus",
+    summary:
+      "The menus players open during a game now fill the screen, show the whole party at once, and tell you what a choice does before you make it.",
+    items: [
+      "Skills, Equip and Status open right away. They no longer ask you to pick a hero first. Q and E (Page Up and Page Down, or the shoulder buttons on a gamepad) go from hero to hero, and so do the arrow buttons and faces at the top.",
+      "Skills lists everything the party knows, with the faces of who knows it. If several heroes know a skill, you choose who uses it, and you see who is strongest and how much MP each has left.",
+      "Equip shows what a hero wears and everything in the bag that fits. Point at a piece to see every stat before and after, green for better and red for worse. Best gear and Take everything off do it all in one go.",
+      "Status draws a hero's stats as a shape. Shaded areas show where they are higher or lower than the party average, a friend, themselves without gear, or their next level. Left and Right change what they are compared with.",
+      "Items has tabs, and shows how much HP and MP each hero would get back. It won't let you waste a potion on somebody who doesn't need it.",
+      "The main menu shows HP, MP, EXP, states and rows, where you are, how long you have played, and what each entry is for. Click a hero to open their Status.",
+      "Save slots show the place, level, time played, date and party faces.",
+      "Healing spells for the whole party now reach the whole party when cast from the menu. They used to heal one hero.",
+      "Colorblind Assist now also changes the better and worse colors, to blue and orange.",
+      "A story message can no longer pop up on top of the menu when you open it at the very same moment. It waits until you close the menu.",
+      "Q and E also switch between quest groups in the Journal. If your game already uses those keys for something else, it keeps them.",
+      "Games you exported before keep the old menus. Export them again to get the new ones.",
+    ],
+  },
+  {
+    date: "December 26, 2026",
     title: "Message windows that fit their words, and text codes at the press of a button",
     summary:
       "Show Text windows shrink to fit what they say, the Dim look stays readable, and the editor shows you each message as you write it.",

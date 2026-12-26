@@ -472,7 +472,12 @@ const RA = {
     { key: "dash", label: "Dash" },
     { key: "attack", label: "Attack" },
     { key: "hud", label: "Minimap / HUD" },
+    { key: "pagePrev", label: "Previous Hero / Tab" },
+    { key: "pageNext", label: "Next Hero / Tab" },
   ],
+  // Added after games were already saving their own controls. Until someone binds
+  // them on purpose, they give way to any action that already uses the key.
+  INPUT_YIELDING: ["pagePrev", "pageNext"],
   // Default bindings. keyboard = arrays of KeyboardEvent.code; gamepad = arrays of PAD_BUTTONS
   // names. Attack keeps F for older players and J for the previous remappable-action default.
   defaultInput() {
@@ -483,6 +488,7 @@ const RA = {
         ok: ["KeyZ", "Enter", "Space"], cancel: ["KeyX", "Escape"],
         dash: ["ShiftLeft", "ShiftRight"], attack: ["KeyF", "KeyJ"],
         hud: ["KeyM"],
+        pagePrev: ["KeyQ", "PageUp"], pageNext: ["KeyE", "PageDown"],
       },
       gamepad: {
         // Directions bind both the D-Pad and the left stick (the poller synthesizes
@@ -491,6 +497,7 @@ const RA = {
         left: ["dpad_left", "lstick_left"], right: ["dpad_right", "lstick_right"],
         ok: ["face_south"], cancel: ["face_east"], dash: ["face_west"], attack: ["face_north"],
         hud: ["select"],
+        pagePrev: ["bumper_l"], pageNext: ["bumper_r"],
       },
       stickDeadzone: 0.5,
     };
@@ -519,6 +526,12 @@ const RA = {
       }
       if (override.stickDeadzone != null) out.stickDeadzone = override.stickDeadzone;
     }
+    for (const dev of ["keyboard", "gamepad"]) {
+      for (const key of this.INPUT_YIELDING) {
+        out[dev][key] = out[dev][key].filter((code) =>
+          !this.INPUT_ACTIONS.some((a) => a.key !== key && out[dev][a.key].includes(code)));
+      }
+    }
     return out;
   },
   // Returns the action a key/button is already bound to on a device, or null. Ignores
@@ -543,7 +556,7 @@ const RA = {
     ArrowUp: "Up Arrow", ArrowDown: "Down Arrow", ArrowLeft: "Left Arrow", ArrowRight: "Right Arrow",
     Enter: "Enter", Space: "Space", Escape: "Esc", Tab: "Tab", Backspace: "Backspace",
     ShiftLeft: "L-Shift", ShiftRight: "R-Shift", ControlLeft: "L-Ctrl", ControlRight: "R-Ctrl",
-    AltLeft: "L-Alt", AltRight: "R-Alt",
+    AltLeft: "L-Alt", AltRight: "R-Alt", PageUp: "Page Up", PageDown: "Page Down",
   },
   PAD_LABELS: {
     face_south: "Face Down (A)", face_east: "Face Right (B)", face_west: "Face Left (X)", face_north: "Face Up (Y)",
@@ -608,7 +621,7 @@ const RA = {
     ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→",
     Space: "␣", Enter: "↵", Escape: "Esc", Backspace: "⌫", Tab: "⇥",
     ShiftLeft: "⇧", ShiftRight: "⇧", ControlLeft: "Ctrl", ControlRight: "Ctrl",
-    AltLeft: "Alt", AltRight: "Alt",
+    AltLeft: "Alt", AltRight: "Alt", PageUp: "PgUp", PageDown: "PgDn",
   },
   glyphText(device, code, family) {
     if (device === "gamepad" && family && family !== "xbox") {

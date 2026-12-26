@@ -42,7 +42,7 @@ assert.equal(def.stickDeadzone, 0.5);
 // Every action has a keyboard + gamepad binding array. "hud" toggles the
 // minimap/quest-tracker HUD (Phase 5).
 const actions = clone(evaluate("RA.INPUT_ACTIONS")).map((a) => a.key);
-assert.deepEqual(actions, ["up", "down", "left", "right", "ok", "cancel", "dash", "attack", "hud"]);
+assert.deepEqual(actions, ["up", "down", "left", "right", "ok", "cancel", "dash", "attack", "hud", "pagePrev", "pageNext"]);
 for (const a of actions) {
   assert.ok(Array.isArray(def.keyboard[a]) && def.keyboard[a].length, "keyboard binding for " + a);
   assert.ok(Array.isArray(def.gamepad[a]) && def.gamepad[a].length, "gamepad binding for " + a);
@@ -109,7 +109,12 @@ assert.deepEqual(
 const m = `RA.mergeInputBindings(${base}, null)`;
 assert.equal(evaluate(`RA.inputConflict(${m}, "keyboard", "KeyZ", null)`), "ok", "KeyZ is bound to ok");
 assert.equal(evaluate(`RA.inputConflict(${m}, "keyboard", "KeyZ", "ok")`), null, "exceptAction ignores self");
-assert.equal(evaluate(`RA.inputConflict(${m}, "keyboard", "KeyQ", null)`), null, "unbound key is free");
+assert.equal(evaluate(`RA.inputConflict(${m}, "keyboard", "KeyB", null)`), null, "unbound key is free");
+// The hero-switching keys give way to a game (or player) that already uses Q or a bumper.
+const yielded = clone(evaluate(`RA.mergeInputBindings({ keyboard: { attack: ["KeyQ"] } }, { gamepad: { dash: ["bumper_r"] } })`));
+assert.deepEqual(yielded.keyboard.attack, ["KeyQ"], "the game keeps its own Q");
+assert.deepEqual(yielded.keyboard.pagePrev, ["PageUp"], "pagePrev gives up Q");
+assert.deepEqual(yielded.gamepad.pageNext, [], "pageNext gives up the bumper");
 assert.equal(evaluate(`RA.inputConflict(${m}, "gamepad", "face_east", null)`), "cancel", "face_east is bound to cancel");
 assert.equal(evaluate(`RA.inputConflict(${m}, "gamepad", "start", null)`), null, "start is unbound by default (no longer shares cancel)");
 
