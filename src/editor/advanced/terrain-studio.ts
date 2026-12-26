@@ -25,7 +25,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { editorState as S, t, TILE } from "../editor-state";
-import { h } from "../dom";
+import { h, tick, ticks } from "../dom";
 import { modal } from "../modals";
 import { touch } from "../persistence";
 import { flashStatus } from "../map-editor/status";
@@ -112,7 +112,7 @@ export function openTerrainStudio(): void {
   ) as HTMLElement;
   const m = modal({
     title: "Terrain & Autotile Studio",
-    class: "studio-modal",
+    class: "roomy studio-modal",
     wide: true,
     content,
     footer,
@@ -139,7 +139,7 @@ function render(): void {
     railEl!.appendChild(h("div", {
       class: "studio-step" + (i === step ? " sel" : "") + (i < step ? " done" : ""),
       onclick: () => { step = i as Step; render(); },
-    }, h("span", { class: "studio-step-n" }, String(i + 1)), t(key)));
+    }, h("span", { class: "studio-step-n" }, String(i + 1)), t(key).replace(/^[^:：]*[:：]\s*/, ""))); // the window title already says Studio
   });
   paneEl.innerHTML = "";
   paneEl.appendChild([stepSource, stepLayout, stepTypes, stepRules, stepPreview][step]());
@@ -216,24 +216,21 @@ function stepTypes(): HTMLElement {
     oninput(e: any) { st.name = e.target.value; },
   }) as HTMLInputElement;
   const chk = (label: string, key: keyof StudioState, help?: string) =>
-    h("label", { class: "studio-chk" },
-      h("input", {
-        type: "checkbox", ...(st[key] ? { checked: "checked" } : {}),
-        onchange(e: any) { (st as any)[key] = e.target.checked; },
-      }),
-      t(label), help ? h("span", { class: "dim studio-chk-help" }, " " + t(help)) : "",
-    );
+    tick(label, h("input", {
+      type: "checkbox", ...(st[key] ? { checked: "checked" } : {}),
+      onchange(e: any) { (st as any)[key] = e.target.checked; },
+    }), help && t(help).replace(/^[(（]|[)）]$/g, "").replace(/^./u, (c: string) => c.toUpperCase())); // it stands on its own line
   return h("div", { class: "studio-step-pane" },
     h("h3", null, t("Terrain")),
     h("div", { class: "studio-row" }, h("label", null, t("Name")), nameIn),
-    h("div", { class: "studio-chks" },
+    ticks(
       chk("Whole-cell terrain", "terrain", "(paints to the ground under Auto)"),
       chk("Walkable", "pass"),
     ),
     h("h4", null, t("Pattern completion")),
     h("p", { class: "studio-help" },
       t("Derive missing shapes by mirroring / rotating the tiles you drew.")),
-    h("div", { class: "studio-chks" },
+    ticks(
       chk("Allow horizontal flip", "allowFlipH"),
       chk("Allow vertical flip", "allowFlipV"),
       chk("Allow rotation", "allowRot"),
@@ -276,8 +273,7 @@ function stepRules(): HTMLElement {
   return h("div", { class: "studio-step-pane" },
     h("h3", null, t("Rules")),
     h("h4", null, t("Animation")),
-    h("p", { class: "studio-help" }, t("Cycle through frames laid across the sheet (like RPG-Maker A1 water).")),
-    h("label", { class: "studio-chk" }, animChk, t("Animate this terrain")),
+    ticks(tick("Animate this terrain", animChk, "Cycle through frames laid across the sheet (like RPG-Maker A1 water).")),
     st.animOn ? h("div", { class: "studio-row" },
       h("label", null, t("Frames")), framesIn,
       h("label", null, t("FPS")), fpsIn,
@@ -303,10 +299,12 @@ function stepPreview(): HTMLElement {
   return h("div", { class: "studio-step-pane studio-preview" },
     h("h3", null, t("Preview")),
     h("p", { class: "studio-help" }, t("This is exactly how the terrain paints in the map.")),
-    st.sheet ? cv : h("div", { class: "studio-drop-hint" }, t("Pick a source sheet first.")),
-    h("div", { class: "studio-checks" },
-      ...checks.map((c) => h("div", { class: "studio-check " + (c.ok ? "ok" : "warn") },
-        c.ok ? "✓ " : "⚠ ", t(c.label))),
+    h("div", { class: "studio-preview-row" },
+      st.sheet ? cv : h("div", { class: "studio-drop-hint" }, t("Pick a source sheet first.")),
+      h("div", { class: "studio-checks" },
+        ...checks.map((c) => h("div", { class: "studio-check " + (c.ok ? "ok" : "warn") },
+          c.ok ? "✓ " : "⚠ ", t(c.label))),
+      ),
     ),
   ) as HTMLElement;
 }

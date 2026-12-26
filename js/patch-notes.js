@@ -5,6 +5,18 @@
 export const PATCH_NOTES = [
   {
     date: "December 25, 2026",
+    title: "Easier to read Terrain Studio and Asset Browser",
+    summary:
+      "Terrain & Autotile Studio and the Asset Browser are bigger, with larger text and tidier layouts.",
+    items: [
+      "Terrain & Autotile Studio stays the same size on every step, and its options have their tick boxes on the left.",
+      "The last step shows its check list beside the preview.",
+      "The Asset Browser has bigger pictures and buttons, and fills more of the screen.",
+      "Unused only is now a tick box, so you can see at a glance whether it is on.",
+    ],
+  },
+  {
+    date: "December 25, 2026",
     version: "2.4.2",
     title: "RPGAtlas 2.4.2, with an easier to read Dialogue & Cutscenes window",
     summary:
