@@ -4,6 +4,16 @@
 
 export const PATCH_NOTES = [
   {
+    date: "December 26, 2026",
+    title: "Battle effects stay on target in large windows",
+    summary:
+      "Damage numbers and spell effects now appear on the right fighter, whatever size the game window is.",
+    items: [
+      "In a large or small game window, damage numbers, spell bursts and battle animations used to land away from their target or off the screen. They now land where they should.",
+      "Games you exported before keep the old behavior. Export them again to get the fix.",
+    ],
+  },
+  {
     date: "December 25, 2026",
     version: "2.6.0",
     title: "RPGAtlas 2.6.0, with a new Atlas Quest to play",

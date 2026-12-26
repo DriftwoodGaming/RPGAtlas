@@ -4,7 +4,7 @@
    monolith in Phase 1 (as src/engine/scenes/battle-fx.ts) and moved to shared
    in Phase 5 Stage A so the animation player and the editor's animation
    preview can drive the same primitives; src/engine/scenes/battle-fx.ts
-   re-exports from here. Every Phase-1 effect function body is unchanged.
+   re-exports from here.
 
    Phase 5 additions (additive only):
    - fxPoint() also accepts a plain {x,y} point (already in `win` coordinate
@@ -51,7 +51,11 @@ export function createBattleFx(win: any, fxLayer: any): any {
   }
   function fxPoint(target: any): any {
     const wr = win.getBoundingClientRect();
-    if (!target) return { x: wr.width * 0.5, y: wr.height * 0.42 };
+    // Rects are measured on screen, after the stage has been scaled to fit the
+    // window. The effects are placed inside the stage, before that scale, so
+    // divide it back out or they drift away from their target.
+    const scale = wr.width / win.offsetWidth || 1;
+    if (!target) return { x: (wr.width * 0.5) / scale, y: (wr.height * 0.42) / scale };
     // Phase 5: plain {x,y} points (already win-relative) pass through — the
     // map animation glue computes entity screen positions itself.
     if (typeof target.x === "number" && typeof target.y === "number" && !target.getBoundingClientRect) {
@@ -59,8 +63,8 @@ export function createBattleFx(win: any, fxLayer: any): any {
     }
     const r = target.getBoundingClientRect();
     return {
-      x: r.left - wr.left + r.width * 0.5,
-      y: r.top - wr.top + r.height * 0.43,
+      x: (r.left - wr.left + r.width * 0.5) / scale,
+      y: (r.top - wr.top + r.height * 0.43) / scale,
     };
   }
   function burst(target: any, kind: any, opts?: any): void {
