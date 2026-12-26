@@ -1820,10 +1820,11 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 .roomy .minilist { gap: 7px; align-items: flex-start; }
 .roomy .minirow { flex-wrap: wrap; }
 .roomy .dbsubtabs { position: sticky; top: 0; z-index: 3; gap: 4px; padding: 6px 0 9px; margin-bottom: 14px; background: var(--modal-bg); }
+:is(.map-props, .resource-modal, .audio-modal) .dbsubtabs { padding-top: 14px; } /* no gap above for scrolled things to show in */
 .roomy .dbsubtabs button { padding: 6px 14px; }
 .roomy .artsel select { max-width: 270px; }
 .roomy .cmdlist { max-height: 46vh; }
-.map-props > .modal-body { flex: 1; min-height: 0; padding: 8px 20px 20px; }
+.map-props > .modal-body { flex: 1; min-height: 0; padding: 0 20px 20px; }
 .modal.map-props { width: 780px; height: min(780px, 92vh); }
 .db-modal .dblist li { min-height: 34px; padding: 4px 10px; gap: 7px; }
 .db-modal .dbbtns button { padding: 5px 11px; font-size: var(--fs-small); }
@@ -1972,3 +1973,20 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 @media (max-width: 900px) {
   .assetbrowser .ab-rail { min-width: 130px; padding: 10px 6px; }
 }
+
+/* ---- Resource Manager and Audio Manager ---- */
+.modal:is(.resource-modal, .audio-modal) { width: min(1160px, 96vw); max-width: 96vw; height: min(860px, 94vh); max-height: 94vh; }
+:is(.resource-modal, .audio-modal) > .modal-body { flex: 1; min-height: 0; padding: 0 20px 20px; }
+.resource-modal .res-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.resource-modal .res-grid { margin-top: 14px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; max-height: none; overflow: visible; }
+.resource-modal .res-cell { padding: 11px; gap: 8px; border-radius: 8px; font-size: 14px; }
+.resource-modal .res-pic { width: 100%; height: 112px; display: flex; align-items: center; justify-content: center; background: var(--bg); border-radius: 6px; overflow: hidden; }
+.resource-modal .res-cell canvas { max-width: 100%; max-height: 104px; background: none; }
+.resource-modal .res-name { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; color: var(--text); }
+.resource-modal .res-cell .mini { margin-top: auto; padding: 4px 16px; }
+.audio-modal .audio-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 9px; margin-top: 12px; }
+.audio-modal .subhead + .audio-grid { margin-top: 0; }
+.audio-modal .audio-grid button { padding: 9px 13px; overflow-wrap: anywhere; }
+.audio-modal .audio-foot { align-items: center; gap: 14px; }
+.audio-modal .audio-foot .dim { flex: 1; min-width: 0; margin: 0; font-size: 13px; }
+.audio-modal .audio-foot button { flex: none; }
