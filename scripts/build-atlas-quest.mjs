@@ -193,7 +193,8 @@ const page = (charset, commands, more = {}) => ({
 const gone = (cond) => page("", [], { cond, priority: "below", through: true });
 const step = (commands, cond) => page("", commands, { cond, trigger: "touch", priority: "below", through: true });
 
-const say = (name, ...lines) => ({ t: "text", name, text: lines.join("\n") });
+const FIT = { shrinkWidth: true, shrinkHeight: true }; // message windows only as big as their words
+const say = (name, ...lines) => ({ t: "text", ...FIT, name, text: lines.join("\n") });
 const tell = (...lines) => say("", ...lines);
 const se = (name) => ({ t: "se", name });
 const wait = (frames) => ({ t: "wait", frames });
@@ -289,8 +290,8 @@ function village() {
     page("", [
       { t: "access", kind: "menu", enabled: false },
       wait(30),
-      { t: "text", name: "", background: 1, position: 1, text: "For a hundred years, one lamp has watched over\n\\c[2]Driftwood Shore\\c[0] and guided every boat home." },
-      { t: "text", name: "", background: 1, position: 1, text: "Last night, for the first time,\nthe lighthouse went dark." },
+      { t: "text", ...FIT, name: "", background: 1, position: 1, text: "For a hundred years, one lamp has watched over\n\\c[2]Driftwood Shore\\c[0] and guided every boat home." },
+      { t: "text", ...FIT, name: "", background: 1, position: 1, text: "Last night, for the first time,\nthe lighthouse went dark." },
       steps("player", "up", "up", "up"),
       say(R, "\\n[1]! Good, you're awake.", "The lighthouse has lost its crystal, and a fog", "is creeping inland. Nobody dares to sail."),
       say(R, "There is only one place to find another:", "\\c[2]Whispering Cave\\c[0], beyond the woods to the north.", "Bring back a crystal, and we can light the lamp."),

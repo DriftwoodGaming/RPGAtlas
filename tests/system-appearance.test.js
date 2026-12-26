@@ -43,10 +43,10 @@ const legacy = evaluate(`RA.migrateProject({
 assert.equal(legacy.system.windowColor, "#12182e", "migration backfills legacy projects");
 
 const systemTabSource = fs.readFileSync("src/editor/database/system-tab.ts", "utf8");
-// applyScreenSettings and the window palette moved to src/engine/boot.ts in
-// Phase 1 Stage B; the System tab editor moved to database/system-tab.ts in
+// The window palette lives in src/shared/stage-style.ts, which the game and the
+// editor's Show Text preview share; the System tab editor moved to database/system-tab.ts in
 // Stage C Package 3.
-const engineSource = fs.readFileSync("src/engine/boot.ts", "utf8");
+const engineSource = fs.readFileSync("src/shared/stage-style.ts", "utf8");
 const playCss = fs.readFileSync("css/play.css", "utf8");
 assert.match(systemTabSource, /field\("Window color"/, "System tab exposes the color picker");
 assert.match(engineSource, /RA\.windowColorPalette\(s\.windowColor\)/,

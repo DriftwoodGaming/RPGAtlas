@@ -25,7 +25,14 @@
 </nav>
 <main>
 <h1 id="message-text-codes">Message Text Codes</h1>
-<p>Message windows (<strong>Show Text</strong> and <strong>Show Choices</strong>) aren't limited to plain words. You can weave in the player's data, icons, colors, and formatting using short <strong>text codes</strong>. Type them right into the message text.</p>
+<p>Message windows (<strong>Show Text</strong> and <strong>Show Choices</strong>) aren't limited to plain words. You can weave in the player's data, icons, colors, and formatting using short <strong>text codes</strong>. Let the buttons above the text box put them in for you, or type them yourself.</p>
+<hr>
+<h2 id="the-buttons-and-the-preview">The buttons and the preview</h2>
+<p>Open a <strong>Show Text</strong> command. Above the text box is a row of buttons:</p>
+<table><thead><tr><th>Button</th><th>What it does</th></tr></thead><tbody><tr><td><strong>B</strong> and <em>I</em></td><td>Make the selected words <strong>bold</strong> or <em>italic</em>. Press again to undo it.</td></tr><tr><td><strong>Color</strong></td><td>Pick a color for the selected words, or choose your own.</td></tr><tr><td><strong>Icon…</strong></td><td>Put a small picture in the text.</td></tr><tr><td><strong>A+</strong> and <strong>A−</strong></td><td>Make the selected words bigger or smaller.</td></tr><tr><td><strong>Insert</strong></td><td>Add a hero's name, a party member's name, a variable's number, the gold, or the picture of a button.</td></tr><tr><td><strong>Pauses</strong></td><td>Stop for a moment, wait for a button, show words all at once, or close the window by itself.</td></tr><tr><td><strong>Clear</strong></td><td>Take the colors, sizes and pauses out of the selected words. With nothing selected, it clears the whole message.</td></tr></tbody></table>
+<p>Select some words first, then press a button. <strong>Ctrl+Z</strong> takes a change back.</p>
+<p>The <strong>Preview</strong> shows the message on your map, just as players will see it, and changes while you type. <strong>Play</strong> types the message out with its pauses. <strong>Whole screen</strong> shows the full game screen, so you can see where the window sits. Effects from plugins you added yourself appear in the game, not in the preview.</p>
+<p><strong>Show Choices</strong> and the text box in <a href="Dialogue-and-Cutscenes.html">Dialogue & Cutscenes</a> have the same buttons, without the preview.</p>
 <hr>
 <h2 id="built-in-codes">Built-in codes</h2>
 <p>These work out of the box:</p>
@@ -38,7 +45,12 @@
 <p>These are handy for dramatic timing — <code>That was\| ...unexpected.</code> pauses a beat before the reveal. (Coming from RPG Maker? These are the same <code>\{ \} \. \| \! \&gt; \&lt; \^</code> codes, and MZ's <code>\PX</code>/<code>\PY</code>/<code>\FS</code> are understood too.)</p>
 <h3 id="window-look-and-position">Window look and position</h3>
 <p><strong>Show Text</strong> has two dropdowns beside the message box:</p>
-<ul><li><strong>Window</strong> — <em>Window</em> (the normal frame), <em>Dim</em> (a soft shaded backdrop), or <em>Transparent</em> (just the text, no frame).</li><li><strong>Position</strong> — <em>Top</em>, <em>Middle</em>, or <em>Bottom</em> (the default) of the screen.</li></ul>
+<ul><li><strong>Window</strong> — <em>Window</em> (the normal frame), <em>Dim</em> (a dark shade that stays behind every line), or <em>Transparent</em> (just the text, no frame).</li><li><strong>Position</strong> — <em>Top</em>, <em>Middle</em>, or <em>Bottom</em> (the default) of the screen.</li></ul>
+<h3 id="auto-shrink">Auto-shrink</h3>
+<p>Two tick boxes in <strong>Show Text</strong> make the window only as big as it needs to be:</p>
+<ul><li><strong>Auto-shrink width</strong> — as wide as the longest line. Off: the full width of the screen.</li><li><strong>Auto-shrink height</strong> — as tall as the text. Off: room for four lines.</li></ul>
+<p>Both are on for every new message, and you can turn off either one. The window has its final size from the first letter, so it does not grow while the text types out. Very long lines still wrap at the full width.</p>
+<p>Messages you made in an older version of RPGAtlas keep their full size. Open one and tick the boxes to shrink it. Messages imported from RPG Maker also keep their full size.</p>
 <p><strong>Example</strong></p>
 <pre><code>\n[1]: I've saved up \v[5] \g already!</code></pre>
 <p>…might render as <em>"Rowan: I've saved up 250 gold already!"</em> depending on your data.</p>
@@ -48,7 +60,7 @@
 <table><thead><tr><th>Code</th><th>Effect</th></tr></thead><tbody><tr><td><code>\i[n]</code></td><td>Inline <strong>icon</strong> number <code>n</code> from the icon sheet</td></tr><tr><td><code>\c[n]</code></td><td>Switch text <strong>color</strong> to palette color <code>n</code></td></tr><tr><td><code>[b]…[/b]</code></td><td><strong>Bold</strong></td></tr><tr><td><code>[i]…[/i]</code></td><td><em>Italic</em></td></tr><tr><td><code>[color=#ff8800]…[/color]</code></td><td>Custom <strong>color</strong></td></tr><tr><td><code>[size=20]…[/size]</code></td><td>Custom <strong>font size</strong></td></tr></tbody></table>
 <p><strong>Example</strong></p>
 <pre><code>You received \i[12] [b]Mythril Sword[/b]! [color=#7fd]Its edge gleams.[/color]</code></pre>
-<blockquote><p>Because this is a plugin, it's also a great model for <a href="Plugins.html">writing your own</a>. If you ever disable Atlas_TextCodes in the Plugin Manager, the <code>\i</code>, <code>\c</code>, and BBCode features turn off (the built-in <code>\v</code>, <code>\n</code>, <code>\p</code>, <code>\g</code>, <code>\$</code> and the size/pacing codes keep working).</p></blockquote>
+<blockquote><p>Because this is a plugin, it's also a great model for <a href="Plugins.html">writing your own</a>. If you ever disable Atlas_TextCodes in the Plugin Manager, the <code>\i</code>, <code>\c</code>, and BBCode features turn off (the built-in <code>\v</code>, <code>\n</code>, <code>\p</code>, <code>\g</code>, <code>\$</code> and the size/pacing codes keep working). The Show Text window then offers a <strong>Turn on</strong> button to bring them back.</p></blockquote>
 <hr>
 <h2 id="asking-the-player-for-input">Asking the player for input</h2>
 <p>Three commands (under <strong>Add Command</strong>, near the bottom of the list) pause the game and let the player answer back:</p>

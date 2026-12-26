@@ -76,7 +76,7 @@ test.describe("Project Manager — surface & boot gate (H2·A)", () => {
     await expect(page.locator("#menubar")).toBeVisible();
     await expect(page.locator("#mapcanvas")).toBeVisible();
     // Window title tracks the opened game's display name (its system.title).
-    await expect(page).toHaveTitle("Atlas Quest — RPGAtlas");
+    await expect(page).toHaveTitle("Atlas Quest RPGAtlas");
   });
 });
 
@@ -110,7 +110,7 @@ test.describe("Project Manager — New Project flow (H2·B)", () => {
     // The editor boots on the freshly scaffolded game.
     await expect(page.locator(".pm-overlay")).toHaveCount(0);
     await expect(page.locator("#save-ind")).toBeVisible();
-    await expect(page).toHaveTitle("Bug Quest — RPGAtlas");
+    await expect(page).toHaveTitle("Bug Quest RPGAtlas");
 
     // The fake FS recorded the project folder + a recents entry.
     const state = await page.evaluate(() => ({
@@ -206,7 +206,7 @@ test.describe("Project Manager — Open flow & rewiring (H2·C)", () => {
 
     // Boot Game A.
     await page.locator(".pm-recent", { hasText: "Game A" }).click();
-    await expect(page).toHaveTitle("Atlas Quest — RPGAtlas");
+    await expect(page).toHaveTitle("Atlas Quest RPGAtlas");
 
     // File ▸ Open → pick Game B from recents → the window reloads cleanly into B
     // (no double-bound listeners), title tracks B's display name.
@@ -216,7 +216,7 @@ test.describe("Project Manager — Open flow & rewiring (H2·C)", () => {
     await page.locator(".pm-recent", { hasText: "Game B" }).click();
 
     await expect(page.locator("#save-ind")).toBeVisible();
-    await expect(page).toHaveTitle("Game Beta — RPGAtlas");
+    await expect(page).toHaveTitle("Game Beta RPGAtlas");
     await expect(page.locator(".pm-overlay")).toHaveCount(0);
   });
 
@@ -236,7 +236,7 @@ test.describe("Project Manager — Open flow & rewiring (H2·C)", () => {
       docs: { [A]: atlasQuestJson(), [B]: bDoc },
     });
     await page.locator(".pm-recent", { hasText: "Game A" }).click();
-    await expect(page).toHaveTitle("Atlas Quest — RPGAtlas");
+    await expect(page).toHaveTitle("Atlas Quest RPGAtlas");
     await expect(page.locator("#save-ind")).toHaveText(/^✓ /);
 
     // Paint a tile so Game A has an edit whose debounced autosave has NOT fired yet.
@@ -256,7 +256,7 @@ test.describe("Project Manager — Open flow & rewiring (H2·C)", () => {
     await page.locator(".menu-drop .menu-item", { hasText: "Open Project" }).click();
     await page.locator(".modal-btns button", { hasText: "OK" }).click();
     await page.locator(".pm-recent", { hasText: "Game B" }).click();
-    await expect(page).toHaveTitle("Game Beta — RPGAtlas");
+    await expect(page).toHaveTitle("Game Beta RPGAtlas");
 
     const after = await page.evaluate(
       (r) => JSON.parse(localStorage.getItem("atlas.fakehost.docs"))[r],
@@ -381,7 +381,7 @@ test.describe("Crash recovery (H3·B)", () => {
 
     // Boots on the rescued mirror, and the recovered work is written back to the folder.
     await expect(page.locator("#save-ind")).toBeVisible();
-    await expect(page).toHaveTitle("Rescued Draft — RPGAtlas");
+    await expect(page).toHaveTitle("Rescued Draft RPGAtlas");
     await expect(page.locator("#save-ind")).toHaveText(/^✓ /);
     expect(titleOf(await folderDocOf(page))).toBe("Rescued Draft");
   });
@@ -392,7 +392,7 @@ test.describe("Crash recovery (H3·B)", () => {
 
     await page.locator(".modal-btns button", { hasText: "Use the saved game" }).click();
     await expect(page.locator("#save-ind")).toBeVisible();
-    await expect(page).toHaveTitle("Saved To Disk — RPGAtlas");
+    await expect(page).toHaveTitle("Saved To Disk RPGAtlas");
     // The folder file was never rewritten (recovered=false → not dirty → no folder write).
     expect(await folderDocOf(page)).toBe(seed);
   });
@@ -401,7 +401,7 @@ test.describe("Crash recovery (H3·B)", () => {
     await seedCrash(page, { folderTitle: "Saved To Disk", mirrorTitle: "Stale Mirror", folderConfirmed: true });
     // No recovery prompt: the folder document boots straight through.
     await expect(page.locator("#save-ind")).toBeVisible();
-    await expect(page).toHaveTitle("Saved To Disk — RPGAtlas");
+    await expect(page).toHaveTitle("Saved To Disk RPGAtlas");
     await expect(page.locator(".modal-title", { hasText: "Bring your changes back?" })).toHaveCount(0);
   });
 });
@@ -439,7 +439,7 @@ test.describe("External changes on focus (H3·B)", () => {
 
     // Reloads cleanly into the newer version.
     await expect(page.locator("#save-ind")).toBeVisible();
-    await expect(page).toHaveTitle("Version Two — RPGAtlas");
+    await expect(page).toHaveTitle("Version Two RPGAtlas");
   });
 
   test("an external edit while YOU have unsaved changes → conflict; Keep my version wins", async ({ page }) => {
@@ -501,7 +501,7 @@ test.describe("External changes on focus (H3·B)", () => {
     // Boots straight into the disk version — no crash-recovery prompt trying to
     // resurrect the discarded edits, and the folder still holds the disk version.
     await expect(page.locator("#save-ind")).toBeVisible();
-    await expect(page).toHaveTitle("Theirs — RPGAtlas");
+    await expect(page).toHaveTitle("Theirs RPGAtlas");
     await expect(page.locator(".modal-title", { hasText: "Bring your changes back?" })).toHaveCount(0);
     expect(titleOf(await folderDocOf(page))).toBe("Theirs");
   });
@@ -569,7 +569,7 @@ test.describe("Project Manager — fake-host coverage (H2·D)", () => {
     await expect(recent).toBeVisible();
     await recent.click();
     await expect(page.locator("#save-ind")).toBeVisible();
-    await expect(page).toHaveTitle("Reopen Me — RPGAtlas");
+    await expect(page).toHaveTitle("Reopen Me RPGAtlas");
   });
 
   test("Open Project → Browse opens the chosen game folder", async ({ page }) => {
@@ -579,7 +579,7 @@ test.describe("Project Manager — fake-host coverage (H2·D)", () => {
 
     await page.locator(".pm-bigbtn", { hasText: "Open Project" }).click();
     await expect(page.locator("#save-ind")).toBeVisible();
-    await expect(page).toHaveTitle("Atlas Quest — RPGAtlas");
+    await expect(page).toHaveTitle("Atlas Quest RPGAtlas");
   });
 
   test("Browse into a folder with no game shows the friendly not-a-project message", async ({ page }) => {
@@ -647,7 +647,7 @@ test.describe("Legacy → folder migration (H6·A)", () => {
 
     // The editor boots on the freshly scaffolded folder game (title tracks it, gate opens).
     await expect(page.locator("#save-ind")).toBeVisible({ timeout: 20_000 });
-    await expect(page).toHaveTitle("Atlas Quest — RPGAtlas");
+    await expect(page).toHaveTitle("Atlas Quest RPGAtlas");
     // The H4 bridge copied the used global-library asset into the new folder (self-contained).
     await expect(page.locator(".modal-title", { hasText: "We tidied up your game" })).toBeVisible({
       timeout: 20_000,

@@ -77,6 +77,7 @@ Events are how *things happen* in your game. Let's make an NPC.
 4. In the command list, click **+** and choose **Show Text**.
    - Type what they say, e.g. `Welcome to Atlasville, traveler!`
    - Optionally pick a **face** portrait and a **name** for the speaker.
+   - The **Preview** shows how it will look in the game.
 5. Click **OK** to save the event.
 
 **Try it:** hit **▶ Playtest**, walk up to the villager, face them, and press **Z** or **Enter**.

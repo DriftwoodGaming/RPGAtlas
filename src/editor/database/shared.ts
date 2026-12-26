@@ -457,59 +457,62 @@ export function nameRefresher(e: any, redrawList: any) {
 export function iconPickerField(entry: any, redrawList: any) {
   if (entry.icon == null) entry.icon = 0;
   const preview = h("span", { class: "icon-preview-wrap" }, Assets.iconSpan(entry.icon, "icon-preview"));
+  const use = (index: number) => {
+    entry.icon = index;
+    touch();
+    redrawList();
+    preview.innerHTML = "";
+    preview.appendChild(Assets.iconSpan(index, "icon-preview"));
+  };
   const button = h("button", { class: "icon-pick-button", onclick(ev: any) {
     ev.preventDefault();
-    const grid = h("div", { class: "icon-picker-grid" });
-    const note = h("span", { class: "dim icon-picker-note" }, "Add 32×32 images or sheets arranged in 32×32 cells.");
-    const input = h("input", {
-      type: "file", accept: "image/png,image/webp,image/jpeg", multiple: "", hidden: "",
-      async onchange(ev: any) {
-        const files = Array.from(ev.target.files || []) as File[];
-        ev.target.value = "";
-        if (!files.length) return;
-        try {
-          const result = await addProjectIcons(S.proj, files, Assets);
-          entry.icon = result.firstIndex;
-          touch();
-          redrawList();
-          preview.innerHTML = "";
-          preview.appendChild(Assets.iconSpan(entry.icon, "icon-preview"));
-          renderGrid();
-          note.textContent = "Added " + result.added + " icon" + (result.added === 1 ? "" : "s") + " and selected Icon " + result.firstIndex + ".";
-          flashStatus("Added " + result.added + " custom icon" + (result.added === 1 ? "" : "s"));
-        } catch (error: any) {
-          alert("Icons could not be added: " + error.message);
-        }
-      },
-    });
-    let picker: any = null;
-    function renderGrid() {
-      grid.innerHTML = "";
-      for (let i = 0; i < Assets.ICON_COUNT; i++) {
-        grid.appendChild(h("button", {
-          class: "icon-choice" + (i === entry.icon ? " sel" : ""),
-          title: "Icon " + i,
-          onclick() {
-            entry.icon = i;
-            touch();
-            redrawList();
-            preview.innerHTML = "";
-            preview.appendChild(Assets.iconSpan(i, "icon-preview"));
-            picker.close();
-          },
-        }, Assets.iconSpan(i)));
-      }
-    }
-    renderGrid();
-    picker = modal({
-      title: "Choose Icon",
-      content: h("div", null,
-        h("div", { class: "icon-picker-tools" },
-          h("button", { class: "primary", onclick() { input.click(); } }, "Add Icons…"), note, input),
-        grid),
-      wide: true,
-      buttons: [{ label: "Cancel" }],
-    });
+    openIconPicker(entry.icon, use, use);
   } }, preview, h("span", null, "Choose Icon"));
   return h("div", { class: "fld icon-field" }, h("span", null, "Icon"), button);
+}
+
+/** The wall of icons, with a button to add your own. `onAdded` hears about the
+ *  first of the new ones; the wall stays open so it can be picked. */
+export function openIconPicker(current: number, onPick: (index: number) => void, onAdded?: (index: number) => void) {
+  const grid = h("div", { class: "icon-picker-grid" });
+  const note = h("span", { class: "dim icon-picker-note" }, "Add 32×32 images or sheets arranged in 32×32 cells.");
+  const input = h("input", {
+    type: "file", accept: "image/png,image/webp,image/jpeg", multiple: "", hidden: "",
+    async onchange(ev: any) {
+      const files = Array.from(ev.target.files || []) as File[];
+      ev.target.value = "";
+      if (!files.length) return;
+      try {
+        const result = await addProjectIcons(S.proj, files, Assets);
+        current = result.firstIndex;
+        touch();
+        if (onAdded) onAdded(current);
+        renderGrid();
+        note.textContent = "Added " + result.added + " icon" + (result.added === 1 ? "" : "s") + " and selected Icon " + result.firstIndex + ".";
+        flashStatus("Added " + result.added + " custom icon" + (result.added === 1 ? "" : "s"));
+      } catch (error: any) {
+        alert("Icons could not be added: " + error.message);
+      }
+    },
+  });
+  function renderGrid() {
+    grid.innerHTML = "";
+    for (let i = 0; i < Assets.ICON_COUNT; i++) {
+      grid.appendChild(h("button", {
+        class: "icon-choice" + (i === current ? " sel" : ""),
+        title: "Icon " + i,
+        onclick() { onPick(i); picker.close(); },
+      }, Assets.iconSpan(i)));
+    }
+  }
+  renderGrid();
+  const picker = modal({
+    title: "Choose Icon",
+    content: h("div", null,
+      h("div", { class: "icon-picker-tools" },
+        h("button", { class: "primary", onclick() { input.click(); } }, "Add Icons…"), note, input),
+      grid),
+    wide: true,
+    buttons: [{ label: "Cancel" }],
+  });
 }

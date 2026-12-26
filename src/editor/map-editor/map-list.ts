@@ -19,6 +19,7 @@ import { walkCommands } from "../event-editor/command-list";
 import { beginEdit, endEdit } from "../edit-scope";
 import { subTabs } from "../database/shared";
 import { shiftBuild } from "../../shared/blocks";
+import { NEW_TEXT } from "../../shared/show-text";
 
   // ============================ map list ============================
   export function rebuildMapList() {
@@ -532,7 +533,7 @@ import { shiftBuild } from "../../shared/blocks";
         commands: [
           { t: "se", name: "door" },
           { t: "transfer", mapId: 1, x: 12, y: 12, dir: 0 },
-          { t: "text", name: "", text: "Returned to the village!" }
+          { ...NEW_TEXT, name: "", text: "Returned to the village!" }
         ],
       };
       m.events.push(e);
@@ -576,7 +577,7 @@ import { shiftBuild } from "../../shared/blocks";
         commands: [
           { t: "se", name: "chest" },
           ...cmd,
-          { t: "text", name: "", text: `Found ${lootName}!` },
+          { ...NEW_TEXT, name: "", text: `Found ${lootName}!` },
           { t: "selfsw", key: "A", val: true },
         ],
       };
@@ -585,7 +586,7 @@ import { shiftBuild } from "../../shared/blocks";
         charset: "chest_open", dir: 0,
         moveType: "fixed", trigger: "action", priority: "same", through: false,
         commands: [
-          { t: "text", name: "", text: "The chest is empty." }
+          { ...NEW_TEXT, name: "", text: "The chest is empty." }
         ],
       });
       m.events.push(e);

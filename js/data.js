@@ -1650,6 +1650,12 @@ const DataDefaults = (() => {
     proj.system.switches[0] = "Crystal Found";
     proj.system.switches[1] = "Wolf Hunt Lost";
     proj.maps = [buildVillage(), buildCave(), buildInterior()];
+    // Like every new Show Text, the starter game's messages shrink to fit.
+    (function fit(node) {
+      if (!node || typeof node !== "object") return;
+      if (node.t === "text") node.shrinkWidth = node.shrinkHeight = true;
+      for (const key of Object.keys(node)) fit(node[key]);
+    })(proj.maps.map((m) => m.events));
     return proj;
   }
 

@@ -38,6 +38,7 @@ import {
   sanitizeEquipment,
 } from "./state/game-state.js";
 import { applyWindowTone } from "./state/window-tone.js";
+import { styleStage } from "../shared/stage-style.js";
 import {
   applyMotionClass,
   applyTextScale,
@@ -229,52 +230,10 @@ function fitStage(): void {
 // Apply System-tab presentation settings: screen size, UI area, fonts,
 // base font size, window opacity, and window color (via CSS variables play.css reads).
 function applyScreenSettings(): void {
-  const s = ctx.proj.system;
-  ctx.SCREEN_W = clamp(Math.floor(Number(s.screenWidth) || 816), 384, 3840);
-  ctx.SCREEN_H = clamp(Math.floor(Number(s.screenHeight) || 624), 288, 2160);
-  ctx.canvas.width = ctx.SCREEN_W;
-  ctx.canvas.height = ctx.SCREEN_H;
+  const { width, height } = styleStage(ctx.stage, ctx.uiLayer, ctx.proj.system);
+  ctx.SCREEN_W = ctx.canvas.width = width;
+  ctx.SCREEN_H = ctx.canvas.height = height;
   ctx.g2d.imageSmoothingEnabled = false;
-  ctx.stage.style.width = ctx.SCREEN_W + "px";
-  ctx.stage.style.height = ctx.SCREEN_H + "px";
-  const uw = clamp(Math.floor(Number(s.uiWidth) || 0), 0, ctx.SCREEN_W);
-  const uh = clamp(Math.floor(Number(s.uiHeight) || 0), 0, ctx.SCREEN_H);
-  if (uw > 0 || uh > 0) {
-    const w = uw || ctx.SCREEN_W,
-      h2 = uh || ctx.SCREEN_H;
-    ctx.uiLayer.style.inset = "auto";
-    ctx.uiLayer.style.left = Math.floor((ctx.SCREEN_W - w) / 2) + "px";
-    ctx.uiLayer.style.top = Math.floor((ctx.SCREEN_H - h2) / 2) + "px";
-    ctx.uiLayer.style.width = w + "px";
-    ctx.uiLayer.style.height = h2 + "px";
-  }
-  ctx.stage.style.setProperty(
-    "--font-text",
-    s.fontText || '"Segoe UI", system-ui, sans-serif',
-  );
-  ctx.stage.style.setProperty(
-    "--font-menu",
-    s.fontMenu || s.fontText || '"Segoe UI", system-ui, sans-serif',
-  );
-  ctx.stage.style.setProperty(
-    "--font-size",
-    clamp(Number(s.fontSize) || 15, 8, 48) + "px",
-  );
-  ctx.stage.style.setProperty(
-    "--win-op",
-    clamp(s.windowOpacity == null ? 93 : Number(s.windowOpacity), 0, 100) /
-      100,
-  );
-  const windowPalette = RA.windowColorPalette(s.windowColor);
-  ctx.stage.style.setProperty("--win-top-rgb", windowPalette.top);
-  ctx.stage.style.setProperty("--win-bottom-rgb", windowPalette.bottom);
-  ctx.stage.style.setProperty("--win-name-top-rgb", windowPalette.nameTop);
-  ctx.stage.style.setProperty("--win-name-bottom-rgb", windowPalette.nameBottom);
-  const hud = RA.normalizeHudDesign(s.hudDesign);
-  ctx.stage.style.setProperty("--ui-border", hud.theme.border);
-  ctx.stage.style.setProperty("--ui-text", hud.theme.text);
-  ctx.stage.style.setProperty("--ui-accent", hud.theme.accent);
-  ctx.stage.style.setProperty("--ui-muted", hud.theme.muted);
 }
 
 async function boot(): Promise<void> {
@@ -360,7 +319,7 @@ async function boot(): Promise<void> {
   Plugins.runAll();
   // An exported game is its own thing: only a playtest says which app it runs in.
   const playing = ctx.proj.system.title || "RPGAtlas";
-  document.title = (window as any).RPGATLAS_PROJECT ? playing : playing + " — RPGAtlas Player";
+  document.title = (window as any).RPGATLAS_PROJECT ? playing : playing + " RPGAtlas Player";
   // Editor-Console playtest link — local player only (standalone exports set
   // RPGATLAS_PROJECT and never open the channel). A pending "playtest at…"
   // handoff skips the title screen and starts on the requested map.

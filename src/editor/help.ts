@@ -9,7 +9,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { PATCH_NOTES } from "../../js/patch-notes.js?v=103";
+import { PATCH_NOTES } from "../../js/patch-notes.js?v=104";
 import { editorI18n } from "./editor-state";
 import { $, h, field } from "./dom";
 import { modal } from "./modals";
@@ -99,7 +99,7 @@ export function openPatchNotes() {
 }
 export function openHelp() {
   modal({
-    title: "RPGAtlas — Quick Help",
+    title: "RPGAtlas Quick Help",
     wide: true,
     content: h("div", { class: "helpbox", html: `
 <h3>Atlas Studio</h3>

@@ -95,15 +95,25 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 
 /* ---------- message window ---------- */
 .msgwin {
-  left: 12px; right: 12px; bottom: 12px; height: 152px;
+  left: 12px; right: 12px; bottom: 12px; min-height: 152px;
 }
+/* Show Text's two auto-shrink options: only as wide / as tall as the words need.
+   Each keeps the classic size as its limit across, and centres itself. */
+.msgwin.msg-fit-w { width: fit-content; min-width: 96px; margin-left: auto; margin-right: auto; }
+.msgwin.msg-fit-h { height: fit-content; min-height: 0; padding-bottom: 22px; } /* room for the ▼ */
+.msgwin.msg-fit-h.has-face { min-height: 126px; }
+/* A small window is a small target, so a click anywhere on the screen counts.
+   (Fixed = the whole #stage: its scale transform makes it the frame.) */
+.msgwin.msg-fit-w::before, .msgwin.msg-fit-h::before { content: ""; position: fixed; inset: 0; z-index: -1; }
 .msg-name {
   position: absolute; top: -30px; left: 10px;
   background: linear-gradient(180deg, rgba(var(--win-name-top-rgb),var(--win-op,0.95)), rgba(var(--win-name-bottom-rgb),var(--win-op,0.95)));
   border: 2px solid var(--ui-border, #c8d4f0); border-radius: 8px; padding: 2px 14px;
-  font-weight: 700; color: var(--ui-accent, #ffd86a); font-size: 14px;
+  font-weight: 700; color: var(--ui-accent, #ffd86a); font-size: 14px; width: max-content;
 }
-.msg-text { white-space: pre-wrap; font-family: var(--font-text, inherit); font-size: calc(var(--font-size, 15px) + 2px); }
+.msg-text { white-space: pre-wrap; font-family: var(--font-text, inherit); font-size: calc((var(--font-size, 15px) + 2px) * var(--ui-scale, 1)); }
+/* What the typewriter has not reached yet: it holds its place but is not seen. */
+.msg-rest::after { content: attr(data-rest); visibility: hidden; }
 .msgwin.has-face .msg-text { margin-left: 110px; }
 .msg-face {
   position: absolute; left: 14px; top: 14px; width: 94px; height: 94px;
@@ -126,7 +136,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   image-rendering: auto;
 }
 .msgwin.msg-done::after {
-  content: "▼"; position: absolute; bottom: 4px; left: 50%;
+  content: "▼"; position: absolute; bottom: 4px; left: 0; right: 0; text-align: center;
   color: #c8d4f0; font-size: 12px; animation: bob 0.8s infinite;
 }
 @keyframes bob { 50% { transform: translateY(3px); } }
@@ -135,10 +145,11 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 
 /* ---------- message backdrop + position options (Project Compass M2·B) ---------- */
 .msgwin.msg-top { top: 12px; bottom: auto; }
-.msgwin.msg-mid { top: 50%; bottom: auto; transform: translateY(-50%); }
+.msgwin.msg-top.has-name { top: 40px; } /* the name box sits above the window */
+.msgwin.msg-mid { top: 0; bottom: 0; height: fit-content; margin-top: auto; margin-bottom: auto; }
 .msgwin.msg-custom-layout { min-width: 0; max-width: none; }
 .msgwin.msg-dim {
-  background: linear-gradient(180deg, rgba(6,10,20,0.74), rgba(6,10,20,0.34) 72%, rgba(6,10,20,0));
+  background: linear-gradient(180deg, rgba(6,10,20,0.86), rgba(6,10,20,0.68)) border-box;
   border-color: transparent; box-shadow: none;
 }
 .msgwin.msg-transparent { background: none; border-color: transparent; box-shadow: none; }

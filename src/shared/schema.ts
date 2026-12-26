@@ -860,6 +860,11 @@ export interface CmdText {
   /** Window position (RM 101): 0 top, 1 middle, 2 bottom (default). Omitted
    *  = bottom. Additive/optional. */
   position?: number;
+  /** Auto-shrink: the window is only as wide / as tall as its words need. The
+   *  editor turns both on for every new Show Text. Omitted = the classic
+   *  full-size window, so messages made before this existed look the same as ever. */
+  shrinkWidth?: boolean;
+  shrinkHeight?: boolean;
 }
 export interface CmdChoices {
   t: "choices";

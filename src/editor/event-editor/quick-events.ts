@@ -25,6 +25,7 @@ import { eventAt } from "../map-editor/painting";
 import { flashStatus } from "../map-editor/status";
 import { editCommand } from "./command-defs";
 import { openLocationPicker } from "./location-picker";
+import { NEW_TEXT } from "../../shared/show-text";
 
   // ---- quick-event builders ----
   // Build a page from the defaults, merging cond onto (not over) the default cond.
@@ -50,7 +51,7 @@ import { openLocationPicker } from "./location-picker";
     if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
     // Like Transfer/Chest: collect the content in a small dialog (here, the Show Text editor),
     // then build & place the event — no detour through the full event editor.
-    const c = { t: "text", name: "", face: "", text: "" };
+    const c = { ...NEW_TEXT, name: "", face: "", text: "" };
     // editCommand(cmd, onOK, skipSnapshot, snapFn, onCancel): skip the editor's own undo snapshot
     // (placeQuickEvent pushes one) and, on Cancel, do nothing so no empty event is left behind.
     editCommand(c, () => {
@@ -126,7 +127,7 @@ import { openLocationPicker } from "./location-picker";
             mkPage({ charset: "chest", trigger: "action" }, [
               { t: "se", name: "chest" },
               give,
-              { t: "text", name: "", text: "Found " + label + "!" },
+              { ...NEW_TEXT, name: "", text: "Found " + label + "!" },
               { t: "selfsw", key: "A", val: true },
             ]),
             mkPage({ cond: { selfSw: "A" }, charset: "chest_open", trigger: "action" }, []),
@@ -169,7 +170,7 @@ import { openLocationPicker } from "./location-picker";
           close();
           placeQuickEvent(cell, "Villager", [
             mkPage({ charset: w.charset, trigger: "action", moveType: w.wander ? "random" : "fixed" },
-              [{ t: "text", name: w.name, face: w.charset, text: w.text }]),
+              [{ ...NEW_TEXT, name: w.name, face: w.charset, text: w.text }]),
           ]);
         } },
         { label: "Cancel" },
@@ -220,7 +221,7 @@ import { openLocationPicker } from "./location-picker";
         { label: "Create", primary: true, onClick(close: any) {
           close();
           const cmds: any[] = [];
-          if (w.greeting) cmds.push({ t: "text", name: "", face: w.charset, text: w.greeting });
+          if (w.greeting) cmds.push({ ...NEW_TEXT, name: "", face: w.charset, text: w.greeting });
           cmds.push({ t: "shop", goods });
           placeQuickEvent(cell, "Shopkeeper", [
             mkPage({ charset: w.charset, trigger: "action" }, cmds),
@@ -247,7 +248,7 @@ import { openLocationPicker } from "./location-picker";
           const cur = S.proj.system.currency;
           placeQuickEvent(cell, "Innkeeper", [
             mkPage({ charset: w.charset, trigger: "action" }, [
-              { t: "text", name: "", face: w.charset,
+              { ...NEW_TEXT, name: "", face: w.charset,
                 text: "Welcome, traveler! A cozy bed is " + w.price + " " + cur + " a night. Care to rest?" },
               { t: "choices", options: ["Rest (" + w.price + " " + cur + ")", "Not now"], branches: [
                 [
@@ -257,15 +258,15 @@ import { openLocationPicker } from "./location-picker";
                     { t: "flash", color: "#000000", opacity: 1, duration: 90, wait: true },
                     { t: "heal", full: true },
                     { t: "se", name: "heal" },
-                    { t: "text", name: "", face: w.charset,
+                    { ...NEW_TEXT, name: "", face: w.charset,
                       text: "Rise and shine! You feel completely refreshed." },
                   ], else: [
-                    { t: "text", name: "", face: w.charset,
+                    { ...NEW_TEXT, name: "", face: w.charset,
                       text: "Oh dear — you're a little short on " + cur + ". Come back when you have " + w.price + "." },
                   ] },
                 ],
                 [
-                  { t: "text", name: "", face: w.charset, text: "Safe travels! Come back anytime." },
+                  { ...NEW_TEXT, name: "", face: w.charset, text: "Safe travels! Come back anytime." },
                 ],
               ] },
             ]),
@@ -361,7 +362,7 @@ import { openLocationPicker } from "./location-picker";
             mkPage({ charset: "crystal", trigger: "action" }, [
               { t: "se", name: "heal" },
               { t: "heal", full: true },
-              { t: "text", name: "", text: w.text },
+              { ...NEW_TEXT, name: "", text: w.text },
             ]),
           ]);
         } },
@@ -392,9 +393,9 @@ import { openLocationPicker } from "./location-picker";
           const win: any[] = [];
           if (w.reward > 0) {
             win.push({ t: "gold", op: "add", val: w.reward });
-            win.push({ t: "text", name: "", text: "You found " + w.reward + " " + cur + "!" });
+            win.push({ ...NEW_TEXT, name: "", text: "You found " + w.reward + " " + cur + "!" });
           }
-          if (w.text) win.push({ t: "text", name: "", text: w.text });
+          if (w.text) win.push({ ...NEW_TEXT, name: "", text: w.text });
           win.push({ t: "selfsw", key: "A", val: true });
           placeQuickEvent(cell, "Monster", [
             // Page 1 blocks (default priority "same") and fights on action.
@@ -449,13 +450,13 @@ import { openLocationPicker } from "./location-picker";
             : { t: "item", kind: w.kind, id: w.id, op: "add", val: w.val };
           placeQuickEvent(cell, "Gift NPC", [
             mkPage({ charset: w.charset, trigger: "action" }, [
-              { t: "text", name: w.name || "", face: w.charset, text: w.text },
+              { ...NEW_TEXT, name: w.name || "", face: w.charset, text: w.text },
               { t: "se", name: "item" },
               give,
               { t: "selfsw", key: "A", val: true },
             ]),
             mkPage({ cond: { selfSw: "A" }, charset: w.charset, trigger: "action" },
-              [{ t: "text", name: "", face: w.charset, text: w.after }]),
+              [{ ...NEW_TEXT, name: "", face: w.charset, text: w.after }]),
           ]);
         } },
         { label: "Cancel" },
@@ -484,13 +485,13 @@ import { openLocationPicker } from "./location-picker";
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
           close();
-          const cmds: any[] = [{ t: "text", name: "", face: w.charset, text: w.text }];
+          const cmds: any[] = [{ ...NEW_TEXT, name: "", face: w.charset, text: w.text }];
           if (w.questId) cmds.push({ t: "questStart", questId: w.questId });
           cmds.push({ t: "selfsw", key: "A", val: true });
           placeQuickEvent(cell, "Quest Giver", [
             mkPage({ charset: w.charset, trigger: "action" }, cmds),
             mkPage({ cond: { selfSw: "A" }, charset: w.charset, trigger: "action" },
-              [{ t: "text", name: "", face: w.charset, text: w.after }]),
+              [{ ...NEW_TEXT, name: "", face: w.charset, text: w.after }]),
           ]);
         } },
         { label: "Cancel" },
@@ -529,14 +530,14 @@ import { openLocationPicker } from "./location-picker";
           const keyName = key ? key.name : "key";
           const unlock: any[] = [{ t: "se", name: "door" }];
           if (w.consume) unlock.push({ t: "item", kind: "item", id: w.keyId, op: "sub", val: 1 });
-          unlock.push({ t: "text", name: "", text: "You unlock the door with the " + keyName + "!" });
+          unlock.push({ ...NEW_TEXT, name: "", text: "You unlock the door with the " + keyName + "!" });
           unlock.push({ t: "selfsw", key: "A", val: true });
           placeQuickEvent(cell, "Locked Door", [
             // Page 1 blocks (default priority "same") until the key turns.
             mkPage({ charset: "", trigger: "action" }, [
               { t: "if", cond: { kind: "item", itemKind: "item", id: w.keyId }, then: unlock, else: [
                 { t: "se", name: "buzzer" },
-                { t: "text", name: "", text: "It's locked. You need the " + keyName + "." },
+                { ...NEW_TEXT, name: "", text: "It's locked. You need the " + keyName + "." },
               ] },
             ]),
             // Page 2 (after self-switch A): an ordinary walk-through door.

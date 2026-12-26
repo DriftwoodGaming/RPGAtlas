@@ -23,6 +23,8 @@ export function registerFlowCommands(): void {
     const d: any = { text: c.text, speaker: c.name, portrait: c.face };
     if (c.background != null) d.background = MESSAGE_BG_NAMES[Number(c.background) || 0] || "window";
     if (c.position != null) d.pos = MESSAGE_POS_NAMES[Number(c.position)] || "bottom";
+    if (c.shrinkWidth) d.shrinkWidth = true;
+    if (c.shrinkHeight) d.shrinkHeight = true;
     // MP7·B "Show Message To": `to:"all"` broadcasts the message to every player
     // in the room (fire-and-forget to peers, awaits only the trigger). Absent /
     // "trigger" is the classic single-player message — byte-identical in solo.
