@@ -7,7 +7,7 @@
 <p align="center"><i>Chart your world. Tell your story.</i></p>
 
 <p align="center">
-  <img alt="Version 2.4.3" src="https://img.shields.io/badge/version-2.4.3-ffd86a.svg">
+  <img alt="Version 2.4.4" src="https://img.shields.io/badge/version-2.4.4-ffd86a.svg">
   <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/License-GPLv3-blue.svg"></a>
   <img alt="Zero-install runtime" src="https://img.shields.io/badge/runtime-zero--install-brightgreen.svg">
   <img alt="Self-contained exports" src="https://img.shields.io/badge/exports-self--contained-brightgreen.svg">
@@ -74,7 +74,6 @@ My Game/
   import-assets/  paste your own art & audio here: tilesets, actors, faces, enemies, music, ...
   assets/         the game's own copy of its art and audio
   .atlas/         RPGAtlas's helper files (asset index, sliced-tile cache, rolling backups)
-  saves/          playtest save slots
 ```
 
 Your work **autosaves straight into the folder** (`game.rpgatlas`, written atomically with a rolling
