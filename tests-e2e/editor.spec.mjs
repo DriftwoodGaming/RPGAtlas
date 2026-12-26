@@ -667,6 +667,33 @@ test.describe("atlas graph (phase 4)", () => {
   });
 });
 
+test.describe("Resource Manager", () => {
+  test("shows each kind of picture, keeps its tabs in view, and saves a PNG", async ({ page }) => {
+    await page.goto("/index.html");
+    await expect(page.locator("#save-ind")).toBeVisible();
+    await page.keyboard.press("Control+p");
+    await page.locator(".cmdpal-input").fill("Resource Manager");
+    await page.keyboard.press("Enter");
+    const box = page.locator(".resource-modal"), body = box.locator(".modal-body");
+    const tab = (name) => box.locator(".dbsubtabs button", { hasText: name });
+    await expect(tab("Tiles")).toHaveClass(/sel/);
+    const size = await box.boundingBox();
+    await body.evaluate((el) => { el.scrollTop = 900; });
+    const gap = await tab("Tiles").evaluate((el) =>
+      el.parentElement.getBoundingClientRect().top - el.closest(".modal-body").getBoundingClientRect().top);
+    expect(Math.abs(gap)).toBeLessThan(1);
+    await tab("Characters").click();
+    expect(await body.evaluate((el) => el.scrollTop)).toBe(0); // a new tab starts at its top
+    expect(await box.boundingBox()).toEqual(size);
+    await expect(box.locator(".res-cell").first()).toContainText("Hero");
+    const saved = page.waitForEvent("download");
+    await box.locator(".res-cell button").first().click();
+    expect((await saved).suggestedFilename()).toMatch(/^char-.*\.png$/);
+    await tab("Icons").click();
+    expect(await box.locator(".res-cell").count()).toBeGreaterThanOrEqual(128);
+  });
+});
+
 test.describe("asset browser (phase 6)", () => {
   test("imports a PNG that persists across reload, tags filter it, delete removes it", async ({ page }) => {
     await page.goto("/index.html");

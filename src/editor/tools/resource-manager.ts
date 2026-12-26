@@ -9,6 +9,7 @@
 import { Assets, editorState as S } from "../editor-state";
 import { h } from "../dom";
 import { modal } from "../modals";
+import { subTabs } from "../database/shared";
 
 function downloadCanvas(c: any, name: any) {
   const a = document.createElement("a");
@@ -26,31 +27,30 @@ function copyCanvas(src: any, scale?: any) {
   return c;
 }
 export function openResourceManager() {
-  const tabBar = h("div", { class: "tabs" });
-  const body = h("div");
+  let win: any = null;
   function resCell(canvas: any, name: any, dlName: any, dlCanvas?: any) {
     return h("div", { class: "res-cell" },
-      canvas,
+      h("div", { class: "res-pic" }, canvas),
       h("span", { class: "res-name", title: name }, name),
-      h("button", { class: "mini", onclick() { downloadCanvas(dlCanvas || canvas, dlName); } }, "PNG"));
+      h("button", { type: "button", class: "mini", title: "Save this picture as a PNG file", onclick() { downloadCanvas(dlCanvas || canvas, dlName); } }, "PNG"));
   }
   const tabs = [
     { label: "Tiles", build() {
       const grid = h("div", { class: "res-grid" });
       Assets.tiles.forEach((t: any, i: any) => {
         if (i === 0 || !t) return;
-        grid.appendChild(resCell(copyCanvas(Assets.tileCanvas(i)), t.name + (t.pass ? " ○" : " ✕"), "tile-" + t.key, Assets.tileCanvas(i)));
+        grid.appendChild(resCell(copyCanvas(Assets.tileCanvas(i), 2), t.name + (t.pass ? " ○" : " ✕"), "tile-" + t.key, Assets.tileCanvas(i)));
       });
       return h("div", null,
-        h("div", { style: "margin-bottom:8px" },
-          h("button", { onclick() { downloadCanvas(Assets.tilesetCanvas(), "rpgatlas-tileset"); } }, "Export full tileset PNG"),
-          h("span", { class: "dim" }, "  ○ = passable, ✕ = blocked (override per map in Passability mode)")),
+        h("div", { class: "res-top" },
+          h("button", { type: "button", onclick() { downloadCanvas(Assets.tilesetCanvas(), "rpgatlas-tileset"); } }, "Export full tileset PNG"),
+          h("span", { class: "dim" }, "○ = passable, ✕ = blocked (override per map in Passability mode)")),
         grid);
     } },
     { label: "Characters", build() {
       const grid = h("div", { class: "res-grid" });
       Assets.charsets.forEach((cs: any, i: any) => {
-        grid.appendChild(resCell(copyCanvas(Assets.charFrameCanvas(i, 0, 1), 1.5),
+        grid.appendChild(resCell(copyCanvas(Assets.charFrameCanvas(i, 0, 1), 2),
           cs.name + (cs.custom ? " ★" : ""), "char-" + cs.key, Assets.charSheetCanvas(i)));
       });
       return h("div", null,
@@ -70,7 +70,7 @@ export function openResourceManager() {
     { label: "Icons", build() {
       const grid = h("div", { class: "res-grid" });
       for (let i = 0; i < Assets.ICON_COUNT; i++) {
-        grid.appendChild(resCell(copyCanvas(Assets.iconCanvas(i), 1.5),
+        grid.appendChild(resCell(copyCanvas(Assets.iconCanvas(i), 2),
           "Icon " + i, "icon-" + String(i).padStart(2, "0"), Assets.iconCanvas(i)));
       }
       const added = Assets.ICON_COUNT - Assets.BASE_ICON_COUNT;
@@ -81,12 +81,13 @@ export function openResourceManager() {
         grid);
     } },
   ];
-  function show(i: any) {
-    tabBar.querySelectorAll("button").forEach((b: any, bi: any) => b.classList.toggle("sel", bi === i));
-    body.innerHTML = "";
-    body.appendChild(tabs[i].build());
-  }
-  tabs.forEach((t, i) => tabBar.appendChild(h("button", { onclick: () => show(i) }, t.label)));
-  modal({ title: "Resource Manager", wide: true, content: h("div", null, tabBar, body) });
-  show(0);
+  win = modal({
+    title: "Resource Manager",
+    wide: true,
+    class: "roomy resource-modal",
+    content: subTabs("resources", tabs.map((t) => ({ label: t.label, build() {
+      if (win) win.body.scrollTop = 0; // a new tab starts at its top
+      return t.build();
+    } }))),
+  });
 }
