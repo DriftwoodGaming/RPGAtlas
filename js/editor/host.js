@@ -14,6 +14,21 @@ function invoke(cmd, args) {
   return tauri.core.invoke(cmd, args);
 }
 
+/** Ask where an exported Windows game should go. Null when cancelled. */
+export function gameExportChoose(title) {
+  return invoke("game_export_choose", { title });
+}
+
+/** Write the Windows game (bytes from packGame). Resolves to its path. */
+export async function gameExportWrite(bytes) {
+  const PIECE = 4 * 1024 * 1024; // one huge message would crash the window
+  await invoke("game_export_data", new Uint8Array(0)); // start afresh
+  for (let at = 0; at < bytes.length; at += PIECE) {
+    await invoke("game_export_data", bytes.slice(at, at + PIECE));
+  }
+  return invoke("game_export_write");
+}
+
 /** Open (or focus) the native play-test window. */
 export function openPlaytest() {
   return invoke("open_playtest");

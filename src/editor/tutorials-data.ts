@@ -584,8 +584,9 @@ multiplayer server hosts — see the server tutorial.)</li>
 <li>Pick <b>File ▸ Export Standalone Game…</b>.</li>
 <li>Choose what to build:
 <ul>
-<li><b>Windows program</b> (<code>.exe</code>) — players double-click and play.</li>
-<li><b>Web page</b> (<code>.html</code>) — runs in any modern browser, on any computer.</li>
+<li><b>Make Windows Game</b> (<code>.exe</code>) — players double-click it, and it opens in its own window.</li>
+<li><b>Make Web Page</b> (<code>.html</code>) — runs in any modern browser, on any computer.</li>
+<li><b>Make Web Zip</b> (<code>.zip</code>) — ready to upload to itch.io or your own website.</li>
 </ul></li>
 <li>Send the result to a friend, or upload the web build to a site like itch.io so anyone can
 play in their browser.</li>

@@ -159,9 +159,9 @@ When you're proud of it:
 
 1. **File ▸ Export Standalone Game.**
 2. Choose:
-   - **Windows EXE** — a single file your friend double-clicks. No RPGAtlas needed.
-   - **Standalone HTML** — one file that opens in any modern browser, on any platform.
-3. Send them the file. They play; their saves live in their own browser.
+   - **Make Windows Game** — a single file your friend double-clicks. It opens in its own window.
+   - **Make Web Page** — one file that opens in any modern browser, on any platform.
+3. Send them the file. They play, and their saves stay on their own computer.
 
 Full details and distribution tips: [Publishing Your Game](Publishing-Your-Game).
 

@@ -14,7 +14,7 @@
 
    So we bundle ONLY the two module entries (rollupOptions.input = the .ts
    files, not the HTML). The passthrough plugin then:
-     1. copies css/, img/, bin/, and the remaining classic js/ files verbatim
+     1. copies css/, img/, and the remaining classic js/ files verbatim
         (byte-identical URLs preserved), and
      2. copies index.html / play.html verbatim EXCEPT for the single final
         <script type="module" src="/src/…/main.ts"> tag, which it rewrites to
@@ -44,7 +44,7 @@ const HTML_ENTRY_MAP = {
 };
 
 /* Emit the frontend into dist/: bundled module entries (from Rollup) plus the
-   verbatim passthrough of css/, img/, bin/, classic js/, and the two HTML pages
+   verbatim passthrough of css/, img/, classic js/, and the two HTML pages
    (with only their final module <script> tag rewritten to the built chunk). */
 function passthroughFrontend() {
   const outDir = join(root, "dist");

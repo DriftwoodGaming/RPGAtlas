@@ -5,7 +5,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import {
-  exportStandaloneHtmlFile, exportWebZip, exportWindowsExeFile, saveNow,
+  exportStandaloneHtmlFile, exportWebZip, exportWindowsGame, saveNow,
 } from "../persistence";
 import { registerConsoleCommand, done, fail, text } from "./registry";
 
@@ -13,7 +13,7 @@ const BUILD_HINT = [
   text("What do you want to build?"),
   text("  build web    itch.io-ready .zip — installable, replayable offline", "dim"),
   text("  build html   one self-contained .html file, runs anywhere", "dim"),
-  text("  build exe    Windows launcher .exe (unsigned; extracts and opens the game)", "dim"),
+  text("  build exe    one Windows .exe that opens in its own window", "dim"),
 ];
 
 registerConsoleCommand({
@@ -57,19 +57,20 @@ registerConsoleCommand({
 registerConsoleCommand({
   name: "build exe",
   group: "Build",
-  summary: "Export the game as a Windows launcher executable",
+  summary: "Export the game as a Windows .exe with its own window",
   usage: "build exe",
   async run() {
     saveNow();
+    let name: string | null;
     try {
-      await exportWindowsExeFile();
+      name = await exportWindowsGame();
     } catch (e: any) {
-      return fail("EXE build failed: " + ((e && e.message) || e) +
-        ". Tip: a fully native EXE can also be built from the repo with “node scripts/package-game-exe.mjs <project.json>”.");
+      return fail("EXE build failed: " + ((e && e.message) || e));
     }
+    if (!name) return done([text("Cancelled. Nothing was built.", "dim")], { target: "exe", ok: false });
     return done([
-      text("✓ Windows game executable built.", "ok"),
-      text("The launcher is unsigned, so Windows may show a security warning the first time. For a fully native EXE (own window, no browser), run: node scripts/package-game-exe.mjs <project.json>", "dim"),
+      text("✓ Windows game built: " + name, "ok"),
+      text("It isn't signed, so Windows may warn players the first time: More info, then Run anyway.", "dim"),
     ], { target: "exe", ok: true });
   },
 });

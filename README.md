@@ -7,7 +7,7 @@
 <p align="center"><i>Chart your world. Tell your story.</i></p>
 
 <p align="center">
-  <img alt="Version 2.4.4" src="https://img.shields.io/badge/version-2.4.4-ffd86a.svg">
+  <img alt="Version 2.5.0" src="https://img.shields.io/badge/version-2.5.0-ffd86a.svg">
   <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/License-GPLv3-blue.svg"></a>
   <img alt="Zero-install runtime" src="https://img.shields.io/badge/runtime-zero--install-brightgreen.svg">
   <img alt="Self-contained exports" src="https://img.shields.io/badge/exports-self--contained-brightgreen.svg">
@@ -262,20 +262,16 @@ as `Assets`, `RA`, and the plugin bridge remain stable globals for plugin compat
 
 Choose **File > Export Standalone Game** to build the current project as:
 
-- **Windows EXE** — a small launcher with the complete game appended inside it. Double-clicking the
-  executable extracts the game and opens it in the player's default modern browser.
-- **Standalone HTML** — one cross-platform game file that can be opened directly in a modern browser.
-- **Web / itch.io (.zip)** — `index.html` at the zip root (itch.io's HTML5 layout) plus a web-app
+- **Windows game** — one `.exe` that opens in its own window, with its own icon and saves. Nothing to
+  install, and you need no extra tools to make it.
+- **Web page** — one cross-platform `.html` file that opens directly in a modern browser.
+- **Web zip** — for itch.io or your own website: `index.html` at the zip root (itch.io's HTML5 layout) plus a web-app
   manifest, icons, and an offline service worker: host it anywhere static and players can install
   it like an app and replay offline.
 
-With the Rust toolchain, `node scripts/package-game-exe.mjs <project.json>` additionally packages
-any exported project as a **native desktop executable** (its own window, no browser) using the same
-Tauri shell as the RPGAtlas desktop app.
-
 Players do not need RPGAtlas, the editor, a local web server, or a separate project file.
-Save slots are stored by the player's browser. The Windows launcher is unsigned, so Windows may show
-a security warning for downloaded builds. Full guide: [Publishing Your Game](wiki/Publishing-Your-Game.md).
+A Windows game keeps its save slots on the player's computer; a web game keeps them in the player's
+browser. Windows games are unsigned, so Windows may show a security warning for downloaded copies. Full guide: [Publishing Your Game](wiki/Publishing-Your-Game.md).
 
 ## Project format
 

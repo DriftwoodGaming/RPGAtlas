@@ -1,7 +1,8 @@
 /* RPGAtlas — scripts/package-game-exe.mjs
-   Phase 7 Stage E: build a PROPER NATIVE desktop executable for one game — a
-   Tauri webview app with the game embedded, no browser and no extraction
-   step (the in-editor "Windows EXE" launcher remains the no-toolchain path).
+   Phase 7 Stage E: build a native desktop program for one game from source.
+   On Windows, use File > Export Standalone Game in the app instead: it makes
+   the same thing in one click, without a toolchain (src-tauri/src/game_export.rs).
+   This script remains for building on Linux and macOS.
 
    Usage:
      node scripts/package-game-exe.mjs <project.json> [--out <file.exe>] [--skip-frontend-build]

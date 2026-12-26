@@ -194,21 +194,3 @@ export async function exportStandaloneHtml(project, Assets) {
   const game = await buildStandaloneGame(project, Assets);
   downloadBlob(new Blob([game.html], { type: "text/html;charset=utf-8" }), game.baseName + ".html");
 }
-
-export async function exportWindowsExecutable(project, Assets) {
-  const [game, launcherResponse] = await Promise.all([
-    buildStandaloneGame(project, Assets),
-    fetch("bin/RPGAtlasLauncher.exe"),
-  ]);
-  if (!launcherResponse.ok) {
-    throw new Error("Could not load the Windows launcher (" + launcherResponse.status + ").");
-  }
-
-  const marker = new TextEncoder().encode("RPGATLAS_GAME_PAYLOAD_V1\n");
-  const payload = new TextEncoder().encode(game.html);
-  downloadBlob(
-    new Blob([await launcherResponse.arrayBuffer(), marker, payload],
-      { type: "application/vnd.microsoft.portable-executable" }),
-    game.baseName + ".exe",
-  );
-}

@@ -78,9 +78,11 @@
 <hr>
 <h2 id="publishing">Publishing</h2>
 <h3 id="my-exported-exe-triggers-a-virussecurity-warning">My exported EXE triggers a virus/security warning</h3>
-<p>The launcher is unsigned, so SmartScreen/antivirus may flag downloaded builds. Players use <strong>More info ▸ Run anyway</strong>, or distribute the <strong>Standalone HTML</strong> build instead. See <a href="Publishing-Your-Game.html#the-unsigned-exe-warning">Publishing Your Game</a>.</p>
+<p>Exported games are unsigned, so SmartScreen/antivirus may flag downloaded copies. Players use <strong>More info ▸ Run anyway</strong>, or you can share the <strong>web page</strong> instead. See <a href="Publishing-Your-Game.html#the-unsigned-exe-warning">Publishing Your Game</a>.</p>
 <h3 id="players-say-their-saves-disappeared">Players say their saves disappeared</h3>
-<p>Browser saves are <strong>per browser/computer</strong>. If a player switches browsers or clears data, their saves go with it — that's inherent to browser games, not a bug.</p>
+<ul><li><strong>Windows game:</strong> saves belong to the game's <strong>title</strong> on that computer. If you rename your game, the new version starts without the old saves.</li><li><strong>Web page or website:</strong> saves are <strong>per browser</strong>. If a player switches browsers or clears data, their saves go with it.</li><li>A player who moves from the web version to the Windows game starts fresh.</li></ul>
+<h3 id="an-exported-windows-game-doesnt-open">An exported Windows game doesn't open</h3>
+<p>Games need Microsoft's <strong>WebView2</strong>, which Windows 10 and 11 normally have already. If it is missing, the game says so. Install "WebView2 Runtime" from Microsoft and start the game again.</p>
 <hr>
 <h2 id="frequently-asked">Frequently asked</h2>
 <p><strong>Do I need to know how to code?</strong> No. Maps, events, and the database cover full games. Code (via <a href="Plugins.html">Plugins</a> or the Script command) is optional.</p>

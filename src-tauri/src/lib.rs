@@ -21,6 +21,29 @@ mod project_paths;
 // Project Harbor (H5·A/H5·B): launch-from-a-project plumbing — capture the initial
 // argv path + the take_launch_path command, plus the single-instance open event.
 mod launch;
+// One-click Windows games: write a game into a copy of this program, and run it.
+mod game_export;
+mod game_player;
+
+/// The app's generated settings and embedded pages. In one place because every
+/// expansion of the macro would embed another copy of the whole editor.
+fn app_context() -> tauri::Context {
+    tauri::generate_context!()
+}
+
+/// Tell the user why nothing opened. There is no window yet to show it in.
+fn show_error(what: &str, why: &str) {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+        let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+        let (text, title) = (wide(&format!("{what}\n\n{why}")), wide("RPGAtlas"));
+        // SAFETY: both strings end in a zero and outlive the call.
+        unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), MB_OK | MB_ICONERROR) };
+    }
+    #[cfg(not(windows))]
+    eprintln!("{what}\n{why}");
+}
 
 /// Save the editor's project JSON to a user-chosen file. Returns the chosen
 /// path, or `None` if the user cancelled the dialog.
@@ -486,6 +509,22 @@ fn library_scan_import(app: tauri::AppHandle) -> Result<String, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Every window here is drawn by WebView2. Windows 10 and 11 normally have it,
+    // but without it the program would close without a word.
+    if tauri::webview_version().is_err() {
+        show_error(
+            "This program needs Microsoft WebView2, and this computer doesn't have it yet.",
+            "Search the web for \"WebView2 Runtime\", install it from Microsoft, then try again.",
+        );
+        return;
+    }
+    // An exported game: play it, and never start the editor.
+    match game_export::embedded_game() {
+        Some(Ok(game)) => return game_player::run(game, app_context()),
+        Some(Err(why)) => return show_error("This game could not start.", &why),
+        None => {}
+    }
+
     // Project Harbor H5·A: capture the project path this process was launched with
     // (a `.rpgatlas` association or `RPGAtlas.exe <path>`), before the app is built,
     // so the frontend can pull it once during boot and open straight into that game.
@@ -499,6 +538,7 @@ pub fn run() {
             launch::focus_and_request_open(app, &argv, &cwd);
         }))
         .manage(launch::LaunchState::new(initial_launch))
+        .manage(game_export::Incoming::default())
         .plugin(tauri_plugin_dialog::init())
         .on_window_event(|window, event| {
             match (window.label(), event) {
@@ -563,9 +603,12 @@ pub fn run() {
             project_imports::project_import_scan,
             project_imports::project_import_book_read,
             project_imports::project_import_book_write,
-            launch::take_launch_path
+            launch::take_launch_path,
+            game_export::game_export_choose,
+            game_export::game_export_data,
+            game_export::game_export_write
         ])
-        .run(tauri::generate_context!())
+        .run(app_context())
         .expect("error while running RPGAtlas");
 }
 

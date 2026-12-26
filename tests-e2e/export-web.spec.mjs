@@ -45,7 +45,7 @@ test("Web zip export: itch.io layout, PWA install, full offline replay", async (
   await page.getByText("File", { exact: true }).click();
   await page.getByText("Export Standalone Game…").click();
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Web / itch.io (.zip)" }).click();
+  await page.getByRole("button", { name: "Make Web Zip" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("Atlas_Quest-web.zip");
   const zipPath = await download.path();

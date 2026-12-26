@@ -1824,6 +1824,12 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 .roomy .dbsubtabs button { padding: 6px 14px; }
 .roomy .artsel select { max-width: 270px; }
 .roomy .cmdlist { max-height: 46vh; }
+.modal.export-modal { width: 640px; }
+.export-way { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 0; border-top: 1px solid var(--line-2); }
+.export-way button { flex: 0 0 176px; padding: 9px 12px; }
+.export-name { font-size: 16px; color: var(--heading); }
+.export-status { min-height: 1.5em; margin: 4px 0 0; }
+.export-status.bad { color: #ff9a8a; }
 .map-props > .modal-body { flex: 1; min-height: 0; padding: 0 20px 20px; }
 .modal.map-props { width: 780px; height: min(780px, 92vh); }
 .db-modal .dblist li { min-height: 34px; padding: 4px 10px; gap: 7px; }

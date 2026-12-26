@@ -11,21 +11,24 @@ Choose **File ▸ Export Standalone Game** and pick a format:
 
 | Format | What it is | Best for |
 |---|---|---|
-| **Windows EXE** | A small launcher with your entire game bundled inside it. Double-clicking it extracts the game and opens it in the player's default browser. | Sharing with Windows players who want a "real app" to double-click |
-| **Standalone HTML** | One cross-platform file that opens directly in any modern browser. | Direct sharing — Mac, Linux, Chromebooks, Discord, game jams |
-| **Web / itch.io (.zip)** | The game plus a web-app manifest, icons, and an offline service worker, zipped with `index.html` at the root — exactly the layout itch.io's HTML5 uploader expects. Hosted anywhere, players can **install it like an app** and **replay offline**. | itch.io, your own website, any static host |
+| **Windows game** (`.exe`) | One file that opens your game in its own window, with its own icon and its own saves. You choose where to put it; there is nothing else to install. | Windows players, itch.io downloads |
+| **Web page** (`.html`) | One cross-platform file that opens directly in any modern browser. | Direct sharing — Mac, Linux, Chromebooks, Discord, game jams |
+| **Web zip** (`.zip`) | The game plus a web-app manifest, icons, and an offline service worker, zipped with `index.html` at the root — exactly the layout itch.io's HTML5 uploader expects. Hosted anywhere, players can **install it like an app** and **replay offline**. | itch.io, your own website, any static host |
 
-Both bundle the engine runtime and **only the custom assets your project actually uses**, so the file
-stays as small as possible.
+Each one holds the engine and **only the custom assets your project actually uses**. A Windows game is
+about 10 MB bigger than the web page, because it brings its own window program along.
 
 ---
 
 ## What players experience
 
-- They **don't install anything** beyond having a modern browser (the EXE just opens their default
-  one).
-- **Save slots** (the game has three) are stored in the **player's own browser**. Saves are per
-  browser/computer — that's normal for browser games.
+- They **don't install anything**. The Windows game opens in its own window; the web versions need a
+  modern browser.
+- In the Windows game, **F11** or **Alt+Enter** fills the screen.
+- **Save slots** (the game has three) stay on the **player's own computer**. The Windows game has its own
+  place for them; the web versions use the player's browser.
+- **Keep your game's title** once people are playing. Saves are found by title, so a renamed game starts
+  without them. Replacing the `.exe` with a newer version of the same title keeps them.
 - Nothing phones home; the game runs entirely on their machine.
 
 ---
@@ -33,7 +36,7 @@ stays as small as possible.
 ## Multiplayer games
 
 If you turned on **Play Together** (Database ▸ Multiplayer), every export — the web/itch PWA zip,
-the Standalone HTML, and the native EXE — **carries it automatically**. Players get the **Play
+the web page, and the Windows game — **carries it automatically**. Players get the **Play
 Together** button on the title screen; a single-player game (the default) never shows it and is
 byte-for-byte the same as before.
 
@@ -52,9 +55,9 @@ Two things to double-check before you ship a multiplayer game:
 
 ## The unsigned-EXE warning
 
-The exported Windows launcher is **unsigned** (code-signing certificates cost money). Windows
-SmartScreen may show a security warning for downloaded builds — players click **More info ▸ Run
-anyway**. If that worries your audience, the **Standalone HTML** export sidesteps it entirely.
+The exported Windows game is **unsigned** (code-signing certificates cost money). Windows
+SmartScreen may show a security warning for downloaded copies — players click **More info ▸ Run
+anyway**. If that worries your audience, the **web page** sidesteps it entirely.
 
 ---
 
@@ -69,19 +72,11 @@ anyway**. If that worries your audience, the **Standalone HTML** export sidestep
 - **A direct file** — share the single HTML (or EXE) via Discord or cloud storage.
 - **Game jams** — the single-file HTML build is ideal for quick judging.
 
-### A proper native desktop app
+### Linux and Mac
 
-Working from the RPGAtlas repo with the Rust toolchain installed, you can package any exported
-project as a **real native executable** (its own window, no browser at all):
-
-```
-node scripts/package-game-exe.mjs MyGame.json
-```
-
-It reuses the exact same game build as the in-editor exports, wraps it in the desktop shell
-RPGAtlas itself uses (Tauri), sizes the window to your game's screen settings, and drops
-`My_Game.exe` at the repo root. Export the project **as a file** from the editor first — file
-exports embed the imported assets your game uses.
+Share the **web page** or the **web zip**: they play the same game in a browser. If you know your way
+around a terminal and have the Rust toolchain, `node scripts/package-game-exe.mjs MyGame.json`, run from
+the RPGAtlas source on that system, builds a program for it.
 
 ---
 
