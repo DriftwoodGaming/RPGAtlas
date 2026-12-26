@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
+const zlib = require("node:zlib");
 
 class FakeContext {
   constructor() { this.operations = []; this.imageSmoothingEnabled = true; }
@@ -71,4 +72,47 @@ test("new and current projects normalize their custom icon collection", () => {
   };
   const migrated = vm.runInContext("RA.migrateProject(project)", context);
   assert.deepEqual(Array.from(migrated.assets.icons), ["data:image/png;base64,one"]);
+});
+
+// The sheet is always written by scripts/build-icon-set.mjs, so 8-bit RGBA
+// without interlacing is the only kind of PNG this has to read.
+function readRgbaPng(file) {
+  const png = fs.readFileSync(file);
+  const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
+  assert.deepEqual([png[24], png[25], png[28]], [8, 6, 0], file + " must be 8-bit RGBA, not interlaced");
+  const idat = [];
+  for (let at = 8; at < png.length; at += png.readUInt32BE(at) + 12) {
+    if (png.toString("latin1", at + 4, at + 8) === "IDAT") idat.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)));
+  }
+  const raw = zlib.inflateSync(Buffer.concat(idat));
+  const stride = width * 4;
+  const pixels = Buffer.alloc(stride * height);
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (stride + 1)];
+    for (let i = 0; i < stride; i++) {
+      const left = i >= 4 ? pixels[y * stride + i - 4] : 0;
+      const up = y ? pixels[(y - 1) * stride + i] : 0;
+      const corner = y && i >= 4 ? pixels[(y - 1) * stride + i - 4] : 0;
+      const p = left + up - corner;
+      const [pa, pb, pc] = [Math.abs(p - left), Math.abs(p - up), Math.abs(p - corner)];
+      const paeth = pa <= pb && pa <= pc ? left : pb <= pc ? up : corner;
+      pixels[y * stride + i] = raw[y * (stride + 1) + 1 + i] + [0, left, up, (left + up) >> 1, paeth][filter];
+    }
+  }
+  return { width, height, pixels };
+}
+
+test("no built-in icon has a faint line down its left or right edge", () => {
+  const SIZE = 32;
+  const { width, height, pixels } = readRgbaPng("img/system/icon_set.png");
+  assert.deepEqual([width, height], [256, 512]);
+  const lines = [];
+  for (let icon = 0; icon < 128; icon++) {
+    const left = (icon % 8) * SIZE, top = Math.floor(icon / 8) * SIZE;
+    for (const [side, x] of [["left", left], ["right", left + SIZE - 1]]) {
+      const alphas = Array.from({ length: SIZE }, (_, y) => pixels[((top + y) * width + x) * 4 + 3]);
+      if (alphas.every((a) => a > 0 && a < 128)) lines.push(icon + " " + side);
+    }
+  }
+  assert.deepEqual(lines, []);
 });
