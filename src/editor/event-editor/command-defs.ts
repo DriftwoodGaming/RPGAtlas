@@ -6,7 +6,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { Assets, RA, Sfx, curMap, editorState as S } from "../editor-state";
+import { RA, Sfx, curMap, editorState as S } from "../editor-state";
 import { characterSel, faceSel, pictureSel } from "../art-picker";
 import { describeStep } from "../../shared/move-route";
 import {
@@ -17,6 +17,9 @@ import {
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
 import { openLocationPicker } from "./location-picker";
+import { messagePreview } from "./message-preview";
+import { textCodeBar, textCodesHelp } from "./text-codes";
+import { NEW_TEXT } from "../../shared/show-text";
 
   // Speech-balloon glyph names (Project Compass M2·A), RM balloon ids 1–15;
   // 11–15 are custom slots in RM, kept as generic "Balloon N".
@@ -284,37 +287,6 @@ import { openLocationPicker } from "./location-picker";
       case "mzTodo": return "📌 " + (c.label || "Imported command (coming in a later update)");
       default: return c.t;
     }
-  }
-
-  // Collapsible reminder of the message control codes, shown under Show Text / Show Choices so
-  // authors can recall what to type. The \input[...] action list is read from RA.INPUT_ACTIONS,
-  // so it stays in sync (and will auto-include any future custom actions).
-  export function textCodesHelp() {
-    const acts = (RA.INPUT_ACTIONS || []).map((a: any) => a.key).join(", ");
-    const rows = [
-      ["\\v[n]", "variable value"],
-      ["\\n[n]", "actor name"],
-      ["\\p[n]", "party member's name (nth in party)"],
-      ["\\g", "gold amount"],
-      ["\\$", "show the current gold inline"],
-      ["\\input[action]", "button glyph for a control (action: " + acts + ")"],
-      ["\\i[n]", "inline icon"],
-      ["\\c[n] · \\c[#hex]", "text color"],
-      ["\\{ … \\}", "bigger / smaller text"],
-      ["\\. · \\|", "pause ¼ sec / 1 sec while typing"],
-      ["\\!", "wait for a button press"],
-      ["\\> … \\<", "type the rest instantly / back to normal"],
-      ["\\^", "close without waiting for input"],
-      ["[b]…[/b] · [i]…[/i]", "bold / italic"],
-      ["[color=#hex]…[/color] · [size=n]…[/size]", "color / size"],
-    ];
-    return h("details", { class: "code-legend" },
-      h("summary", null, "Text codes"),
-      h("ul", { class: "code-legend-list" },
-        ...rows.map(([code, desc]) =>
-          h("li", null, h("code", null, code), h("span", { class: "cl-desc" }, " — " + desc)))),
-      h("div", { class: "cl-note" },
-        "\\i, \\c and the [b]/[i]/[color]/[size] tags need the Atlas_TextCodes plugin (on by default)."));
   }
 
   /** The Condition editor fields — extracted from the Conditional Branch form
@@ -669,41 +641,50 @@ import { openLocationPicker } from "./location-picker";
 
   // each entry: label, make(), form(c, box) -> apply()
   export const CMD_DEFS: any[] = [
-    { t: "text", label: "Show Text", make: () => ({ t: "text", name: "", face: "", text: "" }),
+    { t: "text", label: "Show Text", dialogClass: "showtext-modal", make: () => ({ ...NEW_TEXT, name: "", face: "", text: "" }),
       form(c: any, box: any) {
-        const w = { name: c.name, face: c.face || "", text: c.text, background: c.background || 0, position: c.position == null ? 2 : c.position, to: c.to === "all" ? "all" : "trigger" };
-        const preview = h("span", { class: "char-preview" });
-        function redrawFace() {
-          preview.innerHTML = "";
-          const ci = Assets.charsetIndex(w.face);
-          if (ci >= 0) preview.appendChild(Assets.faceCanvas(ci));
-        }
-        const ta = h("textarea", { rows: 4, oninput(e: any) { w.text = e.target.value; } }, c.text);
-        box.appendChild(row(field("Speaker name (optional)", tIn(w, "name")),
-          field("Face (optional)", faceSel(w, "face", redrawFace)), preview));
-        box.appendChild(field("Text", ta));
-        box.appendChild(row(
-          field("Window", sel(w, "background", [{ v: 0, l: "Window" }, { v: 1, l: "Dim" }, { v: 2, l: "Transparent" }])),
-          field("Position", sel(w, "position", [{ v: 0, l: "Top" }, { v: 1, l: "Middle" }, { v: 2, l: "Bottom" }]))));
+        const w = {
+          name: c.name || "", face: c.face || "", text: c.text || "",
+          background: c.background || 0, position: c.position == null ? 2 : c.position,
+          shrinkWidth: !!c.shrinkWidth, shrinkHeight: !!c.shrinkHeight,
+          to: c.to === "all" ? "all" : "trigger",
+        };
+        const preview = messagePreview(() => w);
+        const ta = h("textarea", { rows: 5, oninput(e: any) { w.text = e.target.value; } }, w.text);
         // MP7·B "Show to": which players see this message (online games only).
         const toOpts: any = [{ v: "trigger", l: "This player (whoever triggered it)" }, { v: "all", l: "Everyone in the room" }];
         toOpts.stringValues = true;
-        box.appendChild(row(field("Show to", sel(w, "to", toOpts))));
-        box.appendChild(textCodesHelp());
-        redrawFace();
+        const form = h("div", { class: "showtext" },
+          h("div", { class: "showtext-who" }, row(field("Speaker name (optional)", tIn(w, "name")), field("Face (optional)", faceSel(w, "face", () => preview.refresh())))),
+          h("div", { class: "fld showtext-words" }, h("span", null, "Text"), textCodeBar(ta, { onCodes: preview.reloadCodes }), ta),
+          h("div", { class: "showtext-preview" }, preview.el),
+          h("div", { class: "showtext-options" },
+            row(field("Window", sel(w, "background", [{ v: 0, l: "Window" }, { v: 1, l: "Dim" }, { v: 2, l: "Transparent" }])),
+              field("Position", sel(w, "position", [{ v: 0, l: "Top" }, { v: 1, l: "Middle" }, { v: 2, l: "Bottom" }]))),
+            ticks(
+              tick("Auto-shrink width", chk(w, "shrinkWidth"), "Only as wide as the longest line. Off: the full width."),
+              tick("Auto-shrink height", chk(w, "shrinkHeight"), "Only as tall as the text. Off: room for four lines.")),
+            row(field("Show to", sel(w, "to", toOpts))),
+            textCodesHelp()));
+        for (const type of ["input", "change"]) form.addEventListener(type, preview.refresh);
+        box.classList.add("showtext-box");
+        box.appendChild(form);
         return () => {
           c.name = w.name; c.face = w.face; c.text = w.text;
           const bg = Number(w.background) || 0;
           if (bg) c.background = bg; else delete c.background;
           const pos = Number(w.position);
           if (pos !== 2) c.position = pos; else delete c.position;
+          for (const key of ["shrinkWidth", "shrinkHeight"] as const) {
+            if (w[key]) c[key] = true; else delete c[key];
+          }
           if (w.to === "all") c.to = "all"; else delete c.to;
         };
       } },
     { t: "choices", label: "Show Choices", wide: true, make: () => ({ t: "choices", options: ["Yes", "No"], branches: [[], []] }),
       form(c: any, box: any) {
         const ta = h("textarea", { rows: 4 }, c.options.join("\n"));
-        box.appendChild(field("Choices (one per line)", ta));
+        box.appendChild(h("div", { class: "fld" }, h("span", null, "Choices (one per line)"), textCodeBar(ta, { pacing: false }), ta));
         // Per-option show conditions: one row per line, kept in step with the
         // textarea as the author types. Conditions (like branches) belong to
         // their line NUMBER, and each is edited with the same fields as
@@ -1815,7 +1796,7 @@ import { openLocationPicker } from "./location-picker";
       // is one line of four or five controls, and the default 480-ish column
       // wrapped it onto three.
       wide: !!def.wide,
-      class: "roomy cmd-modal",
+      class: "roomy cmd-modal " + (def.dialogClass || ""),
       draft: true,
       buttons: [
         { label: "OK", primary: true, onClick(close: any) { if (!skipSnapshot && snapFn) snapFn(); apply(); close(); touch(); onDone(); } },

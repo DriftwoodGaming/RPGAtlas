@@ -150,7 +150,7 @@ describe("server→client round-trips (every union arm is wire-safe)", () => {
     roundTripServer({
       t: "directive",
       id: 12,
-      directive: { kind: "message", text: "…", background: "dim", pos: "top" },
+      directive: { kind: "message", text: "…", background: "dim", pos: "top", shrinkWidth: true, shrinkHeight: true },
     });
     roundTripServer({
       t: "directive",
@@ -286,6 +286,8 @@ describe("decoder strictness (hostile input comes back {ok:false}, never a throw
     rejectServer({ t: "snapshot", tick: 1 }, /missing world/);
     rejectServer({ t: "directive", id: 1, directive: { kind: "choices", options: [] } }, /bad options/);
     rejectServer({ t: "directive", id: 1, directive: { kind: "message", text: "x", background: "sparkly" } }, /bad background/);
+    rejectServer({ t: "directive", id: 1, directive: { kind: "message", text: "x", shrinkWidth: 1 } }, /bad shrinkWidth/);
+    rejectServer({ t: "directive", id: 1, directive: { kind: "message", text: "x", shrinkHeight: "yes" } }, /bad shrinkHeight/);
     rejectServer({ t: "directive", id: 1, directive: { kind: "selectItem", itemType: -1 } }, /bad itemType/);
     rejectServer({ t: "directive", id: 1, directive: { kind: "scrollText" } }, /bad text/);
     rejectServer({ t: "presence", tick: 1, kind: "join", playerId: 1 }, /join needs name/);

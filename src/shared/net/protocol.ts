@@ -140,6 +140,9 @@ export type MessageDirective = {
    *  Message conversion surfaced it (additive optional field, no version
    *  bump). Omitted = "window". */
   background?: "window" | "dim" | "transparent";
+  /** Show Text's auto-shrink options. Omitted = the full-size window. */
+  shrinkWidth?: boolean;
+  shrinkHeight?: boolean;
 };
 
 /** RM 101 stores position/background as 0/1/2; the wire uses the names above
@@ -613,6 +616,8 @@ function checkDirective(v: unknown): string | null {
         return "message: bad pos";
       if (v.background !== undefined && v.background !== "window" && v.background !== "dim" && v.background !== "transparent")
         return "message: bad background";
+      if (v.shrinkWidth !== undefined && typeof v.shrinkWidth !== "boolean") return "message: bad shrinkWidth";
+      if (v.shrinkHeight !== undefined && typeof v.shrinkHeight !== "boolean") return "message: bad shrinkHeight";
       return null;
     case "choices":
       if (!Array.isArray(v.options) || v.options.length === 0) return "choices: bad options";

@@ -11,16 +11,14 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { Assets, RA, createInputSystem } from "../shared/deps.js";
+import { RA, createInputSystem } from "../shared/deps.js";
+import { actionLabel, isInputAction, promptGlyph } from "../shared/input-prompt.js";
 import { esc } from "./util.js";
 import { UIStack } from "./ui-stack.js";
 import { ctx, fns } from "./state/engine-context.js";
 import { touchLabel } from "../shared/touch-pad.js";
 
-export function actionLabel(key: any): string {
-  const a = RA.INPUT_ACTIONS.find((x: any) => x.key === key);
-  return a ? a.label : key;
-}
+export { actionLabel };
 
 // Inline input-prompt glyphs in messages: "\input[ok]" renders the glyph for whatever is bound
 // to that action on the device in use *when the message opens* (a snapshot via activeDevice(),
@@ -29,21 +27,13 @@ export function actionLabel(key: any): string {
 // back to the other device's primary binding, then to a plain text label.
 function inputPromptGlyph(action: any): string {
   const act = String(action).toLowerCase();
-  if (!RA.INPUT_ACTIONS.some((a: any) => a.key === act)) return "";
+  if (!isInputAction(act)) return "";
   const Input = ctx.Input;
   // Playing with the on-screen buttons: name the button, not a key they don't have.
   if (Input.activeDevice() === "touch" && act !== "hud") return esc(touchLabel(act));
-  const b = Input.getBindings();
-  let device = Input.activeDevice() === "gamepad" ? "gamepad" : "keyboard";
-  let arr = (b[device] && b[device][act]) || [];
-  if (!arr.length) {
-    device = device === "gamepad" ? "keyboard" : "gamepad";
-    arr = (b[device] && b[device][act]) || [];
-  }
-  if (!arr.length) return esc(actionLabel(act));
-  const family =
-    device === "gamepad" && Input.padFamily ? Input.padFamily() : "xbox";
-  return Assets.inputGlyphHtml(device, arr[0], family, "msg-icon");
+  const gamepad = Input.activeDevice() === "gamepad";
+  return promptGlyph(act, Input.getBindings(), gamepad ? "gamepad" : "keyboard",
+    gamepad && Input.padFamily ? Input.padFamily() : "xbox");
 }
 
 /** Create the unified input system, attach the DOM listeners, and register the

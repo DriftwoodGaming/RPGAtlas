@@ -15,6 +15,7 @@ import { beginEdit, endEdit } from "../edit-scope";
 import type { ScopeSpec } from "../scoped-restore";
 import { cmdListWidget } from "../event-editor/command-list";
 import { cmdSummary, condSummary, conditionGroupWidget } from "../event-editor/command-defs";
+import { textCodeBar } from "../event-editor/text-codes";
 import { flashStatus } from "../map-editor/status";
 
 let liveRefresh: null | (() => void) = null;
@@ -402,7 +403,9 @@ export function openDialogueWorkspace(initialDialogueId?: number, initialNodeId?
     inspector.appendChild(row(field("Voice cue", sel(node, "voice", voices)), node.voice ? h("button", { class: "mini", onclick: () => Sfx.play(node.voice) }, "▶") : null));
     const isHub = node.kind === "hub";
     const textarea = h("textarea", { rows: node.kind === "choice" || isHub ? 3 : 6, oninput(e: any) { node.text = e.target.value; touch(); redrawTree(); } }, node.text || "");
-    inspector.appendChild(wideField(node.kind === "choice" ? "Prompt" : isHub ? "Prompt shown above the topic list (optional)" : "Dialogue text", textarea));
+    inspector.appendChild(h("div", { class: "fld full" },
+      h("span", null, node.kind === "choice" ? "Prompt" : isHub ? "Prompt shown above the topic list (optional)" : "Dialogue text"),
+      textCodeBar(textarea), textarea));
     inspector.appendChild(wideField("Localization key", tIn(node, "key")));
     inspector.appendChild(wideField(node.kind === "choice" ? "Fallback when no option is linked"
       : isHub ? "After leaving the topic list" : "Next node", sel(node, "nextId", targetOpts(dialogue), redrawTree)));

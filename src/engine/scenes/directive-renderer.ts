@@ -48,6 +48,8 @@ export async function renderDirective(d: Directive): Promise<DirectiveReplyValue
       await ctx.showMessage(d.speaker, d.text, d.portrait, {
         background: d.background == null ? undefined : MESSAGE_BG_NAMES.indexOf(d.background),
         position: d.pos == null ? undefined : MESSAGE_POS_NAMES.indexOf(d.pos),
+        shrinkWidth: d.shrinkWidth,
+        shrinkHeight: d.shrinkHeight,
       });
       return { kind: "message", done: true };
     case "choices": {

@@ -248,6 +248,18 @@ describe("messages from events that belong to nobody reach everyone on the map",
     await flush();
   }
 
+  it("a message brings its auto-shrink settings along, and an older one has none", async () => {
+    mkZone({ 2: intro([{ ...say("Small"), shrinkWidth: true, shrinkHeight: true }, say("Full size")]) });
+    join(8);
+    await step(2);
+    await reply(8);
+    await step(2);
+    expect(directives(8).map((m) => m.directive)).toEqual([
+      { kind: "message", text: "Small", shrinkWidth: true, shrinkHeight: true },
+      { kind: "message", text: "Full size" },
+    ]);
+  });
+
   it("everyone sees an autorun message, and the event goes on once all have closed it", async () => {
     mkZone({ 2: intro([say("Welcome"), say("Have fun")]), 4: [page([sw(3)])] });
     join(8); join(9, 6);

@@ -57,26 +57,26 @@ function createMessageSystem(deps) {
       .replace(/\\g/gi, () => state.gold + " " + project.system.currency);
   }
 
-  // --- Relative-size stack (\{ bigger / \} smaller) → [size] tags -----------
-  // A running level (each \{ +1, \} -1) rendered as [size=n] spans the
-  // Atlas_TextCodes bbcode pass turns into real <span>s. Runs on already-esc'd
-  // text, where { and } survive untouched.
+  // --- Relative-size stack (\{ bigger / \} smaller) --------------------------
+  const sizeTag = (px) => '<span style="font-size:' + Math.max(8, Math.min(40, px)) + 'px">';
+  // A running level (each \{ +1, \} -1) rendered as <span>s of that font size.
+  // Runs on already-esc'd text, where { and } survive untouched.
   function sizeCodes(s) {
     let level = 0, open = false, out = "", last = 0, m;
     const re = /\\([{}])/g;
     while ((m = re.exec(s))) {
       out += s.slice(last, m.index);
       last = re.lastIndex;
-      if (open) { out += "[/size]"; open = false; }
+      if (open) { out += "</span>"; open = false; }
       level += m[1] === "{" ? 1 : -1;
       level = Math.max(-2, Math.min(4, level));
       if (level !== 0) {
-        const size = Math.max(8, Math.min(40, MSG_BASE_SIZE + level * SIZE_STEP));
-        out += "[size=" + size + "]"; open = true;
+        out += sizeTag(MSG_BASE_SIZE + level * SIZE_STEP);
+        open = true;
       }
     }
     out += s.slice(last);
-    if (open) out += "[/size]";
+    if (open) out += "</span>";
     return out;
   }
 
@@ -86,7 +86,7 @@ function createMessageSystem(deps) {
   // Note esc() turned \> \< into \&gt; \&lt;, so match those forms.
   function applyMsgControls(html) {
     html = html
-      .replace(/\\fs\[(\d+)\]/gi, (_, n) => "[size=" + Math.max(8, Math.min(40, +n)) + "]")
+      .replace(/\\fs\[(\d+)\]/gi, (_, n) => sizeTag(+n))
       .replace(/\\p[xy]\[-?\d+\]/gi, "");
     html = sizeCodes(html);
     html = html.replace(/\\\$/g, () => {
@@ -123,17 +123,24 @@ function createMessageSystem(deps) {
   // Build the typewriter over `html`. Text characters and \i / \input icons are
   // revealable units; .msg-ctl spans are zero-width control markers recorded with
   // the unit index they sit at, so showMessage can pause/skip/instant as it types.
+  // The part not typed yet still takes up its room, unseen (.msg-rest), so the
+  // window has its final size from the first letter and no word jumps to the next
+  // line while it is being typed. It is drawn by CSS, so textContent only ever
+  // holds what the player can read.
   function makeTypewriter(container, html) {
     container.innerHTML = html;
     const nodes = [];
     const controls = [];
     let count = 0;
     (function walk(node) {
-      for (const child of node.childNodes) {
+      for (const child of Array.from(node.childNodes)) {
         if (child.nodeType === 3) {
-          nodes.push({ node: child, full: child.nodeValue });
+          const rest = el("span", "msg-rest");
+          rest.dataset.rest = child.nodeValue;
+          nodes.push({ node: child, full: child.nodeValue, rest, shown: 0 });
           count += child.nodeValue.length;
           child.nodeValue = "";
+          node.insertBefore(rest, child.nextSibling);
         } else if (child.nodeType === 1 && child.classList.contains("msg-icon")) {
           nodes.push({ node: child, icon: true });
           count += 1;
@@ -151,6 +158,13 @@ function createMessageSystem(deps) {
       }
     })(container);
 
+    function type(entry, n) {
+      if (entry.shown === n) return;
+      entry.shown = n;
+      entry.node.nodeValue = entry.full.slice(0, n);
+      entry.rest.dataset.rest = entry.full.slice(n);
+    }
+
     return {
       total: count,
       controls,
@@ -160,70 +174,100 @@ function createMessageSystem(deps) {
           if (entry.icon) {
             entry.node.style.visibility = remaining > 0 ? "" : "hidden";
             if (remaining > 0) remaining--;
-          } else if (remaining <= 0) {
-            entry.node.nodeValue = "";
-          } else if (remaining >= entry.full.length) {
-            entry.node.nodeValue = entry.full;
-            remaining -= entry.full.length;
           } else {
-            entry.node.nodeValue = entry.full.slice(0, remaining);
-            remaining = 0;
+            const n = Math.min(remaining, entry.full.length);
+            type(entry, n);
+            remaining -= n;
           }
         }
       },
     };
   }
 
+  // Lay an authored message rectangle (HUD Designer) over the classic top /
+  // middle / bottom places. A window that shrinks stays inside the rectangle:
+  // centred across it, and resting on whichever screen edge it is nearest.
+  function placeInRectangle(win, layout, fitW, fitH) {
+    const style = win.style;
+    win.classList.add("msg-custom-layout");
+    style.left = layout.x + "%";
+    style.right = fitW ? 100 - layout.x - layout.w + "%" : "auto";
+    if (!fitW) style.width = layout.w + "%";
+    if (fitH) {
+      const middle = layout.y + layout.h / 2;
+      style.top = layout.y + "%";
+      style.bottom = 100 - layout.y - layout.h + "%";
+      style.marginTop = middle < 40 ? "0" : "auto";
+      style.marginBottom = middle > 60 ? "0" : "auto";
+    } else {
+      style.top = layout.y + "%";
+      style.bottom = "auto";
+      style.height = layout.h + "%";
+      style.marginTop = style.marginBottom = "0";
+    }
+    style.padding = layout.padding + "px";
+    style.textAlign = layout.textAlign || "left";
+  }
+
+  // Build one message window inside `layer`, with nothing typed yet. The game and
+  // the editor's Show Text preview both draw their windows here.
+  // opts: background, position, shrinkWidth, shrinkHeight. The engine's own notes
+  // ("Game saved…") pass no opts and get a window that fits their words.
+  function buildMessage(layer, name, text, face, opts) {
+    opts = opts || { shrinkWidth: true, shrinkHeight: true };
+    const win = el("div", "win msgwin");
+    // Window backdrop (RM 101 background): 0 window, 1 dim, 2 transparent.
+    const bg = Number(opts.background) || 0;
+    if (bg === 1) win.classList.add("msg-dim");
+    else if (bg === 2) win.classList.add("msg-transparent");
+    // Window position (RM 101): 0 top, 1 middle, 2 bottom (default).
+    const posv = opts.position == null ? 2 : Number(opts.position);
+    if (posv === 0) win.classList.add("msg-top");
+    else if (posv === 1) win.classList.add("msg-mid");
+    const fitW = !!opts.shrinkWidth, fitH = !!opts.shrinkHeight;
+    if (fitW) win.classList.add("msg-fit-w");
+    if (fitH) {
+      win.classList.add("msg-fit-h");
+      text = String(text).replace(/\s+$/, ""); // empty lines at the end are not text
+    }
+
+    // Visual UI/HUD Designer: an enabled authored rectangle replaces the
+    // classic top/middle/bottom geometry. Normalize at this runtime boundary
+    // too, so exported and already-current legacy projects stay tolerant.
+    const project = getProject();
+    const rawHud = project && project.system && project.system.hudDesign;
+    const hud = RA && RA.normalizeHudDesign ? RA.normalizeHudDesign(rawHud) : rawHud;
+    const layout = hud && hud.messageWindow;
+    if (layout && layout.enabled) placeInRectangle(win, layout, fitW, fitH);
+
+    let nameBox = null;
+    if (name) {
+      nameBox = el("div", "msg-name");
+      nameBox.innerHTML = richText(name);
+      win.appendChild(nameBox);
+      win.classList.add("has-name");
+    }
+
+    const faceIndex = face ? Assets.charsetIndex(face) : -1;
+    if (faceIndex >= 0) {
+      const portrait = el("div", "msg-face");
+      portrait.appendChild(Assets.faceCanvas(faceIndex));
+      win.appendChild(portrait);
+      win.classList.add("has-face");
+    }
+
+    const body = el("div", "msg-text");
+    win.appendChild(body);
+    const typewriter = makeTypewriter(body, richText(text));
+    layer.appendChild(win);
+    // The name box hangs outside the window, so a short line has to make room for it.
+    if (fitW && nameBox) win.style.minWidth = nameBox.offsetWidth + 24 + "px";
+    return { win, typewriter };
+  }
+
   function showMessage(name, text, face, opts) {
-    opts = opts || {};
     return new Promise((resolve) => {
-      const win = el("div", "win msgwin");
-      // Window backdrop (RM 101 background): 0 window, 1 dim, 2 transparent.
-      const bg = Number(opts.background) || 0;
-      if (bg === 1) win.classList.add("msg-dim");
-      else if (bg === 2) win.classList.add("msg-transparent");
-      // Window position (RM 101): 0 top, 1 middle, 2 bottom (default).
-      const posv = opts.position == null ? 2 : Number(opts.position);
-      if (posv === 0) win.classList.add("msg-top");
-      else if (posv === 1) win.classList.add("msg-mid");
-
-      // Visual UI/HUD Designer: an enabled authored rectangle replaces the
-      // classic top/middle/bottom geometry. Normalize at this runtime boundary
-      // too, so exported and already-current legacy projects stay tolerant.
-      const project = getProject();
-      const rawHud = project && project.system && project.system.hudDesign;
-      const hud = RA && RA.normalizeHudDesign ? RA.normalizeHudDesign(rawHud) : rawHud;
-      const layout = hud && hud.messageWindow;
-      if (layout && layout.enabled) {
-        win.classList.add("msg-custom-layout");
-        win.style.left = layout.x + "%";
-        win.style.top = layout.y + "%";
-        win.style.right = "auto";
-        win.style.bottom = "auto";
-        win.style.width = layout.w + "%";
-        win.style.height = layout.h + "%";
-        win.style.padding = layout.padding + "px";
-        win.style.textAlign = layout.textAlign || "left";
-        win.style.transform = "none";
-      }
-
-      if (name) {
-        const nameBox = el("div", "msg-name");
-        nameBox.innerHTML = richText(name);
-        win.appendChild(nameBox);
-      }
-
-      const faceIndex = face ? Assets.charsetIndex(face) : -1;
-      if (faceIndex >= 0) {
-        const portrait = el("div", "msg-face");
-        portrait.appendChild(Assets.faceCanvas(faceIndex));
-        win.appendChild(portrait);
-        win.classList.add("has-face");
-      }
-
-      const body = el("div", "msg-text");
-      win.appendChild(body);
-      const typewriter = makeTypewriter(body, richText(text));
+      const { win, typewriter } = buildMessage(getUiLayer(), name, text, face, opts);
       const controls = typewriter.controls || [];
       const noWait = controls.some((c) => c.nowait);
       let pos = 0;
@@ -306,12 +350,11 @@ function createMessageSystem(deps) {
           if (key === "ok" || key === "cancel") advance();
         },
       };
-      getUiLayer().appendChild(win);
       pushUI(ui);
     });
   }
 
-  return { convertText, richText, makeTypewriter, showMessage, setTextSpeed };
+  return { convertText, richText, makeTypewriter, buildMessage, showMessage, setTextSpeed };
 }
 
 window.createMessageSystem = createMessageSystem;

@@ -770,6 +770,38 @@ button.danger:hover { background: #6a3636; }
   border-radius: 4px; padding: 1px 6px; font: 13px Consolas, monospace;
 }
 /* Collapsible message text-codes reference under Show Text / Show Choices */
+/* Show Text: the fields on the left, the live picture on the right; one column in
+   the event editor's narrow side panel, with the picture right under the words. */
+/* (:not() only to outrank the width every other command window has.) */
+.modal.cmd-modal.showtext-modal:not(.wide) { width: min(1180px, 96vw); }
+.showtext-box { container-type: inline-size; }
+.showtext { display: grid; grid-template-columns: minmax(0, 1fr); }
+.showtext > * { min-width: 0; }
+.showtext-words { display: flex; flex-direction: column; margin-right: 0; }
+.showtext-words textarea { width: 100%; }
+@container (min-width: 820px) {
+  .showtext { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; grid-template-rows: auto auto 1fr; }
+  .showtext > :not(.showtext-preview) { grid-column: 1; }
+  .showtext-preview { grid-column: 2; grid-row: 1 / span 3; }
+  .showtext .tc-clear { margin-left: auto; }
+}
+.msgprev-head { display: flex; align-items: center; gap: 8px; margin: 5px 0 6px; }
+.msgprev-title { color: var(--text-mid); }
+.msgprev-head > .dim { flex: 1; margin: 0; text-align: right; }
+.msgprev-view { position: relative; height: 260px; overflow: hidden; background: #101018; border: 1px solid var(--line-3); border-radius: 6px; }
+/* The text-code buttons over a message box. */
+.tc { margin-bottom: 5px; }
+.tc-bar { display: flex; flex-wrap: wrap; gap: 5px; }
+.tc-bar button { min-width: 34px; padding: 5px 9px; }
+.tc-tray { margin-top: 6px; padding: 9px 11px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; }
+.tc-tray[hidden] { display: none; }
+.tc-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 5px 0; }
+.tc-line > .tc-name { flex: 0 0 160px; }
+.tc-line > select, .tc-line > .tc-gap { flex: 1 1 130px; min-width: 0; }
+.tc-line > .dim { flex: 1; }
+.tc-swatches { display: grid; grid-template-columns: repeat(auto-fill, 28px); gap: 6px; }
+.tc-swatches .tc-swatch { width: 28px; height: 28px; padding: 0; border: 1px solid #0008; color: #20222e; font-weight: 700; }
+.tc-swatches .tc-swatch:hover, .tc-swatches .tc-swatch:focus-visible { outline: 2px solid var(--accent-edge); }
 .code-legend { margin: 2px 0 6px; }
 .code-legend > summary { cursor: pointer; color: var(--text-dim); font-size: var(--fs-tiny); text-transform: uppercase; letter-spacing: .04em; user-select: none; }
 .code-legend > summary:hover { color: #cdd2e4; }

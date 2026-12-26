@@ -178,7 +178,7 @@ the button to edit or delete it.
 ### Messages & flow
 | Command | What it does |
 |---|---|
-| **Show Text** | Display a message window. Optional speaker **name** and **face** portrait. Supports [text codes](Message-Text-Codes). |
+| **Show Text** | Display a message window. Optional speaker **name** and **face** portrait. Buttons add colors, icons and other [text codes](Message-Text-Codes), a preview shows the result, and [auto-shrink](Message-Text-Codes#auto-shrink) fits the window to its words. |
 | **Call Common Event** | Run a reusable command sequence from Database ▸ Common Events. |
 | **Play Dialogue** | Run a reusable conversation or cutscene from Tools ▸ Dialogue & Cutscenes. |
 | **Show Choices** | Offer the player options, each branching to its own sub-list of commands. Any choice can carry its own **Only if…** condition — it's hidden unless the condition is met (if every choice is hidden the command is skipped) — and **Player can cancel** lets Esc close the window with no branch run. |

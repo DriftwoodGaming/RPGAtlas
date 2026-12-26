@@ -75,6 +75,13 @@ assert.match(rt("Have \\$!"), /<span class="msg-gold">250 G<\/span>/, "\\$ → i
 assert.match(rt("a\\{big\\}norm"), /<span style="font-size:24px">big<\/span>norm/, "\\{ opens a bigger size, \\} closes it");
 assert.match(rt("\\}small"), /<span style="font-size:12px">small<\/span>/, "\\} alone shrinks the text");
 
+// ...and neither needs the Atlas_TextCodes plugin.
+const bare = context.window.createMessageSystem({
+  Assets: {}, el: () => ({}), esc: (s) => String(s), getPlugins: () => ({ textProcessors: [] }),
+  getProject: () => project, getState: () => state, getUiLayer: () => ({}), pushUI() {}, removeUI() {},
+});
+assert.equal(bare.richText("a\\{big\\}"), 'a<span style="font-size:24px">big</span>', "\\{ works with the plugin off");
+
 // --- pacing / flow markers (typed by the typewriter) -------------------------
 assert.match(rt("a\\.b"), /<span class="msg-ctl" data-wait="15"><\/span>/, "\\. → ¼s wait marker");
 assert.match(rt("a\\|b"), /<span class="msg-ctl" data-wait="60"><\/span>/, "\\| → 1s wait marker");

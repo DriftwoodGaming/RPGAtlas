@@ -1,7 +1,7 @@
 /* RPGAtlas — src/editor/project-manager/project-context.ts
    The currently-open project's identity (Project Harbor, Phase H2). Holds the
    folder root + display name of the game the editor is booted on, drives the
-   window title ("<Game Name> — RPGAtlas"), and records whether the editor has
+   window title ("<Game Name> RPGAtlas"), and records whether the editor has
    finished booting (H2·C uses that to decide whether File ▸ New/Open reboots via
    the manager or boots in place). Deliberately dependency-light — imported by
    boot.ts — with no editor/DOM-heavy imports and nothing pulling it back into a
@@ -41,11 +41,11 @@ export function setOpenProjectContext(ctx: OpenProjectContext | null): void {
   applyWindowTitle(ctx ? ctx.name : null);
 }
 
-/** Window title = "<Game Name> — RPGAtlas". Sets `document.title` (what the
+/** Window title = "<Game Name> RPGAtlas". Sets `document.title` (what the
  *  browser specs assert) and best-effort the native window title on desktop — a
  *  missing set-title permission or API must never throw. */
 function applyWindowTitle(name: string | null): void {
-  const title = name ? `${name} — RPGAtlas` : "RPGAtlas — Editor";
+  const title = name ? `${name} RPGAtlas` : "RPGAtlas Editor";
   try {
     document.title = title;
   } catch {

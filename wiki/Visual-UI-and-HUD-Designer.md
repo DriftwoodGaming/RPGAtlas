@@ -29,6 +29,9 @@ drag or resize it and set its padding and text alignment. When enabled, this aut
 used for dialogue instead of the classic top, middle, and bottom message positions. Turn it off to
 keep the classic per-message position behavior.
 
+A message with [auto-shrink](Message-Text-Codes#auto-shrink) on stays inside this rectangle and takes
+only the room it needs. Turn auto-shrink off in a **Show Text** command to fill the whole rectangle.
+
 ## Theme presets
 
 **Atlas**, **Parchment**, and **Neon** apply coordinated HUD colors and the matching shared window

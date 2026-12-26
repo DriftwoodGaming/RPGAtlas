@@ -1,8 +1,34 @@
 # Message Text Codes
 
 Message windows (**Show Text** and **Show Choices**) aren't limited to plain words. You can weave in
-the player's data, icons, colors, and formatting using short **text codes**. Type them right into the
-message text.
+the player's data, icons, colors, and formatting using short **text codes**. Let the buttons above the
+text box put them in for you, or type them yourself.
+
+---
+
+## The buttons and the preview
+
+Open a **Show Text** command. Above the text box is a row of buttons:
+
+| Button | What it does |
+|---|---|
+| **B** and *I* | Make the selected words **bold** or *italic*. Press again to undo it. |
+| **Color** | Pick a color for the selected words, or choose your own. |
+| **Icon…** | Put a small picture in the text. |
+| **A+** and **A−** | Make the selected words bigger or smaller. |
+| **Insert** | Add a hero's name, a party member's name, a variable's number, the gold, or the picture of a button. |
+| **Pauses** | Stop for a moment, wait for a button, show words all at once, or close the window by itself. |
+| **Clear** | Take the colors, sizes and pauses out of the selected words. With nothing selected, it clears the whole message. |
+
+Select some words first, then press a button. **Ctrl+Z** takes a change back.
+
+The **Preview** shows the message on your map, just as players will see it, and changes while you
+type. **Play** types the message out with its pauses. **Whole screen** shows the full game screen, so
+you can see where the window sits. Effects from plugins you added yourself appear in the game, not in
+the preview.
+
+**Show Choices** and the text box in [Dialogue & Cutscenes](Dialogue-and-Cutscenes) have the same
+buttons, without the preview.
 
 ---
 
@@ -49,9 +75,23 @@ are understood too.)
 
 **Show Text** has two dropdowns beside the message box:
 
-- **Window** — *Window* (the normal frame), *Dim* (a soft shaded backdrop), or *Transparent* (just the
-  text, no frame).
+- **Window** — *Window* (the normal frame), *Dim* (a dark shade that stays behind every line), or
+  *Transparent* (just the text, no frame).
 - **Position** — *Top*, *Middle*, or *Bottom* (the default) of the screen.
+
+### Auto-shrink
+
+Two tick boxes in **Show Text** make the window only as big as it needs to be:
+
+- **Auto-shrink width** — as wide as the longest line. Off: the full width of the screen.
+- **Auto-shrink height** — as tall as the text. Off: room for four lines.
+
+Both are on for every new message, and you can turn off either one. The window has its final size from
+the first letter, so it does not grow while the text types out. Very long lines still wrap at the full
+width.
+
+Messages you made in an older version of RPGAtlas keep their full size. Open one and tick the boxes
+to shrink it. Messages imported from RPG Maker also keep their full size.
 
 **Example**
 
@@ -85,7 +125,8 @@ You received \i[12] [b]Mythril Sword[/b]! [color=#7fd]Its edge gleams.[/color]
 
 > Because this is a plugin, it's also a great model for [writing your own](Plugins). If you ever
 > disable Atlas_TextCodes in the Plugin Manager, the `\i`, `\c`, and BBCode features turn off (the
-> built-in `\v`, `\n`, `\p`, `\g`, `\$` and the size/pacing codes keep working).
+> built-in `\v`, `\n`, `\p`, `\g`, `\$` and the size/pacing codes keep working). The Show Text window
+> then offers a **Turn on** button to bring them back.
 
 ---
 

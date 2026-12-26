@@ -5,6 +5,23 @@
 export const PATCH_NOTES = [
   {
     date: "December 26, 2026",
+    title: "Message windows that fit their words, and text codes at the press of a button",
+    summary:
+      "Show Text windows shrink to fit what they say, the Dim look stays readable, and the editor shows you each message as you write it.",
+    items: [
+      "Show Text has two new tick boxes: Auto-shrink width and Auto-shrink height. Both are on for every new message. Untick either one to keep the full-size window.",
+      "Messages you made before keep their full size. Open one and tick the boxes to shrink it.",
+      "Dim windows are darker, and the shade now goes all the way to the bottom.",
+      "A live Preview in the Show Text window shows the message on your map as players will see it. Play types it out. Whole screen shows where it sits.",
+      "New buttons above the text do the codes for you: bold, italic, Color, Icon, bigger, smaller, Insert (names, numbers, gold, button pictures) and Pauses. Clear takes them out again.",
+      "Show Choices and Dialogue & Cutscenes have the same buttons.",
+      "The Text Size option in a game now makes messages larger too, and a speaker's name is no longer cut off when the window is at the top.",
+      "The window titles no longer have a dash before RPGAtlas.",
+      "Games you exported before keep the old windows. Export them again to get the new ones.",
+    ],
+  },
+  {
+    date: "December 26, 2026",
     title: "A new battle screen, front and back rows, and a tidier quest log",
     summary:
       "Fighters stand on the ground in two rows and breathe, commands no longer cover the enemies, and the quest log is only as big as it needs to be.",

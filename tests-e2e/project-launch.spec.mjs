@@ -54,7 +54,7 @@ test.describe("Launch from a project — argv / double-click (H5·A)", () => {
     await expect(page.locator(".pm-overlay")).toHaveCount(0);
     await expect(page.locator("#save-ind")).toBeVisible();
     await expect(page.locator("#mapcanvas")).toBeVisible();
-    await expect(page).toHaveTitle("Launched Game — RPGAtlas");
+    await expect(page).toHaveTitle("Launched Game RPGAtlas");
 
     // The launch path is consumed once: it recorded a recents entry, and a plain
     // relaunch (no launch key) shows the manager with that game in recents.
@@ -107,7 +107,7 @@ test.describe("Launch from a project — second launch / single instance (H5·B)
     });
     // Boot Game A from recents.
     await page.locator(".pm-recent", { hasText: "Game A" }).click();
-    await expect(page).toHaveTitle("Game A — RPGAtlas");
+    await expect(page).toHaveTitle("Game A RPGAtlas");
     await expect(page.locator("#save-ind")).toHaveText(/^✓ /);
 
     // Make an UNSAVED edit to A (paint a tile), so we can prove the guard flushes it.
@@ -126,7 +126,7 @@ test.describe("Launch from a project — second launch / single instance (H5·B)
     // The window switches cleanly into Game B (no orphan overlay, gate opens on B).
     await expect(page.locator(".pm-overlay")).toHaveCount(0);
     await expect(page.locator("#save-ind")).toBeVisible();
-    await expect(page).toHaveTitle("Game Beta — RPGAtlas");
+    await expect(page).toHaveTitle("Game Beta RPGAtlas");
 
     // The unsaved-work guard flushed A's paint into A's folder BEFORE the switch.
     expect(await folderDoc(page, A)).not.toBe(seedA);
@@ -143,7 +143,7 @@ test.describe("Launch from a project — second launch / single instance (H5·B)
     // Boots in place (no game was open to guard/reload).
     await expect(page.locator(".pm-overlay")).toHaveCount(0);
     await expect(page.locator("#save-ind")).toBeVisible();
-    await expect(page).toHaveTitle("Game Beta — RPGAtlas");
+    await expect(page).toHaveTitle("Game Beta RPGAtlas");
   });
 
   test("a bad second-launch path leaves the open game untouched", async ({ page }) => {
@@ -152,7 +152,7 @@ test.describe("Launch from a project — second launch / single instance (H5·B)
       docs: { [A]: docTitled("Game A") },
     });
     await page.locator(".pm-recent", { hasText: "Game A" }).click();
-    await expect(page).toHaveTitle("Game A — RPGAtlas");
+    await expect(page).toHaveTitle("Game A RPGAtlas");
 
     // A second launch points at a game that isn't there.
     await page.evaluate(() => window.__ATLAS_TEST_HOST__.emitOpenProject("/Games/Nope"));
@@ -160,7 +160,7 @@ test.describe("Launch from a project — second launch / single instance (H5·B)
     // The open game is undisturbed — no launcher pops over it, title/gate hold.
     await expect(page.locator(".pm-overlay")).toHaveCount(0);
     await expect(page.locator("#save-ind")).toBeVisible();
-    await expect(page).toHaveTitle("Game A — RPGAtlas");
+    await expect(page).toHaveTitle("Game A RPGAtlas");
   });
 
   /** Boot Game A from recents and fire a second launch the instant its title appears.
@@ -189,7 +189,7 @@ test.describe("Launch from a project — second launch / single instance (H5·B)
     await expect(page.locator("#save-ind")).toBeVisible();
     expect(await page.evaluate(() => window.__launchedMidBoot)).toBe(true);
     await expect(page.locator(".pm-overlay")).toHaveCount(0);
-    await expect(page).toHaveTitle("Game A — RPGAtlas");
+    await expect(page).toHaveTitle("Game A RPGAtlas");
   });
 
   test("a second launch while a game is still opening switches with a clean reload", async ({ page }) => {
@@ -201,7 +201,7 @@ test.describe("Launch from a project — second launch / single instance (H5·B)
 
     // Booting Game B on top of a half-booted Game A would bind the editor twice.
     await page.waitForFunction(() => !window.__samePage);
-    await expect(page).toHaveTitle("Game Beta — RPGAtlas");
+    await expect(page).toHaveTitle("Game Beta RPGAtlas");
     await expect(page.locator("#save-ind")).toBeVisible();
     await expect(page.locator(".pm-overlay")).toHaveCount(0);
   });
