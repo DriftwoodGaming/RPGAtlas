@@ -5,7 +5,8 @@
 export const PATCH_NOTES = [
   {
     date: "December 25, 2026",
-    title: "Easier to read Terrain Studio and Asset Browser",
+    version: "2.4.3",
+    title: "RPGAtlas 2.4.3, with an easier to read Terrain Studio and Asset Browser",
     summary:
       "Terrain & Autotile Studio and the Asset Browser are bigger, with larger text and tidier layouts.",
     items: [
