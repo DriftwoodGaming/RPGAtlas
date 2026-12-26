@@ -395,7 +395,6 @@ button.danger:hover { background: #6a3636; }
 .dialogue-face-preview canvas { image-rendering: pixelated; }
 .dialogue-choice-options { display: flex; flex-direction: column; gap: 6px; }
 .dialogue-choice-row, .dialogue-speaker-row { display: flex; gap: 6px; align-items: flex-end; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line-2); border-radius: 6px; padding: 6px; }
-.dialogue-choice-number { align-self: center; color: var(--text-dim); font-weight: 700; }
 /* Topic pool rows (the "ask them about…" model) reuse the choice-row chrome. */
 .dialogue-topics { display: flex; flex-direction: column; gap: 6px; }
 .dialogue-topic-row { display: flex; gap: 6px; align-items: flex-end; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line-2); border-left: 3px solid #55c9a2; border-radius: 6px; padding: 6px; }
@@ -1898,4 +1897,32 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
   .event-ide { grid-template-columns: 1fr; grid-template-rows: none; }
   .event-ide-left { overflow: visible; }
   .event-modal .event-ide-center .cmdlist { max-height: 240px; }
+}
+
+/* ---- Dialogue & Cutscenes ---- */
+.dialogue-modal .dialogue-workspace { grid-template-columns: 230px minmax(380px, 1fr) minmax(400px, 500px); }
+.dialogue-modal .dialogue-pane-title { font-size: 16px; margin-bottom: 8px; }
+.dialogue-modal :is(.dialogue-assets, .dialogue-inspector, .dialogue-tree-pane) { padding: 14px 16px; }
+.dialogue-modal .dialogue-asset { padding: 9px 11px; }
+.dialogue-modal .dialogue-asset.sel .dim { color: #eaf0ff; }
+.dialogue-modal .dialogue-asset-head { gap: 8px; }
+.dialogue-modal .dialogue-asset-head > button { margin-bottom: 7px; padding: 6px 12px; }
+.dialogue-modal .dialogue-asset-head .fld > input { width: 100%; }
+.dialogue-modal .dialogue-node-card { padding: 10px 12px; }
+.dialogue-modal .dialogue-node-card .dialogue-branch-label { grid-area: 1 / 1 / 2 / -1; justify-self: start; } /* what the player picked, above the reply */
+.dialogue-modal .fld.full > select { width: 100%; }
+.dialogue-modal .frow > .mini { margin-bottom: 10px; }
+.dialogue-modal .dialogue-tree { gap: 7px; }
+.dialogue-modal :is(.dialogue-choice-options, .dialogue-topics) { gap: 10px; }
+.dialogue-modal :is(.dialogue-choice-row, .dialogue-topic-row) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px 12px; align-items: start; padding: 10px 12px; }
+.dialogue-modal :is(.dialogue-choice-row, .dialogue-topic-row) > .fld { margin: 0; min-width: 0; }
+.dialogue-modal .dialogue-topic-row > .fld > select { width: 100%; }
+.dialogue-modal :is(.dialogue-card-head, .fld.full, .fld.tick) { grid-column: 1 / -1; }
+.dialogue-card-head { display: flex; align-items: center; justify-content: space-between; color: var(--heading); }
+.roomy .dialogue-speaker-row { padding: 10px 12px; }
+.roomy .dialogue-speaker-row > .mini { margin-left: auto; }
+.roomy .dialogue-preview-text { font-size: 17px; }
+.roomy .dialogue-preview-choice { padding: 9px 13px; }
+@media (max-width: 1050px) {
+  .dialogue-modal .dialogue-workspace { grid-template-columns: 190px minmax(360px, 1fr); }
 }

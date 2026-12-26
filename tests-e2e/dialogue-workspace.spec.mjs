@@ -34,5 +34,19 @@ test("authors and previews a reusable dialogue tree", async ({ page }) => {
   await expect(preview.locator(".dialogue-preview-text")).toContainText("What will you say?");
   await expect(preview.locator(".dialogue-preview-choice")).toHaveCount(1);
 
+  await preview.getByRole("button", { name: "Close" }).click();
+
+  // Topic cards: the box is left of its name, and nothing scrolls sideways.
+  await workspace.getByRole("button", { name: "+ Topic Hub" }).click();
+  const once = workspace.locator(".dialogue-topic-row .tick", { hasText: "Ask once" });
+  const [tickBox, words] = [await once.locator("input").boundingBox(), await once.locator(".tick-name").boundingBox()];
+  expect(tickBox.x + tickBox.width).toBeLessThan(words.x);
+  expect(Math.abs(tickBox.y + tickBox.height / 2 - (words.y + words.height / 2))).toBeLessThan(6);
+  await once.locator(".tick-name").click();
+  await expect(once.locator("input")).toBeChecked();
+  expect(await workspace.locator(".dialogue-inspector").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await expect.poll(() => page.evaluate(() =>
+    JSON.parse(localStorage.getItem("rpgatlas_project")).dialogues?.at(-1)?.topics?.[0].once)).toBe(true);
+
   expect(errors, `console/page errors:\n${errors.join("\n")}`).toEqual([]);
 });

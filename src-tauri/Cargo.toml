@@ -1,6 +1,6 @@
 [package]
 name = "rpgatlas"
-version = "2.4.1"
+version = "2.4.2"
 description = "RPGAtlas desktop editor"
 authors = ["RPGAtlas contributors"]
 license = "GPL-3.0-or-later"

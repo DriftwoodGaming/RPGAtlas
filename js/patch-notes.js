@@ -5,6 +5,19 @@
 export const PATCH_NOTES = [
   {
     date: "December 25, 2026",
+    version: "2.4.2",
+    title: "RPGAtlas 2.4.2, with an easier to read Dialogue & Cutscenes window",
+    summary:
+      "The Dialogue & Cutscenes window now has the larger text and tidier layout of the event editor and the Database.",
+    items: [
+      "Larger text in the workspace, and in its Speakers, Preview and Only if… windows.",
+      "Each player choice and each topic is a numbered card, with full-width boxes for its text and where it goes.",
+      "Ask once has its tick box on the left, and says what it does.",
+      "In the conversation tree, what the player picked sits on its own line above the reply.",
+    ],
+  },
+  {
+    date: "December 25, 2026",
     version: "2.4.1",
     title: "RPGAtlas 2.4.1, with easier to read event and command windows",
     summary:
