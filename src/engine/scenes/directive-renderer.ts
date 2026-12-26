@@ -214,9 +214,9 @@ async function pickBattleAction(
       { html: Assets.iconHtml(48, "menu-icon") + "Attack" },
       { html: Assets.iconHtml(8, "menu-icon") + "Skills", disabled: !me.skills.length },
       { html: Assets.iconHtml(24, "menu-icon") + "Items", disabled: !myItems.length },
-      { html: Assets.iconHtml(22, "menu-icon") + "Guard" },
+      { html: Assets.iconHtml(23, "menu-icon") + "Guard" },
     ];
-    if (d.canEscape) menu.push({ html: Assets.iconHtml(7, "menu-icon") + "Escape" });
+    if (d.canEscape) menu.push({ html: Assets.iconHtml(62, "menu-icon") + "Escape" });
     const i = await sessList(sess, menu, { title: me.name, className: "cmdwin", cancellable: false });
     if (i === 0) {
       const e = await pickEnemyTarget(d, sess);

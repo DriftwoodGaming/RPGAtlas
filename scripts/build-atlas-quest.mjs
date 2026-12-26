@@ -716,6 +716,12 @@ put(project.enemies, { id: 13, name: "Stone Guardian", sprite: "golem", color: "
 put(project.enemies, { id: 14, name: "The Gloom", sprite: "demon", color: "#5a4a9a", stats: stats(300, 18, 13, 16, 12, 11), exp: 200, gold: 0, actions: [{ skillId: 0, weight: 4 }, { skillId: 12, weight: 3 }, { skillId: 9, weight: 2 }],
   traits: [{ type: "element", key: "fire", value: 150 }] });
 put(project.enemies, { id: 15, name: "Shore Crab", sprite: "crab", color: "#d8714f", stats: stats(60, 16, 14, 4, 6, 8), exp: 24, gold: 30, actions: [{ skillId: 0, weight: 5 }] });
+// The spell-casters stand behind the fighters, and Mira learns to lift someone off the ground.
+for (const [id, row] of [[1, "front"], [2, "back"], [3, "back"], [4, "front"]]) project.actors.find((a) => a.id === id).row = row;
+put(project.states, { id: 8, name: "Float", icon: 15, color: "#a8dcff", restrict: "none", hpTurn: 0, minTurns: 3, maxTurns: 5, removeAtEnd: true, motion: "float", traits: [{ type: "special", key: "evadeChance", value: 20 }] });
+put(project.skills, { id: 26, name: "Levitate", icon: 15, type: "heal", power: 0, mp: 3, scope: "ally", color: "#a8dcff", formula: "0", stateId: 8, stateChance: 100, desc: "Lifts one ally off the ground. Physical attacks miss them more often." });
+const mage = project.classes.find((c) => c.id === 2);
+if (!mage.learnings.some((l) => l.skillId === 26)) mage.learnings.splice(1, 0, { level: 2, skillId: 26 });
 const troop = (id, name, enemies, pages = []) => put(project.troops, { id, name, enemies, pages });
 // Gentle enough for a first game: no single hit can knock out a hero who is
 // at full health. The woods come first, then the cave's spell-casters.

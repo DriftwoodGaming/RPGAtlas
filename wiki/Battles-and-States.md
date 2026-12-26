@@ -24,11 +24,16 @@ whether the party **can escape** and whether **losing** ends the game or lets th
 
 Set this in **Database ▸ System ▸ Battle view**:
 
-- **Side view** — the party is shown as animated sprites facing the enemies, classic action-RPG style.
+- **Side view** — the party stands on the right in two rows, facing the enemies.
 - **Front view** — you see the enemies head-on and the party is "behind the camera," classic
   dragon-questing style.
 
 Both use the same data; it's purely how combat is presented.
+
+Everyone stands on the ground in the lower half of the screen, so a battle background of your own
+should have open ground there. The command window is in the bottom left corner, with the party's
+health beside it. While the player picks a target, an arrow shows who is chosen. Clicking a fighter
+works too.
 
 ---
 
@@ -49,15 +54,29 @@ states, and animations; only the *scheduling* differs:
 
 ## In-battle actions
 
-Players choose from: **Attack**, **Skills**, **Items**, **Guard**, and **Escape**. Turn order follows
+Players choose from: **Attack**, **Skills**, **Items**, **Guard**, **Move Back** (or **Move Up**),
+and **Escape**. Turn order follows
 **agility**. Skills and items can hit one target, all enemies, one ally, or the whole party depending
 on their **scope**. Combat is enriched with pooled particle effects for hits, magic, healing,
 guarding, states, and defeats — and skills/weapons can play authored
 [battle animations](The-Database#animations).
 
-**Formation:** the pause menu's **Formation** entry toggles each member between **front** and
-**back row**. Back row deals and takes 25% less *physical* damage and is targeted less often —
-put your mage there. Back-row members show a ▽ marker in battle.
+### Front row and back row
+
+| Row | Physical attacks they make | Physical attacks they take | How often enemies aim at them |
+|---|---|---|---|
+| **Front** | Full strength | Full damage | More often |
+| **Back** | 25% weaker | 25% less damage | Less often |
+
+Magic works the same in both rows, so the back row suits mages and healers. There are three ways to
+choose a hero's row:
+
+- **Before the game starts:** set **Battle row** in **Database ▸ Actors**.
+- **In the main menu:** open **Formation** and choose a hero to move them.
+- **During a battle:** **Move Back** or **Move Up** changes the hero's row and uses their turn.
+
+In side view the front row stands closer to the enemies. With four heroes, two in each row looks best.
+The **Change Access** event command can lock the rows, both in the menu and in battle.
 
 ---
 
@@ -163,6 +182,7 @@ Each state controls:
 | **Per-turn HP change (%)** | Poison drains; regen restores |
 | **Action restriction** | Whether the afflicted can still act (e.g. stun = can't act) |
 | **Duration** | How many turns it lasts |
+| **Floats in battle** | Lifts the fighter off the ground while the state lasts; everyone else stands and breathes. This changes only how they look |
 | **Removed after battle** | Whether it wears off automatically when combat ends |
 | **Removal rules** | Walk it off after N map steps, a chance to shake it off when hit, or shed it the moment a stun lands |
 | **Traits** | Trait rows that apply *while the state is on* — a Silence that seals magic, a Blind that drops hit chance |
@@ -172,6 +192,10 @@ Each state controls:
 (set the item's **State effect** to *Cure state*); a healing spell might also cure *Stun*. Classic
 examples to build: Poison, Stun/Paralyze, Regen, Sleep, Silence (seal the Magic type with a state
 trait), and Berserk.
+
+New games come with a **Float** state: it lifts a fighter off the ground and gives them a 20% chance to
+evade physical attacks. The mage learns **Levitate**, a spell that casts it, at level 2. To add Float
+to an older game, make a state, tick **Floats in battle**, and add an *Evade chance* trait.
 
 ---
 

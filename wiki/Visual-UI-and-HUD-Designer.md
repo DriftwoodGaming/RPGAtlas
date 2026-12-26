@@ -10,6 +10,8 @@ layout remains aligned when the game resolution changes.
 - **Minimap** shows the live map, event and vehicle markers, and the player. It still respects the
   System minimap switch and each map's **Show on the minimap** option.
 - **Quest tracker** shows active visible quests. Set how many quests each tracker can display.
+  The box shrinks to fit its text: the rectangle you draw sets its corner and its greatest width. While
+  the main menu is open, the tracker moves to the bottom right corner.
 - **Bound text** combines a label with a live variable, switch, gold, party-leader stat, step count,
   or map-name value.
 - **Gauge** turns those same numeric bindings into a labeled fill bar. Actor HP, MP, and TP use their

@@ -72,6 +72,13 @@ import {
   rollDrops,
 } from "./battle-logic.js";
 import {
+  dressFighter,
+  enemySpots,
+  frontViewSpots,
+  partySpots,
+  standAt,
+} from "./battle-stage.js";
+import {
   coopLog,
   coopVictoryRewards,
   finishCoopBattle,
@@ -188,19 +195,36 @@ export const Battle: any = {
     }
     const fxLayer = el("div", "battle-fx");
     const enemyArea = el("div", "battle-enemies");
+    // Top to bottom: messages, the open ground everyone stands on, and a strip
+    // with the command window (left) beside the party's health (right).
+    const topBar = el("div", "battle-top");
     const log = el("div", "battle-log");
+    topBar.appendChild(log);
+    const field = el("div", "battle-field");
+    field.appendChild(enemyArea);
+    const strip = el("div", "battle-strip");
     const partyArea = el("div", "battle-party");
+    strip.appendChild(el("div", "battle-dockspace"));
+    strip.appendChild(partyArea);
     win.appendChild(fxLayer);
-    if (sideView) {
-      const fieldRow = el("div", "battle-field");
-      fieldRow.appendChild(enemyArea);
-      win.appendChild(fieldRow);
-    } else {
-      win.appendChild(enemyArea);
-    }
-    win.appendChild(log);
-    win.appendChild(partyArea);
+    win.appendChild(topBar);
+    win.appendChild(field);
+    win.appendChild(strip);
     ctx.uiLayer.appendChild(win);
+    // One-shot animations hand back to the idle motion when they are done.
+    win.addEventListener("animationend", (e: any) => {
+      const done = ({ eflash: "flash", ahurt: "hurt", shake: "shake" } as any)[e.animationName];
+      const host = done && e.target.closest("." + done);
+      if (host) host.classList.remove(done);
+    });
+
+    const dressEnemy = (wrap: any, d: any) =>
+      dressFighter(
+        wrap,
+        Assets.enemyCanvas(d.sprite, d.color, Assets.enemySize(d.sprite, sideView ? 108 : 132)),
+        1,
+        Assets.ENEMY_TYPES.includes(d.sprite) ? "monster" : "picture",
+      );
 
     const sprs = enemies.map((en: any) => {
       const spriteClass = String(en.d.sprite || "slime").replace(
@@ -209,42 +233,41 @@ export const Battle: any = {
       );
       const wrap = el("div", "enemy-spr enemy-" + spriteClass);
       if (en.hidden) wrap.classList.add("hiddenmem"); // M3·C: revealed later
-      const source = Assets.enemyCanvas(
-        en.d.sprite,
-        en.d.color,
-        Assets.enemySize(en.d.sprite, sideView ? 108 : 132),
-      );
-      const battlerCanvas = document.createElement("canvas");
-      battlerCanvas.width = source.width;
-      battlerCanvas.height = source.height;
-      battlerCanvas.getContext("2d")!.drawImage(source, 0, 0);
-      wrap.appendChild(battlerCanvas);
+      dressEnemy(wrap, en.d);
       wrap.appendChild(el("div", "enemy-name", esc(en.d.name)));
       wrap.appendChild(el("div", "battler-states"));
       enemyArea.appendChild(wrap);
       return wrap;
     });
-    // side view: the party stands on the right, facing the enemies
+    // side view: the party stands on the right, facing the enemies, with the
+    // front row a step closer to them than the back row
     let actorSprs: any[] = [];
     if (sideView) {
       const actorArea = el("div", "battle-actors");
-      win.querySelector(".battle-field")!.appendChild(actorArea);
+      field.appendChild(actorArea);
       actorSprs = G.party.map((a: any) => {
         const wrap = el("div", "actor-spr");
         const ci = Assets.charsetIndex(a.charset);
         if (ci >= 0) {
-          // copy the cached frame — the cache canvas itself must stay off-DOM
-          const c = document.createElement("canvas");
           const pose = Assets.charFrameCanvas(ci, 1, 1); // facing left
-          c.width = pose.width;
-          c.height = pose.height;
-          c.getContext("2d")!.drawImage(pose, 0, 0);
-          wrap.appendChild(c);
+          dressFighter(wrap, pose, 96 / pose.width, "person");
+        } else {
+          wrap.style.width = wrap.style.height = "96px"; // no picture chosen: keep the name's place
         }
         wrap.appendChild(el("div", "actor-name", esc(a.name)));
         wrap.appendChild(el("div", "battler-states"));
         actorArea.appendChild(wrap);
         return wrap;
+      });
+    }
+    /** Puts everyone on their spot. Run again when a hero changes rows. */
+    function placeFighters(): void {
+      const w = win.offsetWidth, h = win.offsetHeight, ground = strip.offsetTop;
+      const spots = sideView ? enemySpots(sprs.length) : frontViewSpots(sprs.length);
+      sprs.forEach((wrap: any, i: number) => standAt(wrap, spots[i], w, h, ground));
+      const heroes = partySpots(G.party.map(rowOf));
+      actorSprs.forEach((wrap: any, i: number) => {
+        if (heroes[i]) standAt(wrap, heroes[i], w, h, ground);
       });
     }
     // Battle effects (particle pool, bursts, float text, projectiles) live in
@@ -291,34 +314,40 @@ export const Battle: any = {
     function battlerElement(b: any) {
       return b && b.d ? sprs[b.i] : actorElement(b);
     }
+    /** The hero whose command is being chosen (their line and sprite light up). */
+    let choosing: any = null;
+    function markChoosing(a: any): void {
+      choosing = a;
+      G.party.forEach((m: any, i: number) => {
+        partyArea.children[i]?.classList.toggle("choosing", m === a);
+        actorSprs[i]?.classList.toggle("choosing", m === a);
+      });
+    }
+    const vital = (label: string, now: number, max: number, color: string) =>
+      '<span class="bvital"><span class="blabel">' + label + "</span>" +
+      '<span class="bnum">' + now + "/" + max + "</span>" + bar(now, max, color) + "</span>";
+    /** One fighter's line in the strip: name, row, HP, MP, TP and states. */
+    function partyLine(a: any, mhp: number, mmp: number, note: string): string {
+      const back = rowOf(a) === "back";
+      return (
+        "<b>" + esc(a.name) + note + "</b>" +
+        '<span class="browrow' + (back ? " back" : "") + '">' + (back ? "Back" : "Front") + "</span>" +
+        vital("HP", a.hp | 0, mhp, gaugeColors().hp) +
+        vital("MP", a.mp | 0, mmp, gaugeColors().mp) +
+        (tpActive && proj.system.displayTp ? vital("TP", tpOf(a), MAX_TP, "#d9a941") : "") +
+        '<span class="bstates">' + stateIconsHtml(a) + "</span>"
+      );
+    }
+    const lowHp = (hp: number, mhp: number) => (hp <= 0 ? " dead" : hp <= mhp / 4 ? " low" : "");
     function refreshParty() {
       partyArea.innerHTML = G.party
-        .map(
-          (a: any) =>
-            '<div class="brow' +
-            (a.hp <= 0 ? " dead" : "") +
-            '"><b>' +
-            (rowOf(a) === "back" ? "▽ " : "") +
-            esc(a.name) +
-            "</b> " +
-            "HP " +
-            a.hp +
-            "/" +
-            param(a, "mhp") +
-            " " +
-            bar(a.hp, param(a, "mhp"), gaugeColors().hp) +
-            " MP " +
-            a.mp +
-            "/" +
-            param(a, "mmp") +
-            " " +
-            bar(a.mp, param(a, "mmp"), gaugeColors().mp) +
-            (tpActive && proj.system.displayTp
-              ? " TP " + tpOf(a) + " " + bar(tpOf(a), MAX_TP, "#d9a941")
-              : "") +
-            stateTagsHtml(a) +
-            "</div>",
-        )
+        .map((a: any) => {
+          const mhp = param(a, "mhp");
+          return (
+            '<div class="brow' + lowHp(a.hp, mhp) + (a === choosing ? " choosing" : "") + '">' +
+            partyLine(a, mhp, param(a, "mmp"), "") + "</div>"
+          );
+        })
         .join("");
       // MP6·B: the ally HUD — the HOST sees the remote participants' battlers
       // (name + owner, HP/MP bars, dead/withdrawn styling) as an extra strip.
@@ -339,24 +368,10 @@ export const Battle: any = {
       const rows = coop.remoteBattlers
         .map((b: any) => {
           const dim = b.coopGone ? "opacity:.4;" : b.hp <= 0 ? "opacity:.55;" : "";
+          const note = ' <small style="opacity:.7">(' + esc(b.coopName || "friend") + ")</small>";
           return (
-            '<div class="brow coopally' +
-            (b.hp <= 0 ? " dead" : "") +
-            (b.coopGone ? " gone" : "") +
-            '" style="' + dim + '"><b>' +
-            (rowOf(b) === "back" ? "▽ " : "") +
-            esc(b.name) +
-            "</b> " +
-            '<span style="opacity:.7;font-size:.85em">(' + esc(b.coopName || "friend") + ")</span> " +
-            "HP " + (b.hp | 0) + "/" + bStat(b, "mhp") + " " +
-            bar(b.hp, bStat(b, "mhp"), gaugeColors().hp) +
-            " MP " + (b.mp | 0) + "/" + bStat(b, "mmp") + " " +
-            bar(b.mp, bStat(b, "mmp"), gaugeColors().mp) +
-            (tpActive && proj.system.displayTp
-              ? " TP " + tpOf(b) + " " + bar(tpOf(b), MAX_TP, "#d9a941")
-              : "") +
-            stateTagsHtml(b) +
-            "</div>"
+            '<div class="brow coopally' + lowHp(b.hp, bStat(b, "mhp")) + (b.coopGone ? " gone" : "") +
+            '" style="' + dim + '">' + partyLine(b, bStat(b, "mhp"), bStat(b, "mmp"), note) + "</div>"
           );
         })
         .join("");
@@ -647,14 +662,30 @@ export const Battle: any = {
       if (eff.gainTp) gainTpTo(target, Number(eff.gainTp) || 0);
     }
 
+    /** Pick one fighter from a list. An arrow on the field shows who is picked,
+     *  and clicking the fighter works as well as clicking the list. */
+    async function pickFighter(pool: any[], title: string, label: (b: any) => string): Promise<any> {
+      const nodes = pool.map(battlerElement);
+      const aim = (k: number) => nodes.forEach((n: any, j: number) => n.classList.toggle("targeted", j === k));
+      const i = await showList(pool.map((b: any) => ({ label: label(b) })), {
+        title,
+        className: "targetwin battledock",
+        onSelect: aim,
+        bind(list: any) {
+          nodes.forEach((n: any, k: number) => {
+            n.onmouseenter = () => list.point(k);
+            n.onclick = () => list.pick(k);
+          });
+        },
+      });
+      aim(-1);
+      nodes.forEach((n: any) => { n.onmouseenter = n.onclick = null; });
+      return i < 0 ? null : pool[i];
+    }
     async function pickTarget() {
       const live = livingE();
       if (live.length === 1) return live[0];
-      const i = await showList(
-        live.map((en: any) => ({ label: en.d.name + "  (HP " + en.hp + ")" })),
-        { className: "targetwin" },
-      );
-      return i < 0 ? null : live[i];
+      return pickFighter(live, "Which enemy?", (en) => en.d.name + "  (HP " + en.hp + ")");
     }
     // mode: "living" (ordinary heals/items) · "dead" (revive — only the
     // fallen are pickable) · "any". Empty pool returns null so the command
@@ -667,15 +698,25 @@ export const Battle: any = {
             ? party.filter((a: any) => a.hp <= 0 && !a.coopGone)
             : livingP();
       if (!pool.length) return null;
-      const i = await showList(
-        pool.map((a: any) => ({ label: a.name + "  (HP " + a.hp + ")" })),
-        { className: "targetwin" },
-      );
-      return i < 0 ? null : pool[i];
+      return pickFighter(pool, "Which ally?", (a) => a.name + "  (HP " + a.hp + ")");
     }
+    const SCOPE_HELP: any = {
+      enemy: "For one enemy.",
+      enemies: "For all enemies.",
+      ally: "For one ally.",
+      allies: "For your whole party.",
+    };
 
     async function actorCommand(a: any): Promise<any> {
+      markChoosing(a);
+      log.textContent = "What will " + a.name + " do?";
+      const command = await chooseCommand(a);
+      markChoosing(null);
+      return command;
+    }
+    async function chooseCommand(a: any): Promise<any> {
       while (true) {
+        const back = rowOf(a) === "back";
         const items = [
           { html: Assets.iconHtml(48, "menu-icon") + "Attack" },
           {
@@ -686,15 +727,20 @@ export const Battle: any = {
             html: Assets.iconHtml(24, "menu-icon") + "Items",
             disabled: !proj.items.some((it: any) => invCount("item", it.id) > 0),
           },
-          { html: Assets.iconHtml(22, "menu-icon") + "Guard" },
+          { html: Assets.iconHtml(23, "menu-icon") + "Guard" },
           {
-            html: Assets.iconHtml(7, "menu-icon") + "Escape",
+            html: Assets.iconHtml(20, "menu-icon") + (back ? "Move Up" : "Move Back"),
+            disabled: !!G.formationDisabled,
+          },
+          {
+            html: Assets.iconHtml(62, "menu-icon") + "Escape",
             disabled: !canEscape,
           },
         ];
         const i = await showList(items, {
           title: a.name,
-          className: "cmdwin",
+          className: "cmdwin battledock",
+          cols: 2,
           cancellable: false,
         });
         if (i === 0) {
@@ -711,12 +757,13 @@ export const Battle: any = {
                 " MP" +
                 (tpActive && s.tpCost ? " · " + s.tpCost + " TP" : "") +
                 "</span>",
+              help: s.desc || SCOPE_HELP[s.scope] || "",
               disabled:
                 a.mp < skillMpCost(a, s) ||
                 (tpActive && tpOf(a) < (Number(s.tpCost) || 0)) ||
                 skillBlocked(a, s),
             })),
-            { title: "Skill", className: "cmdwin" },
+            { title: "Skill", className: "cmdwin battledock" },
           );
           if (si < 0) continue;
           const s = skills[si];
@@ -738,8 +785,9 @@ export const Battle: any = {
                 ' <span class="cnt">×' +
                 invCount("item", it.id) +
                 "</span>",
+              help: it.desc || "",
             })),
-            { title: "Item", className: "cmdwin" },
+            { title: "Item", className: "cmdwin battledock" },
           );
           if (ii < 0) continue;
           const t = await pickAlly(list[ii].revive ? "dead" : "living");
@@ -747,6 +795,8 @@ export const Battle: any = {
         } else if (i === 3) {
           return { type: "guard" };
         } else if (i === 4) {
+          return { type: "row" };
+        } else if (i === 5) {
           return { type: "escape" };
         }
       }
@@ -868,14 +918,32 @@ export const Battle: any = {
         })
         .join("");
     }
+    /** The same states as small icons, for the crowded party strip. */
+    function stateIconsHtml(b: any) {
+      return statesOf(b)
+        .map((st: any) => {
+          const d = stateDef(st.id);
+          return d
+            ? '<span class="state-chip" style="border-color:' + esc(d.color || "#e8e8f4") +
+                '" title="' + esc(d.name) + '">' +
+                (d.icon == null ? esc(String(d.name).charAt(0)) : Assets.iconHtml(d.icon)) + "</span>"
+            : "";
+        })
+        .join("");
+    }
+    /** Does any state on this fighter lift them off the ground (Float)? */
+    const isFloating = (b: any) =>
+      statesOf(b).some((st: any) => (stateDef(st.id) || {}).motion === "float");
     function refreshStates() {
       enemies.forEach((en: any, i: any) => {
+        sprs[i].classList.toggle("floating", isFloating(en));
         const slot = sprs[i].querySelector(".battler-states");
         if (slot) slot.innerHTML = stateTagsHtml(en);
       });
       actorSprs.forEach((w: any, i: any) => {
         const a = G.party[i],
           slot = w.querySelector(".battler-states");
+        if (a) w.classList.toggle("floating", isFloating(a));
         if (a && slot) slot.innerHTML = stateTagsHtml(a);
       });
       refreshParty();
@@ -901,7 +969,7 @@ export const Battle: any = {
       });
       floatText(battlerElement(b), d.name.toUpperCase(), "state");
       refreshStates();
-      await say(nameOf(b) + " is afflicted by " + d.name + "!", 600);
+      await say(nameOf(b) + (d.motion === "float" ? " floats off the ground!" : " is afflicted by " + d.name + "!"), 600);
       // M3·B state timing: a restricting state sheds flagged states.
       if (d.restrict === "act") {
         for (const st of list.slice()) {
@@ -1327,6 +1395,13 @@ export const Battle: any = {
               await say(a.name + " guards.", 450);
               return;
             }
+            if (c.type === "row") {
+              a.row = rowOf(a) === "back" ? "front" : "back";
+              placeFighters();
+              refreshParty();
+              await say(a.name + " moves to the " + a.row + " row.", 550);
+              return;
+            }
             if (c.type === "item") {
               // MP6·B (D-6-7): a remote-owned battler (`coopPid`) spends its
               // OWN client inventory. The host holds no such item, so skip the
@@ -1739,8 +1814,10 @@ export const Battle: any = {
                   color: c.skill.color,
                   count: wasFallen ? 18 : 14,
                 });
-                floatText(actorElement(t), "+" + amount, "heal");
-                await say(
+                // A spell that only helps (Levitate) has no number to show.
+                if (amount) floatText(actorElement(t), "+" + amount, "heal");
+                if (!amount) await say(a.name + " casts " + c.skill.name + " on " + t.name + "!", 550);
+                else await say(
                   a.name +
                     " casts " +
                     c.skill.name +
@@ -2119,7 +2196,7 @@ export const Battle: any = {
       if (battleSystem !== "ctb") return;
       if (!ctbStrip) {
         ctbStrip = el("div", "ctb-order");
-        win.insertBefore(ctbStrip, win.firstChild);
+        topBar.insertBefore(ctbStrip, log);
       }
       const alive = battlers.filter(aliveB2);
       const order = ctbForecast(
@@ -2359,13 +2436,8 @@ export const Battle: any = {
           if (en.mp != null) en.mp = Math.min(en.mp, bStat(en, "mmp"));
           // Redraw the battler art + name in place (states/buffs stay — MZ).
           const wrap = sprs[en.i];
-          const canvas = wrap.querySelector("canvas");
-          if (canvas) {
-            const source = Assets.enemyCanvas(d.sprite, d.color, Assets.enemySize(d.sprite, sideView ? 108 : 132));
-            canvas.width = source.width;
-            canvas.height = source.height;
-            canvas.getContext("2d").drawImage(source, 0, 0);
-          }
+          dressEnemy(wrap, d);
+          placeFighters();
           const nameEl = wrap.querySelector(".enemy-name");
           if (nameEl) nameEl.textContent = d.name;
           await say(oldName + " transforms into " + d.name + "!", 700);
@@ -2426,6 +2498,8 @@ export const Battle: any = {
       },
     };
     try {
+      refreshStates(); // fills the party strip, so the ground's edge is known
+      placeFighters();
       await say("Enemies appear!", 700);
       // M3·C: first-strike / surprise announcements (mzBattleFlow only).
       if (preemptive) await say("You caught them off guard!", 700);

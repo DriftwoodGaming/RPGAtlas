@@ -12,6 +12,8 @@ import { G, Quests, param } from "./state/game-state.js";
 import { saveOptions } from "./state/player-options.js";
 import { vehicleDrawables } from "./scenes/map-runtime.js";
 import { flatPieces } from "./flat-pieces.js";
+import { UIStack } from "./ui-stack.js";
+import { trackerBox, dockTracker, boxesOverlap, type Box } from "./hud-layout.js";
 
 interface WidgetNode {
   widget: any;
@@ -24,6 +26,7 @@ interface WidgetNode {
   fill?: any;
   value?: any;
   shown?: string; // last text written, so an unchanged value never touches the DOM
+  dockedFor?: any; // the open window the quest log was last placed around
 }
 
 let root: any = null;
@@ -51,7 +54,15 @@ function minimapEnabled(): boolean {
   return !ctx.map || ctx.map.minimap !== false;
 }
 
-function applyRect(node: any, widget: any): void {
+function applyRect(node: any, widget: any, all: any[]): void {
+  if (widget.type === "quests") {
+    // The quest log is only as big as what it lists. The designed rectangle
+    // says which corner it sits in and how wide it may get.
+    const others = all.filter((w: any) => w !== widget && w.visible !== false &&
+      (w.type !== "minimap" || minimapEnabled()));
+    Object.assign(node.style, trackerBox(widget, others));
+    return;
+  }
   node.style.left = widget.x + "%";
   node.style.top = widget.y + "%";
   node.style.width = widget.w + "%";
@@ -112,7 +123,7 @@ function rebuildDom(hud: any): void {
   nodes = [];
   for (const widget of hud.widgets) {
     const node = buildNode(widget);
-    applyRect(node.el, widget);
+    applyRect(node.el, widget, hud.widgets);
     root.appendChild(node.el);
     nodes.push(node);
   }
@@ -189,6 +200,45 @@ function rebuildTracker(node: WidgetNode, active: any[]): void {
   }
 }
 
+/** A window's place inside the stage, in stage pixels. */
+function boxOf(node: any): Box {
+  const ui = ctx.uiLayer;
+  const moved = new DOMMatrixReadOnly(getComputedStyle(node).transform); // centered windows
+  return {
+    x: ui.offsetLeft + node.offsetLeft + moved.m41,
+    y: ui.offsetTop + node.offsetTop + moved.m42,
+    w: node.offsetWidth,
+    h: node.offsetHeight,
+  };
+}
+
+/** While the main menu is open the quest log waits in the bottom right corner,
+ *  under the menu. It steps aside for any window that needs that space. */
+function placeTracker(node: WidgetNode): void {
+  const top = ctx.menuOpen ? UIStack[UIStack.length - 1] : null;
+  const open = top ? top.el : null;
+  if (!open) {
+    if (!node.dockedFor || ctx.menuOpen) return;
+    node.dockedFor = null;
+    node.el.classList.remove("docked", "covered");
+    applyRect(node.el, node.widget, builtDesign.widgets);
+    return;
+  }
+  if (node.dockedFor === open) return;
+  node.dockedFor = open;
+  const ui = ctx.uiLayer;
+  const area = { x: ui.offsetLeft, y: ui.offsetTop, w: ui.offsetWidth, h: ui.offsetHeight };
+  const stage = { w: root.clientWidth, h: root.clientHeight };
+  if (open.classList.contains("mainmenu") || !node.el.classList.contains("docked")) {
+    const menu = open.classList.contains("mainmenu") ? boxOf(open) : null;
+    node.el.classList.add("docked");
+    node.el.style.maxHeight = "none"; // measure how tall the list wants to be
+    Object.assign(node.el.style, dockTracker(area, stage, menu, node.el.offsetHeight));
+  }
+  const mine = { x: node.el.offsetLeft, y: node.el.offsetTop, w: node.el.offsetWidth, h: node.el.offsetHeight };
+  node.el.classList.toggle("covered", boxesOverlap(mine, boxOf(open)));
+}
+
 function boundValue(widget: any): { text: string; current: number; max: number } {
   const actor = G.party && G.party[0];
   const kind = widget.binding || "none";
@@ -257,11 +307,13 @@ export function updateHud(): void {
       if (sig !== node.lastSig) {
         const isUpdate = node.lastSig != null && active.length > 0;
         node.lastSig = sig; rebuildTracker(node, active);
+        if (node.dockedFor) node.dockedFor = "changed"; // a new height: place it again
         if (isUpdate) {
           node.el.classList.remove("flash"); void node.el.offsetWidth; node.el.classList.add("flash");
           clearTimeout(node.flashTimer); node.flashTimer = setTimeout(() => node.el.classList.remove("flash"), 900);
         }
       }
+      if (active.length) placeTracker(node);
     } else if (widget.type === "text" || widget.type === "gauge") updateDataWidget(node);
   }
 }
