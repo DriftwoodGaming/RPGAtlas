@@ -5,6 +5,24 @@
 export const PATCH_NOTES = [
   {
     date: "December 26, 2026",
+    title: "A new battle screen, front and back rows, and a tidier quest log",
+    summary:
+      "Fighters stand on the ground in two rows and breathe, commands no longer cover the enemies, and the quest log is only as big as it needs to be.",
+    items: [
+      "Everyone in a battle now stands on the ground, in the lower half of the screen, with a shadow at their feet. Heroes are drawn larger and sharper.",
+      "Heroes no longer bob up and down. They breathe: the chest swells a little and the feet stay still. A fallen hero lies on the ground.",
+      "New state: Float. It lifts a fighter off the ground and makes physical attacks miss them more often. New games also get a spell for it, Levitate. For a state of your own, tick Floats in battle under Database > States.",
+      "You can now see the rows: front row heroes stand closer to the enemies. The front row hits at full strength. The back row hits 25% softer with physical attacks, but takes 25% less physical damage and is attacked less often.",
+      "Move Back and Move Up are new battle commands that change a hero's row and use their turn. Formation in the main menu now shows the two rows with faces.",
+      "Commands, skills, items and targets open in the bottom left corner, beside the party's health. An arrow shows who you are aiming at, and you can click an enemy to choose it.",
+      "Skills can have a Description, which players see while choosing them in battle.",
+      "The quest log shrinks to fit its quests. While the main menu is open it moves to the bottom right corner, and it steps aside for windows that need the space.",
+      "Enemies and heroes go back to their idle motion after being hit. They used to freeze after the first hit.",
+      "Games you exported before keep the old screen. Export them again to get the new one.",
+    ],
+  },
+  {
+    date: "December 26, 2026",
     version: "2.6.1",
     title: "Battle effects stay on target in large windows",
     summary:

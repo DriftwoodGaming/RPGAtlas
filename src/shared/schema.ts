@@ -373,6 +373,8 @@ export interface Skill {
   type: string; // skillType key: "phys" | "magic" | "heal" | custom
   power?: number;
   mp?: number;
+  /** One line shown to the player while choosing the skill in battle. */
+  desc?: string;
   scope?: SkillScope;
   color?: string;
   element?: string;
@@ -473,6 +475,9 @@ export interface StateDef {
   removeByDamage?: number;
   /** Shed when a restricting ("can't act") state lands on the battler. */
   removeByRestriction?: boolean;
+  /** How the battler moves while the state is on them. "float" lifts them off
+   *  the ground; absent = they stand and breathe as usual. Looks only. */
+  motion?: "float";
   /** Trait rows active while the state is on the battler (MZ state traits —
    *  how Silence/Blind work). Joined with the class/enemy traits. */
   traits?: Trait[];

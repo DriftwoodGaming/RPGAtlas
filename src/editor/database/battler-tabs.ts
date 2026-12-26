@@ -9,7 +9,7 @@
 import { Assets, RA, editorState as S } from "../editor-state";
 import { characterSel, enemySel } from "../art-picker";
 import {
-  h, nIn, sel, chk, field, row, tick, ticks, dbOpts,
+  h, tIn, nIn, sel, chk, field, row, tick, ticks, dbOpts,
   elementSelOpts, skillTypeSelOpts, switchOpts, typeSelOpts,
 } from "../dom";
 import { touch } from "../persistence";
@@ -161,6 +161,7 @@ export const skillsTab = () => listFormTab({
         tick("Revives fallen ally", chk(e, "revive")),
         // M3·C: the MZ escape effect — a "Smoke Bomb" style skill.
         tick("Escapes the battle", chk(e, "escapeBattle"))));
+      p.appendChild(row(field("Description (shown when choosing it in battle)", tIn(e, "desc"))));
       p.appendChild(h("div", { class: "dim" }, "Revive: a heal-type ally/allies skill that targets fallen (0 HP) party members and brings them back to life with its healed amount. Ordinary heals never touch the fallen."));
       // Battle animation + multi-hit + action-sequence hook (Phase 5).
       // Animation "(default FX)" keeps the legacy castFx/travel/burst effects;
@@ -603,6 +604,12 @@ export const statesTab = () => listFormTab({
       p.appendChild(row(field("Restriction", sel(e, "restrict", [{ v: "none", l: "None" }, { v: "act", l: "Cannot act" }])),
         field("HP per turn %", nIn(e, "hpTurn", -100, 100)),
         field("Min turns", nIn(e, "minTurns", 1, 99)), field("Max turns", nIn(e, "maxTurns", 1, 99))));
+      // "Floats" is looks only: absent on every state that keeps its feet down.
+      const motion = {
+        get floats() { return e.motion === "float"; },
+        set floats(on: boolean) { if (on) e.motion = "float"; else delete e.motion; },
+      };
+      p.appendChild(ticks(tick("Floats in battle", chk(motion, "floats"), "The fighter hovers above the ground while the state lasts. Everyone else stands and breathes.")));
       p.appendChild(h("div", { class: "dim" }, "Negative HP per turn deals damage each round (poison); positive restores (regen). “Cannot act” makes the battler skip its turns (stun). States are inflicted or cured by skills and items — set that on their tabs. Full recovery cures all states."));
       return p;
     }

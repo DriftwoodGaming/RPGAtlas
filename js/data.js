@@ -650,6 +650,8 @@ const RA = {
       { id: 5, name: "Bleed", icon: 18, color: "#d0384a", restrict: "none", hpTurn: -14, minTurns: 2, maxTurns: 3, removeAtEnd: true },
       { id: 6, name: "Sleep", icon: 14, color: "#7a8ad8", restrict: "act", hpTurn: 0, minTurns: 2, maxTurns: 3, removeAtEnd: true },
       { id: 7, name: "Blessing", icon: 15, color: "#f4e28a", restrict: "none", hpTurn: 12, minTurns: 3, maxTurns: 5, removeAtEnd: true },
+      { id: 8, name: "Float", icon: 15, color: "#a8dcff", restrict: "none", hpTurn: 0, minTurns: 3, maxTurns: 5, removeAtEnd: true, motion: "float",
+        traits: [{ type: "special", key: "evadeChance", value: 20 }] },
     ];
   },
   // --- Explicit schema versioning -------------------------------------
@@ -1492,8 +1494,8 @@ const DataDefaults = (() => {
       ],
       actors: [
         { id: 1, name: "Ardan", classId: 1, level: 1, charset: "hero",    weaponId: 1, armorId: 1 },
-        { id: 2, name: "Mira",  classId: 2, level: 1, charset: "heroine", weaponId: 3, armorId: 3 },
-        { id: 3, name: "Bren",  classId: 3, level: 1, charset: "cleric",  weaponId: 3, armorId: 1 },
+        { id: 2, name: "Mira",  classId: 2, level: 1, charset: "heroine", weaponId: 3, armorId: 3, row: "back" },
+        { id: 3, name: "Bren",  classId: 3, level: 1, charset: "cleric",  weaponId: 3, armorId: 1, row: "back" },
         { id: 4, name: "Slip",  classId: 4, level: 1, charset: "kid",     weaponId: 1, armorId: 1 },
       ],
       classes: [
@@ -1504,7 +1506,7 @@ const DataDefaults = (() => {
         { id: 2, name: "Mage", icon: 1, base: { mhp: 32, mmp: 24, atk: 7, def: 7, mat: 14, mdf: 11, agi: 9 },
           growth: { mhp: 5.5, mmp: 4, atk: 1.2, def: 1.3, mat: 2.8, mdf: 2.2, agi: 1.7 },
           traits: [{ type: "skill", key: "magic", value: 115 }, { type: "element", key: "fire", value: 80 }],
-          learnings: [{ level: 1, skillId: 1 }, { level: 4, skillId: 3 }, { level: 7, skillId: 5 }] },
+          learnings: [{ level: 1, skillId: 1 }, { level: 2, skillId: 26 }, { level: 4, skillId: 3 }, { level: 7, skillId: 5 }] },
         { id: 3, name: "Cleric", icon: 2, base: { mhp: 38, mmp: 20, atk: 9, def: 9, mat: 12, mdf: 13, agi: 7 },
           growth: { mhp: 7, mmp: 3.5, atk: 1.6, def: 1.8, mat: 2.4, mdf: 2.6, agi: 1.3 },
           traits: [{ type: "skill", key: "heal", value: 120 }, { type: "state", key: "1", value: 50 }],
@@ -1556,6 +1558,7 @@ const DataDefaults = (() => {
         { id: 23, name: "Moonbeam",     icon: 68,  type: "magic", power: 38, mp: 11, scope: "enemy",   color: "#b0c0f8", stateId: 6, stateChance: 35 },
         { id: 24, name: "Meteor",       icon: 119, type: "magic", power: 44, mp: 20, scope: "enemies", color: "#ff9048", element: "fire", animationId: 2 },
         { id: 25, name: "Revive",       icon: 99,  type: "heal",  power: 60, mp: 16, scope: "ally",    color: "#f8e8b0", revive: true, animationId: 3 },
+        { id: 26, name: "Levitate",     icon: 15,  type: "heal",  power: 0,  mp: 3,  scope: "ally",    color: "#a8dcff", formula: "0", stateId: 8, stateChance: 100, desc: "Lifts one ally off the ground. Physical attacks miss them more often." },
       ],
       states: RA.defaultStates(),
       items: [

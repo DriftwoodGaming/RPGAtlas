@@ -528,7 +528,7 @@ export function createHeadlessBattle(
       const ex = list.find((st: any) => st.id === stateId);
       if (ex) ex.turns = Math.max(ex.turns, turns);
       else list.push({ id: stateId, turns });
-      log(nameOfB(b) + " is afflicted by " + d.name + "!");
+      log(nameOfB(b) + (d.motion === "float" ? " floats off the ground!" : " is afflicted by " + d.name + "!"));
       if (d.restrict === "act") {
         for (const st of list.slice()) {
           const sd = stateDef(st.id);
@@ -1216,7 +1216,8 @@ export function createHeadlessBattle(
             }
             if (c.skill.powerPct) amount += Math.floor((bStat(t, "mhp") * c.skill.powerPct) / 100);
             t.hp = clamp(t.hp + amount, 0, bStat(t, "mhp"));
-            log(
+            if (!amount) log(a.name + " casts " + c.skill.name + " on " + t.name + "!");
+            else log(
               a.name + " casts " + c.skill.name + " — " + t.name +
                 (wasFallen ? " is revived with " + amount + " HP!" : " recovers " + amount + " HP!"),
             );

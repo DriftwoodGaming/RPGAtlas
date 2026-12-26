@@ -140,24 +140,32 @@ async function menuJournal(): Promise<any> {
 }
 
 // Formation (Phase 5): toggle each member's battle row. Back row deals and
-// takes 25% less physical damage and is targeted less often.
+// takes 25% less physical damage and is targeted less often. The window shows
+// the party as it stands in battle: front row on the left, back row behind it.
 async function menuFormation(): Promise<void> {
+  let at = 0;
   while (true) {
-    const i = await showList(
-      G.party.map((a: any) => ({
-        html:
-          (a.row === "back" ? "▽ " : "▲ ") +
-          esc(a.name) +
-          ' <span class="cnt">' +
-          (a.row === "back" ? "Back row" : "Front row") +
-          "</span>",
-      })),
-      { title: "Formation — Enter toggles row", className: "cmdwin" },
+    const list = showList(
+      G.party.map((a: any) => {
+        const back = a.row === "back";
+        return {
+          html:
+            '<span class="form-spot' + (back ? "" : " on") + '">' + (back ? "" : '<i class="aface"></i>') + "</span>" +
+            '<span class="form-spot' + (back ? " on" : "") + '">' + (back ? '<i class="aface"></i>' : "") + "</span>" +
+            '<span class="form-name"><b>' + esc(a.name) + "</b><br>" + (back ? "Back row" : "Front row") + "</span>",
+          help: back
+            ? "Back row: attacks hit 25% softer, but so do attacks on them, and enemies aim here less."
+            : "Front row: attacks hit at full strength, but enemies aim here more. Magic works the same in both rows.",
+        };
+      }),
+      { title: "Formation: choose someone to change their row", className: "formationwin", start: at },
     );
+    attachFaces(ctx.uiLayer.querySelector(".formationwin"), G.party);
+    const i = await list;
     if (i < 0) return;
+    at = i;
     const a = G.party[i];
     a.row = a.row === "back" ? "front" : "back";
-    sysSe("cursor");
   }
 }
 
@@ -742,6 +750,9 @@ async function menuSkills(): Promise<void> {
       await ctx.showMessage("", a.name + " knows no skills.");
       return;
     }
+    // A spell that heals nothing (Levitate) has no use outside a battle.
+    const battleOnly = (s: any) =>
+      s.type !== "heal" || (String(s.formula || "").trim() === "0" && !s.power && !s.powerPct);
     const i = await showList(
       skills.map((s: any) => ({
         html:
@@ -751,9 +762,9 @@ async function menuSkills(): Promise<void> {
           " MP</span>",
         // M3·B: sealed skills (seal/seal-type/ungranted-type traits) are
         // disabled here too — natively skillBlocked is always false.
-        disabled: s.type !== "heal" || a.mp < skillMpCost(a, s) || skillBlocked(a, s),
+        disabled: battleOnly(s) || a.mp < skillMpCost(a, s) || skillBlocked(a, s),
         help:
-          s.type !== "heal"
+          battleOnly(s)
             ? "Usable in battle only."
             : skillBlocked(a, s)
               ? "This skill is sealed right now."

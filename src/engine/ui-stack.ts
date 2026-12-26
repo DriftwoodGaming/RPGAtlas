@@ -43,6 +43,8 @@ export function removeUI(ui: any): void {
 }
 
 // generic selectable list. items: [{label|html, disabled, help}]
+// opts.onSelect(i) runs whenever another row lights up. opts.bind(list) hands
+// out point(i) and pick(i), so something outside the window can drive it.
 export function showList(items: any[], opts?: any): Promise<number> {
   opts = opts || {};
   return new Promise((resolve) => {
@@ -146,6 +148,7 @@ export function showList(items: any[], opts?: any): Promise<number> {
       lis.forEach((li, i) => li.classList.toggle("sel", i === idx));
       if (help.parentNode)
         help.textContent = (items[idx] && items[idx].help) || "";
+      if (opts.onSelect) opts.onSelect(idx);
       const li = lis[idx];
       // Only auto-scroll on keyboard/gamepad nav — never on mouse hover, or hovering a row
       // edge would nudge the scroll and bounce the selection between neighboring rows.
@@ -221,5 +224,10 @@ export function showList(items: any[], opts?: any): Promise<number> {
     getUiLayer().appendChild(win);
     pushUI(ui);
     refresh(true);
+    if (opts.bind)
+      opts.bind({
+        point(i: number) { idx = i; refresh(true); },
+        pick(i: number) { idx = i; refresh(true); ok(); },
+      });
   });
 }

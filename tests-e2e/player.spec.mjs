@@ -181,7 +181,120 @@ test.describe("battle v2 (phase 5)", () => {
   });
 });
 
+test.describe("battle stage: rows, footing and idle motion", () => {
+  async function startStage(page) {
+    await gotoWithAtlasQuest(page, "/play.html", {
+      transformProject(project) {
+        project.system.battleSystem = "turn";
+        project.system.party = [1, 2, 3, 4];
+        project.actors.forEach((a) => { a.row = a.id === 2 || a.id === 3 ? "back" : "front"; });
+        project.states.push({
+          id: 90, name: "Float", icon: 15, color: "#a8dcff", restrict: "none", hpTurn: 0,
+          minTurns: 9, maxTurns: 9, removeAtEnd: true, motion: "float",
+        });
+        // turn 1: Mira is lifted off the ground before anyone acts
+        project.troops[0].pages = [
+          { cond: { turn: { a: 1, b: 0 } }, span: "battle", commands: [{ t: "changeState", actorId: 2, op: "add", stateId: 90 }] },
+        ];
+        return project;
+      },
+    });
+    await page.getByText("New Game", { exact: true }).click();
+    await expect
+      .poll(() => page.evaluate(() => window.Atlas && window.Atlas.atlas.scene), { timeout: 10_000 })
+      .toBe("map");
+    await page.evaluate(() => { window.Atlas.atlas.startBattle(1, true); });
+    await expect(page.locator(".cmdwin")).toBeVisible();
+  }
+
+  /** Freeze every looping motion at `ms`, then measure the heroes in stage fractions. */
+  const heroesAt = (page, ms) => page.evaluate((at) => {
+    for (const a of document.getAnimations()) { a.pause(); a.currentTime = at; }
+    const stage = document.querySelector("#stage").getBoundingClientRect();
+    return [...document.querySelectorAll(".actor-spr")].map((n) => {
+      const legs = n.querySelector(".part-legs").getBoundingClientRect();
+      const head = n.querySelector(".part-head").getBoundingClientRect();
+      const shadow = n.querySelector(".battler-shadow").getBoundingClientRect();
+      return {
+        lift: (shadow.top + shadow.height / 2 - legs.bottom) / stage.height, // feet above the shadow
+        x: (legs.left + legs.width / 2 - stage.left) / stage.width,
+        feet: (legs.bottom - stage.top) / stage.height,
+        head: (head.top - stage.top) / stage.height,
+        floating: n.classList.contains("floating"),
+      };
+    });
+  }, ms);
+
+  test("heroes stand in two rows, breathe in place, and only Float lifts them", async ({ page }) => {
+    await startStage(page);
+    const [ardan, mira, bren, slip] = await heroesAt(page, 0);
+    const later = await heroesAt(page, 1500);
+
+    // front row (Ardan, Slip) nearer the enemies than the back row
+    expect(Math.max(ardan.x, slip.x)).toBeLessThan(Math.min(mira.x, bren.x));
+    for (const h of [ardan, bren, slip]) {
+      expect(h.floating).toBe(false);
+      expect(h.feet).toBeGreaterThan(0.5); // on the ground, not in the tree line
+    }
+    // breathing: the head rises a touch, the feet do not move
+    expect(later[0].feet).toBeCloseTo(ardan.feet, 4);
+    expect(later[0].head).toBeLessThan(ardan.head);
+    expect(ardan.head - later[0].head).toBeLessThan(0.01);
+    // Float: the whole body leaves its shadow on the ground
+    expect(mira.floating).toBe(true);
+    expect(mira.lift).toBeGreaterThan(bren.lift + 0.01);
+  });
+
+  test("Move Back changes the hero's row and uses the turn", async ({ page }) => {
+    await startStage(page);
+    const row = () => page.evaluate(() => window.Atlas.game.party()[0].row);
+    expect(await row()).toBe("front");
+    await page.locator(".cmdwin").getByText("Move Back", { exact: true }).click();
+    // the next hero is asked, and the row changes when Ardan's turn comes
+    for (let i = 0; i < 3; i++) {
+      await expect(page.locator(".cmdwin")).toBeVisible();
+      await page.locator(".cmdwin").getByText("Guard", { exact: true }).click();
+    }
+    await expect.poll(row, { timeout: 20_000 }).toBe("back");
+  });
+});
+
 test.describe("hud (phase 5)", () => {
+  test("the quest tracker fits its text and docks bottom right under the main menu", async ({ page }) => {
+    await gotoWithAtlasQuest(page, "/play.html");
+    await page.getByText("New Game", { exact: true }).click();
+    await expect
+      .poll(() => page.evaluate(() => window.Atlas && window.Atlas.atlas.scene), { timeout: 10_000 })
+      .toBe("map");
+    await page.evaluate(() => window.Atlas.game.startQuest(1));
+    const log = page.locator(".quest-hud");
+    await expect(log).toBeVisible();
+    const measure = () => page.evaluate(() => {
+      const r = (q) => document.querySelector(q).getBoundingClientRect();
+      const box = r(".quest-hud"), stage = r("#stage");
+      const last = [...document.querySelectorAll(".quest-hud .qh-obj")].pop().getBoundingClientRect();
+      return {
+        under: (box.bottom - last.bottom) / stage.height,
+        right: (stage.right - box.right) / stage.width,
+        bottom: (stage.bottom - box.bottom) / stage.height,
+      };
+    });
+    const onMap = await measure();
+    expect(onMap.under).toBeGreaterThanOrEqual(0);
+    expect(onMap.under).toBeLessThan(0.04); // no empty space under the last line
+
+    await page.keyboard.press("Escape");
+    await expect(log).toHaveClass(/docked/);
+    const inMenu = await measure();
+    expect(inMenu.right).toBeLessThan(0.05);
+    expect(inMenu.bottom).toBeLessThan(0.05);
+    expect(inMenu.under).toBeLessThan(0.04);
+
+    await page.keyboard.press("Escape");
+    await expect(log).not.toHaveClass(/docked/);
+    expect((await measure()).bottom).toBeCloseTo(onMap.bottom, 2);
+  });
+
   test("minimap + quest tracker render and the M key toggles them", async ({ page }) => {
     await gotoWithAtlasQuest(page, "/play.html", {
       transformProject(project) {
