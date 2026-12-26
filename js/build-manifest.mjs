@@ -55,7 +55,7 @@ export const STANDALONE_EXPORT_FILES = [
 /* Top-level paths (files and directories) that make up the complete frontend
    the editor and player need at runtime. Copied verbatim into the Tauri dist by
    scripts/stage-frontend.mjs; also the set Vite must pass through untouched so
-   the classic js/ scripts, css/, and runtime-fetched assets under img/ and bin/
+   the classic js/ scripts, css/, and runtime-fetched assets under img/
    remain available at their current relative URLs in dev and in the build. */
 export const FRONTEND_INCLUDE = [
   "index.html",
@@ -63,7 +63,6 @@ export const FRONTEND_INCLUDE = [
   "css",
   "js",
   "img",
-  "bin",
 ];
 
 /* The two HTML entry points Vite builds as multi-page bundles. */

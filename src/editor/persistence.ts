@@ -10,10 +10,10 @@ import {
   downloadBlob,
   exportProjectFile,
   exportStandaloneHtml as writeStandaloneHtml,
-  exportWindowsExecutable as writeWindowsExecutable,
   loadStandaloneTemplate,
 } from "../../js/editor/project-io.js";
 import { buildWebZipEntries, buildZip, renderGameIcon } from "./export-web";
+import { gamePackageFor, packGame } from "./export-exe";
 import * as host from "../../js/editor/host.js";
 import { isProjectLike, validateProject } from "../shared/schema";
 import { BrowserProjectRepository } from "../platform/browser/project-repository";
@@ -396,53 +396,72 @@ const projectRepo = new BrowserProjectRepository(
     const zipBytes = buildZip(entries);
     downloadBlob(new Blob([zipBytes as any], { type: "application/zip" }), game.baseName + "-web.zip");
   }
-  // Console `build exe` / `build html` entry points — same builders the
-  // Export Standalone Game dialog buttons call.
-  export function exportWindowsExeFile() {
-    return writeWindowsExecutable(S.proj, assetsWithAudio);
+  /** Make a Windows game: ask where it goes, then build it there. Resolves to the
+   *  file's name, or null when the user cancelled. The Console's `build exe` and
+   *  the export window both call this. `onStart` runs once the place is chosen. */
+  export async function exportWindowsGame(onStart?: () => void): Promise<string | null> {
+    if (!host.isTauri) throw new Error("Windows games can only be made in the RPGAtlas desktop app.");
+    const path = await host.gameExportChoose(S.proj.system.title || "");
+    if (!path) return null;
+    if (onStart) onStart();
+    const game = await buildStandaloneGame(S.proj, assetsWithAudio);
+    await host.gameExportWrite(packGame(await gamePackageFor(S.proj, game.html, path)));
+    return baseName(path);
   }
   export function exportStandaloneHtmlFile() {
     return writeStandaloneHtml(S.proj, assetsWithAudio);
   }
+
   export function openStandaloneExport() {
-    const content = h("div", null,
-      h("p", null, "Build the current project as one self-contained game file. The editor, engine folder, web server, and project .json are not required."),
-      h("p", null, "Windows EXE includes a small launcher that extracts the game and opens it in the player's default browser. Standalone HTML works across platforms. Web (.zip) is ready to upload to itch.io or any static host — players can install it as an app and replay offline."),
-      h("p", { class: "dim" }, "The launcher is unsigned, so Windows may show a security warning. Save slots are kept in the player's browser. A fully native desktop EXE (no browser) can be built from the repo with: node scripts/package-game-exe.mjs <project.json> (needs the Rust toolchain)."),
-    );
+    const status = h("p", { class: "export-status", role: "status" });
+    let busy = false;
+    /** One way to share the game: its name, what it is for, and a button. `run`
+     *  resolves to the message to show, or null when nothing was made. */
+    const way = (title: string, about: string, label: string, run: () => Promise<string | null>, primary?: boolean) =>
+      h("div", { class: "export-way" },
+        h("div", null, h("div", { class: "export-name" }, t(title)), h("div", { class: "dim" }, t(about))),
+        h("button", { class: primary ? "primary" : "", async onclick() {
+          if (busy) return;
+          busy = true;
+          status.className = "export-status";
+          status.textContent = "";
+          try {
+            const made = await run();
+            status.textContent = made || "";
+            if (made) flashStatus(made);
+          } catch (e: any) {
+            status.className = "export-status bad";
+            status.textContent = "That didn't work. " + ((e && e.message) || e);
+          } finally {
+            busy = false;
+          }
+        } }, t(label)));
+    const working = () => { status.textContent = "Making your game…"; };
     modal({
       title: "Export Standalone Game",
-      content,
-      buttons: [
-        { label: "Windows EXE", primary: true, async onClick(close: any) {
-          try {
-            await writeWindowsExecutable(S.proj, assetsWithAudio);
-            close();
-            flashStatus("Windows game executable exported");
-          } catch (e: any) {
-            alert("Game export failed: " + e.message);
-          }
-        } },
-        { label: "Standalone HTML", async onClick(close: any) {
-          try {
-            await writeStandaloneHtml(S.proj, assetsWithAudio);
-            close();
-            flashStatus("Standalone HTML game exported");
-          } catch (e: any) {
-            alert("Game export failed: " + e.message);
-          }
-        } },
-        { label: "Web / itch.io (.zip)", async onClick(close: any) {
-          try {
+      class: "roomy export-modal",
+      content: h("div", null,
+        h("p", null, "Turn your game into something other people can play. They don't need RPGAtlas."),
+        way("Windows game", "One .exe file. It opens in its own window, like any other game, and keeps its own saves.",
+          "Make Windows Game", async () => {
+            const name = await exportWindowsGame(working);
+            return name && "Your game is ready: " + name;
+          }, true),
+        way("Web page", "One .html file that opens in any web browser, on Windows, Mac, Linux and tablets.",
+          "Make Web Page", async () => {
+            working();
+            await exportStandaloneHtmlFile();
+            return "Your web page is in your Downloads folder.";
+          }),
+        way("itch.io or your own website", "A .zip ready to upload. Players can install it like an app and play it offline.",
+          "Make Web Zip", async () => {
+            working();
             await exportWebZip();
-            close();
-            flashStatus("Web game zip exported (itch.io-ready, offline-capable)");
-          } catch (e: any) {
-            alert("Game export failed: " + e.message);
-          }
-        } },
-        { label: "Cancel" },
-      ],
+            return "Your web zip is in your Downloads folder.";
+          }),
+        status,
+        h("p", { class: "dim" }, "Windows may warn players about a game from an unknown publisher. They can choose More info, then Run anyway."),
+      ),
     });
   }
   export function importProject(file: any) {

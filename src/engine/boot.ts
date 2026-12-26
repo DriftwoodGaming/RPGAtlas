@@ -358,7 +358,9 @@ async function boot(): Promise<void> {
   }
   await Promise.all([Assets.loadIconSet(ctx.proj.assets.icons), Assets.loadExternalAssets(ctx.proj)]);
   Plugins.runAll();
-  document.title = (ctx.proj.system.title || "RPGAtlas") + " — RPGAtlas Player";
+  // An exported game is its own thing: only a playtest says which app it runs in.
+  const playing = ctx.proj.system.title || "RPGAtlas";
+  document.title = (window as any).RPGATLAS_PROJECT ? playing : playing + " — RPGAtlas Player";
   // Editor-Console playtest link — local player only (standalone exports set
   // RPGATLAS_PROJECT and never open the channel). A pending "playtest at…"
   // handoff skips the title screen and starts on the requested map.

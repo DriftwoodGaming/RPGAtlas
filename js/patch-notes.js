@@ -5,6 +5,21 @@
 export const PATCH_NOTES = [
   {
     date: "December 25, 2026",
+    version: "2.5.0",
+    title: "RPGAtlas 2.5.0, with real Windows games in one click",
+    summary:
+      "Export your game as a Windows program that opens in its own window, with its own icon and its own saves.",
+    items: [
+      "File > Export Standalone Game > Make Windows Game makes one .exe file. You choose its name and where it goes.",
+      "Players double-click it and play. It no longer opens in their web browser, and they have nothing to install.",
+      "Each game keeps its own saves on the player's computer. A new version with the same title keeps them.",
+      "F11 or Alt+Enter fills the screen.",
+      "The export window has larger text, says what each kind of export is for, and tells you when your game is ready.",
+      "Games you exported before still work as they did. Export again to get the new window; players then start with fresh saves.",
+    ],
+  },
+  {
+    date: "December 25, 2026",
     version: "2.4.4",
     title: "RPGAtlas 2.4.4, with clearer help pages",
     summary:

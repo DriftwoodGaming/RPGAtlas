@@ -95,4 +95,27 @@ test.describe("standalone export", () => {
 
     await game.close();
   });
+
+  test("the export window offers all three ways, and says when one didn't work", async ({ page }) => {
+    await page.goto("/index.html");
+    await expect(page.locator("#save-ind")).toBeVisible();
+    await page.getByText("File", { exact: true }).click();
+    await page.getByText("Export Standalone Game…").click();
+    const names = page.locator(".export-modal .export-name");
+    await expect(names).toHaveText(["Windows game", "Web page", "itch.io or your own website"]);
+
+    // Windows games are written by the desktop app, which isn't here: the window
+    // must say so and stay open. (The real thing is checked in the packaged exe.)
+    await page.getByRole("button", { name: "Make Windows Game" }).click();
+    const status = page.locator(".export-status");
+    await expect(status).toContainText("desktop app");
+    await expect(status).toHaveClass(/bad/);
+
+    // The next try starts clean.
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Make Web Page" }).click();
+    expect((await download).suggestedFilename()).toMatch(/\.html$/);
+    await expect(status).toContainText("Downloads");
+    await expect(status).not.toHaveClass(/bad/);
+  });
 });

@@ -1,6 +1,6 @@
 [package]
 name = "rpgatlas"
-version = "2.4.4"
+version = "2.5.0"
 description = "RPGAtlas desktop editor"
 authors = ["RPGAtlas contributors"]
 license = "GPL-3.0-or-later"
@@ -30,6 +30,15 @@ base64 = "0.22"
 # path guard (project_paths.rs, Harbor H1). Already resolved transitively; pinned
 # here so the guard module owns it explicitly.
 dunce = "1"
+
+# Game export (game_export.rs): writing a game, its icon and its version details
+# into a copy of this program. Already in the tree through Tauri itself.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 [profile.release]
 panic = "abort"

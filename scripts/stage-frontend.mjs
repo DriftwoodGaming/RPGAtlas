@@ -11,7 +11,7 @@
    raw HTML would point at /src/…/main.ts, which the packaged app can't serve.
    We therefore run `vite build` and stage the built dist/ (which already
    contains the rewritten HTML, hashed entry chunks, player-bundle.js, and the
-   verbatim css/img/bin/js passthrough — see vite.config.mjs). The web build
+   verbatim css/img/js passthrough — see vite.config.mjs). The web build
    output is otherwise left untouched; this manifest only lives in the staged
    copy. GPL-3.0-or-later. */
 
@@ -28,7 +28,7 @@ const webDist = join(root, "dist");
 const dist = join(root, "src-tauri", "dist");
 
 // Produce the web build (rewritten HTML + hashed chunks + player-bundle.js +
-// passthrough css/img/bin/js). This is the exact artifact set that ships.
+// passthrough css/img/js). This is the exact artifact set that ships.
 console.log("[stage-frontend] building web frontend (vite build)…");
 execSync("npm run build", { cwd: root, stdio: "inherit" });
 if (!existsSync(webDist)) {

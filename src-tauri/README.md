@@ -7,7 +7,7 @@ It is the only supported way to run the editor.
 
 - The editor/player are web pages shown in a native window. A small
   staging step (`scripts/stage-frontend.mjs`) copies `index.html`, `play.html`,
-  `css/`, `js/`, `img/`, and `bin/` into `src-tauri/dist/`, which Tauri embeds.
+  `css/`, `js/`, and `img/` into `src-tauri/dist/`, which Tauri embeds.
 - That step also writes `img/assets.json`, the manifest `js/assets.js` already
   prefers over HTTP directory-listing discovery — so custom art works inside the
   app, which has no directory listings.
@@ -15,6 +15,9 @@ It is the only supported way to run the editor.
   `open_project` (native file dialogs) and `open_playtest` (dedicated window).
   The frontend reaches them through `js/editor/host.js`. `host.isTauri` is false
   only in the automated browser tests.
+- `src/game_export.rs` makes Windows games: it copies this program and stores the
+  game inside the copy. A copy with a game in it runs `src/game_player.rs` instead
+  of the editor.
 - Games are saved into their own folders (`src/project.rs`). A copy also goes to
   `localStorage`, for crash recovery and for the playtest window.
 

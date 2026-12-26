@@ -13,7 +13,7 @@ RPGAtlas is a desktop RPG editor and runtime (web technology inside a Tauri app)
 - a web editor (`index.html`)
 - a web player (`play.html`)
 - a Tauri desktop wrapper (`src-tauri/`)
-- a Windows local-server launcher and exported Windows game launcher (`tools/*.cs`)
+- one-click Windows game export (`src-tauri/src/game_export.rs`, `game_player.rs`)
 
 The document covers runtime structure, subsystem boundaries, major data flows, and architectural risks visible in the current implementation.
 
@@ -63,9 +63,8 @@ External actors and systems:
 - **Browser**: Hosts the editor and player UI, canvas rendering, storage, and file download behavior.
 - **Local storage**: Stores autosaved editor project state and player save slots.
 - **Tauri host**: Provides native dialogs and a dedicated playtest window.
-- **Windows launcher**: Serves the web app locally over HTTP for non-Tauri usage.
-- **Exported EXE launcher**: Loads appended standalone game payload.
-- **Filesystem**: Used indirectly via Tauri or launcher/export packaging.
+- **Exported Windows game**: A copy of the desktop app that finds a game stored inside itself and plays it.
+- **Filesystem**: Used indirectly via Tauri or export packaging.
 ## 4. Solution Strategy
 
 The current solution uses a pragmatic hybrid architecture:
@@ -150,13 +149,13 @@ Main files:
 
 #### Packaging and Launchers
 
-Provide web staging, desktop packaging, and standalone EXE launcher behavior.
+Provide web staging, desktop packaging, and Windows game export behavior.
 
 Main files:
 - `scripts/stage-frontend.mjs`
 - `scripts/package-exe.mjs`
-- `tools/RPGAtlasEngine.cs`
-- `tools/RPGAtlasLauncher.cs`
+- `src-tauri/src/game_export.rs`
+- `src-tauri/src/game_player.rs`
 
 ### 5.2 Level 2 Candidate Subsystems
 
@@ -274,12 +273,13 @@ Files:
 2. Editor serializes project JSON
 3. Editor exports only used external assets
 4. Editor embeds CSS, JS, project, and assets into one HTML file
-5. Optional EXE export appends that HTML payload to `bin/RPGAtlasLauncher.exe`
+5. The Windows export stores that HTML as a resource inside a copy of the desktop app
 
 Files:
 - js/editor/project-io.js
-- bin/RPGAtlasLauncher.exe
-- tools/RPGAtlasLauncher.cs
+- src/editor/export-exe.ts
+- src-tauri/src/game_export.rs
+- src-tauri/src/game_player.rs
 
 ### 6.6 Plugin Execution
 
@@ -326,7 +326,7 @@ Single HTML file containing:
 
 ### 7.4 Standalone Windows EXE Export
 
-Windows launcher executable plus appended HTML payload.
+A copy of the desktop app with the game's HTML stored inside it as a Windows resource. It opens one window, without the editor's commands or permissions.
 
 ---
 
@@ -394,7 +394,7 @@ This reduces setup friction but creates implicit host/origin coupling.
 
 ### 9.4 Use Lightweight Wrappers Rather Than a Heavy Platform Layer
 
-Tauri and Windows launchers add only the minimum native integration needed.
+Tauri adds only the minimum native integration needed.
 
 ### 9.5 Allow Unrestricted Plugin/Script Execution
 
@@ -540,5 +540,5 @@ A realistic target is not a rewrite, but a gradual move toward:
 - src-tauri/src/lib.rs
 - scripts/stage-frontend.mjs
 - scripts/package-exe.mjs
-- tools/RPGAtlasEngine.cs
-- tools/RPGAtlasLauncher.cs
+- src-tauri/src/game_export.rs
+- src-tauri/src/game_player.rs

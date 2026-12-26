@@ -133,13 +133,20 @@ touch/action triggers where possible.
 ## Publishing
 
 ### My exported EXE triggers a virus/security warning
-The launcher is unsigned, so SmartScreen/antivirus may flag downloaded builds. Players use **More
-info ▸ Run anyway**, or distribute the **Standalone HTML** build instead. See
+Exported games are unsigned, so SmartScreen/antivirus may flag downloaded copies. Players use **More
+info ▸ Run anyway**, or you can share the **web page** instead. See
 [Publishing Your Game](Publishing-Your-Game#the-unsigned-exe-warning).
 
 ### Players say their saves disappeared
-Browser saves are **per browser/computer**. If a player switches browsers or clears data, their saves
-go with it — that's inherent to browser games, not a bug.
+- **Windows game:** saves belong to the game's **title** on that computer. If you rename your game, the
+  new version starts without the old saves.
+- **Web page or website:** saves are **per browser**. If a player switches browsers or clears data, their
+  saves go with it.
+- A player who moves from the web version to the Windows game starts fresh.
+
+### An exported Windows game doesn't open
+Games need Microsoft's **WebView2**, which Windows 10 and 11 normally have already. If it is missing, the
+game says so. Install "WebView2 Runtime" from Microsoft and start the game again.
 
 ---
 
