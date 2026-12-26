@@ -427,7 +427,7 @@
    "name": "Cave Bat",
    "sprite": "bat",
    "color": "#7a5a9a",
-   "stats": {"mhp":26,"atk":12,"def":4,"mat":6,"mdf":6,"agi":14},
+   "stats": {"mhp":26,"atk":9,"def":4,"mat":6,"mdf":6,"agi":14},
    "exp": 10,
    "gold": 14,
    "actions": [{"skillId":0,"weight":5}]
@@ -447,7 +447,7 @@
    "name": "Ghost",
    "sprite": "ghost",
    "color": "#9ab8d8",
-   "stats": {"mhp":44,"atk":8,"def":6,"mat":16,"mdf":14,"agi":10},
+   "stats": {"mhp":44,"atk":8,"def":6,"mat":5,"mdf":14,"agi":10},
    "exp": 22,
    "gold": 30,
    "actions": [{"skillId":0,"weight":3},{"skillId":3,"weight":3}]
@@ -477,10 +477,10 @@
    "name": "Dusk Wolf",
    "sprite": "wolf",
    "color": "#50668a",
-   "stats": {"mhp":52,"atk":17,"def":8,"mat":4,"mdf":7,"agi":16},
+   "stats": {"mhp":52,"atk":13,"def":8,"mat":4,"mdf":7,"agi":16},
    "exp": 20,
    "gold": 24,
-   "actions": [{"skillId":0,"weight":6},{"skillId":4,"weight":2}]
+   "actions": [{"skillId":0,"weight":5}]
   },
   {
    "id": 8,
@@ -507,7 +507,7 @@
    "name": "Cinder Imp",
    "sprite": "imp",
    "color": "#b7464f",
-   "stats": {"mhp":46,"atk":10,"def":7,"mat":19,"mdf":12,"agi":15},
+   "stats": {"mhp":46,"atk":10,"def":7,"mat":12,"mdf":12,"agi":15},
    "exp": 30,
    "gold": 38,
    "actions": [{"skillId":0,"weight":2},{"skillId":11,"weight":5}]
@@ -517,7 +517,7 @@
    "name": "Shardling",
    "sprite": "crystal",
    "color": "#50b9d0",
-   "stats": {"mhp":82,"atk":12,"def":17,"mat":18,"mdf":18,"agi":6},
+   "stats": {"mhp":82,"atk":12,"def":17,"mat":12,"mdf":18,"agi":6},
    "exp": 36,
    "gold": 48,
    "actions": [{"skillId":0,"weight":3},{"skillId":12,"weight":4}]
@@ -537,7 +537,7 @@
    "name": "Stone Guardian",
    "sprite": "golem",
    "color": "#7f9fc0",
-   "stats": {"mhp":190,"atk":19,"def":13,"mat":8,"mdf":9,"agi":5},
+   "stats": {"mhp":190,"atk":13,"def":13,"mat":8,"mdf":9,"agi":5},
    "exp": 90,
    "gold": 120,
    "actions": [{"skillId":0,"weight":5},{"skillId":10,"weight":3}]
@@ -547,7 +547,7 @@
    "name": "The Gloom",
    "sprite": "demon",
    "color": "#5a4a9a",
-   "stats": {"mhp":330,"atk":21,"def":13,"mat":19,"mdf":12,"agi":11},
+   "stats": {"mhp":300,"atk":18,"def":13,"mat":16,"mdf":12,"agi":11},
    "exp": 200,
    "gold": 0,
    "actions": [{"skillId":0,"weight":4},{"skillId":12,"weight":3},{"skillId":9,"weight":2}],
@@ -605,7 +605,8 @@
   },
   {"id":17,"name":"Slime","enemies":[1],"pages":[]},
   {"id":18,"name":"Cinder Imps","enemies":[10,2],"pages":[]},
-  {"id":19,"name":"Shore Crabs","enemies":[15,15],"pages":[]}
+  {"id":19,"name":"Shore Crabs","enemies":[15,15],"pages":[]},
+  {"id":20,"name":"Two Bats","enemies":[2,2],"pages":[]}
  ],
  "maps": [
   {
@@ -2697,7 +2698,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
-       "commands": [{"t":"battle","troopId":2,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
+       "commands": [{"t":"battle","troopId":20,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
        "name": "",

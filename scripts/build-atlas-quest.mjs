@@ -228,7 +228,7 @@ const V = { runes: 1 };
 const Q = { light: 1, tonic: 2, wolves: 3, cat: 4 };
 const M = { village: 1, inn: 2, cottage: 3, woods: 4, cave: 5, shore: 6, dawn: 7, lesson: 8 };
 const ITEM = { potion: 1, hiPotion: 2, ether: 3, tonic: 5, apple: 6, crystal: 9 };
-const TROOP = { slimes: 1, bats: 2, ghosts: 4, wasps: 5, wolf: 12, caps: 13, shards: 14, guardian: 15, gloom: 16, slime: 17, imps: 18, crabs: 19 };
+const TROOP = { slimes: 1, bats: 2, ghosts: 4, wasps: 5, wolf: 12, caps: 13, shards: 14, guardian: 15, gloom: 16, slime: 17, imps: 18, crabs: 19, twoBats: 20 };
 
 // ============================== 1. Meridian Village ==============================
 function village() {
@@ -468,7 +468,7 @@ function woods() {
   // Other company.
   creature(m, "Slime", "slime_blob", 11, 28, TROOP.slime);
   creature(m, "Slime", "slime_blob", 15, 22, TROOP.slimes);
-  creature(m, "Bats", "bat_flying", 28, 20, TROOP.bats);
+  creature(m, "Bats", "bat_flying", 28, 20, TROOP.twoBats);
   creature(m, "Slime", "slime_blob", 34, 17, TROOP.slimes);
   creature(m, "Gloomcap", "slime_blob", 36, 14, TROOP.caps, 2);
   creature(m, "Ghost", "ghost_floating", 33, 10, TROOP.ghosts, 2);
@@ -712,11 +712,19 @@ function lesson() {
 const put = (list, entry) => { const i = list.findIndex((e) => e.id === entry.id); if (i < 0) list.push(entry); else list[i] = entry; };
 const stats = (mhp, atk, def, mat, mdf, agi) => ({ mhp, atk, def, mat, mdf, agi });
 put(project.items, { id: ITEM.crystal, name: "Whispering Crystal", icon: 52, price: 0, hp: 0, mp: 0, keyItem: true, desc: "It sings, very softly. It belongs in a lighthouse." });
-put(project.enemies, { id: 13, name: "Stone Guardian", sprite: "golem", color: "#7f9fc0", stats: stats(190, 19, 13, 8, 9, 5), exp: 90, gold: 120, actions: [{ skillId: 0, weight: 5 }, { skillId: 10, weight: 3 }] });
-put(project.enemies, { id: 14, name: "The Gloom", sprite: "demon", color: "#5a4a9a", stats: stats(330, 21, 13, 19, 12, 11), exp: 200, gold: 0, actions: [{ skillId: 0, weight: 4 }, { skillId: 12, weight: 3 }, { skillId: 9, weight: 2 }],
+put(project.enemies, { id: 13, name: "Stone Guardian", sprite: "golem", color: "#7f9fc0", stats: stats(190, 13, 13, 8, 9, 5), exp: 90, gold: 120, actions: [{ skillId: 0, weight: 5 }, { skillId: 10, weight: 3 }] });
+put(project.enemies, { id: 14, name: "The Gloom", sprite: "demon", color: "#5a4a9a", stats: stats(300, 18, 13, 16, 12, 11), exp: 200, gold: 0, actions: [{ skillId: 0, weight: 4 }, { skillId: 12, weight: 3 }, { skillId: 9, weight: 2 }],
   traits: [{ type: "element", key: "fire", value: 150 }] });
 put(project.enemies, { id: 15, name: "Shore Crab", sprite: "crab", color: "#d8714f", stats: stats(60, 16, 14, 4, 6, 8), exp: 24, gold: 30, actions: [{ skillId: 0, weight: 5 }] });
 const troop = (id, name, enemies, pages = []) => put(project.troops, { id, name, enemies, pages });
+// Gentle enough for a first game: no single hit can knock out a hero who is
+// at full health. The woods come first, then the cave's spell-casters.
+for (const [id, mat] of [[4, 5], [10, 12], [11, 12]]) project.enemies.find((e) => e.id === id).stats.mat = mat;
+project.enemies.find((e) => e.id === 2).stats.atk = 9;
+const wolf = project.enemies.find((e) => e.id === 7);
+wolf.stats.atk = 13;
+wolf.actions = [{ skillId: 0, weight: 5 }];
+troop(TROOP.twoBats, "Two Bats", [2, 2]);
 troop(TROOP.wolf, "Dusk Wolf", [7]);
 troop(TROOP.caps, "Gloomcaps", [8, 1]);
 troop(TROOP.shards, "Shardling", [11]);
