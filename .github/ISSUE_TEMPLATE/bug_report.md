@@ -1,38 +1,26 @@
 ---
-name: Bug report
-about: Create a report to help us improve
+name: Something is broken
+about: Tell us about a problem in RPGAtlas or in a game made with it
 title: ''
 labels: ''
 assignees: ''
 
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+**What happened?**
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+**What did you expect instead?**
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
 
-**Desktop (please complete the following information):**
- - OS: [e.g. iOS]
- - Browser [e.g. chrome, safari]
- - Version [e.g. 22]
+**How can we make it happen too?**
+1. Open ...
+2. Click ...
 
-**Smartphone (please complete the following information):**
- - Device: [e.g. iPhone6]
- - OS: [e.g. iOS8.1]
- - Browser [e.g. stock browser, safari]
- - Version [e.g. 22]
+**Which version?**
+RPGAtlas version (Help ▸ About):
+Windows version:
+Did it happen in the editor, in Playtest, or in an exported game?
 
-**Additional context**
-Add any other context about the problem here.
+**Pictures**
+Drag a screenshot here if you have one.

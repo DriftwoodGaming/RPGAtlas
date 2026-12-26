@@ -7,7 +7,7 @@
 <p align="center"><i>Chart your world. Tell your story.</i></p>
 
 <p align="center">
-  <img alt="Version 2.5.0" src="https://img.shields.io/badge/version-2.5.0-ffd86a.svg">
+  <img alt="Version 2.6.0" src="https://img.shields.io/badge/version-2.6.0-ffd86a.svg">
   <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/License-GPLv3-blue.svg"></a>
   <img alt="Zero-install runtime" src="https://img.shields.io/badge/runtime-zero--install-brightgreen.svg">
   <img alt="Self-contained exports" src="https://img.shields.io/badge/exports-self--contained-brightgreen.svg">
@@ -21,6 +21,12 @@ sound effects, even the music) is generated procedurally, imports are welcome wh
 and exported games are single self-contained files. (Only changing the engine's own source code needs
 extra tools.)
 
+![Meridian Village, from the sample game Atlas Quest](docs/images/atlas-quest-village.jpg)
+
+⚔️ **Want to see what it can do?** Download **Atlas-Quest.exe** from the
+[Releases page](https://github.com/DriftwoodGaming/RPGAtlas/releases/latest) and play. It is a short adventure
+made with RPGAtlas, using only the art, music and 3D pieces that come with it.
+
 🕹️ **New in 2.0 — Play Together (online multiplayer).** Tick one checkbox and friends join your game
 online with a short **room code**: they walk the same maps, wave and chat, party up, and fight
 battles side by side. It's kid-safe by construction — **no accounts, no email, no personal
@@ -32,11 +38,11 @@ hundreds. See [Making Your Game Multiplayer](wiki/Making-Your-Game-Multiplayer.m
 [Hosting a World](wiki/Hosting-a-World.md), and the plain-language
 [Online Safety](wiki/Online-Safety.md) page for parents and teachers.
 
-📖 **Documentation:** the [project wiki](wiki/Home.md) — also available as a static
-[docs site](docs-site/index.html) (`docs-site/`, GitHub Pages-ready), including the
+📖 **Documentation:** read the [guides online](https://driftwoodgaming.github.io/RPGAtlas/) or in
+[`wiki/`](wiki/Home.md), including the
 [Plugin & Script API reference](wiki/Plugin-and-Script-API.md) and the
-[Migration Guide](wiki/Migration-Guide.md). Boot the bundled sample, *Atlas Quest*, and walk out to
-**Driftwood Shore** for the HD-2D showcase.
+[Migration Guide](wiki/Migration-Guide.md). Make a new game from the *Atlas Quest* sample to
+play a complete short adventure in 3D, then open its maps to see how it was made.
 
 🎮 **Coming from RPG Maker MV / MZ?** **File ▸ Import from RPG Maker…** brings your own MV or MZ
 project in — maps, database, events, switches/variables, and common events — with a plain-language
@@ -226,6 +232,8 @@ every new project:
 - **Atlas_Weather** — rain, storm, snow and fog overlays, per-map or scripted (`Atlas.weather('rain', 6)`)
 
 ## Developing the engine
+
+Want to help? Start with [CONTRIBUTING.md](CONTRIBUTING.md). You don't need to be a programmer.
 
 Using RPGAtlas needs no tooling at all. Contributing to the engine uses a modern toolchain (Node 20+, and
 Rust for the desktop app). The desktop app is the only supported way to run the editor; the pages also

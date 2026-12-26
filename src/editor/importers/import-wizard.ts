@@ -18,7 +18,7 @@
    GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { h } from "../dom";
+import { h, field } from "../dom";
 import { modal } from "../modals";
 import {
   importAssets,
@@ -65,7 +65,7 @@ function tileSlicerModal(file: File, img: HTMLImageElement): Promise<ImportItem[
     let offX = 0, offY = 0, gap = 0;
     let pass: "" | ".pass" | ".terrain" = ".pass";
     const deselected = new Set<string>(); // "row,col" — default = all selected
-    const base = h("input", { type: "text", value: slugName(file.name), style: "width:110px" });
+    const base = h("input", { type: "text", value: slugName(file.name) });
 
     const canvas = h("canvas", { class: "imp-canvas" });
     const info = h("span", { class: "dim" });
@@ -89,7 +89,7 @@ function tileSlicerModal(file: File, img: HTMLImageElement): Promise<ImportItem[
           g.fillRect(c.x * scale, c.y * scale, cell * scale, cell * scale);
         }
       }
-      info.textContent = cols + "×" + rows + " cells · " + (cells.length - deselected.size) + " selected → 48px tiles";
+      info.textContent = cols + "×" + rows + " squares · " + (cells.length - deselected.size) + " chosen";
       (canvas as any)._scale = scale;
     }
     canvas.addEventListener("click", (ev: any) => {
@@ -107,8 +107,8 @@ function tileSlicerModal(file: File, img: HTMLImageElement): Promise<ImportItem[
       }
     });
 
-    const num = (get: () => number, set: (v: number) => void, w = 54) =>
-      h("input", { type: "number", min: 0, max: 512, value: get(), style: "width:" + w + "px",
+    const num = (get: () => number, set: (v: number) => void) =>
+      h("input", { type: "number", min: 0, max: 512, value: get(),
         oninput(ev: any) { set(Math.max(0, Number(ev.target.value) || 0)); redraw(); } });
     const cellSel = h("select", { onchange(ev: any) { cell = Number(ev.target.value); redraw(); } });
     for (const s of [16, 24, 32, 48, 64, 96]) cellSel.appendChild(h("option", { value: s }, s + " px"));
@@ -116,7 +116,7 @@ function tileSlicerModal(file: File, img: HTMLImageElement): Promise<ImportItem[
     const passSel = h("select", { onchange(ev: any) { pass = ev.target.value; } });
     passSel.appendChild(h("option", { value: "" }, "Blocked"));
     passSel.appendChild(h("option", { value: ".pass" }, "Passable"));
-    passSel.appendChild(h("option", { value: ".terrain" }, "Terrain (autotile-friendly)"));
+    passSel.appendChild(h("option", { value: ".terrain" }, "Terrain (blends with itself)"));
     passSel.value = pass;
 
     let settled = false;
@@ -128,28 +128,29 @@ function tileSlicerModal(file: File, img: HTMLImageElement): Promise<ImportItem[
       dismissable: false,
       content: h("div", null,
         h("div", { class: "imp-bar" },
-          h("label", null, "Source cell ", cellSel),
-          h("label", null, "Offset ", num(() => offX, (v) => (offX = v)), num(() => offY, (v) => (offY = v))),
-          h("label", null, "Gap ", num(() => gap, (v) => (gap = v))),
-          h("label", null, "Base name ", base),
-          h("label", null, "Walkability ", passSel),
-          info),
+          field("Size of one tile", cellSel),
+          field("Skip from the left", num(() => offX, (v) => (offX = v))),
+          field("Skip from the top", num(() => offY, (v) => (offY = v))),
+          field("Gap between tiles", num(() => gap, (v) => (gap = v))),
+          field("Name", base),
+          field("Walkability", passSel)),
+        h("div", { class: "imp-info" }, info),
         h("div", { class: "imp-scroll" }, canvas),
-        h("div", { class: "dim", style: "margin-top:6px" },
-          "Click cells to include/exclude. Every included cell becomes one 48px tile named <base>-r<row>c<col>. " +
-          "Importing an RPG-Maker A2 autotile block? Use Tools ▸ Import Autotile Sheet… instead.")),
+        h("div", { class: "dim" },
+          "Click a square to leave it out, and again to put it back. Every bright square becomes one tile. " +
+          "For an RPG Maker ground sheet that blends at the edges, use Tools ▸ Import Autotile Sheet… instead.")),
       buttons: [
         { label: "Import Tiles", primary: true, async onClick(close: any) {
           const { cells } = grid();
           const chosen = cells.filter((c) => !deselected.has(c.row + "," + c.col));
-          if (!chosen.length) { alert("No cells selected."); return; }
+          if (!chosen.length) { alert("Choose at least one square first."); return; }
           // A whole-sheet import at a too-small cell size floods the library
           // with thousands of tiles the palette then has to carry forever —
           // make sure a big number is a choice, not an accident.
           if (chosen.length > 1024 && !confirm(
             "This would import " + chosen.length + " separate tiles from one picture!\n\n" +
-            "That is usually a sign the source cell size is too small — RPG Maker MV/MZ " +
-            "sheets use 48 px cells. Import all " + chosen.length + " tiles anyway?")) {
+            "That is usually a sign that \"Size of one tile\" is too small. RPG Maker MV and MZ " +
+            "pictures use 48 px. Import all " + chosen.length + " tiles anyway?")) {
             return;
           }
           const items: ImportItem[] = [];
@@ -185,20 +186,20 @@ function sheetModal(file: File, img: HTMLImageElement): Promise<ImportItem[]> {
     let cellW = img.width >= 48 && img.width % 48 === 0 ? 48 : Math.max(1, Math.round(img.width / 4));
     let cellH = img.height >= 48 && img.height % 48 === 0 ? 48 : cellW;
     const tags: { name: string; from: number; to: number; fps: number }[] = [];
-    const tagBox = h("div", null);
+    const tagBox = h("div", { class: "imp-tags" });
     const info = h("span", { class: "dim" });
     const cols = () => Math.max(1, Math.floor(img.width / cellW));
     const rows = () => Math.max(1, Math.floor(img.height / cellH));
     function refreshInfo() {
-      info.textContent = cols() + "×" + rows() + " cells of " + cellW + "×" + cellH + " (frames 0–" + (cols() * rows() - 1) + ")";
+      info.textContent = cols() + "×" + rows() + " pictures of " + cellW + "×" + cellH + ", numbered 0 to " + (cols() * rows() - 1);
     }
     function tagRow(t: any) {
       const rm = h("button", { class: "mini danger", onclick() { tags.splice(tags.indexOf(t), 1); renderTags(); } }, "×");
       return h("div", { class: "imp-tagrow" },
-        h("input", { type: "text", value: t.name, placeholder: "tag name", style: "width:110px", oninput(ev: any) { t.name = ev.target.value; } }),
-        h("label", null, " from ", h("input", { type: "number", min: 0, value: t.from, style: "width:56px", oninput(ev: any) { t.from = Number(ev.target.value) || 0; } })),
-        h("label", null, " to ", h("input", { type: "number", min: 0, value: t.to, style: "width:56px", oninput(ev: any) { t.to = Number(ev.target.value) || 0; } })),
-        h("label", null, " fps ", h("input", { type: "number", min: 1, max: 60, value: t.fps, style: "width:48px", oninput(ev: any) { t.fps = Number(ev.target.value) || 10; } })),
+        h("input", { type: "text", value: t.name, placeholder: "Name", oninput(ev: any) { t.name = ev.target.value; } }),
+        h("label", null, "First picture", h("input", { type: "number", min: 0, value: t.from, oninput(ev: any) { t.from = Number(ev.target.value) || 0; } })),
+        h("label", null, "Last picture", h("input", { type: "number", min: 0, value: t.to, oninput(ev: any) { t.to = Number(ev.target.value) || 0; } })),
+        h("label", null, "Pictures per second", h("input", { type: "number", min: 1, max: 60, value: t.fps, oninput(ev: any) { t.fps = Number(ev.target.value) || 10; } })),
         rm);
     }
     function renderTags() {
@@ -207,7 +208,7 @@ function sheetModal(file: File, img: HTMLImageElement): Promise<ImportItem[]> {
       tagBox.appendChild(h("button", { class: "mini", onclick() {
         tags.push({ name: "anim" + (tags.length + 1), from: 0, to: Math.max(0, cols() - 1), fps: 10 });
         renderTags();
-      } }, "+ Add frame tag"));
+      } }, "+ Add an animation"));
     }
     const preview = h("img", { src: img.src || "", class: "imp-preview" });
     // img.src was revoked; rebuild a preview from the decoded image.
@@ -217,7 +218,7 @@ function sheetModal(file: File, img: HTMLImageElement): Promise<ImportItem[]> {
     (preview as any).src = pc.toDataURL();
 
     const numIn = (get: () => number, set: (v: number) => void) =>
-      h("input", { type: "number", min: 1, max: 1024, value: get(), style: "width:60px",
+      h("input", { type: "number", min: 1, max: 1024, value: get(),
         oninput(ev: any) { set(Math.max(1, Number(ev.target.value) || 1)); refreshInfo(); } });
 
     let settled = false;
@@ -228,16 +229,17 @@ function sheetModal(file: File, img: HTMLImageElement): Promise<ImportItem[]> {
       wide: true,
       dismissable: false,
       content: h("div", null,
-        h("div", { class: "dim", style: "margin-bottom:6px" },
-          img.width + "×" + img.height + " doesn't divide into the 3×4 walking-charset grid. Import it as a walking charset anyway, or as a flipbook sheet with frame tags for battle animations."),
+        h("p", { class: "dim" },
+          "This picture (" + img.width + "×" + img.height + ") doesn't look like a walking character, which has 3 steps across and 4 directions down. " +
+          "You can still use it as one, or use it as a flipbook: a row of pictures that play as an animation in battles."),
         h("div", { class: "imp-bar" },
-          h("label", null, "Cell W ", numIn(() => cellW, (v) => (cellW = v))),
-          h("label", null, "Cell H ", numIn(() => cellH, (v) => (cellH = v))),
-          info),
+          field("Width of one picture", numIn(() => cellW, (v) => (cellW = v))),
+          field("Height of one picture", numIn(() => cellH, (v) => (cellH = v)))),
+        h("div", { class: "imp-info" }, info),
         tagBox,
         h("div", { class: "imp-scroll" }, preview)),
       buttons: [
-        { label: "Import as Flipbook Sheet", primary: true, onClick(close: any) {
+        { label: "Import as Flipbook", primary: true, onClick(close: any) {
           const frames = tags
             .filter((t) => t.name.trim())
             .map((t) => ({ name: t.name.trim(), from: Math.max(0, t.from), to: Math.max(t.from, t.to), fps: t.fps }));
@@ -250,7 +252,7 @@ function sheetModal(file: File, img: HTMLImageElement): Promise<ImportItem[]> {
           }]);
           close();
         } },
-        { label: "Import as Walking Charset", onClick(close: any) {
+        { label: "Import as Walking Character", onClick(close: any) {
           done([{ blob: file, name: file.name, type: "characters" }]);
           close();
         } },

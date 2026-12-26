@@ -30,7 +30,7 @@ export const TEMPLATES: TemplateDescriptor[] = [
     id: "atlas-quest",
     label: "Atlas Quest sample",
     description:
-      "Our example adventure — poke around to see how a finished game fits together.",
+      "A complete short adventure. Play it, then look inside to see how it was made.",
   },
 ];
 

@@ -5,7 +5,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
-const quest = readFileSync(new URL("../Atlas_Quest.json", import.meta.url), "utf8");
+const quest = readFileSync(new URL("./fixtures/atlas-quest.json", import.meta.url), "utf8");
 
 /** Atlas Quest plus a broken event: waits for Switch 7, goes to a deleted map. */
 function brokenProject() {

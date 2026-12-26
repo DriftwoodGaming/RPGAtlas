@@ -322,9 +322,9 @@ the <b>Rules</b> tab, and Automap and Terrain Studio are in the <b>Map</b> menu.
 <ol>
 <li>Press <kbd>F4</kbd> (or use the <b>Advanced</b> menu, or <b>View ▸ Advanced Map Editor</b>).
 The panel docks next to your map.</li>
-<li>For a guided tour, add the showcase sample: in the <b>Maps</b> panel, use <b>Add sample
-map</b> and pick <b>Meridian Village — Advanced</b> — it ships a full layer stack, one zone of
-every kind, and two ready-to-run Automap rules.</li>
+<li>For a guided tour, make a new game from the <b>Atlas Quest sample</b> and open its map
+<b>Lesson: Layers and Zones</b>. It has a full layer stack, one zone of every kind, and two
+ready-to-run Automap rules.</li>
 </ol>
 
 <h3>Part 2 — Layers without limits</h3>

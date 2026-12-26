@@ -5,6 +5,21 @@
 export const PATCH_NOTES = [
   {
     date: "December 25, 2026",
+    version: "2.6.0",
+    title: "RPGAtlas 2.6.0, with a new Atlas Quest to play",
+    summary:
+      "The sample game is now a complete short adventure in 3D, and every window in the editor has larger, clearer text.",
+    items: [
+      "Atlas Quest is all new. Relight the lighthouse at Driftwood Shore: seven places to explore, four quests, puzzles, two big battles and an ending.",
+      "To play it or look inside, make a new game from the Atlas Quest sample in the Project Manager.",
+      "The map the guides use for layers and zones is still there, now called Lesson: Layers and Zones.",
+      "Every window now has larger text and more room, including the Plugin Manager, Character Generator, Generator Hub, Event Searcher, HUD Designer and Help.",
+      "The windows for importing tiles and sprite sheets use plain words, such as Size of one tile and Gap between tiles.",
+      "In every game, a map smaller than the screen, such as a little room, now sits in the middle instead of the top left corner.",
+    ],
+  },
+  {
+    date: "December 25, 2026",
     version: "2.5.0",
     title: "RPGAtlas 2.5.0, with real Windows games in one click",
     summary:

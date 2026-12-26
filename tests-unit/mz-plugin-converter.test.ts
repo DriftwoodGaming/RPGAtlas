@@ -46,7 +46,7 @@ const nodeFns: FsReadFns = {
 };
 
 const freshBase = (): Project =>
-  JSON.parse(readFileSync(fileURLToPath(new URL("../Atlas_Quest.json", import.meta.url)), "utf8")) as Project;
+  JSON.parse(readFileSync(fileURLToPath(new URL("../tests-e2e/fixtures/atlas-quest.json", import.meta.url)), "utf8")) as Project;
 
 /** A tiny self-made RM-style plugin source (never third-party code). */
 const SAMPLE = [

@@ -146,7 +146,7 @@ const SEED_B = 987654321;
 
 (async () => {
   const code = await buildBundle();
-  const fixtureProj = JSON.parse(fs.readFileSync(path.join(root, "Atlas_Quest.json"), "utf8"));
+  const fixtureProj = JSON.parse(fs.readFileSync(path.join(root, "tests-e2e", "fixtures", "atlas-quest.json"), "utf8"));
 
   // ---- Headless boot: a world created FROM the fixture, no browser ----------
   {

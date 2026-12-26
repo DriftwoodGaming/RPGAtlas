@@ -250,7 +250,7 @@ describe("assembleProject → a bootable Atlas project", () => {
   it("overlays the conversion onto a fresh base and validates clean", () => {
     // Use the shipped sample project as a full newProject()-shaped base donor.
     const base = JSON.parse(
-      readFileSync(fileURLToPath(new URL("../Atlas_Quest.json", import.meta.url)), "utf8"),
+      readFileSync(fileURLToPath(new URL("../tests-e2e/fixtures/atlas-quest.json", import.meta.url)), "utf8"),
     ) as Project;
     const proj = assembleProject(base, mz);
     expect(isProjectLike(proj)).toBe(true);

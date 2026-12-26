@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { applyCoopDemo } from "./coop-demo-config.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const src = join(root, "Atlas_Quest.json");
+const src = join(root, "tests-e2e", "fixtures", "atlas-quest.json");
 const out = join(root, "Atlas_Quest_Coop.json");
 
 const project = JSON.parse(readFileSync(src, "utf8"));

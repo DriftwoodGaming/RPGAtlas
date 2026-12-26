@@ -4,7 +4,7 @@
    Copyright (C) 2026 RPGAtlas contributors - GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { h } from "../dom";
+import { h, tick } from "../dom";
 import { modal } from "../modals";
 import { flashStatus } from "../map-editor/status";
 import {
@@ -79,12 +79,10 @@ function selectInput(label: string, value: string, options: Array<{ value: strin
 }
 
 function toggle(label: string, description: string, checked: boolean, onChange: (checked: boolean) => void) {
-  return h("label", { class: "gen-toggle" },
-    h("input", {
-      type: "checkbox", ...(checked ? { checked: "" } : {}),
-      onchange(e: any) { onChange(e.target.checked); },
-    }),
-    h("span", null, h("strong", null, label), h("small", null, description)));
+  return tick(label, h("input", {
+    type: "checkbox", ...(checked ? { checked: "" } : {}),
+    onchange(e: any) { onChange(e.target.checked); },
+  }), description);
 }
 
 export function openGeneratorHub(initialId = "weapon"): void {
@@ -222,7 +220,7 @@ export function openGeneratorHub(initialId = "weapon"): void {
         selectInput("Batch size", String(value.count), batchOptions, (next) => { value.count = Number(next); generateCurrent(); }),
         h("label", { class: "gen-field gen-keyword" }, h("span", null, "World keyword (optional)"), keyword)),
       styleCards,
-      h("div", { class: "gen-toggle-grid" },
+      h("div", { class: "tick-grid" },
         toggle("Alliteration", "Match the main words when the word bank allows it.", !!value.alliteration, (checked) => { value.alliteration = checked; generateCurrent(); }),
         toggle('Prefix "The"', "Give every result a formal title treatment.", !!value.prefixThe, (checked) => { value.prefixThe = checked; generateCurrent(); }),
         toggle("Story hooks", "Show a ready-to-use detail beneath every name.", value.storyHooks, (checked) => { value.storyHooks = checked; renderMain(); })));

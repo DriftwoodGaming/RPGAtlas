@@ -14,7 +14,7 @@ import { $, h } from "./dom";
   /** `draft: true` = the fields edit a copy and OK applies it (and calls touch()). */
   export function modal(opts: any) {
     const overlay = h("div", { class: "overlay", "data-draft": opts.draft ? "" : null });
-    const win = h("div", { class: "modal " + (opts.wide ? "wide " : "") + (opts.resizable ? "resizable " : "") + (opts.class || "") });
+    const win = h("div", { class: "modal roomy " + (opts.wide ? "wide " : "") + (opts.resizable ? "resizable " : "") + (opts.class || "") });
     win.appendChild(h("div", { class: "modal-title" }, t(opts.title || "")));
     const body = h("div", { class: "modal-body" });
     if (opts.content) body.appendChild(opts.content);

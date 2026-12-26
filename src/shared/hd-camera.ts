@@ -127,3 +127,9 @@ export function screenToPlane(
   if (t <= 0) return null; // plane is behind the camera
   return { wx: cam.eye[0] + dir[0] * t, wz: cam.eye[2] + dir[2] * t };
 }
+
+/** Where the camera stops along one axis: never past the map's edge. A map
+ *  smaller than the screen, such as a little room, sits in the middle. */
+export function edgeClamp(raw: number, mapPx: number, viewPx: number): number {
+  return mapPx < viewPx ? Math.round((mapPx - viewPx) / 2) : Math.max(0, Math.min(raw, mapPx - viewPx));
+}

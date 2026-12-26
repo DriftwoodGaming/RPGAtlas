@@ -25,7 +25,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const file = join(root, "Atlas_Quest.json");
+const file = join(root, "tests-e2e", "fixtures", "atlas-quest.json");
 const project = JSON.parse(readFileSync(file, "utf8"));
 
 // Procedural tile ids (js/assets.js defTile order).
