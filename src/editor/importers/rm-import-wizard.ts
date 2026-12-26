@@ -155,7 +155,7 @@ function chip(label: string, n: number): HTMLElement {
   return h("span", {
     style:
       "display:inline-block;margin:2px 4px;padding:2px 9px;border-radius:11px;" +
-      "background:rgba(120,216,144,.16);border:1px solid rgba(120,216,144,.45);font-size:12px",
+      "background:rgba(120,216,144,.16);border:1px solid rgba(120,216,144,.45)",
   }, `${n} ${label}`);
 }
 
@@ -196,15 +196,15 @@ function renderPluginsSection(box: HTMLElement, plugins: ImportReportPlugin[] | 
     if (pl.converted) meta.push("now in your Plugin Manager");
     const card = h("div", {
       style:
-        "margin:6px 0;padding:7px 10px;border-radius:8px;border:1px solid rgba(" + b.tint + ",.45);" +
+        "margin:8px 0;padding:10px 14px;border-radius:8px;border:1px solid rgba(" + b.tint + ",.45);" +
         "background:rgba(" + b.tint + ",.10)",
     },
       h("div", null,
         h("b", null, b.icon + " " + pl.name),
-        pl.author ? h("span", { class: "dim", style: "font-size:12px" }, " by " + pl.author) : null,
-        h("span", { class: "dim", style: "font-size:12px" }, "  " + b.word),
-        meta.length ? h("span", { class: "dim", style: "font-size:12px" }, " · " + meta.join(", ")) : null),
-      h("div", { style: "font-size:13px;margin-top:2px" },
+        pl.author ? h("span", { class: "dim" }, " by " + pl.author) : null,
+        h("span", { class: "dim" }, "  " + b.word),
+        meta.length ? h("span", { class: "dim" }, " · " + meta.join(", ")) : null),
+      h("div", { style: "margin-top:4px" },
         pl.advice + (pl.pointer ? " Look in " + pl.pointer + "." : "")));
     list.appendChild(card);
   }
@@ -272,7 +272,7 @@ export function renderReportDoc(doc: ImportReportDoc, prev?: ImportReportDoc): H
   const banner = delta.headline
     ? h("div", {
         style:
-          "margin:2px 0 8px;padding:8px 12px;border-radius:8px;font-size:13.5px;" +
+          "margin:2px 0 8px;padding:8px 12px;border-radius:8px;" +
           (delta.improved
             ? "border:1px solid rgba(120,216,144,.55);background:rgba(120,216,144,.12)"
             : "border:1px solid rgba(200,200,210,.4);background:rgba(200,200,210,.08)"),

@@ -11,6 +11,7 @@
 
 import { Assets, RA, Sfx } from "../shared/deps.js";
 import { clamp, el } from "./util.js";
+import { cameraView, hdIsLive } from "./camera.js";
 import { ctx } from "./state/engine-context.js";
 import { G } from "./state/game-state.js";
 import { createBattleFx } from "../shared/battle-fx.js";
@@ -30,14 +31,11 @@ function ensureMapFx(): any {
 }
 
 /** Stage-local screen point of a map entity (player or event runtime),
- *  replicating render-glue's camera clamp at fire time. */
+ *  using the map camera as it is when the animation starts. */
 export function entityScreenPoint(entity: any): { x: number; y: number } {
   const TILE = Assets.TILE;
   const p = G.player;
-  const viewW = ctx.SCREEN_W / ctx.cameraZoom;
-  const viewH = ctx.SCREEN_H / ctx.cameraZoom;
-  const camX = clamp(p.rx * TILE + TILE / 2 - viewW / 2, 0, Math.max(0, ctx.map.width * TILE - viewW));
-  const camY = clamp(p.ry * TILE + TILE / 2 - viewH / 2, 0, Math.max(0, ctx.map.height * TILE - viewH));
+  const { camX, camY } = cameraView(p.rx, p.ry, hdIsLive());
   return {
     x: (entity.rx * TILE + TILE / 2 - camX) * ctx.cameraZoom,
     y: (entity.ry * TILE + TILE * 0.3 - camY) * ctx.cameraZoom,

@@ -167,13 +167,21 @@ Full details and distribution tips: [Publishing Your Game](Publishing-Your-Game)
 
 ---
 
-## Tour the HD-2D showcase
+## Play the sample game, then look inside
 
-The bundled sample game doubles as the engine's showcase. Take the back passage in the
-**Whispering Cave** (east wall, past the crystals) out to **Driftwood Shore**: a dusk day/night sun
-with long soft shadows, animated water with a lantern-lit dock, auto-textured cliffs, bloom + warm
-color grade, and the full post stack — every effect is a per-map toggle you can inspect in
-**Game ▸ Map Properties…** and reuse in your own maps.
+**Atlas Quest** is a short adventure, about half an hour long, made only from art, music and 3D pieces
+that come with RPGAtlas. In the Project Manager, make a new game from the **Atlas Quest sample**, press
+**Play**, and help relight the lighthouse at Driftwood Shore.
+
+Then open its maps and see how it was done:
+
+| Map | What to look at |
+|---|---|
+| **Meridian Village** | An opening scene, a shop, quests, and doors in 3D houses |
+| **Whispering Woods** | A cliff you climb, a bridge, enemies you can see coming, and three stones that open a cave |
+| **Whispering Cave** | Glowing crystals, two levers that put out two flames, and a boss that talks |
+| **Driftwood Shore** | A night-time map, and the same place again at dawn for the ending |
+| **Lesson: Layers and Zones** | Extra layers and one zone of every kind |
 
 ---
 

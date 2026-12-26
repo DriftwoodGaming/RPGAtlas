@@ -65,6 +65,6 @@ export async function importedProjectJson(name = "mz-project") {
   const files = textFiles(join(repo, "tests", "fixtures", name));
   const source = mz.objectSource(files);
   const conv = await mz.importMzProject(source);
-  const base = JSON.parse(readFileSync(join(repo, "Atlas_Quest.json"), "utf8"));
+  const base = JSON.parse(readFileSync(join(repo, "tests-e2e", "fixtures", "atlas-quest.json"), "utf8"));
   return JSON.stringify(mz.assembleProject(base, conv));
 }

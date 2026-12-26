@@ -41,7 +41,7 @@ const nodeFns: FsReadFns = {
 };
 
 const freshBase = (): Project =>
-  JSON.parse(readFileSync(fileURLToPath(new URL("../Atlas_Quest.json", import.meta.url)), "utf8")) as Project;
+  JSON.parse(readFileSync(fileURLToPath(new URL("../tests-e2e/fixtures/atlas-quest.json", import.meta.url)), "utf8")) as Project;
 
 describe("normalizePluginName — strip author prefixes + split CamelCase", () => {
   it("strips YEP_ and splits CamelCase", () => {

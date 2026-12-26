@@ -8,7 +8,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { AtlasBuiltins, RA, editorState as S } from "../editor-state";
-import { h } from "../dom";
+import { h, field } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
 import { flashStatus } from "../map-editor/status";
@@ -39,17 +39,17 @@ export function openPluginManager() {
   const pluginIdIn = h("input", { type: "text", placeholder: "Plugin ID, e.g. atlas.weather", oninput(e: any) { if (cur) { cur.pluginId = e.target.value.trim(); touch(); redrawList(); } } });
   const versionIn = h("input", { type: "text", placeholder: "Version", oninput(e: any) { if (cur) { cur.version = e.target.value.trim(); touch(); } } });
   const authorIn = h("input", { type: "text", placeholder: "Author", oninput(e: any) { if (cur) { cur.author = e.target.value; touch(); } } });
-  const depsIn = h("input", { type: "text", placeholder: "Dependencies: atlas.core, other.plugin", oninput(e: any) { if (cur) { cur.dependencies = e.target.value.split(",").map((s: any) => s.trim()).filter(Boolean); touch(); redrawList(); } } });
-  const descIn = h("textarea", { class: "plug-desc", placeholder: "Description", spellcheck: "true", oninput(e: any) { if (cur) { cur.description = e.target.value; touch(); } } });
+  const depsIn = h("input", { type: "text", placeholder: "Their IDs, e.g. atlas.core, other.plugin", oninput(e: any) { if (cur) { cur.dependencies = e.target.value.split(",").map((s: any) => s.trim()).filter(Boolean); touch(); redrawList(); } } });
+  const descIn = h("textarea", { class: "plug-desc", placeholder: "What it does", spellcheck: "true", oninput(e: any) { if (cur) { cur.description = e.target.value; touch(); } } });
   const codeTa = h("textarea", { spellcheck: "false", oninput(e: any) { if (cur) { cur.code = e.target.value; touch(); } } });
   function pluginIdentity(pl: any) { return String(pl && (pl.pluginId || pl.key || pl.name || ("plugin." + pl.id)) || "").trim(); }
   function pluginStatus(pl: any) {
     const id = pluginIdentity(pl);
-    if (!id) return { label: "missing id", cls: "warn" };
-    if (plugins.some((other: any) => other !== pl && pluginIdentity(other) === id)) return { label: "duplicate id", cls: "warn" };
+    if (!id) return { label: "needs an ID", cls: "warn" };
+    if (plugins.some((other: any) => other !== pl && pluginIdentity(other) === id)) return { label: "same ID twice", cls: "warn" };
     const missing = (pl.dependencies || []).filter((dep: any) => !plugins.some((other: any) => other.on && pluginIdentity(other) === dep));
-    if (pl.on && missing.length) return { label: "missing dep", cls: "warn" };
-    return { label: pl.on ? "ready" : "disabled", cls: pl.on ? "ok" : "off" };
+    if (pl.on && missing.length) return { label: "needs another plugin", cls: "warn" };
+    return { label: pl.on ? "on" : "off", cls: pl.on ? "ok" : "off" };
   }
   function redrawList() {
     list.innerHTML = "";
@@ -76,7 +76,7 @@ export function openPluginManager() {
     const box = h("div", { class: "minilist" });
     const picker = modal({ title: "Add Bundled Plugin", content: box, buttons: [{ label: "Cancel" }] });
     missing.forEach((spec: any) => {
-      box.appendChild(h("div", { class: "minirow", style: "align-items:flex-start" },
+      box.appendChild(h("div", { class: "minirow plug-pick" },
         h("div", { style: "flex:1" }, h("b", null, spec.key), h("div", { class: "dim" }, spec.desc)),
         h("button", { class: "mini", onclick() {
           const id = RA.nextId(plugins.length ? plugins : [{ id: 0 }]);
@@ -124,16 +124,16 @@ export function openPluginManager() {
       h("button", { class: "mini", title: "Run later", onclick: () => move(1) }, "↓"),
     ),
     list,
-    h("div", { class: "dim" }, "Checked plugins run top-to-bottom at game boot."),
+    h("div", { class: "dim" }, "Tick a plugin to use it in your game. They start from top to bottom."),
   );
   const meta = h("div", { class: "plug-meta" },
-    h("label", null, "Name", nameIn),
-    h("label", null, "Plugin ID", pluginIdIn),
-    h("label", null, "Version", versionIn),
-    h("label", null, "Author", authorIn),
-    h("label", { class: "wide" }, "Dependencies", depsIn),
-    h("label", { class: "wide" }, "Description", descIn));
-  const form = h("div", { class: "plug-form" }, meta, codeTa);
+    field("Name", nameIn),
+    field("Author", authorIn),
+    field("Plugin ID", pluginIdIn),
+    field("Version", versionIn),
+    field("Description", descIn),
+    field("Needs these plugins", depsIn));
+  const form = h("div", { class: "plug-form" }, meta, h("div", { class: "subhead" }, "Code"), codeTa);
   const minSideW = 220, minFormW = 360;
   let draggingSplit = false, dragStartX = 0, dragStartW = 0;
   function clampSideW(w: any) {

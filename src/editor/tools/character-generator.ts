@@ -5,7 +5,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Assets, RA, TILE, editorState as S } from "../editor-state";
-import { h, field, row } from "../dom";
+import { h, field, row, group } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
 import { renderMap } from "../map-editor/map-render";
@@ -194,7 +194,7 @@ export function openCharGenerator() {
       }, directionCanvases[direction.id], h("span", null, direction.short)));
     }
     grid.appendChild(h("div", { class: "cg-direction-center", style: "grid-area:center" },
-      h("strong", null, work.directions + " DIR"), h("span", null, "3 frames each")));
+      h("strong", null, work.directions + " ways"), h("span", null, "3 frames each")));
     return grid;
   }
 
@@ -215,21 +215,19 @@ export function openCharGenerator() {
 
     const controls = h("div", { class: "cg-controls" });
     controls.appendChild(row(field("Character name", nameIn), field("Skin tone", skinSel)));
-    controls.appendChild(field("Sprite directions", h("div", { class: "cg-direction-modes" },
-      directionModeCard(4, "4 directions", "Classic D / L / R / U sheet"),
-      directionModeCard(8, "8 directions", "Adds four true diagonal rows"),
+    controls.appendChild(group("Sprite directions", h("div", { class: "cg-direction-modes" },
+      directionModeCard(4, "4 directions", "Down, left, right and up"),
+      directionModeCard(8, "8 directions", "Also walks diagonally"),
     )));
-    controls.appendChild(field("Sprite art style", h("div", { class: "cg-style-grid" },
+    controls.appendChild(group("Sprite art style", h("div", { class: "cg-style-grid" },
       ...ART_STYLES.map(styleCard),
     )));
-    controls.appendChild(h("div", { class: "cg-section-title" }, "Build & wardrobe"));
-    controls.appendChild(row(field("Body", optionIn("bodyType", BODY_TYPES)),
+    controls.appendChild(group("Build & wardrobe", row(field("Body", optionIn("bodyType", BODY_TYPES)),
       field("Hair", optionIn("style", Assets.HAIR_STYLES)), field("Outfit", optionIn("outfit", OUTFITS)),
-      field("Accessory", optionIn("accessory", ACCESSORIES)), field("Also wears", optionIn("accessory2", ACCESSORIES))));
-    controls.appendChild(h("div", { class: "cg-section-title" }, "Palette"));
-    controls.appendChild(row(field("Hair", colorIn("hair")), field("Eyes", colorIn("eyes")),
+      field("Accessory", optionIn("accessory", ACCESSORIES)), field("Also wears", optionIn("accessory2", ACCESSORIES)))));
+    controls.appendChild(group("Palette", row(field("Hair", colorIn("hair")), field("Eyes", colorIn("eyes")),
       field("Clothes", colorIn("shirt")), field("Pants", colorIn("pants")),
-      field("Accent", colorIn("accent")), field("Hat / hood", colorIn("hat"))));
+      field("Accent", colorIn("accent")), field("Hat / hood", colorIn("hat")))));
 
     const selected = DIRECTIONS[selectedDir];
     const previewPanel = h("div", { class: "cg-preview-panel" },
@@ -240,7 +238,7 @@ export function openCharGenerator() {
       directionGrid(),
       h("div", { class: "cg-export-box" },
         h("div", null, h("strong", null, "Export sprite sheet"),
-          h("span", null, "Rows: D, L, R, U, DL, DR, UL, UR")),
+          h("span", null, "A picture of every step, for other programs")),
         h("div", { class: "cg-export-actions" },
           h("button", { type: "button", onclick() { exportSheet(4); } }, "Export 4-dir PNG"),
           h("button", { type: "button", class: "primary", onclick() { exportSheet(8); } }, "Export 8-dir PNG"))),
@@ -293,7 +291,7 @@ export function openCharGenerator() {
           selectedDir = 0;
           redrawForm(); redrawPreview();
         },
-      }, h("span", null, character.name), h("small", null, directions + "-dir")));
+      }, h("span", null, character.name), h("small", null, directions + " ways")));
     }
     if (!S.proj.customChars.length) listEl.appendChild(h("li", { class: "dim" }, "(none yet)"));
   }

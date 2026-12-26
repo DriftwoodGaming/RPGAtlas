@@ -26,7 +26,7 @@ let child = null;
 let relayUrl = "";
 
 test.beforeAll(async () => {
-  child = spawn(process.execPath, ["server/dist/beacon.mjs", "--project", "Atlas_Quest.json", "--port", "0"], {
+  child = spawn(process.execPath, ["server/dist/beacon.mjs", "--project", "tests-e2e/fixtures/atlas-quest.json", "--port", "0"], {
     cwd: REPO,
     stdio: ["ignore", "pipe", "pipe"],
   });

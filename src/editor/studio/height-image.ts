@@ -5,7 +5,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { curMap, t } from "../editor-state";
-import { h } from "../dom";
+import { h, tick } from "../dom";
 import { modal } from "../modals";
 import { touch } from "../persistence";
 import { pushUndo } from "../map-editor/history";
@@ -79,8 +79,8 @@ export function openHeightPicture(): void {
       h("div", { class: "frow" }, slide("peak", "Highest hill", 1, 9), slide("smooth", "Smooth", 0, 4)),
       h("div", { class: "frow" },
         h("label", { class: "fld" }, h("span", null, t("Steps")), h("select", { onchange(e: any) { o.step = Number(e.target.value); show(); } },
-          h("option", { value: "0.5" }, t("Gentle (half steps)")), h("option", { value: "1" }, t("Blocky (full steps)")))),
-        h("label", { class: "fld" }, h("span", null, t("Dark is high")), h("input", { type: "checkbox", onchange(e: any) { o.invert = e.target.checked; show(); } })))),
+          h("option", { value: "0.5" }, t("Gentle (half steps)")), h("option", { value: "1" }, t("Blocky (full steps)"))))),
+      tick("Dark is high", h("input", { type: "checkbox", onchange(e: any) { o.invert = e.target.checked; show(); } }))),
     buttons: [
       { label: "Make Hills", primary: true, onClick(close: any) {
         if (!pic) { note.textContent = t("Choose a picture first."); return; }

@@ -16,7 +16,7 @@ import { zonesAtTile } from "../src/shared/zone-geom";
 import { evaluateAutomap } from "../src/shared/automap";
 
 const project = JSON.parse(
-  readFileSync(join(__dirname, "..", "Atlas_Quest.json"), "utf8"),
+  readFileSync(join(__dirname, "..", "tests-e2e", "fixtures", "atlas-quest.json"), "utf8"),
 );
 const map = project.maps.find((m: any) => m.id === 5);
 

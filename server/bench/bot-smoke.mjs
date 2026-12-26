@@ -6,7 +6,7 @@
    tests-unit/beacon-load.test.ts (16 bots + 2 clients) do.
 
      node bench/bot-smoke.mjs [--bots 16] [--seconds 8] [--url ws://host:port]
-                              [--project ../Atlas_Quest.json]
+                              [--project ../tests-e2e/fixtures/atlas-quest.json]
 
    With no --url it launches dist/beacon.mjs itself (run `npm run build` first).
    GPL-3.0-or-later (see LICENSE). */
@@ -25,7 +25,7 @@ const args = Object.fromEntries(
 );
 const BOTS = Number(args.bots) || 16;
 const SECONDS = Number(args.seconds) || 8;
-const PROJECT = args.project || resolve(here, "..", "..", "Atlas_Quest.json");
+const PROJECT = args.project || resolve(here, "..", "..", "tests-e2e", "fixtures", "atlas-quest.json");
 const DIRS = [["down", 0], ["left", 1], ["right", 2], ["up", 3]];
 
 function pct(xs, p) {

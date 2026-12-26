@@ -822,7 +822,7 @@ describe("fixture round-trip: MZ 'Cove Test' events (matrix §2/§8)", () => {
   });
 
   it("assembles into a bootable, schema-valid project with populated events", () => {
-    const base = JSON.parse(readFileSync(fixture("../../Atlas_Quest.json"), "utf8")) as Project;
+    const base = JSON.parse(readFileSync(fixture("../../tests-e2e/fixtures/atlas-quest.json"), "utf8")) as Project;
     const proj = assembleProject(base, mz);
     expect(isProjectLike(proj)).toBe(true);
     validateProject(proj, "import"); // must not throw

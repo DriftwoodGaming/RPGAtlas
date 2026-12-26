@@ -9,7 +9,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { PATCH_NOTES } from "../../js/patch-notes.js?v=99";
+import { PATCH_NOTES } from "../../js/patch-notes.js?v=100";
 import { editorI18n } from "./editor-state";
 import { $, h, field } from "./dom";
 import { modal } from "./modals";
@@ -141,7 +141,7 @@ export function openHelp() {
 <li><b>Plugin Manager</b>: project-embedded JavaScript that runs at game boot, with map-load and per-frame hooks.</li>
 <li><b>Character Generator</b>: build original walking sprites; they appear in every sprite picker.</li>
 <li><b>Resource Manager</b>: browse every generated tile/character/battler and export PNGs.</li>
-<li><b>Custom assets</b>: copy images into the shared <code>img/characters</code>, <code>facesets</code>, <code>enemies</code>, or <code>tilesets</code> folders, then reload the editor.</li>
+<li><b>Your own art and sound</b>: bring files in with the <b>Asset Browser</b> (Tools menu). They are kept in your game's folder.</li>
 </ul>
 <h3>Coming from RPG Maker MZ / MV?</h3>
 <ul>
@@ -229,7 +229,7 @@ export function openKeyboardShortcuts() {
     line(keys("Del"), "delete the selected event (Event mode)"),
     line(keys("Esc"), "clear selection / cancel paste / deselect"),
   ]);
-  box.appendChild(h("div", { class: "dim", style: "margin-top:10px;font-size:12px" },
+  box.appendChild(h("div", { class: "dim", style: "margin-top:10px" },
     "Tool and layer keys do nothing outside their mode — switch with Tab first. Toolbar and menu clicks switch mode automatically. F1 and F5 open the Database and start a Playtest while the editor is focused."));
 
   modal({ title: "Keyboard Shortcuts", wide: true, content: box, dialogKeys: true });
@@ -241,17 +241,17 @@ export function openAbout() {
 <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px">
   <img src="img/system/rpgatlas-logo.svg" alt="" width="56" height="56">
   <div>
-    <div style="font-size:20px;font-weight:800">RPG<span style="font-weight:300">Atlas</span> <span style="font-weight:400;font-size:14px;color:#ffd86a">2.5.0</span></div>
+    <div style="font-size:20px;font-weight:800">RPG<span style="font-weight:300">Atlas</span> <span style="font-weight:400;font-size:14px;color:#ffd86a">2.6.0</span></div>
     <div class="dim">Chart your world. Tell your story.</div>
   </div>
 </div>
 <p><b>RPGAtlas</b> — a free and open source RPG maker for your desktop.</p>
 <ul>
-<li>No build step or dependencies — built-in art and audio are generated procedurally, with optional shared custom images from the <code>img</code> folder.</li>
+<li>All the built-in art, music and sound is original and made for RPGAtlas. You can bring in your own too.</li>
 <li>Free software under the <b>GNU GPLv3</b> — use it, study it, share it, improve it.</li>
 <li>Your game's content (maps, story, data, art) is yours — sell it, remix it, no credit required. Exported games include the engine runtime, which remains GPL-licensed.</li>
 </ul>
-<p class="dim">Editor: index.html · Player: play.html · Data: one portable .json project file.</p>
+<p class="dim">Your game lives in its own folder on your computer, so it is easy to copy and back up.</p>
 ` }),
   });
 }

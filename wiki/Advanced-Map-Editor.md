@@ -10,8 +10,8 @@ other.
 > **Outline**, stamps are in the Library under **Mine**, zones are in the **Rules** tab, and Automap and
 > Terrain Studio are in the **Map** menu. This page shows them in the classic layout.
 
-Want a guided tour? The sample project ships a showcase map, **Meridian Village — Advanced**, with a
-full layer stack, one zone of every kind, and two ready-to-run Automap rules.
+Want a guided tour? Make a new game from the **Atlas Quest sample** and open its map **Lesson: Layers
+and Zones**. It has a full layer stack, one zone of every kind, and two ready-to-run Automap rules.
 
 ---
 

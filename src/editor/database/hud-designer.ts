@@ -5,7 +5,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { RA, editorState as S } from "../editor-state";
-import { h, field, row, dbOpts, varOpts } from "../dom";
+import { h, field, row, tick, dbOpts, varOpts } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
 
@@ -230,7 +230,7 @@ export function openHudDesigner(): void {
     if (selected.kind === "message") {
       const msg = design.messageWindow;
       inspector.appendChild(h("h3", null, "Message window layout"));
-      inspector.appendChild(field("Use custom layout", checkbox(msg.enabled, (v) => { msg.enabled = v; changed(); })));
+      inspector.appendChild(tick("Use custom layout", checkbox(msg.enabled, (v) => { msg.enabled = v; changed(); })));
       inspector.appendChild(positionFields(msg));
       inspector.appendChild(row(
         field("Padding (px)", input("number", msg.padding, (v) => { msg.padding = Math.max(0, Math.min(48, v)); changed(); }, { min: 0, max: 48 })),
@@ -242,10 +242,8 @@ export function openHudDesigner(): void {
     const widget = selectedWidget();
     if (!widget) return;
     inspector.appendChild(h("h3", null, TYPE_LABELS[widget.type] || "HUD widget"));
-    inspector.appendChild(row(
-      field("Visible", checkbox(widget.visible, (v) => { widget.visible = v; changed(); })),
-      field("Label", input("text", widget.label || "", (v) => { widget.label = v; changed(); })),
-    ));
+    inspector.appendChild(tick("Visible", checkbox(widget.visible, (v) => { widget.visible = v; changed(); })));
+    inspector.appendChild(field("Label", input("text", widget.label || "", (v) => { widget.label = v; changed(); })));
     inspector.appendChild(positionFields(widget));
     if (widget.type === "quests") {
       inspector.appendChild(field("Maximum quests", input("number", widget.questLimit || 3, (v) => { widget.questLimit = Math.max(1, Math.min(10, v)); changed(); }, { min: 1, max: 10 })));
@@ -278,7 +276,7 @@ export function openHudDesigner(): void {
 
   function renderToolbar() {
     toolbar.innerHTML = "";
-    toolbar.appendChild(field("HUD visible", checkbox(design.enabled, (v) => { design.enabled = v; changed(); })));
+    toolbar.appendChild(tick("HUD visible", checkbox(design.enabled, (v) => { design.enabled = v; changed(); })));
     toolbar.appendChild(h("span", { class: "hud-toolbar-label" }, "Add"));
     for (const type of ["minimap", "quests", "text", "gauge", "menu"]) {
       toolbar.appendChild(h("button", { class: "mini", onclick() { addWidget(type); } }, "+ " + TYPE_LABELS[type]));

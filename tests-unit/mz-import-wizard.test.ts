@@ -45,7 +45,7 @@ const nodeFns: FsReadFns = {
 // The shipped sample donates a real newProject()-shaped base in Node (the
 // wizard uses DataDefaults.newProject() in the browser).
 const freshBase = (): Project =>
-  JSON.parse(readFileSync(fileURLToPath(new URL("../Atlas_Quest.json", import.meta.url)), "utf8")) as Project;
+  JSON.parse(readFileSync(fileURLToPath(new URL("../tests-e2e/fixtures/atlas-quest.json", import.meta.url)), "utf8")) as Project;
 
 const enc = new TextEncoder();
 

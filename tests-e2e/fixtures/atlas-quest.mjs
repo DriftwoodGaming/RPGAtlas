@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const projectPath = join(here, "..", "..", "Atlas_Quest.json");
+const projectPath = join(here, "atlas-quest.json");
 
 let cached = null;
 export function atlasQuestJson() {

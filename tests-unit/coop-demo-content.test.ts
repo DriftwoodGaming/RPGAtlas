@@ -30,7 +30,7 @@ import {
 } from "../scripts/coop-demo-config.mjs";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
-const loadQuest = (): any => JSON.parse(readFileSync(join(REPO, "Atlas_Quest.json"), "utf8"));
+const loadQuest = (): any => JSON.parse(readFileSync(join(REPO, "tests-e2e", "fixtures", "atlas-quest.json"), "utf8"));
 
 describe("R-2 co-op demo battle content", () => {
   const base = loadQuest();

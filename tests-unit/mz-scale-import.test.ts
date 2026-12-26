@@ -19,7 +19,7 @@ import { isProjectLike, validateProject, type Project } from "../src/shared/sche
 import { buildScaleProject } from "../scripts/build-migration-scale-fixture.mjs";
 
 const freshBase = (): Project =>
-  JSON.parse(readFileSync(fileURLToPath(new URL("../Atlas_Quest.json", import.meta.url)), "utf8")) as Project;
+  JSON.parse(readFileSync(fileURLToPath(new URL("../tests-e2e/fixtures/atlas-quest.json", import.meta.url)), "utf8")) as Project;
 
 /** A generous, non-flaky import-time budget for the whole 60-map / 595-event
  *  convert+assemble on CI-class hardware. The point is a regression tripwire,

@@ -7,7 +7,7 @@
 
 import { Assets } from "../shared/deps.js";
 import { Renderer } from "../renderer/index.js";
-import { clamp } from "./util.js";
+import { edgeClamp } from "../shared/hd-camera.js";
 import { ctx } from "./state/engine-context.js";
 import { scrollOffsetPx } from "./scenes/presentation-runtime.js";
 
@@ -28,7 +28,7 @@ export function hdIsLive(): boolean {
 
 /** The camera for a player standing at tile position (px, py) — fractional
  *  while walking. Looping axes (Canvas-2D path only) keep the player centered;
- *  everything else clamps to the map edge. */
+ *  everything else stops at the map edge (edgeClamp). */
 export function cameraView(px: number, py: number, hdLive: boolean): CameraView {
   const TILE = Assets.TILE;
   const map: any = ctx.map;
@@ -44,8 +44,8 @@ export function cameraView(px: number, py: number, hdLive: boolean): CameraView 
   const rawCamX = px * TILE + TILE / 2 - viewW / 2 + scr.x;
   const rawCamY = py * TILE + TILE / 2 - viewH / 2 + scr.y;
   return {
-    camX: loopH ? rawCamX : clamp(rawCamX, 0, Math.max(0, map.width * TILE - viewW)),
-    camY: loopV ? rawCamY : clamp(rawCamY, 0, Math.max(0, map.height * TILE - viewH)),
+    camX: loopH ? rawCamX : edgeClamp(rawCamX, map.width * TILE, viewW),
+    camY: loopV ? rawCamY : edgeClamp(rawCamY, map.height * TILE, viewH),
     viewW, viewH, loopH, loopV,
   };
 }
