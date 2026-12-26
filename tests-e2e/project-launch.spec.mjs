@@ -28,6 +28,8 @@ async function gotoWithLaunch(page, { docs = {}, recents = [], launch = null } =
   // Prime under ?fakehost so the manager mounts (as on desktop) instead of the browser
   // editor booting and writing a meta-less mirror the H6·A migration offer would read.
   await page.goto("/index.html?fakehost");
+  // The launch path is read once: a page still starting up would take it from the next one.
+  await expect(page.locator(".pm-overlay")).toBeVisible();
   await page.evaluate(
     ({ d, r, l }) => {
       localStorage.setItem("atlas.fakehost.docs", d);
@@ -73,6 +75,7 @@ test.describe("Launch from a project — argv / double-click (H5·A)", () => {
 
     // A folder that exists but has no game.rpgatlas → the not-a-project copy instead.
     await page.goto("/index.html?fakehost"); // prime under ?fakehost (no browser-editor boot)
+    await expect(page.locator(".pm-overlay")).toBeVisible(); // started, so it can't take the launch path
     await page.evaluate(() => {
       localStorage.setItem("atlas.fakehost.empty", JSON.stringify(["/Games/Empty"]));
       localStorage.setItem("atlas.fakehost.launch", "/Games/Empty");

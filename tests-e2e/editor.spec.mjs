@@ -148,6 +148,16 @@ test.describe("Terrain & Autotile Studio (Phase 8 Stage C)", () => {
     // Navigate the rail: jump to Preview and back — each step renders its pane.
     await page.locator(".studio-step").nth(4).click();
     await expect(page.locator(".studio-preview")).toBeVisible();
+    const size = await modal.boundingBox();
+    await page.locator(".studio-step").nth(2).click(); // Terrain Types
+    const walk = modal.locator(".tick", { hasText: "Walkable" });
+    const [box, words] = [await walk.locator("input").boundingBox(), await walk.locator(".tick-name").boundingBox()];
+    expect(box.x + box.width).toBeLessThan(words.x);
+    await walk.locator(".tick-name").click();
+    await page.locator(".studio-step").nth(3).click();
+    await page.locator(".studio-step").nth(2).click();
+    await expect(walk.locator("input")).not.toBeChecked(); // the choice is kept between steps
+    expect(await modal.boundingBox()).toEqual(size);
     await page.locator(".studio-step").nth(1).click(); // Layout
     await expect(page.locator(".studio-kind")).toBeVisible();
 
@@ -715,6 +725,12 @@ test.describe("asset browser (phase 6)", () => {
     await prompt.locator("button", { hasText: "OK" }).click();
     await expect(page.locator(".ab-tag")).toHaveCount(2);
     await page.locator(".ab-tag", { hasText: "hero" }).click();
+    await expect(card).toHaveCount(1);
+
+    // Unused only is a tick box, and works from its words.
+    const unused = page.locator(".ab-bar .tick", { hasText: "Unused only" });
+    await unused.locator(".tick-name").click();
+    await expect(unused.locator("input")).toBeChecked();
     await expect(card).toHaveCount(1);
 
     // Delete (unused -> plain confirm) empties the library again.

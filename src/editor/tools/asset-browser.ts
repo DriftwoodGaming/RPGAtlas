@@ -11,7 +11,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Assets, editorState as S, editorHooks } from "../editor-state";
-import { h } from "../dom";
+import { h, tick } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
 import { wizardImport } from "../importers/import-wizard";
@@ -126,6 +126,7 @@ function promptBox(title: string, initial: string, hint: string, onOk: (value: s
   const input = h("input", { type: "text", value: initial, style: "width:100%" });
   modal({
     title,
+    class: "roomy",
     content: h("div", null, input, h("div", { class: "dim", style: "margin-top:6px" }, hint)),
     buttons: [
       { label: "OK", primary: true, onClick(close: any) { close(); onOk(input.value); } },
@@ -302,9 +303,9 @@ export function openAssetBrowser() {
     clearTimeout(searchSoon);
     searchSoon = setTimeout(refresh, 120);
   });
-  const unusedBtn = h("button", { class: "mini", onclick() { unusedOnly = !unusedOnly; refresh(); } }, "Unused only");
+  const unusedBox = h("input", { type: "checkbox", onchange() { unusedOnly = unusedBox.checked; refresh(); } }) as HTMLInputElement;
   bar.appendChild(searchBox);
-  bar.appendChild(unusedBtn);
+  bar.appendChild(tick("Unused only", unusedBox));
   bar.appendChild(h("span", { class: "spacer" }));
   bar.appendChild(h("label", { class: "dim" }, "Images as "));
   bar.appendChild(typeSelect);
@@ -567,7 +568,6 @@ export function openAssetBrowser() {
     }
     renderTags();
     const { list, used } = visibleMetas();
-    unusedBtn.classList.toggle("sel", unusedOnly);
     grid.innerHTML = "";
     if (!libraryAvailable()) {
       grid.appendChild(h("div", { class: "dim", style: "padding:20px" },
@@ -639,7 +639,7 @@ export function openAssetBrowser() {
   modal({
     title: "Asset Browser",
     wide: true,
-    class: "assetbrowser",
+    class: "roomy assetbrowser",
     content: body,
     onClose() {
       stopPreview();
