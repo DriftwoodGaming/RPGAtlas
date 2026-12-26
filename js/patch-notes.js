@@ -5,6 +5,18 @@
 export const PATCH_NOTES = [
   {
     date: "December 25, 2026",
+    title: "Easier to read Resource Manager and Audio Manager",
+    summary:
+      "The Resource Manager and the Audio Manager are bigger, with larger text, pictures and buttons.",
+    items: [
+      "The Resource Manager shows bigger pictures and full names, and its tabs stay in view as you scroll.",
+      "The Audio Manager keeps Stop everything at the bottom of the window, always in reach.",
+      "Both windows stay the same size on every tab, and each tab opens at its top.",
+      "Map Properties no longer shows a sliver of scrolled settings above its tabs.",
+    ],
+  },
+  {
+    date: "December 25, 2026",
     version: "2.4.3",
     title: "RPGAtlas 2.4.3, with an easier to read Terrain Studio and Asset Browser",
     summary:

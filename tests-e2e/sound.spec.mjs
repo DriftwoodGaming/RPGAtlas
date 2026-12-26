@@ -94,6 +94,9 @@ test("the Audio Manager plays, layers and stops the built-in sound", async ({ pa
 
   await box.getByRole("button", { name: "Sound effects", exact: true }).click();
   expect(await box.locator(".audio-grid button").count()).toBeGreaterThan(60);
+  // Stop everything stays in reach however far the list is scrolled.
+  await box.locator(".audio-grid button").last().scrollIntoViewIfNeeded();
+  await expect(box.getByRole("button", { name: "■ Stop everything" })).toBeInViewport();
   await box.getByRole("button", { name: "Background sounds", exact: true }).click();
   const rain = box.locator(".audio-grid button").first();
   await rain.click();

@@ -13,6 +13,7 @@ import { setAmbience } from "../../shared/audio-deck";
 
 export function openAudioManager() {
   let song = ""; // one song at a time…
+  let win: any = null;
   const around = new Set<string>(); // …but background sounds layer up, as they do on a map
   let toggles: { b: any; lit: () => boolean }[] = [];
   const relight = () => toggles.forEach((x) => {
@@ -48,6 +49,7 @@ export function openAudioManager() {
   /** Each tab is rebuilt when it is opened, so the buttons to light up change with it. */
   const page = (build: () => any[]) => () => {
     toggles = [];
+    if (win) win.body.scrollTop = 0; // a new tab starts at its top
     const box = h("div", null, ...build());
     relight();
     return box;
@@ -60,36 +62,36 @@ export function openAudioManager() {
     return kind === "bgm" ? songButton(m.key, label) : kind === "bgs" ? aroundButton(m.key, label) : shotButton(m.key, label);
   };
 
-  modal({
+  win = modal({
     title: "Audio Manager",
     wide: true,
-    content: h("div", null,
-      subTabs("audiomanager", [
-        { label: "Music", build: page(() => [
-          note("Click to play, click again to stop. Pick a map's song in Map Properties, and the title and battle songs in Database ▸ System ▸ Audio."),
-          head("Songs"), grid(...Sfx.THEME_LIST.map((s: any) => songButton(s.key, s.label))),
-          head("Jingles"), grid(...Sfx.JINGLES.map((s: any) => shotButton(s.key, s.label))),
-        ]) },
-        { label: "Sound effects", build: page(() => {
-          const groups = new Map<string, any[]>();
-          for (const s of Sfx.SOUNDS) groups.set(s.group, (groups.get(s.group) || []).concat(shotButton(s.key, s.label)));
-          return [note("Play these with the Play Sound event command, a battle animation, or as system sounds."),
-            ...[...groups].flatMap(([name, buttons]) => [head(name), grid(...buttons)])];
-        }) },
-        { label: "Background sounds", build: page(() => [
-          note("These loop under the music. Turn on several to hear them together, then add them to a map in Map Properties."),
-          h("div", { style: "height:8px" }),
-          grid(...Sfx.AMBIENCE.map((s: any) => aroundButton(s.key, s.label))),
-        ]) },
-        { label: "Your own audio", build: page(() => [
-          note(own.length ? "Audio you added to this project." : "Nothing here yet. Drop OGG, MP3 or WAV files on Tools ▸ Asset Browser to add them."),
-          h("div", { style: "height:8px" }),
-          grid(...own.map(ownButton)),
-        ]) },
-      ]),
-      h("div", { class: "frow", style: "margin-top:12px; gap:10px; align-items:center" },
-        h("button", { type: "button", onclick: stopAll }, "■ Stop everything"),
-        note("All built-in sound is made by RPGAtlas itself, so it is free to use in any game you make or sell."))),
+    class: "roomy audio-modal",
+    content: subTabs("audiomanager", [
+      { label: "Music", build: page(() => [
+        note("Click to play, click again to stop. Pick a map's song in Map Properties, and the title and battle songs in Database ▸ System ▸ Audio."),
+        head("Songs"), grid(...Sfx.THEME_LIST.map((s: any) => songButton(s.key, s.label))),
+        head("Jingles"), grid(...Sfx.JINGLES.map((s: any) => shotButton(s.key, s.label))),
+      ]) },
+      { label: "Sound effects", build: page(() => {
+        const groups = new Map<string, any[]>();
+        for (const s of Sfx.SOUNDS) groups.set(s.group, (groups.get(s.group) || []).concat(shotButton(s.key, s.label)));
+        return [note("Play these with the Play Sound event command, a battle animation, or as system sounds."),
+          ...[...groups].flatMap(([name, buttons]) => [head(name), grid(...buttons)])];
+      }) },
+      { label: "Background sounds", build: page(() => [
+        note("These loop under the music. Turn on several to hear them together, then add them to a map in Map Properties."),
+        grid(...Sfx.AMBIENCE.map((s: any) => aroundButton(s.key, s.label))),
+      ]) },
+      { label: "Your own audio", build: page(() => [
+        note(own.length ? "Audio you added to this project." : "Nothing here yet. Drop OGG, MP3 or WAV files on Tools ▸ Asset Browser to add them."),
+        grid(...own.map(ownButton)),
+      ]) },
+    ]),
+    // Down here so it is in reach however far the list is scrolled.
+    footer: h("div", { class: "modal-btns audio-foot" },
+      h("button", { type: "button", onclick: stopAll }, "■ Stop everything"),
+      note("All built-in sound is made by RPGAtlas itself, so it is free to use in any game you make or sell."),
+      h("button", { type: "button", onclick: () => win.close() }, "Close")),
     onClose: stopAll,
   });
 }
