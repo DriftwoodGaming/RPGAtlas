@@ -35,3 +35,6 @@ dist/
 /test-results/
 /playwright-report/
 /blob-report/
+
+# The YouTube trailer, its thumbnail and the files they are made from (kept local)
+/trailer/
