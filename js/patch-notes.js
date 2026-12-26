@@ -5,6 +5,7 @@
 export const PATCH_NOTES = [
   {
     date: "December 26, 2026",
+    version: "2.6.1",
     title: "Battle effects stay on target in large windows",
     summary:
       "Damage numbers and spell effects now appear on the right fighter, whatever size the game window is.",
