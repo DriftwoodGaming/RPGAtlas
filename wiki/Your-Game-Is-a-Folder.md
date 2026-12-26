@@ -32,8 +32,7 @@ My Awesome Game/
 │  ├─ faces/  enemies/  battlebacks/  pictures/  icons/  …
 │  └─ music/  ambience/  sounds/
 ├─ assets/            ← your game's own copy of its art and sounds
-├─ .atlas/            ← RPGAtlas's own helper files (safe to ignore)
-└─ saves/             ← playtest save slots
+└─ .atlas/            ← RPGAtlas's own helper files (safe to ignore)
 ```
 
 - **`game.rpgatlas`** is your whole game in one file — maps, events, database, everything.
@@ -44,6 +43,9 @@ My Awesome Game/
 - **`.atlas/`** is where RPGAtlas keeps helper files (a list of your assets, sliced tiles,
   and a few recent backups of `game.rpgatlas`). You never need to touch it, and it's safe to
   leave out of a backup.
+
+The save slots you make while **playtesting** are not in this folder. RPGAtlas keeps them on your
+computer, so a copy of the folder starts with no saved games.
 
 ## Your game saves itself
 

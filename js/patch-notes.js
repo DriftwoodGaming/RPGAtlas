@@ -5,6 +5,19 @@
 export const PATCH_NOTES = [
   {
     date: "December 25, 2026",
+    version: "2.4.4",
+    title: "RPGAtlas 2.4.4, with clearer help pages",
+    summary:
+      "This release has the easier to read Resource Manager and Audio Manager, cleaner icons, and help pages that match the app.",
+    items: [
+      "The faint lines beside some built-in icons are gone.",
+      "The help pages now say how to use your own music and pictures: paste them into your game's import-assets folder.",
+      "They also say where playtest saves are kept: on your computer, not in your game's folder.",
+      "Projects from older versions open as before.",
+    ],
+  },
+  {
+    date: "December 25, 2026",
     title: "Easier to read Resource Manager and Audio Manager",
     summary:
       "The Resource Manager and the Audio Manager are bigger, with larger text, pictures and buttons.",

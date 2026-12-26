@@ -43,7 +43,7 @@
 <hr>
 <h2 id="maps-assets">Maps & assets</h2>
 <h3 id="my-custom-art-doesnt-appear-in-the-editor">My custom art doesn't appear in the editor</h3>
-<ul><li>Confirm files are in the <strong>correct <code>img</code> subfolder</strong> (<code>characters</code>, <code>facesets</code>, <code>enemies</code>, <code>tilesets</code>, <code>system</code>) and are valid PNG/WebP/JPG. See <a href="Characters-and-Custom-Assets.html">Characters & Custom Assets</a>.</li><li><strong>Reload the editor</strong> after adding files.</li><li>If you build RPGAtlas from source, build it again after adding files to <code>img</code>.</li><li>For your own games, use the game's <strong><code>import-assets</code></strong> folder instead. See <a href="Adding-Your-Own-Art-and-Music.html">Adding Your Own Art and Music</a>.</li></ul>
+<ul><li>Choose <strong>Tools ▸ Open import-assets Folder…</strong> and check that your files are in the <strong>folder that fits</strong>: <code>tilesets</code>, <code>actors</code>, <code>faces</code>, <code>enemies</code> and so on.</li><li>Pictures must be PNG, WebP or JPG. Sounds must be OGG, MP3, WAV, M4A or FLAC.</li><li><strong>Switch back to RPGAtlas</strong> after pasting. It brings new files in when its window comes to the front.</li><li>The whole guide is in <a href="Adding-Your-Own-Art-and-Music.html">Adding Your Own Art and Music</a>.</li></ul>
 <h3 id="the-player-can-walk-through-a-wall-or-cant-cross-a-bridge">The player can walk through a wall (or can't cross a bridge)</h3>
 <p>Passability comes from the topmost tile, but you can fix any cell directly: switch to <strong>Passability mode</strong> and click the tile to cycle auto → block → pass. For custom tiles, filename suffixes like <code>.pass</code> and <code>.terrain</code> set defaults. See <a href="Maps-and-Tiles.html#passability--where-the-player-can-walk">Maps & Tiles</a>.</p>
 <h3 id="my-hd-2d-map-looks-flat-like-normal-2d">My HD-2D map looks flat / like normal 2D</h3>
@@ -87,7 +87,7 @@
 <p><strong>Does it cost anything?</strong> No. RPGAtlas is free and open-source (GPL-3.0).</p>
 <p><strong>Can I sell games I make?</strong> Yes — your content is yours, no credit required.</p>
 <p><strong>Does it work offline?</strong> Yes. Once you have the folder, nothing needs the internet.</p>
-<p><strong>Can I use my own music or art?</strong> Yes for art (drop files in <code>img/</code>). Audio is procedural; custom audio tracks aren't a built-in feature, but plugins can extend the engine.</p>
+<p><strong>Can I use my own music or art?</strong> Yes, both. Paste your files into your game's <code>import-assets</code> folder and pick them anywhere you would pick a built-in one. See <a href="Adding-Your-Own-Art-and-Music.html">Adding Your Own Art and Music</a>.</p>
 <p><strong>Where do old Driftwood Engine projects go?</strong> They open and migrate automatically — autosaves, save slots, and bundled plugins all carry forward.</p>
 <p><strong>Next:</strong> <a href="Resources-and-Glossary.html">Resources & Glossary →</a></p>
 <footer><p>RPGAtlas is free software under the <strong>GNU GPL v3.0 or later</strong>. Your games are yours. · <a href="index.html">Home</a> · <a href="Troubleshooting-and-FAQ.html">Troubleshooting</a> · <a href="Resources-and-Glossary.html">Glossary</a></p>

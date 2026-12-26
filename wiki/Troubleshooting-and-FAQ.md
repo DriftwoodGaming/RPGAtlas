@@ -36,13 +36,11 @@ infinite. Copy your game's folder at milestones.
 ## Maps & assets
 
 ### My custom art doesn't appear in the editor
-- Confirm files are in the **correct `img` subfolder** (`characters`, `facesets`, `enemies`,
-  `tilesets`, `system`) and are valid PNG/WebP/JPG. See
-  [Characters & Custom Assets](Characters-and-Custom-Assets).
-- **Reload the editor** after adding files.
-- If you build RPGAtlas from source, build it again after adding files to `img`.
-- For your own games, use the game's **`import-assets`** folder instead. See
-  [Adding Your Own Art and Music](Adding-Your-Own-Art-and-Music).
+- Choose **Tools ▸ Open import-assets Folder…** and check that your files are in the **folder that
+  fits**: `tilesets`, `actors`, `faces`, `enemies` and so on.
+- Pictures must be PNG, WebP or JPG. Sounds must be OGG, MP3, WAV, M4A or FLAC.
+- **Switch back to RPGAtlas** after pasting. It brings new files in when its window comes to the front.
+- The whole guide is in [Adding Your Own Art and Music](Adding-Your-Own-Art-and-Music).
 
 ### The player can walk through a wall (or can't cross a bridge)
 Passability comes from the topmost tile, but you can fix any cell directly: switch to
@@ -156,8 +154,9 @@ go with it — that's inherent to browser games, not a bug.
 
 **Does it work offline?** Yes. Once you have the folder, nothing needs the internet.
 
-**Can I use my own music or art?** Yes for art (drop files in `img/`). Audio is procedural; custom
-audio tracks aren't a built-in feature, but plugins can extend the engine.
+**Can I use my own music or art?** Yes, both. Paste your files into your game's `import-assets` folder
+and pick them anywhere you would pick a built-in one. See
+[Adding Your Own Art and Music](Adding-Your-Own-Art-and-Music).
 
 **Where do old Driftwood Engine projects go?** They open and migrate automatically — autosaves, save
 slots, and bundled plugins all carry forward.
