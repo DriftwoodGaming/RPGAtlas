@@ -38,12 +38,14 @@ test.describe("accessibility options", () => {
       .poll(() => page.evaluate(() => window.Atlas.atlas.scene === "map" && !!window.Atlas.atlas.player))
       .toBe(true);
     await page.keyboard.press("Escape"); // pause menu (party rows carry HP/MP bars)
-    await expect(page.locator(".bar-fill").first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator(".menupanel .mn-track i").first()).toBeVisible({ timeout: 10_000 });
     const fills = await page
-      .locator(".bar-fill")
+      .locator(".menupanel .mn-track i")
       .evaluateAll((els) => els.map((el) => el.style.background));
     expect(fills.join(",")).toContain("rgb(230, 159, 0)"); // #e69f00 HP
     expect(fills.join(",")).toContain("rgb(86, 180, 233)"); // #56b4e9 MP
+    // Better and worse in the Equip and Status menus turn blue and orange too.
+    await expect(page.locator("#stage")).toHaveClass(/color-assist/);
   });
 
   test("defaults stay authored: no class, 1x scale, classic palette; Options menu lists the new rows", async ({ page }) => {

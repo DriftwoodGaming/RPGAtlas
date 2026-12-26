@@ -17,6 +17,7 @@ import { G, makeActor } from "../state/game-state.js";
 import { slotInfo, saveLoadMenu, loadSlots } from "../state/save.js";
 import { defaultWorld } from "../state/default-world.js";
 import { clearTickTimers } from "../../shared/sim/timers.js";
+import { setPlayTime } from "../state/play-time.js";
 import { applyWindowTone } from "../state/window-tone.js";
 import { loadMap, initPlayer, syncFollowers } from "./map-runtime.js";
 import { resetPresentation } from "./presentation-runtime.js";
@@ -51,6 +52,7 @@ export async function newGame(start?: { mapId: number; x: number; y: number }): 
   if (!G.party.length && ctx.proj.actors.length)
     G.party = [makeActor(ctx.proj.actors[0].id)];
   G.steps = 0;
+  setPlayTime(0);
   G.timeOfDay = 12; // fresh day/night clock (loadMap applies the map's pin below)
   G.vehicles = {}; // fresh vehicle placements (lazily seeded from System)
   G.vehicle = null;
@@ -103,7 +105,7 @@ export async function toTitle(): Promise<void> {
   // clear leftover UI
   while (UIStack.length) removeUI(UIStack[UIStack.length - 1]);
   ctx.uiLayer
-    .querySelectorAll(".battlewin, .menupanel, .msgwin, .gameoverwin")
+    .querySelectorAll(".battlewin, .menupanel, .menu-shade, .msgwin, .gameoverwin")
     .forEach((n: any) => n.remove());
   showTitle();
   await fadeTo(0, 350);

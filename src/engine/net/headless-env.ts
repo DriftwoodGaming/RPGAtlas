@@ -26,8 +26,8 @@
 // gating + clone + a no-op migrateProject, since a project is already migrated
 // by the time it is handed to a zone).
 //
-// Left out on purpose: TRAIT_SPECIALS. Only game-state's traitDescription reads
-// it, for the status menu, and no server code calls that.
+// Left out on purpose: TRAIT_SPECIALS. Only scenes/trait-text.ts reads
+// it, for the Status menu, and no server code calls that.
 const RA: any = {
   byId(arr: any, id: any) {
     return arr ? arr.find((e: any) => e && e.id === id) || null : null;

@@ -1,10 +1,10 @@
 /* RPGAtlas — src/engine/scenes/menus.ts
    The in-game menus, extracted verbatim from the js/engine.js monolith
-   (Phase 1 Stage B): the pause menu (items/skills/equip/status/journal/
-   options/save/load/to-title), the options menu with its slider/cycler rows,
-   the controls rebinding flow (capture, conflict resolution, critical-action
-   guard), the party-row HTML helpers shared with the battle scene, and the
-   journal-view wiring. Logic unchanged; mutable engine state goes through
+   (Phase 1 Stage B): the pause menu, the options menu with its slider/cycler
+   rows, the controls rebinding flow (capture, conflict resolution,
+   critical-action guard), what an item does (useItemOn), and the journal-view
+   wiring. Items, Skills, Equip and Status are screens of their own in
+   menu-*.ts, built on menu-frame.ts. Mutable engine state goes through
    the shared context, toTitle is reached through fns (the title scene is
    extracted in a later step), and the journal view is created by
    initJournalView() at the exact point the monolith created it (after the
@@ -25,22 +25,18 @@ import {
   actorEffCarrier,
   actorFormulaFacade,
   param,
-  learnedSkills,
-  skillBlocked,
-  skillMpCost,
-  skillPowerRate,
-  canActorEquip,
-  canDualWield,
-  invCount,
   addInv,
-  dbFor,
-  expForLevel,
-  traitDescription,
   Quests,
   questState,
   currencyBalance,
 } from "../state/game-state.js";
 import { saveLoadMenu } from "../state/save.js";
+import { playTime, playTimeText } from "../state/play-time.js";
+import { bar, classLine, expProgress, faceHtml, hpMp, iconEntryHtml, placeFaces, stateChips } from "./menu-frame.js";
+import { itemsScene } from "./menu-items.js";
+import { skillsScene } from "./menu-skills.js";
+import { equipScene } from "./menu-equip.js";
+import { statusScene } from "./menu-status.js";
 import { actionLabel } from "../input.js";
 import { refreshTouchControls } from "../touch-controls.js";
 import {
@@ -49,73 +45,15 @@ import {
   setOpt,
   setOptTextSpeed,
   saveOptions,
+  applyColorAssist,
   applyMotionClass,
   applyTextScale,
-  gaugeColors,
   textScale,
 } from "../state/player-options.js";
 import { TEXT_SCALE_STEPS } from "../../shared/a11y.js";
 
-export function bar(cur: any, max: any, color: any): string {
-  const pct = max > 0 ? clamp((cur / max) * 100, 0, 100) : 0;
-  return (
-    '<span class="bar"><span class="bar-fill" style="width:' +
-    pct +
-    "%;background:" +
-    color +
-    '"></span></span>'
-  );
-}
-export function iconEntryHtml(entry: any, text?: any): string {
-  return (
-    Assets.iconHtml(entry && entry.icon, "menu-icon") +
-    (text == null ? esc(entry.name) : text)
-  );
-}
-function actorRowHTML(a: any): string {
-  const cls = actorClass(a);
-  return (
-    '<div class="arow"><span class="aface"></span><div class="ainfo">' +
-    Assets.iconHtml(cls && cls.icon, "menu-icon") +
-    "<b>" +
-    esc(a.name) +
-    '</b> <span class="lv">' +
-    esc(cls ? cls.name : "") +
-    " · Lv " +
-    a.level +
-    "</span><br>" +
-    "HP " +
-    a.hp +
-    "/" +
-    param(a, "mhp") +
-    " " +
-    bar(a.hp, param(a, "mhp"), gaugeColors().hp) +
-    "<br>" +
-    "MP " +
-    a.mp +
-    "/" +
-    param(a, "mmp") +
-    " " +
-    bar(a.mp, param(a, "mmp"), gaugeColors().mp) +
-    "</div></div>"
-  );
-}
-function attachFaces(container: any, actors: any): void {
-  const slots = container.querySelectorAll(".aface");
-  actors.forEach((a: any, i: any) => {
-    if (!slots[i]) return;
-    const ci = Assets.charsetIndex(a.charset);
-    if (ci >= 0) slots[i].appendChild(Assets.faceCanvas(ci));
-  });
-}
-
-async function pickPartyMember(title: any): Promise<any> {
-  const i = await showList(
-    G.party.map((a: any) => ({ html: actorRowHTML(a) })),
-    { title, className: "partywin" },
-  );
-  return i < 0 ? null : G.party[i];
-}
+// The battle and shop scenes read these from here.
+export { bar, iconEntryHtml };
 
 let journalView: any = null;
 /** Create the in-game journal view (js/journal-view.js) — called by the
@@ -150,8 +88,8 @@ async function menuFormation(): Promise<void> {
         const back = a.row === "back";
         return {
           html:
-            '<span class="form-spot' + (back ? "" : " on") + '">' + (back ? "" : '<i class="aface"></i>') + "</span>" +
-            '<span class="form-spot' + (back ? " on" : "") + '">' + (back ? '<i class="aface"></i>' : "") + "</span>" +
+            '<span class="form-spot' + (back ? "" : " on") + '">' + (back ? "" : faceHtml(a)) + "</span>" +
+            '<span class="form-spot' + (back ? " on" : "") + '">' + (back ? faceHtml(a) : "") + "</span>" +
             '<span class="form-name"><b>' + esc(a.name) + "</b><br>" + (back ? "Back row" : "Front row") + "</span>",
           help: back
             ? "Back row: attacks hit 25% softer, but so do attacks on them, and enemies aim here less."
@@ -160,12 +98,31 @@ async function menuFormation(): Promise<void> {
       }),
       { title: "Formation: choose someone to change their row", className: "formationwin", start: at },
     );
-    attachFaces(ctx.uiLayer.querySelector(".formationwin"), G.party);
+    placeFaces(ctx.uiLayer.querySelector(".formationwin"));
     const i = await list;
     if (i < 0) return;
     at = i;
     const a = G.party[i];
     a.row = a.row === "back" ? "front" : "back";
+  }
+}
+
+/** One hero in the main menu; a click opens their Status. */
+function heroCard(a: any, i: number): string {
+  const exp = expProgress(a);
+  return (
+    '<div class="arow" data-hero="' + i + '">' + faceHtml(a) + '<div class="ainfo"><div class="mn-cardtop"><b>' + esc(a.name) + '</b><span class="lv">' +
+    classLine(a) + "</span>" + stateChips(a) + '<span class="browrow' + (a.row === "back" ? " back" : "") + '">' + (a.row === "back" ? "Back" : "Front") + "</span></div>" +
+    hpMp(a) + '<span class="mn-exp" title="' + exp.left + ' EXP to the next level"><i style="width:' + (exp.need ? (exp.have / exp.need) * 100 : 0) + '%"></i></span></div></div>'
+  );
+}
+
+/** Status, with a way through to the same hero's gear and back. */
+async function showStatus(hero: number, canEquip: boolean): Promise<void> {
+  while (true) {
+    const next = await statusScene(hero, canEquip);
+    if (next < 0) return;
+    hero = await equipScene(next);
   }
 }
 
@@ -175,22 +132,34 @@ export async function openMenu(): Promise<void> {
   if (G.menuDisabled) return;
   ctx.menuOpen = true;
   sysSe("menu");
+  const shade = el("div", "menu-shade");
   const panel = el("div", "win menupanel");
   const partyBox = el("div", "menu-party");
-  panel.appendChild(partyBox);
-  const goldBox = el("div", "menu-gold");
-  panel.appendChild(goldBox);
-  ctx.uiLayer.appendChild(panel);
+  const infoBox = el("div", "menu-info");
+  const hintBox = el("div", "win-help");
+  panel.append(partyBox, infoBox, hintBox);
+  ctx.uiLayer.append(shade, panel);
   function refreshPanel() {
-    partyBox.innerHTML = G.party.map(actorRowHTML).join("");
-    attachFaces(partyBox, G.party);
+    partyBox.innerHTML = G.party.map(heroCard).join("");
+    placeFaces(partyBox);
     // Extra Currency Types balances (ids ≥ 2) join the classic gold line only
     // while non-zero, so games that never touch the wallet look unchanged.
     const extras = RA.typeList(ctx.proj, "currencyTypes")
       .filter((c: any) => c.id > 1 && currencyBalance(c.id) > 0)
       .map((c: any) => currencyBalance(c.id) + " " + c.name);
-    goldBox.textContent =
-      [G.gold + " " + ctx.proj.system.currency, ...extras].join(" · ");
+    infoBox.innerHTML =
+      '<span class="menu-place">' + esc(ctx.map ? ctx.map.name : "") + "</span>" +
+      '<span title="Time played">Played ' + playTimeText(playTime()) + "</span>" +
+      '<span class="menu-gold">' + esc([G.gold + " " + ctx.proj.system.currency, ...extras].join(" · ")) + "</span>";
+  }
+  /** Open a sub menu with the party panel out of the way. */
+  async function open(scene: () => Promise<unknown>): Promise<unknown> {
+    panel.style.display = "none";
+    try {
+      return await scene();
+    } finally {
+      panel.style.display = "";
+    }
   }
   try {
     let idx = 0;
@@ -202,52 +171,52 @@ export async function openMenu(): Promise<void> {
       const mc: any = ctx.proj.system.menuCommands || {};
       const show = (k: string) => mc[k] !== false;
       const entries: any[] = [];
-      if (show("item")) entries.push({ html: Assets.iconHtml(24, "menu-icon") + "Items", act: "items" });
-      if (show("skill")) entries.push({ html: Assets.iconHtml(8, "menu-icon") + "Skills", act: "skills" });
-      if (show("equip")) entries.push({ html: Assets.iconHtml(48, "menu-icon") + "Equip", act: "equip" });
-      if (show("status"))
-        entries.push({
-          html: Assets.iconHtml((actorClass(G.party[0]) || {}).icon, "menu-icon") + "Status",
-          act: "status",
-        });
+      const add = (act: string, icon: number, label: string, about: string, disabled = false) =>
+        entries.push({ html: Assets.iconHtml(icon, "menu-icon") + label, act, about, disabled });
+      if (show("item")) add("items", 24, "Items", "Look in your bag and use what you carry.");
+      if (show("skill")) add("skills", 8, "Skills", "See what everyone can do, and heal the party.");
+      if (show("equip")) add("equip", 48, "Equip", "Change weapons and armor, and see what each one does.");
+      if (show("status")) add("status", (actorClass(G.party[0]) || {}).icon, "Status", "Get to know each hero. You can click a hero here too.");
       // Change Formation / Save Access (M2·C) grey these out when locked.
-      if (show("formation"))
-        entries.push({ html: Assets.iconHtml(20, "menu-icon") + "Formation", disabled: !!G.formationDisabled, act: "formation" });
-      entries.push({ html: Assets.iconHtml(16, "menu-icon") + "Journal", act: "journal" });
-      entries.push({ html: Assets.iconHtml(46, "menu-icon") + "Options", act: "options" });
-      if (show("save"))
-        entries.push({ html: Assets.iconHtml(44, "menu-icon") + "Save", disabled: !!G.saveDisabled, act: "save" });
-      entries.push({ html: Assets.iconHtml(45, "menu-icon") + "Load", act: "load" });
-      entries.push({ html: Assets.iconHtml(47, "menu-icon") + "To Title", act: "title" });
-      const i = await showList(entries, { className: "mainmenu", start: idx });
+      if (show("formation")) add("formation", 20, "Formation", "Choose who fights in front and who stays back.", !!G.formationDisabled);
+      add("journal", 16, "Journal", "Read about your quests.");
+      add("options", 46, "Options", "Sound, text and controls.");
+      if (show("save")) add("save", 44, "Save", "Keep your progress.", !!G.saveDisabled);
+      add("load", 45, "Load", "Go back to an earlier point.");
+      add("title", 47, "To Title", "Leave this game.");
+      const statusAt = entries.findIndex((e) => e.act === "status");
+      let clicked = 0; // whose card was clicked
+      const i = await showList(entries, {
+        className: "mainmenu",
+        start: idx,
+        onSelect: (at: number) => { hintBox.textContent = entries[at].about; },
+        bind(list: any) {
+          partyBox.onclick = (e: any) => {
+            const card = e.target.closest(".arow");
+            if (!card || statusAt < 0) return;
+            clicked = Number(card.dataset.hero);
+            list.pick(statusAt);
+          };
+        },
+      });
+      partyBox.onclick = null;
       if (i < 0) break;
       idx = i;
 
       const act = entries[i].act;
-      if (act === "items") {
-        await menuItems();
-      } else if (act === "skills") {
-        await menuSkills();
-      } else if (act === "equip") {
-        await menuEquip();
-      } else if (act === "status") {
-        await menuStatus();
-      } else if (act === "formation") {
-        await menuFormation();
-        refreshPanel();
-      } else if (act === "journal") {
-        panel.style.display = "none";
-        try {
-          if (await menuJournal() === "close") return;
-        } finally {
-          panel.style.display = "";
-        }
+      if (act === "items") await open(() => itemsScene(useItemOn));
+      else if (act === "skills") await open(skillsScene);
+      else if (act === "equip") await open(() => equipScene());
+      else if (act === "status") await open(() => showStatus(clicked, show("equip")));
+      else if (act === "formation") await open(menuFormation);
+      else if (act === "journal") {
+        if (await open(menuJournal) === "close") return;
       } else if (act === "options") {
-        await optionsMenu();
+        await open(optionsMenu);
       } else if (act === "save") {
-        await saveLoadMenu("save");
+        await open(() => saveLoadMenu("save"));
       } else if (act === "load") {
-        if (await saveLoadMenu("load")) break;
+        if (await open(() => saveLoadMenu("load"))) break;
       } else if (act === "title") {
         const c = await showList(
           [{ label: "Return to title" }, { label: "Cancel" }],
@@ -255,6 +224,7 @@ export async function openMenu(): Promise<void> {
         );
         if (c === 0) {
           panel.remove();
+          shade.remove();
           ctx.menuOpen = false;
           await fns.toTitle();
           return;
@@ -263,6 +233,7 @@ export async function openMenu(): Promise<void> {
     }
   } finally {
     panel.remove();
+    shade.remove();
     ctx.menuOpen = false;
   }
 }
@@ -341,7 +312,7 @@ export async function optionsMenu(): Promise<void> {
         (v: any) => { setOpt("textScale", v); applyTextScale(); }),
       choiceRow("Colorblind Assist", [["Off", false], ["On", true]],
         () => !!ctx.playerOptions.colorAssist,
-        (v: any) => setOpt("colorAssist", v)),
+        (v: any) => { setOpt("colorAssist", v); applyColorAssist(); }),
       choiceRow("Touch Buttons", [["Auto", "auto"], ["On", "on"], ["Off", "off"]],
         () => ctx.playerOptions.touchControls || "auto",
         (v: any) => { setOpt("touchControls", v); refreshTouchControls(); }),
@@ -529,101 +500,6 @@ function commitBindings(merged: any): void {
   saveOptions();
 }
 
-async function menuItems(): Promise<void> {
-  // Item-menu categories (post-1.1, MZ System itemCategories): absent =
-  // the classic single list, byte-identical for untouched projects.
-  const cats: any = ctx.proj.system.itemCategories;
-  if (!cats) return menuItemsClassic();
-  const all: [string, string, number][] = [
-    ["item", "Items", 24],
-    ["weapon", "Weapons", 48],
-    ["armor", "Armor", 56],
-    ["keyItem", "Key Items", 16],
-  ];
-  const shown = all.filter(([k]) => cats[k] !== false);
-  if (!shown.length) return menuItemsClassic();
-  let idx = 0;
-  while (true) {
-    const i = await showList(
-      shown.map(([, label, icon]) => ({ html: Assets.iconHtml(icon, "menu-icon") + label })),
-      { title: "Items", className: "cmdwin", start: idx },
-    );
-    if (i < 0) return;
-    idx = i;
-    await menuItemCategory(shown[i][0], shown[i][1]);
-  }
-}
-/** One category's list. Items are usable as always; key items are shown but
- *  kept safe from being used up; weapons/armor are view-only (equip them
- *  from the Equip menu). */
-async function menuItemCategory(cat: string, label: string): Promise<void> {
-  while (true) {
-    let list: any[];
-    let usable = false;
-    if (cat === "item" || cat === "keyItem") {
-      list = ctx.proj.items.filter(
-        (it: any) => invCount("item", it.id) > 0 && !!it.keyItem === (cat === "keyItem"),
-      );
-      usable = cat === "item";
-    } else {
-      list = dbFor(cat).filter((e: any) => invCount(cat, e.id) > 0);
-    }
-    if (!list.length) {
-      await ctx.showMessage("", "Nothing here yet.");
-      return;
-    }
-    const kind = cat === "keyItem" ? "item" : cat;
-    const i = await showList(
-      list.map((it: any) => ({
-        html:
-          iconEntryHtml(it) +
-          ' <span class="cnt">×' +
-          invCount(kind, it.id) +
-          "</span>",
-        disabled: !usable,
-        help:
-          it.desc ||
-          (cat === "weapon" || cat === "armor"
-            ? "Equip it from the Equip menu."
-            : cat === "keyItem"
-              ? "An important item — it can't be used up."
-              : ""),
-      })),
-      { title: label, className: "itemwin" },
-    );
-    if (i < 0) return;
-    if (!usable) continue;
-    const it = list[i];
-    const target = await pickPartyMember("Use on…");
-    if (!target) continue;
-    useItemOn(it, target);
-  }
-}
-async function menuItemsClassic(): Promise<void> {
-  while (true) {
-    const list = ctx.proj.items.filter((it: any) => invCount("item", it.id) > 0);
-    if (!list.length) {
-      await ctx.showMessage("", "You have no items.");
-      return;
-    }
-    const i = await showList(
-      list.map((it: any) => ({
-        html:
-          iconEntryHtml(it) +
-          ' <span class="cnt">×' +
-          invCount("item", it.id) +
-          "</span>",
-        help: it.desc || "",
-      })),
-      { title: "Items", className: "itemwin" },
-    );
-    if (i < 0) return;
-    const it = list[i];
-    const target = await pickPartyMember("Use on…");
-    if (!target) continue;
-    useItemOn(it, target);
-  }
-}
 /** What an item did to its target (the battle scene narrates from this). */
 export interface ItemUseResult {
   hp: number;
@@ -739,201 +615,4 @@ export function useItemOn(it: any, target: any, deductInv = true): false | ItemU
   sysSe("heal");
   if (deductInv) addInv("item", it.id, -1);
   return out;
-}
-
-async function menuSkills(): Promise<void> {
-  const a = await pickPartyMember("Whose skills?");
-  if (!a) return;
-  while (true) {
-    const skills = learnedSkills(a);
-    if (!skills.length) {
-      await ctx.showMessage("", a.name + " knows no skills.");
-      return;
-    }
-    // A spell that heals nothing (Levitate) has no use outside a battle.
-    const battleOnly = (s: any) =>
-      s.type !== "heal" || (String(s.formula || "").trim() === "0" && !s.power && !s.powerPct);
-    const i = await showList(
-      skills.map((s: any) => ({
-        html:
-          iconEntryHtml(s) +
-          ' <span class="cnt">' +
-          skillMpCost(a, s) +
-          " MP</span>",
-        // M3·B: sealed skills (seal/seal-type/ungranted-type traits) are
-        // disabled here too — natively skillBlocked is always false.
-        disabled: battleOnly(s) || a.mp < skillMpCost(a, s) || skillBlocked(a, s),
-        help:
-          battleOnly(s)
-            ? "Usable in battle only."
-            : skillBlocked(a, s)
-              ? "This skill is sealed right now."
-              : "Restores HP.",
-      })),
-      { title: a.name + "'s Skills", className: "itemwin" },
-    );
-    if (i < 0) return;
-    const s = skills[i];
-    const target = await pickPartyMember("Heal whom?");
-    if (!target) continue;
-    // Mirror useItemOn / the battle heal: only a revive skill may raise a fallen
-    // ally, and an ordinary heal refuses one — so reviving stays meaningful in
-    // the field menu too (a plain heal can't quietly bring an ally back).
-    const fallen = target.hp <= 0;
-    if (s.revive ? !fallen : fallen) { sysSe("buzzer"); continue; }
-    a.mp -= skillMpCost(a, s);
-    const amount = Math.max(
-      1,
-      Math.floor((s.power + param(a, "mat") * 1.2) * skillPowerRate(a, s)),
-    );
-    target.hp = clamp(target.hp + amount, 0, param(target, "mhp"));
-    sysSe("heal");
-  }
-}
-
-async function menuEquip(): Promise<void> {
-  const a = await pickPartyMember("Equip whom?");
-  if (!a) return;
-  while (true) {
-    const w = RA.byId(ctx.proj.weapons, a.weaponId),
-      ar = RA.byId(ctx.proj.armors, a.armorId);
-    // Two-weapon fighting (post-1.1): a dual-wield hero gets a second weapon
-    // slot between weapon and armor. Native classes never grant it.
-    const dual = canDualWield(a);
-    const w2 = dual ? RA.byId(ctx.proj.weapons, a.weapon2Id) : null;
-    const slotRows: any[] = [
-      {
-        html: iconEntryHtml(
-          w || { icon: 48 },
-          "Weapon: <b>" + esc(w ? w.name : "—") + "</b>",
-        ),
-      },
-    ];
-    if (dual)
-      slotRows.push({
-        html: iconEntryHtml(
-          w2 || { icon: 48 },
-          "Weapon 2: <b>" + esc(w2 ? w2.name : "—") + "</b>",
-        ),
-      });
-    slotRows.push({
-      html: iconEntryHtml(
-        ar || { icon: 56 },
-        "Armor: <b>" + esc(ar ? ar.name : "—") + "</b>",
-      ),
-    });
-    const slot = await showList(slotRows, {
-      title:
-        a.name +
-        " — ATK " +
-        param(a, "atk") +
-        " / DEF " +
-        param(a, "def") +
-        " / MAT " +
-        param(a, "mat"),
-      className: "itemwin",
-    });
-    if (slot < 0) return;
-    const slotKind: string =
-      slot === 0 ? "weapon" : dual && slot === 1 ? "weapon2" : "armor";
-    // The second weapon slot holds weapons — every db/inventory/equip-rule
-    // read below uses the underlying kind.
-    const kind = slotKind === "weapon2" ? "weapon" : slotKind;
-    // Lock/Seal Equip (M3·B traits 53/54): the slot can't be changed. Native
-    // classes carry neither key, so the gate never fires for them.
-    {
-      const carrier = actorEffCarrier(a);
-      if (
-        RA.traitsOf(carrier, "equip", "lock:" + kind).length ||
-        RA.traitsOf(carrier, "equip", "seal:" + kind).length
-      ) {
-        sysSe("buzzer");
-        await ctx.showMessage("", a.name + "'s " + kind + " can't be changed right now.");
-        continue;
-      }
-    }
-    const db = dbFor(kind);
-    const candidates = db.filter((e: any) => invCount(kind, e.id) > 0);
-    const opts: any[] = candidates.map((e: any) => ({
-      html:
-        iconEntryHtml(e) +
-        ' <span class="cnt">' +
-        Object.entries(e.params || {})
-          .map(([k, v]) => k.toUpperCase() + "+" + v)
-          .join(" ") +
-        "</span>",
-      disabled: !canActorEquip(a, kind, e.id),
-      help: canActorEquip(a, kind, e.id)
-        ? ""
-        : actorClass(a).name + " cannot equip this item.",
-    }));
-    opts.push({ label: "(Remove)" });
-    const ci = await showList(opts, {
-      title: "Equip " + (slotKind === "weapon2" ? "second weapon" : kind),
-      className: "itemwin",
-    });
-    if (ci < 0) continue;
-    const cur =
-      slotKind === "weapon" ? a.weaponId : slotKind === "weapon2" ? a.weapon2Id : a.armorId;
-    if (cur) addInv(kind, cur, 1);
-    const next = ci < candidates.length ? candidates[ci].id : 0;
-    if (next) addInv(kind, next, -1);
-    if (slotKind === "weapon") a.weaponId = next;
-    else if (slotKind === "weapon2") a.weapon2Id = next;
-    else a.armorId = next;
-    sysSe("equip");
-    a.hp = Math.min(a.hp, param(a, "mhp"));
-    a.mp = Math.min(a.mp, param(a, "mmp"));
-  }
-}
-
-async function menuStatus(): Promise<void> {
-  const a = await pickPartyMember("Status of…");
-  if (!a) return;
-  const c = actorClass(a);
-  const next = expForLevel(a.level + 1) - a.exp;
-  // Luck (post-1.1) only shows once the project actually uses it — native
-  // heroes read 0 and keep the classic seven-row table.
-  const statKeys = ["mhp", "mmp", "atk", "def", "mat", "mdf", "agi"];
-  if (param(a, "luk") > 0) statKeys.push("luk");
-  const stats = statKeys
-    .map(
-      (s) =>
-        "<tr><td>" +
-        s.toUpperCase() +
-        "</td><td>" +
-        param(a, s) +
-        "</td></tr>",
-    )
-    .join("");
-  const traits = (c.traits || []).map(traitDescription);
-  await showList(
-    [
-      {
-        html:
-          Assets.iconHtml(c.icon, "menu-icon") +
-          "<b>" +
-          esc(a.name) +
-          "</b> — " +
-          esc(c.name) +
-          " Lv " +
-          a.level +
-          "<br>EXP " +
-          a.exp +
-          " (next in " +
-          next +
-          ")" +
-          '<table class="stats">' +
-          stats +
-          "</table>" +
-          "Skills: " +
-          (learnedSkills(a)
-            .map((s: any) => esc(s.name))
-            .join(", ") || "none") +
-          "<br>Traits: " +
-          (traits.map(esc).join(" · ") || "none"),
-      },
-    ],
-    { title: "Status", className: "statuswin" },
-  );
 }

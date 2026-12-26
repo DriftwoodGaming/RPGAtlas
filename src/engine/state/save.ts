@@ -18,6 +18,8 @@ import { clearTickTimers } from "../../shared/sim/timers.js";
 import { loadMap, initPlayer, syncFollowers } from "../scenes/map-runtime.js";
 import { serializePresentation, restorePresentation } from "../scenes/presentation-runtime.js";
 import { seedZonePresence } from "../scenes/zone-runtime.js";
+import { playTime, playTimeText, setPlayTime } from "./play-time.js";
+import { faceHtml, placeFaces } from "../scenes/menu-frame.js";
 import { applyWindowTone } from "./window-tone.js";
 import { browserSaveRepository as saves } from "../../platform/browser/save-repository.js";
 
@@ -53,21 +55,19 @@ export async function saveLoadMenu(mode: any): Promise<boolean> {
   // Save mode keeps the three manual slots — a player can't hand-overwrite
   // the autosave (see the AUTOSAVE_SLOT note above).
   const slots = mode === "load" ? loadSlots() : [1, 2, 3];
-  const i = await showList(
+  const list = showList(
     slots.map((s) => {
       const info = slotInfo(s);
+      const party = (info && info.data && info.data.party) || [];
+      const played = info && info.data && info.data.playTime;
       return {
         html:
-          "<b>" +
-          (s === AUTOSAVE_SLOT ? "Autosave" : "Slot " + s) +
-          "</b> — " +
+          '<span class="mn-main"><b>' + (s === AUTOSAVE_SLOT ? "Autosave" : "Slot " + s) + "</b><span>" +
           (info
-            ? esc(info.mapName) +
-              " · Lv " +
-              info.level +
-              " · " +
-              new Date(info.ts).toLocaleString()
-            : "(empty)"),
+            ? esc(info.mapName) + " · Lv " + info.level + (played ? " · Played " + playTimeText(played) : "") +
+              "<br>" + new Date(info.ts).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })
+            : "Empty") +
+          '</span></span><span class="save-faces">' + party.map(faceHtml).join("") + "</span>",
         disabled: mode === "load" && !info,
       };
     }),
@@ -76,6 +76,8 @@ export async function saveLoadMenu(mode: any): Promise<boolean> {
       className: "savewin",
     },
   );
+  placeFaces(ctx.uiLayer.querySelector(".savewin"));
+  const i = await list;
   if (i < 0) return false;
   const slot = slots[i];
   if (mode === "save") {
@@ -121,6 +123,7 @@ function buildSavePayload(): any {
       gold: G.gold,
       wallet: G.wallet,
       steps: G.steps,
+      playTime: playTime(),
       cameraZoom: ctx.cameraZoom,
       timeOfDay: G.timeOfDay,
       vehicles: G.vehicles,
@@ -184,6 +187,7 @@ async function applySave(d: any): Promise<void> {
   G.gold = d.gold || 0;
   G.wallet = d.wallet || {}; // old saves lack the wallet — all extras at zero
   G.steps = d.steps || 0;
+  setPlayTime(d.playTime); // old saves lack it and start from zero
   // vehicles (Phase 5): old saves lack the fields — start parked at System
   G.vehicles = d.vehicles || {};
   G.vehicle = d.vehicle || null;

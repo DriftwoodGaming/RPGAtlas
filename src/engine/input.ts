@@ -12,7 +12,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { RA, createInputSystem } from "../shared/deps.js";
-import { actionLabel, isInputAction, promptGlyph } from "../shared/input-prompt.js";
+import { actionLabel, inputActionKey, promptGlyph } from "../shared/input-prompt.js";
 import { esc } from "./util.js";
 import { UIStack } from "./ui-stack.js";
 import { ctx, fns } from "./state/engine-context.js";
@@ -25,9 +25,9 @@ export { actionLabel };
 // not live mid-message). Registered as a text processor so it runs post-esc like \i[n] and may
 // emit the <img> glyph; it lives in the engine because it needs the live Input bindings. Falls
 // back to the other device's primary binding, then to a plain text label.
-function inputPromptGlyph(action: any): string {
-  const act = String(action).toLowerCase();
-  if (!isInputAction(act)) return "";
+export function inputPromptGlyph(action: any): string {
+  const act = inputActionKey(action);
+  if (!act) return "";
   const Input = ctx.Input;
   // Playing with the on-screen buttons: name the button, not a key they don't have.
   if (Input.activeDevice() === "touch" && act !== "hud") return esc(touchLabel(act));

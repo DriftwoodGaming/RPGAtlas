@@ -82,6 +82,10 @@ export function textScale(): number {
 export function applyTextScale(): void {
   if (ctx.stage) ctx.stage.style.setProperty("--ui-scale", String(textScale()));
 }
+/** Colorblind Assist also recolors "better" and "worse" in the menus. */
+export function applyColorAssist(): void {
+  if (ctx.stage) ctx.stage.classList.toggle("color-assist", !!ctx.playerOptions.colorAssist);
+}
 /** HP/MP gauge fills honoring the Colorblind Assist option. */
 export function gaugeColors(): { hp: string; mp: string } {
   return gaugePalette(!!ctx.playerOptions.colorAssist);

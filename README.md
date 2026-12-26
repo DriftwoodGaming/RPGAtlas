@@ -208,7 +208,8 @@ Return to Title · Script (JS)
   eight-direction diagonal steps enabled from Database > System > Map systems
 - **Z/Enter** confirm/interact · **X/Esc** menu/cancel — mouse works everywhere too
 - Message windows with typewriter text, optional speaker faces, inline `\i[n]` icons, and choices
-- Full pause menu: Items, Skills, Equip, Status, Save/Load (3 slots), Return to Title
+- Full pause menu: Items, Skills, Equip, Status, Save/Load (3 slots), Return to Title. Equip previews
+  every stat change, Status compares heroes on a stat chart, **Q/E** go from hero to hero
 - Turn-based battles in **side view** (animated party sprites) or classic front view:
   Attack / Skills / Items / Guard / Escape, agility turn order, multi-target spells,
   **states** (poison, stun, regen…), EXP/levels/skill learning, gold drops, random encounters
