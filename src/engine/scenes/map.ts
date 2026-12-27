@@ -80,6 +80,7 @@ import { counterAt, damageFloorAt } from "./tile-behavior.js";
 import { autosaveNow } from "../state/save.js";
 
 let frameWaiters: any[] = [];
+let menuAfterStep = false; // the menu was asked for in the middle of a step
 export function frameWait(): Promise<void> {
   return new Promise((r) => frameWaiters.push(r));
 }
@@ -285,8 +286,12 @@ export function update(): void {
     const arrived = updateEntityMotion(p, playerSpeed);
     if (arrived) onPlayerStep();
   }
-  // touch-to-move routes yield to the player: any directional press cancels
-  if (p.route && p.route.touch && ctx.Input.dir() >= 0) p.route = null;
+  // touch-to-move routes yield to the player: any directional press cancels,
+  // and so does Cancel (which then only stops the walk).
+  if (p.route && p.route.touch && (ctx.Input.dir() >= 0 || ctx.Input.consume("cancel"))) p.route = null;
+  // Cancel pressed halfway through a step still opens the menu, once the step is done.
+  if (!activePlayerControl()) menuAfterStep = false;
+  else if (!p.route && ctx.Input.justPressed("cancel")) menuAfterStep = true;
   if (!p.moving && !p.jumping && p.route) {
     updateRoute(p);
   } else if (!p.moving && !p.jumping && activePlayerControl()) {
@@ -303,7 +308,8 @@ export function update(): void {
     const d = ctx.Input.dir(!!ctx.proj.system.eightDirectionMovement);
     const attack = ctx.Input.consume("attack");
     const ok = ctx.Input.consume("ok");
-    const cancel = ctx.Input.consume("cancel");
+    const cancel = ctx.Input.consume("cancel") || menuAfterStep;
+    menuAfterStep = false;
     // client → transport (attack XOR move, matching the old if/else-if priority)
     if (attack) soloClient.sendInput({ k: "attack" });
     else if (d >= 0)

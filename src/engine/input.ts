@@ -36,6 +36,27 @@ export function inputPromptGlyph(action: any): string {
     gamepad && Input.padFamily ? Input.padFamily() : "xbox");
 }
 
+/** Panels that are not on the UI stack (Play Together, the social panel) mark
+ *  their own way out with data-cancel. */
+const CLOSABLE = ".mp-modal-back, .mp-social-panel";
+
+/** The right mouse button is Cancel everywhere on the page: over a window, over
+ *  the map, and in the empty bars beside the picture. The browser's own menu
+ *  (Back, Refresh, Save as, Print) never opens over a game. Text fields keep
+ *  theirs, because that is where Paste is. */
+export function onContextMenu(e: any): void {
+  const at = e.target;
+  if (at && at.closest && at.closest("input, textarea, [contenteditable=true]")) return;
+  e.preventDefault();
+  // A long press on a touch screen and the keyboard's menu key arrive here too,
+  // and neither of them means "go back".
+  if (e.button !== 2 || e.pointerType === "touch" || e.pointerType === "pen") return;
+  const panel = ctx.uiLayer && ctx.uiLayer.querySelector(CLOSABLE);
+  const out = panel && panel.querySelector("[data-cancel]");
+  if (out) out.click();
+  else ctx.Input.tap("cancel");
+}
+
 /** Create the unified input system, attach the DOM listeners, and register the
  *  \input[…] glyph text processor — called by the engine body at the exact
  *  point the monolith did all three. */
@@ -48,6 +69,7 @@ export function initInputSystem(): void {
     },
   });
   Input.attachDOM(document);
+  document.addEventListener("contextmenu", onContextMenu);
   ctx.Input = Input;
   fns.Plugins.textProcessors.push((html: string) =>
     html.replace(/\\input\[(\w+)\]/gi, (_m: any, action: any) =>

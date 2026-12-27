@@ -43,7 +43,8 @@ Set this in **Database ▸ System ▸ Battle system** — all three share the ex
 states, and animations; only the *scheduling* differs:
 
 - **Turn-based** (default) — classic rounds: everyone picks a command, then all actions resolve in
-  agility order.
+  agility order. **Cancel** goes back to the hero before, so an order can be changed until the last
+  hero has one.
 - **ATB** — every battler has an **active-time gauge** that fills with agility; they act the moment
   it's full. Gauges are shown on the party rows and under enemies, and pause while you're choosing a
   command.
@@ -60,6 +61,24 @@ and **Escape**. Turn order follows
 on their **scope**. Combat is enriched with pooled particle effects for hits, magic, healing,
 guarding, states, and defeats — and skills/weapons can play authored
 [battle animations](The-Database#animations).
+
+### When a target is gone
+
+No turn is wasted because somebody else was faster:
+
+- **The enemy is already beaten or has fled:** the hero turns to the next enemy. Hits left over from
+  a combo go to the next enemy too.
+- **The friend to be healed has fallen, or the one to be revived is already up:** the help goes to
+  whoever needs it most.
+- **The hero can't do it any more** (no MP left, or the last potion is gone): they attack instead.
+
+Enemies that share a name get a letter, such as **Slime A** and **Slime B**, so everyone can tell
+which one is meant.
+
+### Speeding a battle up
+
+Players can hold **OK** or **Dash** to hurry a battle along, or set **Battle Speed** in the game's
+**Options** menu to Normal, Fast or Fastest. Battles played together online always run at normal speed.
 
 ### Front row and back row
 

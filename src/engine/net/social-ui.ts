@@ -114,7 +114,7 @@ function openPanel(): void {
     leaveBtn.onclick = (): void => { api!.leaveParty(); togglePanel(); };
     headBtns.appendChild(leaveBtn);
   }
-  const x = mkBtn("✕"); x.style.background = "transparent"; x.style.color = "#9aa6bf"; x.onclick = (): void => togglePanel();
+  const x = mkBtn("✕"); x.dataset.cancel = ""; x.style.background = "transparent"; x.style.color = "#9aa6bf"; x.onclick = (): void => togglePanel();
   headBtns.appendChild(x);
   head.append(title, headBtns);
   card.appendChild(head);

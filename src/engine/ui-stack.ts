@@ -23,6 +23,23 @@ export function initUiStack(uiLayerProvider: () => any): void {
   getUiLayer = uiLayerProvider;
 }
 
+// Where the mouse was last seen, and whether the newest mouse event moved it.
+// The browser also sends mouse events when a window opens under a mouse that
+// is lying still, and those must not take over what the keys have chosen.
+let mouseX = NaN;
+let mouseY = NaN;
+let reallyMoved = false;
+if (typeof document !== "undefined" && typeof document.addEventListener === "function")
+  document.addEventListener("mousemove", (e: any) => {
+    reallyMoved = Number.isNaN(mouseX)
+      ? !!(e.movementX || e.movementY)
+      : e.screenX !== mouseX || e.screenY !== mouseY;
+    mouseX = e.screenX;
+    mouseY = e.screenY;
+  }, true);
+/** Inside a mousemove handler: did the player move the mouse? */
+export const mouseMoved = (): boolean => reallyMoved;
+
 export function pushUI(ui: any): void {
   UIStack.push(ui);
 }
@@ -86,7 +103,8 @@ export function showList(items: any[], opts?: any): Promise<number> {
         cls.trim(),
         isValueRow(it) ? valueHtml(it) : it.html != null ? it.html : esc(it.label),
       );
-      li.addEventListener("mouseenter", () => {
+      li.addEventListener("mousemove", () => {
+        if (idx === i || !mouseMoved()) return;
         if (dragging) return; // mid slider-drag: don't let vertical drift change the selected row
         idx = i;
         refresh(false); // hover never auto-scrolls (that caused the row-boundary bounce)
@@ -107,6 +125,7 @@ export function showList(items: any[], opts?: any): Promise<number> {
       // is re-queried each step because updateValue() re-renders .opt-cur (the old node detaches).
       li.addEventListener("mousedown", (e: any) => {
         const it2 = items[i];
+        if (e.button) return; // the right button is Cancel, not a drag
         if (!it2 || !it2.slider || typeof it2.seek !== "function") return;
         if (e.target.closest(".opt-arrow")) return; // arrows step via click
         if (!e.target.closest(".opt-cur")) return;  // only the value cell scrubs
@@ -140,9 +159,9 @@ export function showList(items: any[], opts?: any): Promise<number> {
       ul.appendChild(li);
       return li;
     });
-    win.addEventListener("contextmenu", (e) => {
-      e.preventDefault();
-      cancel();
+    // A "go back" link inside the title does what Cancel does.
+    win.addEventListener("click", (e: any) => {
+      if (e.target.closest("[data-cancel]")) cancel();
     });
     function refresh(scroll: boolean) {
       lis.forEach((li, i) => li.classList.toggle("sel", i === idx));

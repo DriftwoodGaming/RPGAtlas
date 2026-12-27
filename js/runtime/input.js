@@ -241,6 +241,16 @@ function createInputSystem(deps) {
     delete touch.down[action];
     delete touch.navHeld[action];
   }
+  // One press with nothing to hold: the right mouse button is Cancel. It cannot
+  // be rebound, so it also gets out of "press any key".
+  function tap(action) {
+    if (capture) {
+      if (action === "cancel") endCapture(null);
+      return;
+    }
+    if (isMenuOpen()) onMenuNav(action, false);
+    else edgeQueue.push(action);
+  }
   // Holding a direction scrolls a menu, at the gamepad's pace.
   function pollTouch() {
     for (const a in touch.down) {
@@ -522,6 +532,7 @@ function createInputSystem(deps) {
     poll,
     press,
     release,
+    tap,
     setBindings,
     getBindings,
     pressed,

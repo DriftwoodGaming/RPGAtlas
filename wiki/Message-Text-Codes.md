@@ -135,12 +135,12 @@ You received \i[12] [b]Mythril Sword[/b]! [color=#7fd]Its edge gleams.[/color]
 Three commands (under **Add Command**, near the bottom of the list) pause the game and let the player
 answer back:
 
-- **Input Number** — pops up a little number pad the player dials in with the arrow keys; the number is
-  saved to a **variable**. Great for "enter the code" locks.
+- **Input Number** — pops up a little number pad the player dials in with the arrow keys or the mouse;
+  the number is saved to a **variable**. Great for "enter the code" locks.
 - **Select Item** — shows the items the player is carrying and stores the **id** of the one they pick in
   a variable (0 if they cancel).
 - **Name Input** — opens an on-screen keyboard so the player can **rename a hero**. Works with the
-  keyboard and a gamepad.
+  keyboard, the mouse and a gamepad.
 
 ---
 

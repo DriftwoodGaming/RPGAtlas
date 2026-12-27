@@ -14,7 +14,7 @@
 
 import { Assets, Music, RA, Sfx } from "../../shared/deps.js";
 import { el, esc, sleep, clamp, rnd, rndf, sysSe, sysBgm } from "../util.js";
-import { showList } from "../ui-stack.js";
+import { mouseMoved, showList } from "../ui-stack.js";
 import { ctx, fns } from "../state/engine-context.js";
 import {
   G,
@@ -41,6 +41,7 @@ import {
 import { getFormula, mzDamageValue, mzHitRoll } from "../../shared/formula.js";
 import { useItemOn, iconEntryHtml, bar } from "./menus.js";
 import { gaugeColors } from "../state/player-options.js";
+import { inputPromptGlyph } from "../input.js";
 import { createBattleFx } from "./battle-fx.js";
 import { skillSound, weaponSound } from "../../shared/sound-picks.js";
 import { playAnimation } from "../../shared/anim-player.js";
@@ -70,6 +71,12 @@ import {
   extraActionRolls,
   mzEscapeChance,
   rollDrops,
+  foeStanding,
+  foeToHit,
+  allyToHelp,
+  letterTwins,
+  foeName,
+  battlePace,
 } from "./battle-logic.js";
 import {
   dressFighter,
@@ -175,6 +182,7 @@ export const Battle: any = {
       const hid: any = enemies[Number(slot) || 0];
       if (hid) hid.hidden = true;
     }
+    letterTwins(enemies);
     const win = el("div", "battlewin" + (sideView ? " side" : ""));
     // Battle backgrounds (Project Compass M4·A): override (RM 283, cleared on
     // map load) → per-map battleback → System default. With none of those (or
@@ -204,7 +212,10 @@ export const Battle: any = {
     field.appendChild(enemyArea);
     const strip = el("div", "battle-strip");
     const partyArea = el("div", "battle-party");
-    strip.appendChild(el("div", "battle-dockspace"));
+    // While a round plays out, the empty corner says how to hurry it along.
+    const dock = el("div", "battle-dockspace");
+    if (!coop) dock.appendChild(el("div", "battle-hurry", "Hold " + inputPromptGlyph("ok") + " to speed up"));
+    strip.appendChild(dock);
     strip.appendChild(partyArea);
     win.appendChild(fxLayer);
     win.appendChild(topBar);
@@ -234,7 +245,7 @@ export const Battle: any = {
       const wrap = el("div", "enemy-spr enemy-" + spriteClass);
       if (en.hidden) wrap.classList.add("hiddenmem"); // M3·C: revealed later
       dressEnemy(wrap, en.d);
-      wrap.appendChild(el("div", "enemy-name", esc(en.d.name)));
+      wrap.appendChild(el("div", "enemy-name", esc(foeName(en))));
       wrap.appendChild(el("div", "battler-states"));
       enemyArea.appendChild(wrap);
       return wrap;
@@ -391,7 +402,21 @@ export const Battle: any = {
       // MP6·A: every battle-log line mirrors to the co-op participants as a
       // `log` event (their stage-A view of the fight; stage B renders a HUD).
       if (coop) coopLog(coop, String(text));
-      await sleep(ms == null ? 650 : ms);
+      await pause(ms == null ? 650 : ms);
+    }
+    /** Wait out a battle message at the player's Battle Speed, faster still
+     *  while they hold OK or Run. A shared battle keeps one speed for everyone. */
+    async function pause(ms: number): Promise<void> {
+      if (coop) return sleep(ms);
+      let left = ms;
+      while (left > 0) {
+        const held = ctx.Input.pressed("ok") || ctx.Input.pressed("dash");
+        const pace = battlePace(ctx.playerOptions.battleSpeed, held);
+        win.classList.toggle("hurried", held);
+        const from = performance.now();
+        await sleep(Math.min(left / pace, 60));
+        left -= Math.max(1, performance.now() - from) * pace;
+      }
     }
     function flash(i: any) {
       sprs[i].classList.remove("flash");
@@ -400,8 +425,7 @@ export const Battle: any = {
     }
     // Hidden (not yet appeared) and escaped enemies don't count (M3·C) —
     // native troops never set either flag, so this is the classic filter.
-    const livingE = () =>
-      enemies.filter((e: any) => e.alive && !e.hidden && !e.escaped);
+    const livingE = () => enemies.filter(foeStanding);
     // MP6·A: the battler pool is `party` (== G.party by reference in solo).
     // `coopGone` marks a disconnect-withdrawn participant's battlers (D-6-4);
     // solo actors never carry it.
@@ -664,28 +688,41 @@ export const Battle: any = {
 
     /** Pick one fighter from a list. An arrow on the field shows who is picked,
      *  and clicking the fighter works as well as clicking the list. */
-    async function pickFighter(pool: any[], title: string, label: (b: any) => string): Promise<any> {
+    async function pickFighter(pool: any[], title: string, label: (b: any) => string, first?: any): Promise<any> {
       const nodes = pool.map(battlerElement);
       const aim = (k: number) => nodes.forEach((n: any, j: number) => n.classList.toggle("targeted", j === k));
       const i = await showList(pool.map((b: any) => ({ label: label(b) })), {
         title,
         className: "targetwin battledock",
+        start: Math.max(0, pool.indexOf(first)),
         onSelect: aim,
         bind(list: any) {
           nodes.forEach((n: any, k: number) => {
-            n.onmouseenter = () => list.point(k);
+            n.onmousemove = () => {
+              if (mouseMoved() && !n.classList.contains("targeted")) list.point(k);
+            };
             n.onclick = () => list.pick(k);
           });
         },
       });
       aim(-1);
-      nodes.forEach((n: any) => { n.onmouseenter = n.onclick = null; });
+      nodes.forEach((n: any) => { n.onmousemove = n.onclick = null; });
       return i < 0 ? null : pool[i];
     }
-    async function pickTarget() {
+    // What each hero chose last time: their lists open there again.
+    const lastChoice = new Map<any, any>();
+    const lastOf = (a: any) => {
+      if (!lastChoice.has(a)) lastChoice.set(a, {});
+      return lastChoice.get(a);
+    };
+    async function pickTarget(a: any) {
       const live = livingE();
       if (live.length === 1) return live[0];
-      return pickFighter(live, "Which enemy?", (en) => en.d.name + "  (HP " + en.hp + ")");
+      const last = lastOf(a);
+      const t = await pickFighter(live, "Which enemy?", (en) => foeName(en) + "  (HP " + en.hp + ")",
+        last.foe && foeToHit(enemies, last.foe));
+      if (t) last.foe = t;
+      return t;
     }
     // mode: "living" (ordinary heals/items) · "dead" (revive — only the
     // fallen are pickable) · "any". Empty pool returns null so the command
@@ -698,8 +735,15 @@ export const Battle: any = {
             ? party.filter((a: any) => a.hp <= 0 && !a.coopGone)
             : livingP();
       if (!pool.length) return null;
-      return pickFighter(pool, "Which ally?", (a) => a.name + "  (HP " + a.hp + ")");
+      // The list opens on whoever is hurt most.
+      return pickFighter(pool, "Which ally?", (a) => a.name + "  (HP " + a.hp + ")", allyToHelp(pool, null, hpShare));
     }
+    const hpShare = (b: any) => b.hp / Math.max(1, bStat(b, "mhp"));
+    // Orders already given this round (turn-based only), so two heroes can't
+    // both reach for the last potion.
+    let ordered: any[] = [];
+    const itemsLeft = (it: any) =>
+      invCount("item", it.id) - ordered.filter((c: any) => c.type === "item" && c.item === it).length;
     const SCOPE_HELP: any = {
       enemy: "For one enemy.",
       enemies: "For all enemies.",
@@ -707,14 +751,21 @@ export const Battle: any = {
       allies: "For your whole party.",
     };
 
-    async function actorCommand(a: any): Promise<any> {
+    /** Ask one hero what to do. `backTo` names the hero whose order Cancel goes
+     *  back to; the answer is then null. */
+    async function actorCommand(a: any, backTo = ""): Promise<any> {
       markChoosing(a);
       log.textContent = "What will " + a.name + " do?";
-      const command = await chooseCommand(a);
+      win.classList.add("asking");
+      const command = await chooseCommand(a, backTo);
+      win.classList.remove("asking");
       markChoosing(null);
       return command;
     }
-    async function chooseCommand(a: any): Promise<any> {
+    async function chooseCommand(a: any, backTo: string): Promise<any> {
+      const last = lastOf(a);
+      let start = last.undone ? last.command : 0; // a new round starts at Attack
+      last.undone = false;
       while (true) {
         const back = rowOf(a) === "back";
         const items = [
@@ -725,7 +776,7 @@ export const Battle: any = {
           },
           {
             html: Assets.iconHtml(24, "menu-icon") + "Items",
-            disabled: !proj.items.some((it: any) => invCount("item", it.id) > 0),
+            disabled: !proj.items.some((it: any) => itemsLeft(it) > 0),
           },
           { html: Assets.iconHtml(23, "menu-icon") + "Guard" },
           {
@@ -738,13 +789,19 @@ export const Battle: any = {
           },
         ];
         const i = await showList(items, {
-          title: a.name,
+          titleHtml: esc(a.name) + (backTo
+            ? '<span class="cmd-back" data-cancel title="Change what ' + esc(backTo).replace(/"/g, "&quot;") + ' does">' +
+              inputPromptGlyph("cancel") + " " + esc(backTo) + "</span>"
+            : ""),
           className: "cmdwin battledock",
           cols: 2,
-          cancellable: false,
+          start,
+          cancellable: !!backTo,
         });
+        if (i < 0) return null;
+        start = last.command = i;
         if (i === 0) {
-          const t = await pickTarget();
+          const t = await pickTarget(a);
           if (t) return { type: "attack", target: t };
         } else if (i === 1) {
           const skills = learnedSkills(a);
@@ -763,12 +820,12 @@ export const Battle: any = {
                 (tpActive && tpOf(a) < (Number(s.tpCost) || 0)) ||
                 skillBlocked(a, s),
             })),
-            { title: "Skill", className: "cmdwin battledock" },
+            { title: "Skill", className: "cmdwin battledock", start: Math.max(0, skills.indexOf(last.skill)) },
           );
           if (si < 0) continue;
-          const s = skills[si];
+          const s = (last.skill = skills[si]);
           if (s.scope === "enemy") {
-            const t = await pickTarget();
+            const t = await pickTarget(a);
             if (t) return { type: "skill", skill: s, target: t };
           } else if (s.scope === "ally") {
             const t = await pickAlly(s.revive ? "dead" : "living");
@@ -783,13 +840,15 @@ export const Battle: any = {
               html:
                 iconEntryHtml(it) +
                 ' <span class="cnt">×' +
-                invCount("item", it.id) +
+                itemsLeft(it) +
                 "</span>",
-              help: it.desc || "",
+              help: itemsLeft(it) > 0 ? it.desc || "" : "Someone else is about to use it.",
+              disabled: itemsLeft(it) <= 0,
             })),
-            { title: "Item", className: "cmdwin battledock" },
+            { title: "Item", className: "cmdwin battledock", start: Math.max(0, list.indexOf(last.item)) },
           );
           if (ii < 0) continue;
+          last.item = list[ii];
           const t = await pickAlly(list[ii].revive ? "dead" : "living");
           if (t) return { type: "item", item: list[ii], target: t };
         } else if (i === 3) {
@@ -894,7 +953,7 @@ export const Battle: any = {
       return list;
     };
     const isEnemy = (b: any) => !!b.d;
-    const nameOf = (b: any) => (isEnemy(b) ? b.d.name : b.name);
+    const nameOf = (b: any) => (isEnemy(b) ? foeName(b) : b.name);
     // Buff-aware since M3·B (bStat == the classic read when no buffs exist).
     const maxHpOf = (b: any) => bStat(b, "mhp");
     const aliveB = (b: any) => (isEnemy(b) ? b.alive : b.hp > 0);
@@ -1046,7 +1105,7 @@ export const Battle: any = {
                 550,
               );
               if (isEnemy(b) && !b.alive)
-                await say(b.d.name + " is defeated!", 450);
+                await say(foeName(b) + " is defeated!", 450);
               if (!isEnemy(b) && b.hp <= 0)
                 await say(b.name + " falls!", 500);
             } else {
@@ -1211,7 +1270,7 @@ export const Battle: any = {
         .filter((en: any) => !en.hidden)
         .map((en: any) => ({
           i: en.i,
-          name: String(en.d.name || ""),
+          name: foeName(en),
           hp: en.hp,
           mhp: en.d.stats.mhp,
           alive: !!en.alive && !en.escaped,
@@ -1372,6 +1431,47 @@ export const Battle: any = {
         }
       }
     }
+    // ---- orders that no longer make sense by the time their turn comes ----
+    /** The enemy this order hits now. When the chosen one is already down, the
+     *  hero turns to the next, and the log and an arrow say so. */
+    async function aimAgain(a: any, chosen: any): Promise<any> {
+      const t = foeToHit(enemies, chosen);
+      if (t && chosen && t !== chosen) {
+        sprs[t.i].classList.add("targeted");
+        await say(foeName(chosen) + " is already gone. " + a.name + " turns to " + foeName(t) + "!", 550);
+        sprs[t.i].classList.remove("targeted");
+      }
+      return t;
+    }
+    /** The ally this order helps now, or null when it would help nobody. */
+    async function helpAgain(a: any, chosen: any, revive: boolean): Promise<any> {
+      const t = allyToHelp(revive ? party.filter((m: any) => m.hp <= 0 && !m.coopGone) : livingP(), chosen, hpShare);
+      if (t && t !== chosen)
+        await say(
+          chosen.name + (revive ? " is already back up. " : " has fallen. ") + a.name + " helps " +
+            (t === a ? "themselves" : t.name) + " instead!",
+          600,
+        );
+      return t;
+    }
+    /** The order can't be carried out at all: attack, so the turn still counts. */
+    async function attackInstead(c: any, why: string): Promise<void> {
+      if (c.forced) return;
+      await say(why + " " + c.actor.name + " attacks instead!", 700);
+      await resolveAction({ type: "attack", actor: c.actor, target: foeToHit(enemies, lastOf(c.actor).foe) });
+    }
+    /** Pay for a skill. False when the hero can't (any more). */
+    function payFor(c: any): boolean {
+      if (c.forced) return true; // forced actions skip their costs (MZ Force Action, M3·C)
+      const a = c.actor;
+      const cost = skillMpCost(a, c.skill);
+      const tcost = tpActive ? Number(c.skill.tpCost) || 0 : 0;
+      if (a.mp < cost || tpOf(a) < tcost) return false;
+      a.mp -= cost;
+      if (tcost) a.tp = tpOf(a) - tcost;
+      return true;
+    }
+    const cantPay = (c: any) => c.actor.name + " is too worn out for " + c.skill.name + ".";
     // ---- one command's resolution, extracted VERBATIM from the Phase 1
     // round loop (outer continue/break became return) so turn, ATB, and CTB
     // modes share damage math, states, FX, and animations exactly ----
@@ -1410,7 +1510,10 @@ export const Battle: any = {
               // A solo/local actor keeps the exact classic path (remote false,
               // deductInv true, no event — no new draw, byte-identical).
               const remote = !!a.coopPid;
-              if (!remote && invCount("item", c.item.id) <= 0) return;
+              if (!remote && invCount("item", c.item.id) <= 0)
+                return attackInstead(c, "There is no " + c.item.name + " left.");
+              c.target = await helpAgain(a, c.target, !!c.item.revive);
+              if (!c.target) return attackInstead(c, "Nobody needs the " + c.item.name + ".");
               actorStep(a);
               const revived = c.item.revive && c.target.hp <= 0;
               const used = useItemOn(c.item, c.target, !remote);
@@ -1447,13 +1550,7 @@ export const Battle: any = {
             // M3·C: an escape-effect skill (MZ effect 41), any scope — the
             // party slips away once the action resolves. Costs still apply.
             if (c.type === "skill" && c.skill && c.skill.escapeBattle) {
-              if (!c.forced) {
-                const cost = skillMpCost(a, c.skill);
-                const tcost = tpActive ? Number(c.skill.tpCost) || 0 : 0;
-                if (a.mp < cost || tpOf(a) < tcost) return;
-                a.mp -= cost;
-                if (tcost) a.tp = tpOf(a) - tcost;
-              }
+              if (!payFor(c)) return attackInstead(c, cantPay(c));
               actorStep(a);
               burst(actorElement(a), "status", { color: "#cfd8e8", count: 14, radius: 40 });
               refreshParty();
@@ -1468,14 +1565,7 @@ export const Battle: any = {
             ) {
               let skill = c.type === "skill" ? c.skill : null;
               if (skill) {
-                // Forced actions skip their costs (MZ Force Action, M3·C).
-                if (!c.forced) {
-                  const cost = skillMpCost(a, skill);
-                  const tcost = tpActive ? Number(skill.tpCost) || 0 : 0;
-                  if (a.mp < cost || tpOf(a) < tcost) return;
-                  a.mp -= cost;
-                  if (tcost) a.tp = tpOf(a) - tcost;
-                }
+                if (!payFor(c)) return attackInstead(c, cantPay(c));
               } else {
                 // Attack Skill trait (M3·B, 35): the Attack command casts the
                 // configured skill's damage/effects (never charging costs —
@@ -1487,12 +1577,10 @@ export const Battle: any = {
                     skill = s;
                 }
               }
-              const targets =
-                skill && skill.scope === "enemies"
-                  ? livingE().slice()
-                  : [
-                      c.target && c.target.alive ? c.target : livingE()[0],
-                    ].filter(Boolean);
+              const everyone = !!skill && skill.scope === "enemies";
+              const targets = everyone
+                ? livingE()
+                : [await aimAgain(a, c.target)].filter(Boolean);
               const anim = skill ? animById(skill.animationId) : attackAnim(a);
               actorStep(a);
               if (skill && !anim) castFx(actorElement(a), skill, targets.length);
@@ -1511,7 +1599,7 @@ export const Battle: any = {
                 // dying one (deterministic; native troops carry no flag).
                 const sub = substituteFor(t, livingE());
                 if (sub) {
-                  await say(sub.d.name + " covers " + t.d.name + "!", 550);
+                  await say(foeName(sub) + " covers " + foeName(t) + "!", 550);
                   t = sub;
                 }
                 // M3·B: a counterattack (physical) or magic reflection
@@ -1519,7 +1607,7 @@ export const Battle: any = {
                 if (!skill || skill.type === "phys") {
                   const cnt = effSum(t, "special", "counterAttack");
                   if (cnt > 0 && rndf() < cnt / 100) {
-                    await say(t.d.name + " counters " + a.name + "'s attack!", 600);
+                    await say(foeName(t) + " counters " + a.name + "'s attack!", 600);
                     let cdmg = variance(bStat(t, "atk") * 2 - bStat(a, "def") * 1.2);
                     cdmg = Math.max(
                       1,
@@ -1537,7 +1625,7 @@ export const Battle: any = {
                 } else if (skill.type !== "heal") {
                   const mrf = effSum(t, "special", "magicReflect");
                   if (mrf > 0 && rndf() < mrf / 100) {
-                    await say(t.d.name + " reflects " + skill.name + "!", 600);
+                    await say(foeName(t) + " reflects " + skill.name + "!", 600);
                     const rBase = formulaBase(skill, a, a);
                     const rdmg =
                       rBase != null
@@ -1564,8 +1652,9 @@ export const Battle: any = {
                   }
                 }
                 let landed = false;
-                for (let hit = 0; hit < hits; hit++) {
-                  if (!t.alive) break;
+                let left = hits;
+                while (left > 0 && foeStanding(t)) {
+                  left--;
                   // M3·A: physical actions can miss/evade when hit/evade
                   // traits exist (Atlas-native: no traits → no roll → always
                   // hits, exactly as before).
@@ -1579,7 +1668,7 @@ export const Battle: any = {
                       a.name +
                         (skill ? "'s " + skill.name : "'s attack") +
                         " misses " +
-                        t.d.name +
+                        foeName(t) +
                         "!",
                       550,
                     );
@@ -1589,7 +1678,7 @@ export const Battle: any = {
                   if (skill && skill.type !== "phys" && magicEvaded(t)) {
                     floatText(sprs[t.i], "MISS", "state");
                     sysSe("miss");
-                    await say(t.d.name + " evades " + skill.name + "!", 550);
+                    await say(foeName(t) + " evades " + skill.name + "!", 550);
                     continue;
                   }
                   landed = true;
@@ -1668,7 +1757,7 @@ export const Battle: any = {
                         " casts " +
                         skill.name +
                         " — " +
-                        t.d.name +
+                        foeName(t) +
                         " loses " +
                         dealt +
                         " MP!",
@@ -1691,7 +1780,7 @@ export const Battle: any = {
                     a.name +
                       (skill ? " casts " + skill.name : " attacks") +
                       " — " +
-                      t.d.name +
+                      foeName(t) +
                       " takes " +
                       dmg +
                       "!",
@@ -1704,7 +1793,7 @@ export const Battle: any = {
                     refreshParty();
                     await say(a.name + " absorbs " + drained + " HP!", 450);
                   }
-                  if (!t.alive) await say(t.d.name + " is defeated!", 450);
+                  if (!t.alive) await say(foeName(t) + " is defeated!", 450);
                 }
                 if (landed) {
                   await applySkillState(skill, t, a);
@@ -1712,6 +1801,12 @@ export const Battle: any = {
                   // roll them; skills only when flagged (MZ effect 21·0).
                   if (!skill || skill.attackStates) await applyAttackStates(a, t);
                   if (skill) await applySkillExtras(skill, t, a);
+                }
+                // Strikes left over once the enemy is down go to the next one.
+                const next = !everyone && left > 0 && a.hp > 0 && foeToHit(enemies, t);
+                if (next && next !== t) {
+                  hits = left;
+                  targets.push(next);
                 }
               }
               if (skill && skill.commonEventId) {
@@ -1722,14 +1817,12 @@ export const Battle: any = {
               c.type === "skill" &&
               (c.skill.scope === "ally" || c.skill.scope === "allies")
             ) {
-              // Forced actions skip their costs (MZ Force Action, M3·C).
-              if (!c.forced) {
-                const cost = skillMpCost(a, c.skill);
-                const tcost = tpActive ? Number(c.skill.tpCost) || 0 : 0;
-                if (a.mp < cost || tpOf(a) < tcost) return;
-                a.mp -= cost;
-                if (tcost) a.tp = tpOf(a) - tcost;
-              }
+              if (c.skill.scope === "ally") c.target = await helpAgain(a, c.target, !!c.skill.revive);
+              const helpsNobody = c.skill.scope === "ally"
+                ? !c.target
+                : c.skill.revive && !party.some((m: any) => m.hp <= 0 && !m.coopGone);
+              if (helpsNobody) return attackInstead(c, "Nobody needs " + c.skill.name + ".");
+              if (!payFor(c)) return attackInstead(c, cantPay(c));
               // Revive skills reach the fallen: a mass revive raises every
               // downed member; ordinary group heals still touch the living
               // only. Single-target already picked its ally in actorCommand.
@@ -1841,7 +1934,7 @@ export const Battle: any = {
             // ---------- enemy side ----------
             const en = c.enemy;
             if (cannotAct(en)) {
-              await say(en.d.name + " can't move!", 500);
+              await say(foeName(en) + " can't move!", 500);
               return;
             }
             // M3·B: TP cost for the enemy's skill (validity checked at pick;
@@ -1858,7 +1951,7 @@ export const Battle: any = {
               en.escaped = true;
               floatText(sprs[en.i], "FLED", "state");
               refreshEnemies();
-              await say(en.d.name + " uses " + c.skill.name + " and slips away!", 650);
+              await say(foeName(en) + " uses " + c.skill.name + " and slips away!", 650);
               return;
             }
             if (c.skill && c.skill.type === "heal") {
@@ -1910,11 +2003,11 @@ export const Battle: any = {
               }
               floatText(sprs[ally.i], "+" + amount, "heal");
               await say(
-                en.d.name +
+                foeName(en) +
                   " casts " +
                   c.skill.name +
                   " — " +
-                  ally.d.name +
+                  foeName(ally) +
                   " recovers " +
                   amount +
                   " HP!",
@@ -1947,7 +2040,7 @@ export const Battle: any = {
             if (!c.skill || c.skill.type === "phys") {
               const cnt = effSum(t, "special", "counterAttack");
               if (cnt > 0 && rndf() < cnt / 100) {
-                await say(t.name + " counters " + en.d.name + "'s attack!", 600);
+                await say(t.name + " counters " + foeName(en) + "'s attack!", 600);
                 let cdmg = variance(bStat(t, "atk") * 2 - bStat(en, "def") * 1.2);
                 const mult =
                   elementRateVs(t, en, null) *
@@ -1955,9 +2048,9 @@ export const Battle: any = {
                   guardFactorE(en);
                 if (mult !== 1) cdmg = Math.max(1, Math.floor(cdmg * mult));
                 await dealToEnemy(en, cdmg, en.i);
-                await say(en.d.name + " takes " + cdmg + "!", 550);
+                await say(foeName(en) + " takes " + cdmg + "!", 550);
                 await afterHpDamage(en, cdmg);
-                if (!en.alive) await say(en.d.name + " is defeated!", 450);
+                if (!en.alive) await say(foeName(en) + " is defeated!", 450);
                 return;
               }
             } else if (c.skill.type !== "heal") {
@@ -1986,9 +2079,9 @@ export const Battle: any = {
                         ),
                       );
                 await dealToEnemy(en, rdmg, en.i, skillKind(c.skill));
-                await say(en.d.name + " takes " + rdmg + "!", 550);
+                await say(foeName(en) + " takes " + rdmg + "!", 550);
                 await afterHpDamage(en, rdmg);
-                if (!en.alive) await say(en.d.name + " is defeated!", 450);
+                if (!en.alive) await say(foeName(en) + " is defeated!", 450);
                 return;
               }
             }
@@ -2001,7 +2094,7 @@ export const Battle: any = {
               floatText(actorElement(t), "EVADED", "state");
               sysSe("miss");
               await say(
-                en.d.name +
+                foeName(en) +
                   (c.skill ? " uses " + c.skill.name : " attacks") +
                   " — " +
                   t.name +
@@ -2020,7 +2113,7 @@ export const Battle: any = {
               floatText(actorElement(t), "EVADED", "state");
               sysSe("miss");
               await say(
-                en.d.name + " uses " + c.skill.name + " — " + t.name + " evades!",
+                foeName(en) + " uses " + c.skill.name + " — " + t.name + " evades!",
                 550,
               );
               return;
@@ -2093,7 +2186,7 @@ export const Battle: any = {
                   en.mp = Math.min(en.d.stats.mmp || 0, enemyMp(en) + dealt);
                 refreshParty();
                 await say(
-                  en.d.name +
+                  foeName(en) +
                     " uses " +
                     c.skill.name +
                     " — " +
@@ -2108,7 +2201,7 @@ export const Battle: any = {
               }
               if (dtypeE === "hpDrain") drainedE = Math.min(t.hp, dmg);
               await say(
-                en.d.name +
+                foeName(en) +
                   " uses " +
                   c.skill.name +
                   " — " +
@@ -2132,7 +2225,7 @@ export const Battle: any = {
               dmg = applyRowScale(dmg, rowTakenScale(rowOf(t)));
               Sfx.play("hit");
               await say(
-                en.d.name + " attacks — " + t.name + " takes " + dmg + "!",
+                foeName(en) + " attacks — " + t.name + " takes " + dmg + "!",
                 550,
               );
             }
@@ -2162,7 +2255,7 @@ export const Battle: any = {
               // HP drain (MZ type 5): the enemy absorbs what it dealt.
               en.hp = Math.min(bStat(en, "mhp"), en.hp + drainedE);
               floatText(sprs[en.i], "+" + drainedE, "heal");
-              await say(en.d.name + " absorbs " + drainedE + " HP!", 450);
+              await say(foeName(en) + " absorbs " + drainedE + " HP!", 450);
             }
             if (c.skill) await applySkillState(c.skill, t, en);
             // On-attack states (M3·B): basic attacks always roll them; skills
@@ -2210,7 +2303,7 @@ export const Battle: any = {
           el(
             "span",
             "ctb-chip" + (b.enemy ? " foe" : "") + (n === 0 ? " now" : ""),
-            esc(b.enemy ? b.enemy.d.name : b.actor.name),
+            esc(b.enemy ? foeName(b.enemy) : b.actor.name),
           ),
         );
       });
@@ -2272,7 +2365,7 @@ export const Battle: any = {
               if (b.gauge >= ATB_FULL && (!next || b.gauge > next.gauge)) next = b;
             }
             updateGauges(battlers, aliveB2);
-            if (!next) await sleep(30);
+            if (!next) await pause(30);
           }
           next.gauge = 0;
         } else {
@@ -2325,7 +2418,7 @@ export const Battle: any = {
           }
         } else {
           const en = next.enemy;
-          if (cannotAct(en)) await say(en.d.name + " can't move!", 500);
+          if (cannotAct(en)) await say(foeName(en) + " can't move!", 500);
           else {
             const act = enemyAction(en);
             await resolveAction(act);
@@ -2422,7 +2515,7 @@ export const Battle: any = {
           en.hidden = false;
           refreshEnemies();
           burst(sprs[en.i], "status", { color: "#e8d078", count: 14, radius: 40 });
-          await say(en.d.name + " appears!", 650);
+          await say(foeName(en) + " appears!", 650);
         }
       },
       async transform(index: number, enemyId: number) {
@@ -2430,17 +2523,18 @@ export const Battle: any = {
         if (!d) return;
         for (const en of opsList(index)) {
           if (!en.alive) continue;
-          const oldName = en.d.name;
+          const oldName = foeName(en);
           en.d = d;
+          delete en.letter;
+          letterTwins(enemies);
           en.hp = Math.min(en.hp, bStat(en, "mhp"));
           if (en.mp != null) en.mp = Math.min(en.mp, bStat(en, "mmp"));
           // Redraw the battler art + name in place (states/buffs stay — MZ).
           const wrap = sprs[en.i];
           dressEnemy(wrap, d);
           placeFighters();
-          const nameEl = wrap.querySelector(".enemy-name");
-          if (nameEl) nameEl.textContent = d.name;
-          await say(oldName + " transforms into " + d.name + "!", 700);
+          enemies.forEach((e: any) => { sprs[e.i].querySelector(".enemy-name").textContent = foeName(e); });
+          await say(oldName + " transforms into " + foeName(en) + "!", 700);
         }
         refreshEnemies();
         refreshStates();
@@ -2521,48 +2615,70 @@ export const Battle: any = {
         // MP6·A: co-op battlers (`coopPid`) answer through battleCmd
         // directives AFTER this loop; the authority's own battlers keep the
         // exact solo UI path (battleCmd is only ever sent to remotes).
-        const cmds = [];
+        const cmds: any[] = [];
         let coopTurnLost = false;
-        collect: for (const a of surprise && turnNumber === 1 ? [] : livingP()) {
-          if (a.coopPid) continue; // remote-owned: collected below
-          refreshParty();
-          if (cannotAct(a)) {
-            cmds.push({ type: "stunned", actor: a });
+        // Remote-owned battlers (`coopPid`) are collected below.
+        const team = surprise && turnNumber === 1 ? [] : livingP().filter((a: any) => !a.coopPid);
+        // One entry per hero, filled in as we get to them. Cancel steps back to
+        // the hero before, whose entry (and dice) are kept.
+        const turns: { asks: boolean; times: number; orders: any[] }[] = [];
+        for (let at = 0; at < team.length; ) {
+          const a = team[at];
+          let turn = turns[at];
+          if (!turn) {
+            refreshParty();
+            turn = turns[at] = { asks: false, times: 1, orders: [] };
+            if (cannotAct(a)) turn.orders.push({ type: "stunned", actor: a });
+            else {
+              // Action Times+ (M3·B, trait 61): each row's percent is a gated
+              // roll for one extra command this round (zero rows ⇒ zero draws).
+              const atRows: any[] = RA.traitsOf(effCarrier(a), "special", "actionTimes");
+              if (atRows.length)
+                turn.times += extraActionRolls(atRows.map((r: any) => Number(r.value) || 0), rndf);
+              // M3·C autoBattle (trait 62.0): the actor fights on its own — no
+              // menu; one gated draw per command for the target pick.
+              if (effHas(a, "special", "autoBattle")) {
+                for (let n = 0; n < turn.times; n++) {
+                  const pool = livingE();
+                  if (!pool.length) break;
+                  turn.orders.push({ type: "attack", actor: a, target: pool[rnd(pool.length)] });
+                }
+              } else turn.asks = true;
+            }
+          }
+          if (!turn.asks || turn.orders.length >= turn.times) {
+            at++;
             continue;
           }
-          // Action Times+ (M3·B, trait 61): each row's percent is a gated
-          // roll for one extra command this round (zero rows ⇒ zero draws).
-          const atRows: any[] = RA.traitsOf(effCarrier(a), "special", "actionTimes");
-          const times =
-            1 +
-            (atRows.length
-              ? extraActionRolls(atRows.map((r: any) => Number(r.value) || 0), rndf)
-              : 0);
-          // M3·C autoBattle (trait 62.0): the actor fights on its own — no
-          // menu; one gated draw per command for the target pick.
-          if (effHas(a, "special", "autoBattle")) {
-            for (let n = 0; n < times; n++) {
-              const pool = livingE();
-              if (!pool.length) break;
-              cmds.push({ type: "attack", actor: a, target: pool[rnd(pool.length)] });
-            }
+          // Whose order would Cancel take back? This hero's own, with several
+          // actions a round, else that of the last one who was asked.
+          let back = at;
+          if (!turn.orders.length) {
+            back--;
+            while (back >= 0 && !turns[back].asks) back--;
+          }
+          ordered = turns.flatMap((t) => t.orders);
+          const c: any = await actorCommand(a, back >= 0 ? team[back].name : "");
+          if (!c) {
+            turns[back].orders.pop();
+            lastOf(team[back]).undone = true;
+            at = back;
             continue;
           }
-          for (let n = 0; n < times; n++) {
-            const c: any = await actorCommand(a);
-            c.actor = a;
-            if (c.type === "escape") {
-              if (await tryEscape()) {
-                result = "escape";
-                break battleLoop;
-              }
-              cmds.length = 0;
-              coopTurnLost = true; // a failed party escape voids the round
-              break collect; // enemies still act
+          c.actor = a;
+          if (c.type === "escape") {
+            if (await tryEscape()) {
+              result = "escape";
+              break battleLoop;
             }
-            cmds.push(c);
+            turns.length = 0;
+            coopTurnLost = true; // a failed party escape voids the round
+            break; // enemies still act
           }
+          turn.orders.push(c);
         }
+        ordered = [];
+        cmds.push(...turns.flatMap((t) => t.orders));
         // MP6·A: the co-op participants' command round (one battleCmd
         // directive each, raced against the AFK deadline). Never reached in
         // solo (`coop` null) — zero draws, zero directives, zero deviation.

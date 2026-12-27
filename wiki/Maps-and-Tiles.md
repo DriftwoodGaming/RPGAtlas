@@ -80,7 +80,7 @@ standalone or deployed game, so players cannot use it in a published build.
   blocked corners. Existing projects and new games keep four-direction movement until you enable it.
 - **Click / tap to move:** players can click anywhere on the map and the engine **pathfinds**
   there, walking around obstacles. Clicking a talkable NPC walks up to it and starts the
-  conversation. Any arrow press cancels the walk.
+  conversation. Any arrow press, or Cancel, stops the walk.
 - **Party followers** (Database ▸ System ▸ Map systems): the other party members trail the leader
   around the map and snap along through transfers.
 - **Vehicles:** configure a **boat** (shallow water), **ship** (any water), and **airship** (flies

@@ -20,6 +20,11 @@ import {
   atbRate,
   ctbCost,
   ctbForecast,
+  foeToHit,
+  allyToHelp,
+  letterTwins,
+  foeName,
+  battlePace,
 } from "../src/engine/scenes/battle-logic";
 
 describe("rows", () => {
@@ -47,6 +52,48 @@ describe("rows", () => {
     expect(weightedTargetIndex(mixed, 0.74)).toBe(0);
     expect(weightedTargetIndex(mixed, 0.76)).toBe(1);
     expect(weightedTargetIndex([], 0.5)).toBe(-1);
+  });
+});
+
+describe("orders never go to waste", () => {
+  const foe = (name: string, over: any = {}) => ({ d: { name }, alive: true, ...over });
+  it("keeps the chosen enemy, else takes the next one, round to the first", () => {
+    const foes = [foe("A"), foe("B"), foe("C")];
+    expect(foeToHit(foes, foes[1])).toBe(foes[1]);
+    foes[1].alive = false;
+    expect(foeToHit(foes, foes[1])).toBe(foes[2]);
+    foes[2].alive = false;
+    expect(foeToHit(foes, foes[1])).toBe(foes[0]);
+    foes[0].alive = false;
+    expect(foeToHit(foes, foes[1])).toBe(null);
+  });
+  it("skips enemies that fled or have not appeared, and works without a choice", () => {
+    const foes = [foe("A", { escaped: true }), foe("B", { hidden: true }), foe("C")];
+    expect(foeToHit(foes, foes[0])).toBe(foes[2]);
+    expect(foeToHit(foes, undefined)).toBe(foes[2]);
+  });
+  it("help goes to the chosen ally while it works, else to whoever is hurt most", () => {
+    const [a, b, c] = [{ hp: 9 }, { hp: 2 }, { hp: 5 }];
+    const share = (x: any) => x.hp / 10;
+    expect(allyToHelp([a, b, c], c, share)).toBe(c);
+    expect(allyToHelp([a, b, c], { hp: 0 }, share)).toBe(b);
+    expect(allyToHelp([], a, share)).toBe(null);
+  });
+  it("letters only enemies that share a name, and keeps letters given out", () => {
+    const foes: any[] = [foe("Slime"), foe("Bat"), foe("Slime")];
+    letterTwins(foes);
+    expect(foes.map(foeName)).toEqual(["Slime A", "Bat", "Slime B"]);
+    foes[1] = foe("Slime"); // the bat turned into one
+    letterTwins(foes);
+    expect(foes.map(foeName)).toEqual(["Slime A", "Slime C", "Slime B"]);
+  });
+  it("battle pace: the option, more while a key is held, never slower or absurd", () => {
+    expect(battlePace(undefined, false)).toBe(1);
+    expect(battlePace(1.6, false)).toBe(1.6);
+    expect(battlePace(1, true)).toBe(3);
+    expect(battlePace(2.5, true)).toBe(5);
+    expect(battlePace("junk", false)).toBe(1);
+    expect(battlePace(0.1, false)).toBe(1);
   });
 });
 

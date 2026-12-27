@@ -55,6 +55,56 @@ export function weightedTargetIndex(
   return pool.length - 1;
 }
 
+// ---- who is still standing, and who comes next ----
+
+/** Can this enemy be aimed at? A hidden one has not appeared yet and one that
+ *  fled is gone, though both still count as alive. */
+export function foeStanding(en: any): boolean {
+  return !!en && !!en.alive && !en.hidden && !en.escaped;
+}
+
+/** Whom to hit: the chosen enemy while they stand, else the next one along the
+ *  line (round to the first after the last). Null when nobody is left. */
+export function foeToHit(foes: any[], chosen: any): any {
+  if (foeStanding(chosen)) return chosen;
+  const left = foes.filter(foeStanding);
+  const from = chosen ? foes.indexOf(chosen) : -1;
+  return left.find((en) => foes.indexOf(en) > from) || left[0] || null;
+}
+
+/** Whom to help: the chosen ally while the help still works on them (`pool` is
+ *  everyone it works on), else whoever is hurt most. Null when it helps nobody. */
+export function allyToHelp(pool: any[], chosen: any, hpShare: (b: any) => number): any {
+  if (pool.includes(chosen)) return chosen;
+  return pool.reduce((worst, b) => (worst && hpShare(worst) <= hpShare(b) ? worst : b), null);
+}
+
+/** Give enemies that share a name a letter each (Slime A, Slime B), so everyone
+ *  can tell which one is meant. Letters already given out stay. */
+export function letterTwins(foes: any[]): void {
+  for (const en of foes) {
+    if (en.letter) continue;
+    const twins = foes.filter((o) => o.d.name === en.d.name);
+    if (twins.length < 2) continue;
+    for (let n = 0; !en.letter; n++) {
+      const letter = n < 26 ? String.fromCharCode(65 + n) : String(n + 1);
+      if (!twins.some((o) => o.letter === letter)) en.letter = letter;
+    }
+  }
+}
+export function foeName(en: any): string {
+  return String(en.d.name || "") + (en.letter ? " " + en.letter : "");
+}
+
+// ---- battle speed ----
+
+/** How many times faster battle messages go by: the player's Battle Speed
+ *  option, and more while they hold a button down. */
+export function battlePace(option: unknown, held: boolean): number {
+  const base = Math.max(1, Math.min(3, Number(option) || 1));
+  return held ? Math.min(5, base * 3) : base;
+}
+
 // ---- buffs / debuffs (Project Compass M3·B, MZ effect codes 31–34) ----
 // MZ model: each battle param holds a buff level −2…+2; every level is ±25%
 // (paramBuffRate). Levels tick down at round end and clear after battle.
