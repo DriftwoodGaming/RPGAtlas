@@ -21,6 +21,12 @@
 
 export const HD_FOV = Math.PI / 4; // 45° vertical FOV — matches the renderer's FOV
 
+/** The lens of maps that never show what is past their edges (hd2d.edge "fill"):
+ *  so narrow, from so far away, that the ground in view is as good as a rectangle.
+ *  With the normal lens the back of the picture is twice as wide as the front, so
+ *  no camera could both stay on the map and keep a hero in its corners in sight. */
+export const FAR_LENS = Math.PI / 360;
+
 export type Vec3 = [number, number, number];
 
 export interface ViewCam {
@@ -47,11 +53,11 @@ export function clampZoom(z: number): number { return Math.max(0.25, Math.min(4,
  *  visible world box, matching renderFrame's camX/camY), viewport pixel size,
  *  zoom and tilt. */
 export function makeCam(
-  camX: number, camY: number, w: number, h: number, zoom: number, tiltDeg: number,
+  camX: number, camY: number, w: number, h: number, zoom: number, tiltDeg: number, lens = HD_FOV,
 ): ViewCam {
   const pitch = (clampTilt(tiltDeg) * Math.PI) / 180;
   const z = clampZoom(zoom);
-  const dist = h / 2 / Math.tan(HD_FOV / 2) / z;
+  const dist = h / 2 / Math.tan(lens / 2) / z;
   const tX = camX + w / z / 2;
   const tZ = camY + h / z / 2;
   const eye: Vec3 = [tX, dist * Math.sin(pitch), tZ + dist * Math.cos(pitch)];
@@ -70,7 +76,7 @@ export function makeCam(
   return {
     eye, tX, tZ,
     right: [rx, ry, rz], up: [ux, uy, uz], fwd: [-bx, -by, -bz],
-    tanHalf: Math.tan(HD_FOV / 2), aspect: w / h, w, h,
+    tanHalf: Math.tan(lens / 2), aspect: w / h, w, h,
   };
 }
 
@@ -135,16 +141,16 @@ export function screenToPlane(
  *  their height and half their width. */
 export function keepInView(
   camX: number, camY: number, w: number, h: number, zoom: number, tiltDeg: number,
-  who: { x: number; z: number; ground: number; tall: number; half: number },
+  who: { x: number; z: number; ground: number; tall: number; half: number }, lens = HD_FOV,
 ): { camX: number; camY: number } {
-  let cam = makeCam(camX, camY, w, h, zoom, tiltDeg);
+  let cam = makeCam(camX, camY, w, h, zoom, tiltDeg, lens);
   const head = who.ground + who.tall;
   const feetLow = screenToPlane(cam, w / 2, h - 2, who.ground), headLow = screenToPlane(cam, w / 2, h - 2, head);
   const low = Math.min(feetLow ? feetLow.wz : Infinity, headLow ? headLow.wz : Infinity);
   const top = screenToPlane(cam, w / 2, 0, head);
   if (who.z > low) camY += who.z - low;
   else if (top && top.wz < low && who.z < top.wz) camY += who.z - top.wz;
-  cam = makeCam(camX, camY, w, h, zoom, tiltDeg);
+  cam = makeCam(camX, camY, w, h, zoom, tiltDeg, lens);
   // Their head is nearer to the camera than their feet, so it leaves first.
   const at = projectToScreen(cam, [who.x, head, who.z]);
   const k = (projectToScreen(cam, [who.x + 1, head, who.z]).sx - at.sx) || 1;
@@ -159,4 +165,30 @@ export function keepInView(
  *  smaller than the screen, such as a little room, sits in the middle. */
 export function edgeClamp(raw: number, mapPx: number, viewPx: number): number {
   return mapPx < viewPx ? Math.round((mapPx - viewPx) / 2) : Math.max(0, Math.min(raw, mapPx - viewPx));
+}
+
+/** How far a map may be blown up to fill the screen. Anything smaller is a little
+ *  room, and stays its normal size in the middle. */
+const MOST_FILL = 1.5;
+
+/** The zoom at which a map fills the screen through the far lens. `zoom` is what
+ *  the game asked for; it can go closer, but not so far out that the edges show. */
+export function fillZoom(mapW: number, mapH: number, w: number, h: number, zoom: number, tiltDeg: number): number {
+  const pitch = (clampTilt(tiltDeg) * Math.PI) / 180;
+  const spread = Math.sin(pitch) / Math.sin(pitch - FAR_LENS / 2); // the back row is a hair wider
+  const need = spread * Math.max(w / mapW, h / Math.sin(pitch) / mapH);
+  return clampZoom(need > MOST_FILL ? zoom : Math.max(need, Math.max(1, need) * zoom));
+}
+
+/** Slide a far-lens camera so that no ground past the map's edges is in view. An
+ *  axis on which the map is smaller than the view is centered instead. */
+export function stayOnMap(
+  camX: number, camY: number, w: number, h: number, zoom: number, tiltDeg: number, mapW: number, mapH: number,
+): { camX: number; camY: number } {
+  const cam = makeCam(camX, camY, w, h, zoom, tiltDeg, FAR_LENS);
+  const left = screenToPlane(cam, 0, 0), right = screenToPlane(cam, w, 0), front = screenToPlane(cam, w / 2, h);
+  if (!left || !right || !front) return { camX, camY };
+  const slide = (lo: number, hi: number, size: number) =>
+    hi - lo > size + 0.01 ? (size - lo - hi) / 2 : lo < 0 ? -lo : hi > size ? size - hi : 0;
+  return { camX: camX + slide(left.wx, right.wx, mapW), camY: camY + slide(left.wz, front.wz, mapH) };
 }

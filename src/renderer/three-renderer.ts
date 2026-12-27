@@ -1504,6 +1504,7 @@ export function createThreeRenderer(): any {
       fxaa: !!c.fxaa,
       dayNight: !!c.dayNight,
       sun: c.sun || null,
+      black: c.edge === "black" || c.edge === "fill", // past the map's edges: black, not the fog color
     };
     // Sun direction (used by water glints now, the day/night cycle later) —
     // available even when sun shadows are off.
@@ -2497,16 +2498,23 @@ export function createThreeRenderer(): any {
     const zoom = Math.max(0.25, Math.min(4, Number(extra.zoom) || 1));
     const ambient =
       extra.ambient != null ? Math.min(2, Math.max(0, Number(extra.ambient))) : cfg.ambient;
-    const dist = h / 2 / Math.tan(FOV / 2) / zoom;
-    const near = dist / 10,
-      far = dist * 2 + mapDiag;
+    // `lens`: maps that fill the screen are seen from far away through a narrow
+    // lens (shared/hd-camera.ts FAR_LENS). `usual` is how far the normal camera
+    // stands; fog and blur go by it, so they look the same through either.
+    const lens = Number(extra.lens) || FOV;
+    const usual = h / 2 / Math.tan(FOV / 2) / zoom;
+    const dist = lens === FOV ? usual : h / 2 / Math.tan(lens / 2) / zoom;
+    const near = Math.max(dist / 10, dist - usual * 2 - mapDiag - 64 * TILE),
+      far = dist + usual + mapDiag;
+    // The far lens sees further to the front and back than the flat screen box.
+    const deeper = lens === FOV ? 0 : ((h / zoom) * (1 / Math.sin(pitch) - 1)) / 2;
     // Screen-space shake → world pan of the whole camera (eye + target together).
     const shX = (extra.shakeX || 0) / zoom,
       shZ = (extra.shakeY || 0) / zoom;
     const tX = camX + w / zoom / 2 + shX,
       tZ = camY + h / zoom / 2 + shZ;
     const eye = [tX, dist * Math.sin(pitch), tZ + dist * Math.cos(pitch)];
-    const mvp = mul(perspective(FOV, w / h, near, far), lookAt(eye[0], eye[1], eye[2], tX, 0, tZ));
+    const mvp = mul(perspective(lens, w / h, near, far), lookAt(eye[0], eye[1], eye[2], tX, 0, tZ));
     U.uMVP.value.fromArray(mvp); // both column-major — direct copy
     U.uEye.value[0] = eye[0];
     U.uEye.value[1] = eye[1];
@@ -2515,9 +2523,9 @@ export function createThreeRenderer(): any {
     if (cfg.fog) {
       U.uFog.value.set([cfg.fog.color[0], cfg.fog.color[1], cfg.fog.color[2], 1]);
       // `fogShift`: the editor looks from further away than the game does.
-      const shift = Number(extra.fogShift) || 0;
+      const shift = (Number(extra.fogShift) || 0) + dist - usual;
       U.uFogRange.value[0] = cfg.fog.near ? cfg.fog.near + shift : dist;
-      U.uFogRange.value[1] = cfg.fog.far ? cfg.fog.far + shift : dist * 2.2;
+      U.uFogRange.value[1] = cfg.fog.far ? cfg.fog.far + shift : dist + usual * 1.2;
     } else {
       U.uFog.value.set([0, 0, 0, 0]);
       U.uFogRange.value[0] = 1;
@@ -2655,7 +2663,7 @@ export function createThreeRenderer(): any {
       weatherU.uArea.value[0] = tX;
       weatherU.uArea.value[1] = tZ - 40;
       weatherU.uArea.value[2] = w / zoom / 2 + 100;
-      weatherU.uArea.value[3] = h / zoom / 2 + 200;
+      weatherU.uArea.value[3] = h / zoom / 2 + 200 + deeper;
       weatherMesh!.visible = true;
     } else if (weatherMesh) {
       weatherMesh.visible = false;
@@ -2676,15 +2684,16 @@ export function createThreeRenderer(): any {
 
     // The GL canvas is the bottom layer (the engine's 2D #gamecanvas sits on
     // top, transparent over the map), so clear opaque.
-    const clear = cfg.fog ? cfg.fog.color : [16 / 255, 16 / 255, 24 / 255];
+    const sky = cfg.fog ? cfg.fog.color : [16 / 255, 16 / 255, 24 / 255]; // also what water mirrors
+    const clear = cfg.black ? [0, 0, 0] : sky;
 
     // Chunk-level view culling for the visual passes (shadow passes above saw
     // the full scene, so off-screen casters still shadow the view).
-    setViewCull(camX + shX, camY + shZ, w / zoom, h / zoom, true);
+    setViewCull(camX + shX, camY + shZ - deeper, w / zoom, h / zoom + deeper * 2, true);
     cullSprites(mvp, sprites.length, true);
 
     // ---- planar-reflection pass (only when this map has water) ----
-    if (cfg.water > 0 && waterGroup.children.length) renderReflection(r, mvp, clear);
+    if (cfg.water > 0 && waterGroup.children.length) renderReflection(r, mvp, sky);
 
     // ---- scene pass (direct to canvas unless a post effect needs a target) ----
     const post =
@@ -2728,7 +2737,7 @@ export function createThreeRenderer(): any {
         aoU.uNearFar.value[1] = far;
         aoU.uInvSize.value[0] = 1 / rt!.hw;
         aoU.uInvSize.value[1] = 1 / rt!.hh;
-        aoU.uProjScale.value = h / 2 / Math.tan(FOV / 2);
+        aoU.uProjScale.value = h / 2 / Math.tan(lens / 2);
         r.setRenderTarget(rt!.half[4]);
         r.render(aoScene, camera);
         blurPass(rt!.half[4].texture, rt!.half[5], 1, 0);
@@ -2753,7 +2762,7 @@ export function createThreeRenderer(): any {
         focusDist = Math.hypot(fx - eye[0], fy - eye[1], fz - eye[2]);
       }
       compU.uFocusDist.value = focusDist;
-      compU.uFocusRange.value = dist * 0.9;
+      compU.uFocusRange.value = usual * 0.9;
       compU.uAO.value = rt!.half[4].texture;
       compU.uSsao.value = cfg.ssao;
       compU.uAces.value = cfg.aces ? 1 : 0;

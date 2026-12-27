@@ -5,6 +5,18 @@
 export const PATCH_NOTES = [
   {
     date: "December 27, 2026",
+    title: "No more sky around your map",
+    summary:
+      "A 3D map can now fill the whole screen when you play, like in RPG Maker, instead of floating in the sky.",
+    items: [
+      "New in the Light tab, under Camera in the game: Past the edge of the map. It is in Map Properties, HD-2D, too.",
+      "Never show it: the camera looks from far away and stops at the edges of the map. Rooms smaller than the screen sit in the middle, on black.",
+      "Plain black: the same view as before, with black instead of the sky.",
+      "Show the sky is how it always was, and your maps stay that way until you change them. Each map has its own setting.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
     version: "2.8.0",
     title: "RPGAtlas 2.8.0, with quests, nights and RPG Maker art",
     summary:

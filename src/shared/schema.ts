@@ -1803,6 +1803,10 @@ export interface Hd2dConfig {
   weather?: string;
   /** Soft blob shadows under characters (Stage E). */
   dropShadows?: boolean;
+  /** What the game shows past the edges of the map. Absent = the fog color, like
+   *  a sky; "black" = plain black; "fill" = nothing, the camera looks from far
+   *  away and stops at the edges (rooms smaller than the screen sit on black). */
+  edge?: "black" | "fill";
 }
 
 /** What a 3D map piece is (Atlas Studio). */

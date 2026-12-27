@@ -110,6 +110,9 @@ Open the **Light** tab.
 - Any piece or lamp can be **Shown** always, **Only by day** or **Only at night**, and can **Glow in the
   dark**. Night lasts from 18:00 to 6:00. This changes what players see, not where they can walk.
 
+**No sky around the map.** Set **Past the edge of the map** to **Never show it**, and the camera stops at the
+edges like in RPG Maker. See [Maps & Tiles](Maps-and-Tiles#no-sky-around-the-map).
+
 **A day that really passes.** In **Database ▸ System ▸ Map systems**, choose how many real minutes a full
 day lasts (0 keeps the clock still) and the hour a new game starts at. Then tick **Sunlight follows the
 clock** on the Light tab of each outdoor map. Time waits while people talk, and a map with its own hour

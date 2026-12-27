@@ -30,7 +30,7 @@ import {
 import { bushAt } from "./scenes/tile-behavior.js";
 import { updateHud } from "./hud.js";
 import { drawPresentation } from "./scenes/presentation-runtime.js";
-import { cameraView, hdIsLive, mapTilt, screenPlacer, type Placer } from "./camera.js";
+import { cameraView, hdIsLive, mapLens, mapTilt, screenPlacer, type Placer } from "./camera.js";
 import { buildLights } from "../shared/blocks.js";
 import { flatPieces } from "./flat-pieces.js";
 import { VariantCache } from "../shared/variant-cache.js";
@@ -81,7 +81,7 @@ export async function render(): Promise<void> {
   const pix = ip(p.prx, p.rx), piy = ip(p.pry, p.ry);
   // The follow camera (scroll offset, edge clamp, looping axes) — shared with
   // tap-to-move, which has to invert it (camera.ts).
-  const { camX, camY, viewW, viewH, loopH, loopV } = cameraView(pix, piy, hdLive);
+  const { camX, camY, viewW, viewH, zoom, loopH, loopV } = cameraView(pix, piy, hdLive);
   const drawables = [];
   for (const rt of ctx.evRTs) {
     if (rt.erased || !rt.page || rt.charsetIdx < 0) continue;
@@ -178,7 +178,8 @@ export async function render(): Promise<void> {
     await Renderer.renderFrame(ctx.SCREEN_W, ctx.SCREEN_H, camX, camY, sprites, {
       focus: { rx: pix, ry: piy },
       lights,
-      zoom: ctx.cameraZoom,
+      zoom,
+      lens: mapLens(),
       shakeX,
       shakeY,
       ambient,
@@ -263,7 +264,7 @@ export async function render(): Promise<void> {
   }
   if (ctx.scene === "map") Plugins.fireRender(ctx.g2d, {
     w: ctx.SCREEN_W, h: ctx.SCREEN_H, t: ctx.globalT, map: ctx.map,
-    camX: camX, camY: camY, cameraZoom: ctx.cameraZoom,
+    camX: camX, camY: camY, cameraZoom: zoom,
     playerX: pix, playerY: piy, alpha: alpha, // interpolated player pos + blend factor
   });
 }

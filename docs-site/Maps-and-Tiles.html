@@ -71,6 +71,10 @@
 <h3 id="turning-on-hd-2d-for-a-map">Turning on HD-2D for a map</h3>
 <p>Enable HD-2D in <strong>Map Properties</strong>, where you'll also find its look-and-feel controls: camera tilt, bloom, depth of field, fog color, ambient light, and lights.</p>
 <p>Press <strong><code>F2</code></strong> (or <strong>View ▸ HD-2D Viewport</strong>) to open the live <strong>HD-2D Viewport</strong> — a dockable panel that renders the map with the same elevation and lighting renderer as the game runtime and follows tile, height, event, ambient-light, and point-light edits as you make them. Its camera is independent of the game: drag to pan, wheel to zoom, Shift-drag (or right-drag) to tilt. You can also <strong>double-click</strong> the viewport to drop a point light and drag its gizmo to position it. See <a href="The-Editor-Interface.html">The Editor Interface</a>.</p>
+<h3 id="no-sky-around-the-map">No sky around the map</h3>
+<p>In 3D the camera can look past the edge of a map, and the fog color shows there like a sky. To change that, open the <strong>Light</strong> tab and find <strong>Past the edge of the map</strong> (also in <strong>Map Properties</strong>, HD-2D section):</p>
+<ul><li><strong>Show the sky</strong>: the fog color, as always.</li><li><strong>Plain black</strong>: the same view, with black around the map.</li><li><strong>Never show it</strong>: the camera looks from far away and stops at the map's edges, like in RPG Maker. A map that is a little too small is shown slightly larger to fill the screen. Little rooms sit in the middle, on black.</li></ul>
+<p>For the classic flat look, choose <strong>Turn 3D off for this map</strong> at the bottom of the Light tab. Each map has its own setting, so set it on every map that needs it.</p>
 <h3 id="lights">Lights</h3>
 <p>In Atlas Studio, open the <strong>Light</strong> tab and click <strong>Add a lamp</strong>. You can also place a light by creating an event named like:</p>
 <pre><code>light #ffaa55 4</code></pre>

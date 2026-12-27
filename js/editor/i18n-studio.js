@@ -125,6 +125,10 @@ Dark corners|Esquinas oscuras|Coins sombres|Dunkle Ecken|四隅を暗く|暗角|
 Camera in the game|Cámara en el juego|Caméra dans le jeu|Kamera im Spiel|ゲーム内のカメラ|遊戲中的鏡頭|游戏中的镜头|Câmera no jogo|게임 카메라|Telecamera nel gioco|Камера в игре
 Tilt|Inclinación|Inclinaison|Neigung|傾き|傾斜|倾斜|Inclinação|기울기|Inclinazione|Наклон
 Tilt the view|Inclinar la vista|Incliner la vue|Ansicht neigen|視点を傾ける|傾斜視角|倾斜视角|Inclinar a vista|시점 기울이기|Inclina la vista|Наклонить вид
+Past the edge of the map|Más allá del borde del mapa|Au-delà du bord de la carte|Jenseits des Kartenrands|マップの端の外側|地圖邊緣之外|地图边缘之外|Além da borda do mapa|맵 가장자리 바깥|Oltre il bordo della mappa|За краем карты
+Show the sky|Mostrar el cielo|Montrer le ciel|Himmel zeigen|空を見せる|顯示天空|显示天空|Mostrar o céu|하늘 보이기|Mostra il cielo|Показывать небо
+Plain black|Negro liso|Noir uni|Einfach schwarz|真っ黒|純黑|纯黑|Preto liso|검은색|Nero uniforme|Просто чёрный
+Never show it|No mostrarlo nunca|Ne jamais le montrer|Nie zeigen|見せない|永不顯示|永不显示|Nunca mostrar|보이지 않기|Non mostrarlo mai|Никогда не показывать
 Blur far away|Difuminar lo lejano|Flou au loin|Ferne unscharf|遠くをぼかす|遠處模糊|远处模糊|Desfocar ao longe|먼 곳 흐리게|Sfoca in lontananza|Размытие вдали
 More effects|Más efectos|Plus d'effets|Mehr Effekte|その他の効果|更多效果|更多效果|Mais efeitos|효과 더 보기|Altri effetti|Ещё эффекты
 Turn 3D off for this map|Desactivar el 3D en este mapa|Désactiver la 3D pour cette carte|3D für diese Karte ausschalten|このマップの3Dを切る|關閉此地圖的 3D|关闭此地图的 3D|Desligar o 3D neste mapa|이 맵의 3D 끄기|Disattiva il 3D per questa mappa|Выключить 3D для этой карты

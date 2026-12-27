@@ -48,6 +48,11 @@ Passability comes from the topmost tile, but you can fix any cell directly: swit
 suffixes like `.pass` and `.terrain` set defaults. See
 [Maps & Tiles](Maps-and-Tiles#passability--where-the-player-can-walk).
 
+### There is a big sky around my map when I play
+The map is in 3D, and the camera sees past its edge. In the **Light** tab, set **Past the edge of the map**
+to **Never show it** for a view like RPG Maker's, or choose **Turn 3D off for this map** for the flat look.
+See [Maps & Tiles](Maps-and-Tiles#no-sky-around-the-map).
+
 ### My HD-2D map looks flat / like normal 2D
 HD-2D is **opt-in per map** (enable it in Map Properties) and **falls back to flat 2D** on devices
 that can't run WebGL2. Heights only extrude in HD-2D maps. See

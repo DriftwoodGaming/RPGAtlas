@@ -206,6 +206,8 @@ function forLight(m: any) {
   root.appendChild(slide("Dark corners", strength(hd.vignette, 0.5), 0, 1, 0.05, true, (v) => tweak((x) => { x.vignette = v; })));
   root.appendChild(head("Camera in the game"));
   root.appendChild(slide("Tilt", Number(hd.tilt) || 50, 25, 89, 1, true, (v) => tweak((x) => { x.tilt = v; }), (v) => v + "°"));
+  root.appendChild(pick("Past the edge of the map", hd.edge || "", [["", "Show the sky"], ["black", "Plain black"], ["fill", "Never show it"]], (v) => editLook("Past the edge of the map", (x) => { if (v) x.edge = v as "fill"; else delete x.edge; })));
+  if (hd.edge === "fill") root.appendChild(note("The camera looks from far away and stops at the edges, like RPG Maker. Rooms smaller than the screen sit in the middle, on black. Press Play to see it."));
   root.appendChild(slide("Blur far away", strength(hd.dof, 0.6), 0, 1, 0.05, true, (v) => tweak((x) => { x.dof = v; })));
   const more = h("details", { class: "set-more", ...(moreLight ? { open: "" } : {}), ontoggle(e: any) { moreLight = e.target.open; } }, h("summary", null, t("More effects")));
   const on = (label: string, key: string) => more.appendChild(tick(label, !!hd[key], (v) => editLook(label, (x) => { (x as any)[key] = v; })));

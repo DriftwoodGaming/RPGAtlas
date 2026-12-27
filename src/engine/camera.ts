@@ -7,7 +7,7 @@
 
 import { Assets } from "../shared/deps.js";
 import { Renderer } from "../renderer/index.js";
-import { edgeClamp, keepInView, makeCam, projectToScreen } from "../shared/hd-camera.js";
+import { edgeClamp, FAR_LENS, fillZoom, HD_FOV, keepInView, makeCam, projectToScreen, stayOnMap } from "../shared/hd-camera.js";
 import { ctx } from "./state/engine-context.js";
 import { scrollOffsetPx } from "./scenes/presentation-runtime.js";
 
@@ -16,6 +16,8 @@ export interface CameraView {
   camY: number;
   viewW: number;
   viewH: number;
+  /** Camera zoom in use: the game's own, or closer when the map must fill the screen. */
+  zoom: number;
   loopH: boolean;
   loopV: boolean;
 }
@@ -26,13 +28,26 @@ export function hdIsLive(): boolean {
   return ctx.hdActive && !(typeof Renderer !== "undefined" && Renderer.isLost());
 }
 
+/** Does this map keep everything past its edges out of the picture? */
+const fillsScreen = (hdLive: boolean): boolean => hdLive && !!(ctx.map && ctx.map.hd2d && ctx.map.hd2d.edge === "fill");
+/** The current map's lens in the HD-2D view, for makeCam and the renderer. */
+export function mapLens(): number {
+  return fillsScreen(true) ? FAR_LENS : HD_FOV;
+}
+function viewZoom(hdLive: boolean): number {
+  if (!fillsScreen(hdLive)) return ctx.cameraZoom || 1;
+  const TILE = Assets.TILE;
+  return fillZoom(ctx.map.width * TILE, ctx.map.height * TILE, ctx.SCREEN_W, ctx.SCREEN_H, ctx.cameraZoom || 1, mapTilt());
+}
+
 /** The camera for a player standing at tile position (px, py) — fractional
  *  while walking. Looping axes (Canvas-2D path only) keep the player centered;
  *  everything else stops at the map edge (edgeClamp). */
 export function cameraView(px: number, py: number, hdLive: boolean): CameraView {
   const TILE = Assets.TILE;
   const map: any = ctx.map;
-  const viewW = ctx.SCREEN_W / ctx.cameraZoom, viewH = ctx.SCREEN_H / ctx.cameraZoom;
+  const zoom = viewZoom(hdLive), fills = fillsScreen(hdLive);
+  const viewW = ctx.SCREEN_W / zoom, viewH = ctx.SCREEN_H / zoom;
   // Map-scene camera offset from a Scroll Map command (Project Compass M2·A);
   // added to the follow-camera before edge-clamping so it can't leave the map.
   const scr = ctx.scene === "map" ? scrollOffsetPx() : { x: 0, y: 0 };
@@ -45,16 +60,27 @@ export function cameraView(px: number, py: number, hdLive: boolean): CameraView 
   const rawCamY = py * TILE + TILE / 2 - viewH / 2 + scr.y;
   let camX = loopH ? rawCamX : edgeClamp(rawCamX, map.width * TILE, viewW);
   let camY = loopV ? rawCamY : edgeClamp(rawCamY, map.height * TILE, viewH);
+  if (fills) ({ camX, camY } = stayOnMap(rawCamX, rawCamY, ctx.SCREEN_W, ctx.SCREEN_H, zoom, mapTilt(), map.width * TILE, map.height * TILE));
   if (hdLive) {
     // Keep the player in sight (or the spot a Scroll Map command looks at).
     const lookX = Math.max(0, Math.min(px + scr.x / TILE, map.width - 1));
     const lookY = Math.max(0, Math.min(py + scr.y / TILE, map.height - 1));
-    ({ camX, camY } = keepInView(camX, camY, ctx.SCREEN_W, ctx.SCREEN_H, ctx.cameraZoom, mapTilt(), {
+    const seen = (tall: number, half: number) => keepInView(camX, camY, ctx.SCREEN_W, ctx.SCREEN_H, zoom, mapTilt(), {
       x: (lookX + 0.5) * TILE, z: feetLine(lookY, TILE),
-      ground: groundPx(lookX, lookY, TILE), tall: TILE, half: TILE / 2,
-    }));
+      ground: groundPx(lookX, lookY, TILE), tall, half,
+    }, mapLens());
+    const whole = seen(TILE, TILE / 2);
+    if (fills) {
+      // A hat may leave the picture before the camera looks past the edge. Only
+      // someone nearly out of sight (up on a cliff at the back) moves it, smoothly.
+      const part = seen(TILE / 3, TILE / 8);
+      const ease = (from: number, full: number, some: number) =>
+        from + Math.sign(some - from) * Math.min(Math.abs(full - from), 3 * Math.abs(some - from));
+      camX = ease(camX, whole.camX, part.camX);
+      camY = ease(camY, whole.camY, part.camY);
+    } else ({ camX, camY } = whole);
   }
-  return { camX, camY, viewW, viewH, loopH, loopV };
+  return { camX, camY, viewW, viewH, zoom, loopH, loopV };
 }
 
 /** The current map's camera tilt in the HD-2D view. */
@@ -74,13 +100,13 @@ export type Placer = (wx: number, wy: number, who: { rx: number; ry: number }) =
  *  balloons, map animations. (wx, wy) is a point on the flat map, in map pixels.
  *  In the HD-2D view it is part of an upright picture standing where `who` stands. */
 export function screenPlacer(camX: number, camY: number, hdLive: boolean, shakeX = 0, shakeY = 0): Placer {
-  const zoom = ctx.cameraZoom || 1;
+  const zoom = viewZoom(hdLive);
   if (!hdLive) {
     const sx = Math.round(shakeX), sy = Math.round(shakeY);
     return (wx, wy) => ({ x: (wx - camX) * zoom + sx, y: (wy - camY) * zoom + sy, k: zoom });
   }
   const TILE = Assets.TILE;
-  const cam = makeCam(camX + shakeX / zoom, camY + shakeY / zoom, ctx.SCREEN_W, ctx.SCREEN_H, zoom, mapTilt());
+  const cam = makeCam(camX + shakeX / zoom, camY + shakeY / zoom, ctx.SCREEN_W, ctx.SCREEN_H, zoom, mapTilt(), mapLens());
   return (wx, wy, who) => {
     const z = feetLine(who.ry, TILE);
     const y = groundPx(who.rx, who.ry, TILE) + z - wy;
