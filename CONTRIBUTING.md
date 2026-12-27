@@ -29,13 +29,49 @@ be merged. These things are settled:
 
 ## Setting up
 
-You need Windows 10 or 11, [Node.js](https://nodejs.org) 20 or newer, and
-[Rust](https://www.rust-lang.org/tools/install) (for the desktop app).
+Install [Node.js](https://nodejs.org) 20 or newer and
+[Rust](https://www.rust-lang.org/tools/install) for the desktop app.
+
+### Windows 10 or 11
 
 ```sh
 npm install
 npm run package:exe   # builds RPGAtlas-Desktop.exe from your copy of the source
 ```
+
+### Linux desktop editor
+
+Install the [Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/)
+including GTK 3 and **WebKitGTK 2.54.4 or newer** (API 4.1). Earlier releases
+can lose Web Audio on Bluetooth devices due to a clock synchronization issue
+([WebKit bug 330952](https://bugs.webkit.org/show_bug.cgi?id=330952)).
+For audio, install GStreamer base, good, libav and your audio output plugins.
+AppImage packaging also needs `patchelf` and the GStreamer development packages.
+
+```sh
+npm ci
+npm run tauri:dev        # run the native editor
+npm run tauri:appimage   # build the editor under src-tauri/target/release/bundle/appimage/
+```
+
+The [Linux editor AppImage workflow](.github/workflows/linux-editor.yml) builds
+the reference x86-64 AppImage in **Debian 13 (trixie)** with security updates
+enabled. Ubuntu 24.04 hosts the container. CI checks the WebKitGTK minimum,
+selects GStreamer plugins from the listed packages and reports the highest
+GLIBC symbol version required by the finished AppImage.
+
+Use the workflow for distribution. It pins linuxdeploy `1-alpha-20251107-1`
+by checksum and rejects bundled `libwayland-client.so*`. An older bundled
+Wayland client can lack symbols needed by the host Mesa drivers and prevent
+EGL startup. Local builds use your own Tauri tool cache and installed plugins.
+
+Download `linux-editor-appimage`, unzip it and run `chmod +x` on the AppImage.
+CI checks the GStreamer scanner and plugin discovery. On Arch Linux, the
+Debian-built AppImage passed desktop checks for graphics, wired and Bluetooth
+audio, switching outputs during playback, imported audio, repeated playtest
+launches and project persistence. Repeat these checks on each target desktop.
+Other distributions remain untested. Standalone Linux game export is outside
+this contribution.
 
 A short tour of the code is in the [README](README.md#code-structure), and a longer one is in
 [`docs/architectural_overview.md`](docs/architectural_overview.md). [`AGENTS.md`](AGENTS.md) lists the

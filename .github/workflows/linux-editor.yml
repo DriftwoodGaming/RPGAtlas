@@ -1,0 +1,114 @@
+name: Linux editor AppImage
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install Tauri and select GStreamer plugins
+        run: |
+          # The official image includes trixie-security. Require its index before installing WebKitGTK.
+          apt-get update -o APT::Update::Error-Mode=any
+          apt-cache policy | grep -F ' trixie-security/main ' || {
+            echo "::error::Missing Debian trixie-security package index"
+            exit 1
+          }
+
+          media=(libgstreamer1.0-0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good
+                 gstreamer1.0-gl gstreamer1.0-libav gstreamer1.0-pulseaudio gstreamer1.0-alsa)
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates git curl wget file xz-utils zstd build-essential binutils pkg-config \
+            libssl-dev libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev \
+            patchelf libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-tools "${media[@]}"
+
+          webkit=$(pkg-config --modversion webkit2gtk-4.1)
+          echo "WebKitGTK $webkit"
+          echo "GStreamer $(pkg-config --modversion gstreamer-1.0)"
+          getconf GNU_LIBC_VERSION
+          # WebKit bug 330952: AudioContext loses sound on Bluetooth outputs.
+          if ! dpkg --compare-versions "$webkit" ge 2.54.4; then
+            echo "::error::WebKitGTK 2.54.4 or newer is required, found $webkit"
+            exit 1
+          fi
+
+          # linuxdeploy copies every plugin in its input directory, including runner extras.
+          plugins="$RUNNER_TEMP/gst-plugins"
+          mkdir "$plugins"
+          dpkg-query -L "${media[@]}" | grep -E '/gstreamer-1\.0/libgst[^/]+\.so$' | xargs cp -t "$plugins"
+          echo "GSTREAMER_PLUGINS_DIR=$plugins" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+
+      - name: Build with linuxdeploy 1-alpha-20251107-1
+        run: |
+          # Tauri reuses tools in its cache. This release leaves libwayland-client to host Mesa.
+          export XDG_CACHE_HOME="$RUNNER_TEMP/linux-cache"
+          tool="$XDG_CACHE_HOME/tauri/linuxdeploy-x86_64.AppImage"
+          mkdir -p "$(dirname "$tool")"
+          curl -fL --retry 3 -o "$tool" \
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage
+          echo "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  $tool" | sha256sum -c -
+          chmod +x "$tool"
+          npm run tauri:appimage
+
+      - name: Check graphics dependencies and bundled audio plugins
+        run: |
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE"/src-tauri/target/release/bundle/appimage/*.AppImage --appimage-extract > /dev/null
+          export APPDIR="$PWD/squashfs-root"
+          if [[ -n "$(find "$APPDIR" -name 'libwayland-client.so*' -print -quit)" ]]; then
+            echo "::error::Bundled libwayland-client can prevent host Mesa from loading"
+            exit 1
+          fi
+
+          source "$APPDIR/apprun-hooks/linuxdeploy-plugin-gstreamer.sh"
+          [[ "$GST_PLUGIN_SCANNER_1_0" == "$APPDIR/"*/gst-plugin-scanner && -x "$GST_PLUGIN_SCANNER_1_0" ]]
+          [[ "$GST_PLUGIN_SYSTEM_PATH_1_0" == "$APPDIR/usr/lib/gstreamer-1.0" ]]
+          [[ "$GST_PLUGIN_PATH_1_0" == "$GST_PLUGIN_SYSTEM_PATH_1_0" ]]
+          export LD_LIBRARY_PATH="$APPDIR/usr/lib:$APPDIR/usr/lib/x86_64-linux-gnu"
+          export GST_REGISTRY_1_0="$RUNNER_TEMP/appimage-registry.bin"
+          for element in appsrc appsink decodebin audioconvert audioresample autoaudiosink pulsesink alsasink \
+                         wavparse oggdemux vorbisdec opusdec mpg123audiodec flacdec qtdemux avdec_aac; do
+            gst-inspect-1.0 "$element" > /dev/null || { echo "::error::Cannot load $element"; exit 1; }
+          done
+
+      - name: Report maximum required GLIBC symbol version
+        run: |
+          export LC_ALL=C
+          # Include the AppImage runtime and all bundled ELFs, even plugins without executable bits.
+          find src-tauri/target/release/bundle/appimage/*.AppImage "$RUNNER_TEMP/squashfs-root" -type f -print0 |
+            while IFS= read -r -d '' path; do
+              if IFS= read -r -N 4 magic < "$path" && [[ "$magic" == $'\x7fELF' ]]; then
+                readelf --wide --version-info "$path"
+              fi
+            done |
+            awk '$2 == "Name:" && $3 ~ /^GLIBC_[0-9]+(\.[0-9]+)+$/ { print $3 }' |
+            sort -Vu > "$RUNNER_TEMP/glibc-versions"
+          maximum=$(tail -n 1 "$RUNNER_TEMP/glibc-versions")
+          echo "Maximum required GLIBC symbol version: ${maximum:?No GLIBC requirements found}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-editor-appimage
+          path: src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error

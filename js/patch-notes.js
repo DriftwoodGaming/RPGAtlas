@@ -5,6 +5,15 @@
 export const PATCH_NOTES = [
   {
     date: "December 26, 2026",
+    title: "Linux desktop editor",
+    summary: "You can now build the RPGAtlas editor as a Linux AppImage.",
+    items: [
+      "Open a project folder, edit maps and playtest in a separate window on Linux.",
+      "Play music and sound effects through wired or Bluetooth headphones and switch between them while you play.",
+    ],
+  },
+  {
+    date: "December 26, 2026",
     version: "2.7.0",
     title: "RPGAtlas 2.7.0, with all-new battles and menus",
     summary:
