@@ -22,6 +22,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import type { AnimItem, BattleAnimation } from "./schema";
+import { EFFECTS } from "./battle-effects.js";
 
 export interface AnimEnv {
   /** The createBattleFx bundle the effects draw through. */
@@ -67,6 +68,8 @@ export function itemDurationTicks(item: AnimItem): number {
       return msToTicks(item.duration, 300);
     case "projectile":
       return msToTicks(item.duration, 330);
+    case "effect":
+      return msToTicks(item.duration, EFFECTS[item.effect || ""] ? EFFECTS[item.effect || ""].ms : 1);
     default: // particles
       return msToTicks(item.duration, 470);
   }
@@ -84,6 +87,17 @@ export function animDurationTicks(anim: BattleAnimation): number {
   return end;
 }
 
+/** Milliseconds until the blow lands: battles show the numbers then, and the rest
+ *  of a painted effect plays on behind them. Without one, the whole length. */
+export function animHitMs(anim: BattleAnimation): number {
+  let ticks = -1;
+  for (const item of anim.items || []) {
+    const e = item.type === "effect" && item.effect !== "cast" ? EFFECTS[item.effect || ""] : null;
+    if (e) ticks = Math.max(ticks, (Number(item.at) || 0) + itemDurationTicks(item) * e.hit);
+  }
+  return ((ticks < 0 ? animDurationTicks(anim) : ticks) / TICKS_PER_SEC) * 1000;
+}
+
 /** The anchor points one item fires at (null = battle-fx screen center). */
 export function anchorPoints(anim: BattleAnimation, item: AnimItem, env: AnimEnv): any[] {
   const anchor = item.anchor || anim.target || "target";
@@ -96,6 +110,7 @@ export function anchorPoints(anim: BattleAnimation, item: AnimItem, env: AnimEnv
 // ---- extra emitters over the shared pool ----
 
 function releaseWhenDone(fx: any, p: any, anim: any): void {
+  if (fx.pace && fx.pace() !== 1) anim.playbackRate = fx.pace();
   anim.finished.then(() => fx.release(p)).catch(() => fx.release(p));
 }
 
@@ -199,6 +214,13 @@ function emitFlash(fx: any, pt: any, item: AnimItem, screen: boolean): void {
 }
 
 function emitProjectile(fx: any, from: any, to: any, item: AnimItem): void {
+  if (fx.effect && item.trail !== false) {
+    fx.effect("bolt", from, {
+      to, of: "magic", color: item.color || "#ffffff", duration: Number(item.duration) || 330,
+      scale: Math.max(0.3, Math.min(3, (Number(item.size) || 10) / 12)),
+    });
+    return;
+  }
   const fromPt = fx.fxPoint(from), toPt = fx.fxPoint(to);
   const size = Number(item.size) || 10;
   const p = fx.spawn("fx-projectile fx-anim-bolt");
@@ -316,6 +338,16 @@ function fireItem(anim: BattleAnimation, item: AnimItem, env: AnimEnv, live: Fli
       for (const t of targets) emitProjectile(fx, from, t, item);
       return;
     }
+    case "effect":
+      if (!fx.effect || !item.effect) return;
+      for (const pt of item.effect === "bolt" ? (env.targets && env.targets.length ? env.targets : [null]) : anchorPoints(anim, item, env)) {
+        const source = env.source == null ? null : env.source;
+        fx.effect(item.effect, item.effect === "bolt" ? source : pt, {
+          to: item.effect === "bolt" ? pt : source,
+          of: item.of, color: item.color, scale: item.scale, duration: item.duration,
+        });
+      }
+      return;
     case "flipbook":
       for (const pt of anchorPoints(anim, item, env)) live.push(startFlipbook(fx, pt, item, tick, env));
       return;
@@ -337,6 +369,17 @@ function fireItem(anim: BattleAnimation, item: AnimItem, env: AnimEnv, live: Fli
   }
 }
 
+/** The wall clock, run as fast as the effects are (Battle Speed). */
+function pacedClock(fx: any): () => number {
+  let time = 0, last = performance.now();
+  return () => {
+    const t = performance.now();
+    time += (t - last) * (fx && fx.pace ? fx.pace() : 1);
+    last = t;
+    return time;
+  };
+}
+
 /** Play `anim` to completion (resolves when the last item's effect ends).
  *  The scheduler core is injectable; by default it runs on rAF with the
  *  wall clock at 60 ticks/s. */
@@ -345,7 +388,7 @@ export function playAnimation(anim: BattleAnimation, env: AnimEnv): Promise<void
     .slice()
     .sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
   if (!items.length) return Promise.resolve();
-  const now = env.now || (() => performance.now());
+  const now = env.now || pacedClock(env.fx);
   const schedule = env.schedule || ((cb: () => void) => requestAnimationFrame(cb));
   const totalTicks = animDurationTicks(anim);
   const start = now();

@@ -907,6 +907,44 @@ const RA = {
       p.meta.builtinsSeeded = true;
     }
   },
+  // The built-in battle animations. `at` is in ticks (60/s), durations in ms.
+  // "effect" items are the painted effects of src/shared/battle-effects.ts.
+  stockAnimations() {
+    const cast = (color) => [{ at: 0, type: "sound", se: "magic" }, { at: 0, type: "effect", effect: "cast", anchor: "source", color }];
+    const strike = (at, effect, more) => [{ at, type: "sound", se: effect }, Object.assign({ at, type: "effect", effect }, more)];
+    const bolt = (at, of, color) => ({ at, type: "effect", effect: "bolt", of, color });
+    const flash = (at, color, opacity, duration) => ({ at, type: "flash", anchor: "screen", color, opacity, duration });
+    const shake = (at, power) => ({ at, type: "shake", power, speed: 6, duration: 18 });
+    const list = [
+      ["Slash", [...strike(0, "slash"), { at: 10, type: "particles", kind: "hit", shape: "burst", count: 14, radius: 58, size: 7, duration: 620 }]],
+      ["Fire Burst", [...cast("#ff8a30"), bolt(38, "fire", "#ff8a30"), ...strike(64, "fire"), flash(66, "#ff8830", 0.22, 420), shake(72, 4)]],
+      ["Healing Light", [...cast("#79e8a2"), ...strike(38, "heal"), { at: 74, type: "particles", kind: "heal", shape: "ring", count: 16, radius: 56, size: 6, duration: 700 }]],
+      ["Meteor", [...cast("#ff8a30"), { at: 38, type: "effect", effect: "meteor" }, { at: 78, type: "sound", se: "earth" }, { at: 80, type: "sound", se: "fire" }, flash(80, "#ff8830", 0.3, 500), shake(80, 8)]],
+      ["Arrow Shot", [{ at: 0, type: "sound", se: "arrow" }, bolt(4, "arrow", "#c8f070"), { at: 30, type: "effect", effect: "arrow" }, { at: 30, type: "sound", se: "stab" }]],
+      ["Frost Bloom", [...cast("#8edcff"), bolt(38, "ice", "#8edcff"), ...strike(64, "ice")]],
+      ["Lightning Strike", [...cast("#fff06a"), ...strike(38, "thunder"), shake(44, 6)]],
+      ["Holy Pillar", [...cast("#ffe48a"), ...strike(38, "holy"), flash(58, "#fff4c8", 0.2, 500)]],
+      ["Shadow Grasp", [...cast("#9a5cff"), bolt(38, "dark", "#9a5cff"), ...strike(64, "dark"), shake(108, 4)]],
+      ["Revival", [...cast("#ffe9a8"), ...strike(38, "revive")]],
+      ["Flame Slash", [...strike(0, "slash", { color: "#ff9a50" }), ...strike(12, "fire", { scale: 0.9 }), shake(14, 4)]],
+      ["Shadow Slash", [...strike(0, "slash", { color: "#b070ff" }), ...strike(12, "dark", { scale: 0.8, duration: 1100 })]],
+    ];
+    return list.map(([name, items], i) => ({ id: i + 1, name, target: "target", items }));
+  },
+  // The first three used to be a few short sparks. A project that still has them
+  // exactly as they came gets the new ones; an edited animation is left alone.
+  _oldStockAnimations: {
+    "Slash": [{ at: 0, type: "sound", se: "slash" }, { at: 0, type: "particles", kind: "hit", shape: "burst", count: 12, radius: 44, size: 7, duration: 420 }, { at: 4, type: "flash", anchor: "target", color: "#ffffff", opacity: 0.85, duration: 200 }],
+    "Fire Burst": [{ at: 0, type: "sound", se: "magic" }, { at: 0, type: "projectile", color: "#ff9d36", size: 10, duration: 330 }, { at: 18, type: "sound", se: "fire" }, { at: 20, type: "particles", kind: "fire", shape: "burst", count: 18, radius: 54, size: 8, duration: 520 }, { at: 22, type: "flash", anchor: "screen", color: "#ff8830", opacity: 0.25, duration: 260 }, { at: 22, type: "shake", power: 4, speed: 6, duration: 18 }],
+    "Healing Light": [{ at: 0, type: "sound", se: "heal" }, { at: 0, type: "particles", kind: "heal", shape: "spiral", count: 16, radius: 42, size: 7, duration: 720 }, { at: 30, type: "particles", kind: "heal", shape: "ring", count: 14, radius: 48, size: 6, duration: 480 }],
+  },
+  upgradeStockAnimations(p) {
+    const fresh = this.stockAnimations();
+    for (const a of p.animations || []) {
+      const was = a && this._oldStockAnimations[a.name];
+      if (was && JSON.stringify(a.items) === JSON.stringify(was)) a.items = fresh.find((f) => f.name === a.name).items;
+    }
+  },
   // v1 -> v2 (Phase 5): gameplay-systems backfills. Idempotent; every field
   // is additive and inert at its default, so a migrated project plays
   // identically until an author opts in.
@@ -958,6 +996,7 @@ const RA = {
     for (const step of RA.migrations) {
       if (step.version > current) step.migrate(p);
     }
+    RA.upgradeStockAnimations(p);
     // Backfill every map's tile/plane arrays. The version-gated steps above only
     // fire for OLDER projects; an already-current (v2) project — every MZ/MV
     // import, or a project holding a map some tool left partial — would otherwise
@@ -1485,26 +1524,7 @@ const DataDefaults = (() => {
       },
       // Battle animations (Phase 5): keyframed timelines over the battle-fx
       // primitives. `at` is in ticks (60/s); effect durations in ms.
-      animations: [
-        { id: 1, name: "Slash", target: "target", items: [
-          { at: 0, type: "sound", se: "slash" },
-          { at: 0, type: "particles", kind: "hit", shape: "burst", count: 12, radius: 44, size: 7, duration: 420 },
-          { at: 4, type: "flash", anchor: "target", color: "#ffffff", opacity: 0.85, duration: 200 },
-        ] },
-        { id: 2, name: "Fire Burst", target: "target", items: [
-          { at: 0, type: "sound", se: "magic" },
-          { at: 0, type: "projectile", color: "#ff9d36", size: 10, duration: 330 },
-          { at: 18, type: "sound", se: "fire" },
-          { at: 20, type: "particles", kind: "fire", shape: "burst", count: 18, radius: 54, size: 8, duration: 520 },
-          { at: 22, type: "flash", anchor: "screen", color: "#ff8830", opacity: 0.25, duration: 260 },
-          { at: 22, type: "shake", power: 4, speed: 6, duration: 18 },
-        ] },
-        { id: 3, name: "Healing Light", target: "target", items: [
-          { at: 0, type: "sound", se: "heal" },
-          { at: 0, type: "particles", kind: "heal", shape: "spiral", count: 16, radius: 42, size: 7, duration: 720 },
-          { at: 30, type: "particles", kind: "heal", shape: "ring", count: 14, radius: 48, size: 6, duration: 480 },
-        ] },
-      ],
+      animations: RA.stockAnimations(),
       actors: [
         { id: 1, name: "Ardan", classId: 1, level: 1, charset: "hero",    weaponId: 1, armorId: 1 },
         { id: 2, name: "Mira",  classId: 2, level: 1, charset: "heroine", weaponId: 3, armorId: 3, row: "back" },
@@ -1558,9 +1578,9 @@ const DataDefaults = (() => {
         { id: 10, name: "Bone Crush",   icon: 18, type: "phys", power: 18, mp: 0,  scope: "enemy",   color: "#e8ddba", stateId: 5, stateChance: 45 },
         { id: 11, name: "Ember Hex",    icon: 8,  type: "magic", power: 22, mp: 0,  scope: "enemy",   color: "#ff7048" },
         { id: 12, name: "Static Burst", icon: 10, type: "magic", power: 20, mp: 0,  scope: "enemy",   color: "#8de8ff", stateId: 2, stateChance: 25 },
-        { id: 13, name: "Flame Slash",  icon: 72,  type: "phys",  power: 30, mp: 6,  scope: "enemy",   color: "#ff8040", element: "fire", animationId: 1, stateId: 4, stateChance: 40 },
-        { id: 14, name: "Aimed Shot",   icon: 79,  type: "phys",  power: 26, mp: 4,  scope: "enemy",   color: "#c8e858", animationId: 1 },
-        { id: 15, name: "Shadow Edge",  icon: 81,  type: "phys",  power: 34, mp: 8,  scope: "enemy",   color: "#9060c8", animationId: 1 },
+        { id: 13, name: "Flame Slash",  icon: 72,  type: "phys",  power: 30, mp: 6,  scope: "enemy",   color: "#ff8040", element: "fire", animationId: 11, stateId: 4, stateChance: 40 },
+        { id: 14, name: "Aimed Shot",   icon: 79,  type: "phys",  power: 26, mp: 4,  scope: "enemy",   color: "#c8e858", animationId: 5 },
+        { id: 15, name: "Shadow Edge",  icon: 81,  type: "phys",  power: 34, mp: 8,  scope: "enemy",   color: "#9060c8", animationId: 12 },
         { id: 16, name: "Holy Smite",   icon: 99,  type: "magic", power: 32, mp: 8,  scope: "enemy",   color: "#f8e8a0" },
         { id: 17, name: "Blizzard",     icon: 97,  type: "magic", power: 30, mp: 13, scope: "enemies", color: "#a0d8f8", element: "ice" },
         { id: 18, name: "Inferno",      icon: 96,  type: "magic", power: 33, mp: 15, scope: "enemies", color: "#ff7030", element: "fire", animationId: 2, stateId: 4, stateChance: 35 },
@@ -1569,8 +1589,8 @@ const DataDefaults = (() => {
         { id: 21, name: "Sanctuary",    icon: 115, type: "heal",  power: 24, mp: 12, scope: "allies",  color: "#f8e8b0", animationId: 3, stateId: 7, stateChance: 100 },
         { id: 22, name: "Venom Volley", icon: 106, type: "phys",  power: 14, mp: 6,  scope: "enemies", color: "#b070d8", stateId: 1, stateChance: 45 },
         { id: 23, name: "Moonbeam",     icon: 68,  type: "magic", power: 38, mp: 11, scope: "enemy",   color: "#b0c0f8", stateId: 6, stateChance: 35 },
-        { id: 24, name: "Meteor",       icon: 119, type: "magic", power: 44, mp: 20, scope: "enemies", color: "#ff9048", element: "fire", animationId: 2 },
-        { id: 25, name: "Revive",       icon: 99,  type: "heal",  power: 60, mp: 16, scope: "ally",    color: "#f8e8b0", revive: true, animationId: 3 },
+        { id: 24, name: "Meteor",       icon: 119, type: "magic", power: 44, mp: 20, scope: "enemies", color: "#ff9048", element: "fire", animationId: 4 },
+        { id: 25, name: "Revive",       icon: 99,  type: "heal",  power: 60, mp: 16, scope: "ally",    color: "#f8e8b0", revive: true, animationId: 10 },
         { id: 26, name: "Levitate",     icon: 15,  type: "heal",  power: 0,  mp: 3,  scope: "ally",    color: "#a8dcff", formula: "0", stateId: 8, stateChance: 100, desc: "Lifts one ally off the ground. Physical attacks miss them more often." },
       ],
       states: RA.defaultStates(),

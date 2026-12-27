@@ -382,7 +382,7 @@ export interface Skill {
   stateChance?: number;
   stateOp?: "add" | "remove" | string;
   /** Battle animation played on use (Phase 5). Absent = the legacy
-   *  castFx/travel/burst effects, byte-identical to Phase 4. */
+   *  painted effect its element or name asks for (battle-effects.ts). */
   animationId?: number;
   /** Number of damage applications per use (Phase 5). Absent = 1. */
   hits?: number;
@@ -664,7 +664,7 @@ export interface Troop {
 export interface AnimItem {
   /** Start tick (60/s) on the timeline. */
   at: number;
-  type: "particles" | "flash" | "shake" | "sound" | "projectile" | "flipbook";
+  type: "particles" | "flash" | "shake" | "sound" | "projectile" | "flipbook" | "effect";
   /** particles/flash/projectile anchor override; absent = the animation's. */
   anchor?: "target" | "source" | "screen";
   // -- particles --
@@ -679,6 +679,12 @@ export interface AnimItem {
   duration?: number;
   /** Emitter pattern. Default "burst" (the classic battle-fx radial). */
   shape?: "burst" | "ring" | "rain" | "spiral";
+  // -- effect --
+  /** A painted effect: a key of EFFECTS in battle-effects.ts ("fire", "slash"…).
+   *  Uses `color`, `scale` and `duration` (absent = its own length). */
+  effect?: string;
+  /** What a "bolt" effect is made of: "fire", "ice", "arrow", "dark", "magic". */
+  of?: string;
   // -- flash --
   opacity?: number; // 0..1
   // -- shake (same units as the `shake` command) --

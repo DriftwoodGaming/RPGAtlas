@@ -76,7 +76,7 @@ export const weaponsTab = () => listFormTab({
     box.appendChild(pr);
     // Normal-attack battle animation (Phase 5). "(default FX)" = legacy hit FX.
     if (e.animationId == null) e.animationId = 0;
-    box.appendChild(field("Attack animation", sel(e, "animationId", dbOpts(S.proj.animations || [], "(default FX)"))));
+    box.appendChild(field("Attack animation", sel(e, "animationId", dbOpts(S.proj.animations || [], "(automatic)"))));
   },
 });
 

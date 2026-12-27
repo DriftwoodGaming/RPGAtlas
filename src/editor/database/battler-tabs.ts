@@ -164,13 +164,13 @@ export const skillsTab = () => listFormTab({
       p.appendChild(row(field("Description (shown when players choose it)", tIn(e, "desc"))));
       p.appendChild(h("div", { class: "dim" }, "Revive: a heal-type ally/allies skill that targets fallen (0 HP) party members and brings them back to life with its healed amount. Ordinary heals never touch the fallen."));
       // Battle animation + multi-hit + action-sequence hook (Phase 5).
-      // Animation "(default FX)" keeps the legacy castFx/travel/burst effects;
+      // Animation "(automatic)" picks a painted effect by element or name;
       // the common event runs after the skill resolves in battle.
       if (e.animationId == null) e.animationId = 0;
       if (e.hits == null) e.hits = 1;
       if (e.commonEventId == null) e.commonEventId = 0;
       p.appendChild(row(
-        field("Battle animation", sel(e, "animationId", dbOpts(S.proj.animations || [], "(default FX)"))),
+        field("Battle animation", sel(e, "animationId", dbOpts(S.proj.animations || [], "(automatic)"))),
         field("Hits", nIn(e, "hits", 1, 8)),
         field("After-use common event", sel(e, "commonEventId", dbOpts(S.proj.commonEvents || [], "(none)")))));
       return p;

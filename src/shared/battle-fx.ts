@@ -12,7 +12,12 @@
    - The returned bundle exposes the pool via spawn()/release(), so the
      animation player's extra emitters (ring/rain/spiral, projectiles,
      flashes, flipbooks) share the same fixed pool instead of allocating.
+   - effect() plays the painted effects of battle-effects.ts on one canvas under
+     the particles; it is there only while something is playing.
+   - `opts.pace` speeds everything up (Battle Speed, holding OK).
    GPL-3.0-or-later (see LICENSE). */
+
+import { EFFECTS, drawEffect, effectForSkill, type EffectShot, type FxSpot } from "./battle-effects.js";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -26,17 +31,30 @@ function rnd(n: number): number {
   return Math.floor(Math.random() * n);
 }
 
-export function createBattleFx(win: any, fxLayer: any): any {
-  // Battle effects use a fixed pool so repeated multi-target skills do not
-  // continually allocate and discard DOM nodes.
-  const particlePool = Array.from({ length: 84 }, () => {
+export interface BattleFxOptions {
+  /** How many times faster than normal effects run right now. */
+  pace?: () => number;
+  /** Has the player asked for less motion? */
+  calm?: () => boolean;
+}
+
+export function createBattleFx(win: any, fxLayer: any, opts: BattleFxOptions = {}): any {
+  const pace = () => Math.max(0.1, (opts.pace && opts.pace()) || 1);
+  const calm = () => !!(opts.calm && opts.calm());
+  // Battle effects use a pool so repeated multi-target skills do not
+  // continually allocate and discard DOM nodes. It grows for busy moments, up
+  // to a limit, so a damage number is never taken away for one more spark.
+  const particlePool: any[] = [];
+  const grow = () => {
     const p: any = el("i", "fx-particle");
     p._busy = false;
     fxLayer.appendChild(p);
+    particlePool.push(p);
     return p;
-  });
+  };
+  for (let i = 0; i < 84; i++) grow();
   function takeParticle(cls: any): any {
-    const p = particlePool.find((node: any) => !node._busy) || particlePool[0];
+    const p = particlePool.find((node: any) => !node._busy) || (particlePool.length < 260 ? grow() : particlePool[0]);
     p.getAnimations().forEach((a: any) => a.cancel());
     p._busy = true;
     p.className = "fx-particle " + (cls || "");
@@ -48,6 +66,62 @@ export function createBattleFx(win: any, fxLayer: any): any {
     p.className = "fx-particle";
     p.style.cssText = "";
     p.textContent = "";
+  }
+  /** Start a particle's motion at the current pace. */
+  function move(p: any, frames: any[], timing: any): any {
+    const anim = p.animate(frames, timing);
+    if (pace() !== 1) anim.playbackRate = pace();
+    return anim;
+  }
+  // ---- painted effects ----
+  let canvas: any = null, brush: any = null, last = 0;
+  const playing: Array<{ shot: EffectShot; ms: number; age: number }> = [];
+  /** Where a target stands, in stage pixels: its middle, feet and size. */
+  function spotOf(target: any): FxSpot {
+    const pt = fxPoint(target);
+    if (!target || !target.getBoundingClientRect) return { x: pt.x, y: pt.y, foot: pt.y + 34, w: 48, h: 72 };
+    const wr = win.getBoundingClientRect(), r = target.getBoundingClientRect(), scale = wr.width / win.offsetWidth || 1;
+    // Seen from the front, heroes are only a wide line in the party window.
+    const line = r.width > r.height * 3;
+    const h = line ? 84 : r.height / scale, foot = (r.bottom - wr.top) / scale;
+    return { x: pt.x, y: pt.y, foot, w: line ? 60 : r.width / scale, h };
+  }
+  function frame(now: number): void {
+    const step = Math.min(100, Math.max(0, now - last)) * pace();
+    last = now;
+    brush.setTransform(1, 0, 0, 1, 0, 0);
+    brush.clearRect(0, 0, canvas.width, canvas.height);
+    const k = canvas.width / (win.offsetWidth || 1);
+    brush.setTransform(k, 0, 0, k, 0, 0);
+    for (let i = playing.length - 1; i >= 0; i--) {
+      playing[i].age += step;
+      if (playing[i].age >= playing[i].ms) playing.splice(i, 1);
+    }
+    for (const it of playing) if (it.age >= 0) drawEffect(brush, it.shot, it.age / it.ms);
+    if (playing.length && canvas.isConnected) requestAnimationFrame(frame);
+    else { playing.length = 0; canvas.remove(); canvas = brush = null; }
+  }
+  /** Play a painted effect (a key of EFFECTS) on `target`. Resolves nothing: the
+   *  caller waits as long as it likes, see hitMs(). */
+  function effect(key: string, target: any, o: any = {}): void {
+    const def = EFFECTS[key];
+    if (!def) return;
+    if (!canvas) {
+      canvas = document.createElement("canvas");
+      canvas.className = "fx-canvas";
+      // Sharp on big windows, but never more pixels than an effect needs.
+      const wide = win.offsetWidth || 1, k = Math.min(1600 / wide, Math.max(1, win.getBoundingClientRect().width / wide));
+      canvas.width = Math.round(wide * k);
+      canvas.height = Math.round((win.offsetHeight || 1) * k);
+      brush = canvas.getContext("2d");
+      fxLayer.insertBefore(canvas, fxLayer.firstChild);
+      last = performance.now();
+      requestAnimationFrame(frame);
+    }
+    playing.push({
+      shot: { key, at: spotOf(target), to: o.to === undefined ? undefined : spotOf(o.to), of: o.of, color: o.color, scale: o.scale, seed: 1 + rnd(9999), calm: calm() },
+      ms: Math.max(1, Number(o.duration) || def.ms), age: -(Number(o.delay) || 0),
+    });
   }
   function fxPoint(target: any): any {
     const wr = win.getBoundingClientRect();
@@ -79,6 +153,11 @@ export function createBattleFx(win: any, fxLayer: any): any {
       heal: ["#efffcf", "#79e8a2", "#42cfd0"],
       poison: ["#e5a2ff", "#9c54cf", "#5d338d"],
       status: ["#ffffff", "#d6a3ff", "#8f72e6"],
+      water: ["#ffffff", "#7cc8ff", "#3a8ae0"],
+      wind: ["#ffffff", "#b8f4d4", "#7ad0a0"],
+      earth: ["#ecd0a0", "#b08a5c", "#74543a"],
+      holy: ["#ffffff", "#fff0b0", "#ffd870"],
+      dark: ["#e8b8ff", "#9a5cff", "#4a2090"],
       death: ["#ffffff", "#9ea8c4", "#4c526b"],
       item: ["#ffffff", "#8edfff", "#ffd76d"],
       dust: ["#d8c39d", "#a88d67", "#73624f"],
@@ -100,7 +179,7 @@ export function createBattleFx(win: any, fxLayer: any): any {
       p.style.background = opts.color || palette[i % palette.length];
       p.style.boxShadow =
         "0 0 " + Math.ceil(size * 1.8) + "px currentColor";
-      const anim = p.animate(
+      const anim = move(p,
         [
           {
             opacity: 0,
@@ -120,7 +199,7 @@ export function createBattleFx(win: any, fxLayer: any): any {
           },
         ],
         {
-          duration: opts.duration || 470,
+          duration: (opts.duration || 620) * (0.75 + Math.random() * 0.4),
           easing: "cubic-bezier(.18,.75,.25,1)",
         },
       );
@@ -137,13 +216,13 @@ export function createBattleFx(win: any, fxLayer: any): any {
     p.textContent = text;
     p.style.left = pt.x + "px";
     p.style.top = pt.y - 12 + "px";
-    const anim = p.animate(
+    const anim = move(p,
       [
         { opacity: 0, transform: "translate(-50%,0) scale(.65)" },
         {
           opacity: 1,
           transform: "translate(-50%,-12px) scale(1.12)",
-          offset: 0.2,
+          offset: 0.14,
         },
         {
           opacity: 1,
@@ -152,94 +231,25 @@ export function createBattleFx(win: any, fxLayer: any): any {
         },
         { opacity: 0, transform: "translate(-50%,-48px) scale(.9)" },
       ],
-      { duration: 720, easing: "ease-out" },
+      { duration: 1050, easing: "ease-out" },
     );
     anim.finished
       .then(() => releaseParticle(p))
       .catch(() => releaseParticle(p));
   }
-  function pulse(kind: any, color: any): void {
-    const p = takeParticle("fx-pulse fx-" + kind);
-    p.style.left = "50%";
-    p.style.top = "43%";
-    p.style.borderColor = color || "#ffffff";
-    const anim = p.animate(
-      [
-        { opacity: 0.8, transform: "translate(-50%,-50%) scale(.1)" },
-        { opacity: 0, transform: "translate(-50%,-50%) scale(8)" },
-      ],
-      { duration: 440, easing: "ease-out" },
-    );
-    anim.finished
-      .then(() => releaseParticle(p))
-      .catch(() => releaseParticle(p));
-  }
+  /** The colours of the sparks when a skill lands. */
   function skillKind(skill: any): string {
     if (!skill) return "hit";
-    const name = String(skill.name || "").toLowerCase();
     if (skill.type === "heal") return "heal";
     if (skill.type === "phys") return "crit";
-    if (name.includes("fire") || name.includes("ember")) return "fire";
-    if (name.includes("ice")) return "ice";
-    if (name.includes("thunder") || name.includes("static"))
-      return "thunder";
-    if (
-      name.includes("venom") ||
-      name.includes("spore") ||
-      skill.stateId === 1
-    )
-      return "poison";
-    return "status";
+    const key = effectForSkill(skill);
+    return key === "meteor" ? "fire" : key === "magic" ? "status" : key;
   }
-  async function travel(source: any, target: any, skill: any): Promise<void> {
-    if (!skill || skill.type === "phys" || skill.type === "heal") return;
-    const from = fxPoint(source),
-      to = fxPoint(target);
-    const p = takeParticle("fx-projectile fx-" + skillKind(skill));
-    p.style.left = from.x + "px";
-    p.style.top = from.y + "px";
-    p.style.background = skill.color || "#ffffff";
-    const anim = p.animate(
-      [
-        { opacity: 0, transform: "translate(-50%,-50%) scale(.4)" },
-        { opacity: 1, offset: 0.12 },
-        {
-          opacity: 1,
-          transform:
-            "translate(calc(-50% + " +
-            (to.x - from.x) +
-            "px),calc(-50% + " +
-            (to.y - from.y) +
-            "px)) scale(1.3)",
-          offset: 0.88,
-        },
-        {
-          opacity: 0,
-          transform:
-            "translate(calc(-50% + " +
-            (to.x - from.x) +
-            "px),calc(-50% + " +
-            (to.y - from.y) +
-            "px)) scale(2)",
-        },
-      ],
-      { duration: 330, easing: "cubic-bezier(.2,.7,.3,1)" },
-    );
-    await anim.finished.catch(() => {});
-    releaseParticle(p);
-  }
-  function castFx(source: any, skill: any, targetCount: any): void {
-    const kind = skillKind(skill);
-    burst(source, kind, {
-      count: 8,
-      radius: 30,
-      color: skill && skill.color,
-    });
-    if (targetCount > 1) pulse(kind, skill && skill.color);
-  }
+  /** Milliseconds until the painted effects are over, at normal speed. */
+  const remaining = () => playing.reduce((n, it) => Math.max(n, it.ms - it.age), 0);
 
   return {
-    fxPoint, burst, floatText, pulse, skillKind, travel, castFx,
+    fxPoint, burst, floatText, skillKind, effect, remaining, pace, move,
     // Phase 5: pooled-particle access for the animation player's emitters.
     spawn: takeParticle, release: releaseParticle,
   };
