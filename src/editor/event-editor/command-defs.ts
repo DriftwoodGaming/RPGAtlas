@@ -1038,7 +1038,7 @@ import { NEW_TEXT } from "../../shared/show-text";
             const arr = gd.kind === "weapon" ? S.proj.weapons : gd.kind === "armor" ? S.proj.armors : S.proj.items;
             const e = RA.byId(arr, gd.id);
             list.appendChild(h("div", { class: "minirow" },
-              h("span", null, gd.kind + ": " + (e ? e.name : "?")),
+              h("span", null, (({ weapon: "Weapon", armor: "Armor" } as any)[gd.kind] || "Item") + ": " + (e ? e.name : "?")),
               h("button", { class: "mini", onclick() { goods.splice(i, 1); redraw(); } }, "✕")));
           });
           const pick = { kind: "item", id: S.proj.items.length ? S.proj.items[0].id : 0 };

@@ -1903,7 +1903,7 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 .event-ide-right .tick-grid > .fld.tick, .event-ide-right .tick-strip > .fld.tick { margin: 0; }
 .event-ide-right .tick-strip > .fld.tick { flex: 1 1 0; width: auto; min-width: 0; padding: 7px 5px; text-align: center; }
 .modal.cmd-modal:not(.wide) { width: 700px; }
-.cmd-modal .fld:has(> textarea) { display: flex; margin-right: 0; }
+.cmd-modal .fld:has(> textarea), .cmd-modal .fld:has(> .minilist) { display: flex; margin-right: 0; } /* always a line of its own */
 .cmd-modal .fld > textarea { width: 100%; }
 .roomy .fld > textarea.code { font-family: Consolas, monospace; }
 .modal.pick-modal { width: min(900px, 96vw); }

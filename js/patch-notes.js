@@ -5,6 +5,19 @@
 export const PATCH_NOTES = [
   {
     date: "December 27, 2026",
+    title: "Ready-made events you can finish",
+    summary:
+      "A Quest Giver now completes the quest and pays the reward, chests say what you found, and Pick destination shows the real map.",
+    items: [
+      "Quest Giver: when the player comes back with every objective done, the quest is completed and its rewards are handed over. There is a new line for \"What they say when it's done\".",
+      "Chest: the message names the treasure, like \"Found Cottage Key!\", instead of \"Found ×1!\".",
+      "Pick destination on map shows houses, trees and characters, so you can see where the hero will arrive.",
+      "Shopkeeper: the goods you add are easier to read and have their own line.",
+      "Events you placed earlier stay as they are. Place a new Quest Giver or Chest to get the new behavior.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
     title: "An easier start for new game makers",
     summary:
       "Commands you add to an event stay in the order you add them, pick lists show plain names, and an empty game is really empty.",

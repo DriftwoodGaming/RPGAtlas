@@ -46,7 +46,7 @@ pick a template. Each one asks two or three plain questions and places a finishe
 | **Healing Crystal** | The message shown | A glowing crystal that fully restores the party's HP and MP each time it's touched |
 | **Monster** | A look, the enemy troop, an optional gold reward | Blocks the way and fights (no escape); once beaten it hands over the reward and vanishes for good |
 | **Gift NPC** | A look, the gift (item/weapon/armor/gold), the lines | Hands over the gift once, then only repeats the afterward line (self-switch A) |
-| **Quest Giver** | A look, the quest to start, the lines | Speaks and starts the quest, then only repeats the afterward line (self-switch A) |
+| **Quest Giver** | A look, the quest to start, the lines | Speaks and starts the quest. When the player comes back with every objective done, completes it and hands over the rewards |
 
 Quick Events are ordinary events — open one in the event editor afterwards to see exactly how its
 pages, conditions, and commands fit together. They're the fastest way to *learn* eventing, not just
