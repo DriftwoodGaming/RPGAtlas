@@ -6,6 +6,6 @@
    runtime import (query preserved) typechecks. GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-declare module "*/patch-notes.js?v=107" {
+declare module "*/patch-notes.js?v=108" {
   export const PATCH_NOTES: any;
 }

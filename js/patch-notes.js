@@ -5,6 +5,23 @@
 export const PATCH_NOTES = [
   {
     date: "December 26, 2026",
+    version: "2.7.0",
+    title: "RPGAtlas 2.7.0, with all-new battles and menus",
+    summary:
+      "Battles, menus and message windows in your games look and play much better, and props on 3D maps stand firmly on the ground.",
+    items: [
+      "Battles have a new screen with a front and a back row, fighters who stand on the ground and breathe, and painted effects for every kind of attack and spell.",
+      "No turn is wasted when a target is already gone. Players can take back an order and speed battles up.",
+      "Skills, Equip, Status and Items fill the screen, show the whole party, and say what a choice does before you make it.",
+      "Show Text windows shrink to fit their words. The editor shows a live preview and has buttons for the text codes.",
+      "Right-click is Cancel everywhere in a game.",
+      "Props on 3D maps no longer hover above their shadows, and the quest log is only as big as it needs to be.",
+      "The entries below tell you more about each of these.",
+      "Projects from older versions open as before. Export your games again to give them everything new. Players keep their saves as long as the game's title stays the same.",
+    ],
+  },
+  {
+    date: "December 26, 2026",
     title: "Props stand on the ground, and battles look the part",
     summary:
       "Bushes, barrels and other props no longer hover above their shadows on 3D maps, and attacks and spells are longer, bigger and drawn in much more detail.",
