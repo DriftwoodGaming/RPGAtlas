@@ -140,6 +140,25 @@ test("a roof clicked onto a house covers it, even with a shaky hand", async ({ p
   expect([roof.x, roof.y, roof.z, roof.w, roof.d]).toEqual([walls.x, walls.y, walls.h, walls.w, walls.d]);
 });
 
+test("a Library search looks in every group when the chosen one has no match", async ({ page }) => {
+  await openStudio(page);
+  await page.click("[data-task=build]");
+  const chip = page.locator(".lib-chips .chip.sel"), search = page.locator("#panel-library .lib-search");
+  await page.locator(".lib-chips .chip", { hasText: "Slopes & Stairs" }).click();
+  await search.fill("stairs");
+  await expect(chip).toHaveText("Slopes & Stairs"); // it has matches of its own
+  await search.fill("bridge");
+  await expect(chip).toHaveText("All");
+  await expect(page.locator(".lib-card", { hasText: "Wooden Bridge" })).toBeVisible();
+  await page.locator(".lib-tab", { hasText: "Tiles" }).click();
+  await search.fill("");
+  await page.locator(".lib-chips .chip", { hasText: "Water" }).click();
+  await search.fill("door");
+  await expect(chip).toHaveText("All Tiles");
+  await search.fill("no such thing");
+  await expect(page.locator(".lib-empty")).toBeVisible();
+});
+
 test("group pieces from the Outline, save them, and use them again", async ({ page }) => {
   await openStudio(page);
   await page.click("[data-task=build]");

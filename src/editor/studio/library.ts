@@ -172,6 +172,28 @@ function drawTerrains() {
   wrap.appendChild(h("button", { class: "lib-card add", onclick: importAutotile }, h("span", { class: "lib-plus" }, "＋"), h("span", null, t("Import…"))));
   body.appendChild(wrap);
 }
+/** A search finds anything by name: when the chosen group has no match but
+ *  another one does, look in all of them. */
+function widen() {
+  if (!query.trim()) return;
+  if (ST.libTab === "blocks" && group !== "all") {
+    const found = shelf().filter((i) => matches(i.name));
+    if (found.length && !found.some((i) => i.group === group)) group = "all";
+    return;
+  }
+  const byName = (among: TileCategory | "all") => filterTileIds(tileIds(), (id) => Assets.tiles[id], among, query);
+  if (ST.libTab === "tiles" && kind !== "all" && kind !== "auto" && kind !== "mine") {
+    if (!byName(kind).length && byName("all").length) kind = "all";
+  } else if (ST.libTab === "props" && theme !== "all" && theme !== "mine") {
+    const found = byName("all").map((id) => Assets.tiles[id]).filter(standsUp);
+    if (found.length && !found.some((d: any) => d.prop && d.prop.theme === theme)) theme = "all";
+  }
+}
+function tileIds(): number[] {
+  const ids: number[] = [];
+  for (let id = 1; id < Assets.tiles.length; id++) if (Assets.tiles[id]) ids.push(id);
+  return ids;
+}
 const empty = (text: string) => h("p", { class: "lib-empty dim" }, t(text));
 
 // ============================ the panel ============================
@@ -201,8 +223,7 @@ function draw() {
   redraw = null;
   if (watcher) watcher.disconnect();
   for (const [id, label] of TABS) tabsEl.appendChild(h("button", { class: "lib-tab" + (ST.libTab === id ? " sel" : ""), role: "tab", "aria-selected": String(ST.libTab === id), onclick: () => setLibraryTab(id) }, t(label)));
-  const ids: number[] = [];
-  for (let id = 1; id < Assets.tiles.length; id++) if (Assets.tiles[id]) ids.push(id);
+  const ids = tileIds();
   if (ST.libTab === "tiles") {
     chipsEl.append(chip(CATEGORY_LABEL_KEY.all, kind === "all", () => { kind = "all"; draw(); }));
     for (const c of CATEGORY_ORDER) chipsEl.append(chip(CATEGORY_LABEL_KEY[c], kind === c, () => { kind = c; draw(); }));
@@ -244,7 +265,7 @@ export function mountLibrary(): HTMLElement {
   chipsEl = h("div", { class: "lib-chips" });
   body = h("div", { class: "lib-body", "data-scroll": "" });
   search = h("input", { type: "search", class: "lib-search", placeholder: t("Search…"), "aria-label": t("Search…"), spellcheck: "false",
-    oninput(e: any) { query = e.target.value; body.scrollTop = 0; draw(); } }) as HTMLInputElement;
+    oninput(e: any) { query = e.target.value; widen(); body.scrollTop = 0; draw(); } }) as HTMLInputElement;
   root = h("div", { id: "panel-library", class: "dock-panel-content" },
     h("div", { class: "lib-head" }, search, tabsEl, chipsEl), body);
   body.addEventListener("scroll", () => { if (redraw) redraw(); });
