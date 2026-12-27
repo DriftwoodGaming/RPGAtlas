@@ -12,6 +12,7 @@ import { drawLayerCell } from "../../shared/autotile-draw";
 import { hasBuild } from "../../shared/blocks";
 import { drawPiecesFlat } from "../../shared/build-flat";
 import { layerView } from "../../shared/layer-view";
+import { poseOf } from "../../shared/event-page";
 
   // ============================ visual location picker ============================
   // Shows the chosen map; click a tile to set a destination. cb({ mapId, x, y }).
@@ -46,7 +47,7 @@ import { layerView } from "../../shared/layer-view";
         g.fillStyle = "rgba(120,200,255,0.20)";
         g.fillRect(ev.x * TILE + 3, ev.y * TILE + 3, TILE - 6, TILE - 6);
         const page = ev.pages && ev.pages[0], who = page && page.charset ? Assets.charsetIndex(page.charset) : -1;
-        if (who >= 0) Assets.drawChar(g, who, page.dir || 0, 1, ev.x * TILE, ev.y * TILE - 6);
+        if (who >= 0) Assets.drawChar(g, who, page.dir || 0, poseOf(page) ?? 1, ev.x * TILE, ev.y * TILE - 6);
       }
       return ground;
     }

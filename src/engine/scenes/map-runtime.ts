@@ -34,6 +34,7 @@ import { rebuildTileBehaviors, ladderAt, terrainTagAt, wrapX, wrapY } from "./ti
 import { resolvePictureSrc } from "./presentation-runtime.js";
 
 import { buildGridOf, coverAt, hasBuild, mapStepAllowed } from "../../shared/blocks.js";
+import { blocksWay, poseOf } from "../../shared/event-page.js";
 
 const TILE = Assets.TILE;
 
@@ -393,8 +394,7 @@ export function entityAt(x: any, y: any, exclude?: any): any[] {
 export function blockingEventAt(x: any, y: any, exclude?: any): any {
   x = wrapX(x); y = wrapY(y);
   for (const rt of ctx.evRTs) {
-    if (rt === exclude || rt.erased || !rt.page) continue;
-    if (rt.page.priority !== "same" || rt.page.through) continue;
+    if (rt === exclude || rt.erased || !blocksWay(rt)) continue;
     if (rt.x === x && rt.y === y) return rt;
     if (rt.moving && wrapX(rt.tx) === x && wrapY(rt.ty) === y) return rt;
   }
@@ -434,8 +434,7 @@ export function stepLevel(x: any, y: any, nx: any, ny: any): boolean {
 }
 export function eventBlocksChaseTile(mover: any, other: any, x: any, y: any): boolean {
   if (mover && mover.page && mover.page.through) return false;
-  if (!other || other === mover || other.erased || !other.page) return false;
-  if (other.page.priority !== "same" || other.page.through) return false;
+  if (!other || other === mover || other.erased || !blocksWay(other)) return false;
   if (other.x === x && other.y === y) return true;
   return !!(other.moving && other.tx === x && other.ty === y);
 }
@@ -797,6 +796,8 @@ export function walkFrame(ent: any): number {
   // Walking Animation off (a move-route step): the sprite slides without its
   // legs moving — how a ghost drifts, or a statue is pushed. Stepping
   // Animation on is the opposite: it keeps cycling while standing still.
+  const pose = ent.moving || ent.stepAnim ? null : poseOf(ent.page); // a pulled lever, an open door
+  if (pose !== null) return pose;
   if (ent.walkAnim === false && !ent.stepAnim) return 1;
   if (!ent.moving && ent.kind !== "object" && !ent.stepAnim) return 1;
   const seq = [0, 1, 2, 1];

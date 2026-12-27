@@ -1611,6 +1611,9 @@ export interface EventPage {
   cond?: EventPageCondition;
   charset?: string;
   dir?: Dir;
+  /** Which of the three pictures to hold while standing still (a pulled lever,
+   *  an open door). Absent/"" = the usual: people stand, objects keep moving. */
+  pose?: 0 | 1 | 2 | "";
   moveType?: "fixed" | "random" | string;
   /** Wander leash (post-2.0): how many tiles this event may stray from the
    *  spot it was placed on, in any direction. Bounds both the random walk and

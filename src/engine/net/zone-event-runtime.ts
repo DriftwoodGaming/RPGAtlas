@@ -82,6 +82,7 @@ import { DIR_OFFSET, isPassable, stepLevel, type MapCollision } from "../../shar
 import { advanceRoute, eventMayStep, type RouteOps } from "../../shared/move-route.js";
 import type { Directive, DirectiveReplyValue, JsonValue, PlayerId } from "../../shared/net/protocol.js";
 import type { World } from "../../shared/sim/world.js";
+import { blocksWay } from "../../shared/event-page.js";
 import type {
   ZoneRuntime,
   ZoneRuntimeContext,
@@ -236,8 +237,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
    *  map-runtime.blockingEventAt). */
   function blockingEventAt(x: number, y: number, exclude?: any): any {
     for (const rt of world.evRTs as any[]) {
-      if (rt === exclude || rt.erased || !rt.page) continue;
-      if (rt.page.priority !== "same" || rt.page.through) continue;
+      if (rt === exclude || rt.erased || !blocksWay(rt)) continue;
       if ((rt.x === x && rt.y === y) || (rt.moving && rt.tx === x && rt.ty === y)) return rt;
     }
     return undefined;
