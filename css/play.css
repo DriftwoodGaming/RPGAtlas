@@ -730,6 +730,10 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   50% { transform: translateY(-18px); }
 }
 
+/* Fighters that cannot act (Stun, Sleep, Frozen) hold perfectly still. */
+.held .battler-body { filter: drop-shadow(0 0 3px var(--held)) drop-shadow(0 0 7px var(--held)); }
+.held:not(.flash) canvas { animation-play-state: paused !important; }
+
 .enemy-spr canvas { animation: enemy-breathe 2.6s ease-in-out infinite; }
 .enemy-slime canvas, .enemy-shroom canvas { animation-name: enemy-squish; animation-duration: 1.65s; }
 .enemy-wolf canvas, .enemy-serpent canvas { animation-name: enemy-prowl; animation-duration: 1.8s; }
