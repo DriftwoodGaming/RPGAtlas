@@ -147,7 +147,10 @@ export function createThreeRenderer(): any {
     // depth change per texel along the surface, times the 1.5 texels sampled
     "  highp mat3 L = transpose(mat3(uSunMVP));\n" +
     "  highp vec3 k = abs(faceN * L) / vec3(dot(L[0], L[0]), dot(L[1], L[1]), dot(L[2], L[2]));\n" +
-    "  highp float bias = min(0.0018, 0.00015 + 1.5 * dot(k.xy, uShadowTexel) / max(k.z, 1e-6));\n" +
+    // Something upright with the sun almost beside it (people at sunset) needs a
+    // much bigger margin, or it draws thin stripes of its own shadow on itself.
+    "  bool beside = abs(faceN.y) < 0.1 && abs(dot(faceN, normalize(L[2]))) < 0.4;\n" +
+    "  highp float bias = min(beside ? 0.012 : 0.0018, 0.00015 + 1.5 * dot(k.xy, uShadowTexel) / max(k.z, 1e-6));\n" +
     "  float vis = 0.0;\n" +
     "  for (int dy = -1; dy <= 1; dy++) {\n" +
     "    for (int dx = -1; dx <= 1; dx++) {\n" +
@@ -2590,16 +2593,21 @@ export function createThreeRenderer(): any {
 
     // far-to-near so soft alpha edges blend correctly between sprites
     sprites.sort((a, b) => a.ry - b.ry);
+    let front = 0;
     for (let i = 0; i < sprites.length; i++) {
       const s = sprites[i];
       const p = poolSprite(i);
+      // Friends start on the hero's own spot. The later one stands a hair in front,
+      // or pictures of different sizes would show through each other.
+      const under = sprites[i - 1];
+      front = under && under.ry === s.ry && Math.abs(under.rx - s.rx) < 1 ? front + 0.25 : 0;
       const sw = s.canvas.width,
         sh = s.canvas.height;
       const x0 = s.rx * TILE + (TILE - sw) / 2;
       const base = sampleH(s.rx, s.ry) * TILE;
       // feet sit where the 2D path drew them (8px above the tile's south edge);
       // priority nudges the plane so below/above sprites layer like in 2D
-      const z = (s.ry + 1) * TILE - 8 + ((s.pr || 1) - 1) * 6;
+      const z = (s.ry + 1) * TILE - 8 + ((s.pr || 1) - 1) * 6 + front;
       (p.buf.array as Float32Array).set([
         x0, base + sh, z, 0, 0, 1, x0 + sw, base + sh, z, 1, 0, 1, x0, base, z, 0, 1, 1,
         x0, base, z, 0, 1, 1, x0 + sw, base + sh, z, 1, 0, 1, x0 + sw, base, z, 1, 1, 1,
