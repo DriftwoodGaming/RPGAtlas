@@ -109,7 +109,9 @@ export function initDockWorkspace() {
   registerCommand("adv-capture-stamp", {
     label: "Save Selection as Stamp…",
     tip: "Save the current tile selection as a reusable stamp (select an area in the Map editor first)",
-    run() { captureStampCommand(); if (studioOn()) { bringForward("mine"); studioChanged(); } },
+    run() {
+      captureStampCommand(studioOn() ? () => { bringForward("mine"); studioChanged(); return "click it under Mine, then click the map"; } : undefined);
+    },
   });
   registerCommand("adv-stamp-random", {
     label: "Random Stamp Scatter",

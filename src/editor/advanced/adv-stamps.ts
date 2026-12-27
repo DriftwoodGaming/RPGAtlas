@@ -16,11 +16,11 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { editorState as S, curMap } from "../editor-state";
+import { Assets, editorState as S, curMap } from "../editor-state";
 import { touch } from "../persistence";
 import { pushUndo } from "../map-editor/history";
 import type { Stamp } from "../../shared/schema";
-import { captureStampData, writeStampData } from "../../shared/stamp-ops";
+import { captureStampData, stampFits, withoutGround, writeStampData } from "../../shared/stamp-ops";
 import { advState } from "./adv-state";
 
 /** The live proj.stamps array, created lazily so a project that never captures
@@ -86,7 +86,14 @@ export function placeStampAt(m: any, cell: { x: number; y: number }): void {
   if (!advState.stampRandom) {
     writeStampData(m, s, cell.x, cell.y);
   } else {
-    const prob = stampProbability(s);
+    const prob = stampProbability(s), loose = withoutGround(s), sys = S.proj.system;
+    // Scattered things only land on free spots, never on people or the start.
+    const taken = new Set<number>((m.events || []).map((e: any) => e.y * m.width + e.x));
+    if (sys.startMapId === m.id) taken.add(sys.startY * m.width + sys.startX);
+    // Trees stay out of the lake, and a stamp made on water stays on water.
+    const T = Assets.T, wet = (v: number) => [T.water, T.deepwater, T.swamp].includes(v & 0xffff);
+    const ground: number[] = m.layers.ground, swims = wet((s.layers.ground || [])[0] || 0);
+    ground.forEach((v, i) => { if (wet(v) !== swims) taken.add(i); });
     const r = Math.floor(Math.max(1, S.brushSize) / 2);
     for (let dy = -r; dy <= r; dy++) {
       for (let dx = -r; dx <= r; dx++) {
@@ -94,7 +101,7 @@ export function placeStampAt(m: any, cell: { x: number; y: number }): void {
         if (x < 0 || y < 0 || x >= m.width || y >= m.height) continue;
         // Vary the roll each click so repeated clicks fill in gradually.
         const seed = (x * 73856093) ^ (y * 19349663) ^ (s.id * 83492791) ^ (advState.scatterSalt | 0);
-        if (cellChance(seed >>> 0) < prob) writeStampData(m, s, x, y);
+        if (cellChance(seed >>> 0) < prob && stampFits(m, loose, x, y, taken)) writeStampData(m, loose, x, y);
       }
     }
     advState.scatterSalt = (advState.scatterSalt | 0) + 1;

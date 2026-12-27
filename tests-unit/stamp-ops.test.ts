@@ -5,7 +5,7 @@
    captured stamp survives JSON serialization (the save format). GPL-3.0-or-later. */
 
 import { describe, expect, it } from "vitest";
-import { captureStampData, writeStampData, type StampMapView } from "../src/shared/stamp-ops";
+import { captureStampData, stampFits, withoutGround, writeStampData, type StampMapView } from "../src/shared/stamp-ops";
 import { withFlags, tileId, tileFlags } from "../src/shared/tile-flags";
 import type { Stamp } from "../src/shared/schema";
 
@@ -102,5 +102,25 @@ describe("stamp-ops: survives the save format (JSON)", () => {
     const dst = blankMap(2, 2);
     writeStampData(dst, round, 0, 0);
     expect(tileFlags(dst.layers.ground[0])).toEqual({ h: false, v: false, r: true });
+  });
+});
+
+describe("stamp-ops: scattering", () => {
+  it("leaves the ground alone when the stamp has something standing on it", () => {
+    const m = blankMap(2, 1);
+    m.layers.ground = [9, 9];
+    const tree: Stamp = { id: 1, name: "tree", w: 1, h: 1, layers: { ground: [1], decor: [5] } };
+    writeStampData(m, withoutGround(tree), 0, 0);
+    expect([m.layers.ground[0], m.layers.decor[0]]).toEqual([9, 5]);
+    const patch: Stamp = { id: 2, name: "patch", w: 1, h: 1, layers: { ground: [3], decor: [0] } };
+    expect(withoutGround(patch)).toBe(patch);
+  });
+
+  it("only fits on free cells, away from the ones to keep clear", () => {
+    const m = blankMap(4, 1);
+    m.layers.decor[1] = 7;
+    const s: Stamp = { id: 1, name: "two", w: 2, h: 1, layers: { decor: [5, 5] } };
+    expect([0, 1, 2, 3].map((x) => stampFits(m, s, x, 0, new Set()))).toEqual([false, false, true, true]);
+    expect(stampFits(m, s, 2, 0, new Set([3]))).toBe(false);
   });
 });

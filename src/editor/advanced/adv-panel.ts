@@ -438,8 +438,10 @@ export function mountAdvanced(): HTMLElement {
 // works from the tile selection (S.selection) the Standard editor shares.
 
 /** "Save Selection as Stamp…": prompt for a name, capture the current tile
- *  marquee into proj.stamps, and show it in the Advanced rail's Stamps tab. */
-export function captureStampCommand() {
+ *  marquee into proj.stamps, and show it in the Advanced rail's Stamps tab.
+ *  `shelf` is for a layout with a shelf of its own: it shows the stamp there
+ *  and returns what to tell the user. */
+export function captureStampCommand(shelf?: () => string) {
   if (!S.proj) return;
   if (!S.selection) {
     flashStatus("Select an area in the Map editor first (Shift+drag), then Save Selection as Stamp");
@@ -450,7 +452,7 @@ export function captureStampCommand() {
     if (!s) return;
     advState.railTab = "stamps";
     if (railEl) renderRail(railEl);
-    flashStatus("Saved stamp “" + s.name + "” — open the Advanced editor's Stamps tab to place it");
+    flashStatus("Saved stamp “" + s.name + "” — " + (shelf ? shelf() : "open the Advanced editor's Stamps tab to place it"));
   });
 }
 
