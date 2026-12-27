@@ -9,7 +9,7 @@ export const PATCH_NOTES = [
     summary: "You can now build the RPGAtlas editor as a Linux AppImage.",
     items: [
       "Open a project folder, edit maps and playtest in a separate window on Linux.",
-      "The AppImage includes plugins for playing music and sound effects.",
+      "Play music and sound effects through wired or Bluetooth headphones and switch between them while you play.",
     ],
   },
   {

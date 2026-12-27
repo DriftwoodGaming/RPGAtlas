@@ -5,8 +5,8 @@ on:
   push:
     branches:
       - main
-      - feature/linux-editor-v2 # Temporary while testing the contribution.
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -51,8 +51,8 @@ jobs:
           dpkg-query -L "${media[@]}" | grep -E '/gstreamer-1\.0/libgst[^/]+\.so$' | xargs cp -t "$plugins"
           echo "GSTREAMER_PLUGINS_DIR=$plugins" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -107,7 +107,7 @@ jobs:
           maximum=$(tail -n 1 "$RUNNER_TEMP/glibc-versions")
           echo "Maximum required GLIBC symbol version: ${maximum:?No GLIBC requirements found}"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-editor-appimage
           path: src-tauri/target/release/bundle/appimage/*.AppImage
