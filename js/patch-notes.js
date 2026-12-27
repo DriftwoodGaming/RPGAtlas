@@ -5,6 +5,25 @@
 export const PATCH_NOTES = [
   {
     date: "December 26, 2026",
+    title: "Props stand on the ground, and battles look the part",
+    summary:
+      "Bushes, barrels and other props no longer hover above their shadows on 3D maps, and attacks and spells are longer, bigger and drawn in much more detail.",
+    items: [
+      "Props and fences on 3D maps now stand right on the ground. Things that are meant to hang or hover, like icicles, bunting and wisps, stay where they were.",
+      "Shadows start where a thing touches the ground, in sunlight and in lamplight, and on big maps as well as small ones.",
+      "Every kind of spell has its own painted effect: Fire, Ice, Lightning, Water, Wind, Earth, Holy light, Darkness, Poison, Healing, Revival, Meteor and Magic burst.",
+      "Casters gather power in a magic circle first. Fireballs, ice shards and other flying spells then cross the field to their target.",
+      "Heroes run up to the enemy and swing the weapon they carry. Swords slash, spears stab, hammers thump and bows shoot arrows. Enemies run in and claw, sting or slash.",
+      "Effects last about twice as long as before. The damage number appears when the blow lands, and stays up longer. The battle log says who is doing what while it happens.",
+      "Too slow for you? Hold OK or Dash, or set Battle Speed in Options, and the effects speed up too. Reduced Motion keeps them calm.",
+      "Database > Animations has a new kind of item called Painted effect. Pick an effect, its color, size and length, and watch it in the preview.",
+      "New games start with 12 ready-made animations instead of 3. In your older projects, the 3 built-in ones get the new look if you never changed them.",
+      "A skill or weapon with its animation set to (automatic) picks an effect that fits its element and name.",
+      "Games you exported before keep the old look. Export them again to get the new one.",
+    ],
+  },
+  {
+    date: "December 26, 2026",
     title: "No wasted turns in battle, and right-click is always Cancel",
     summary:
       "Heroes find a new target when theirs is gone, orders can be taken back, battles can be sped up, and the browser's own menu no longer opens during a game.",

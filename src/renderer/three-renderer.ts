@@ -28,7 +28,7 @@ import * as THREE from "three";
 import { drawLayerCell } from "../shared/autotile-draw.js";
 import { buildGridOf, pieceShownAt, walkerHeight, type BuildGrid } from "../shared/blocks.js";
 import { entryArray, layerView } from "../shared/layer-view.js";
-import { buildQuads, tileRefKey, type TileRef } from "../shared/build-mesh.js";
+import { buildQuads, sinkRows, tileRefKey, type TileRef } from "../shared/build-mesh.js";
 import type { MapPiece } from "../shared/schema.js";
 
 // Raw display-space pipeline: the prerendered canvases are authored in display
@@ -116,7 +116,7 @@ export function createThreeRenderer(): any {
   const ALPHA_CUT = "#ifndef CUT\n#define CUT 0.25\n#endif\n";
   const SCENE_FS =
     "precision mediump float;\n" +
-    "in vec2 vUV; in float vTint; in vec3 vWorld;\n" +
+    "in vec2 vUV; in float vTint; in highp vec3 vWorld;\n" +
     "uniform sampler2D uTex;\n" +
     "uniform vec3 uEye;\n" +
     "uniform float uAmbient;\n" + // < 0 means lighting disabled
@@ -126,23 +126,33 @@ export function createThreeRenderer(): any {
     "uniform vec4 uFog;\n" + // rgb + on/off
     "uniform vec2 uFogRange;\n" + // near, far (view distance px)
     "out vec4 outColor;\n" +
+    // Which way the surface faces. A shadow map needs a margin that hides its own
+    // coarseness, and a margin cuts the shadow off its caster's feet. Knowing the
+    // slope, both kinds of shadow below use the smallest margin that works.
+    "#if defined(SHADOWS) || defined(POINT_SHADOWS)\n" +
+    "highp vec3 faceN;\n" +
+    "#endif\n" +
     // Stage B: sun shadow mapping. Compiled ONLY when the material carries the
     // SHADOWS define (map.hd2d.shadows) — without it the preprocessor strips
     // all of this and the program is identical to the Stage A parity shader.
     "#ifdef SHADOWS\n" +
-    "uniform sampler2D uShadowMap;\n" +
-    "uniform mat4 uSunMVP;\n" +
+    "uniform highp sampler2D uShadowMap;\n" +
+    "uniform highp mat4 uSunMVP;\n" +
     "uniform float uShadowStrength;\n" +
     "uniform vec2 uShadowTexel;\n" +
     "float shadowVis() {\n" + // 3x3 PCF, 1 = fully lit
-    "  vec4 sc = uSunMVP * vec4(vWorld, 1.0);\n" +
-    "  vec3 p = sc.xyz / sc.w * 0.5 + 0.5;\n" +
+    "  highp vec4 sc = uSunMVP * vec4(vWorld, 1.0);\n" +
+    "  highp vec3 p = sc.xyz / sc.w * 0.5 + 0.5;\n" +
     "  if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;\n" +
+    // depth change per texel along the surface, times the 1.5 texels sampled
+    "  highp mat3 L = transpose(mat3(uSunMVP));\n" +
+    "  highp vec3 k = abs(faceN * L) / vec3(dot(L[0], L[0]), dot(L[1], L[1]), dot(L[2], L[2]));\n" +
+    "  highp float bias = min(0.0018, 0.00015 + 1.5 * dot(k.xy, uShadowTexel) / max(k.z, 1e-6));\n" +
     "  float vis = 0.0;\n" +
     "  for (int dy = -1; dy <= 1; dy++) {\n" +
     "    for (int dx = -1; dx <= 1; dx++) {\n" +
-    "      float d = texture(uShadowMap, p.xy + vec2(float(dx), float(dy)) * uShadowTexel).r;\n" +
-    "      vis += (p.z - 0.0018) <= d ? 1.0 : 0.0;\n" +
+    "      highp float d = texture(uShadowMap, p.xy + vec2(float(dx), float(dy)) * uShadowTexel).r;\n" +
+    "      vis += (p.z - bias) <= d ? 1.0 : 0.0;\n" +
     "    }\n" +
     "  }\n" +
     "  return vis / 9.0;\n" +
@@ -166,17 +176,17 @@ export function createThreeRenderer(): any {
     "  vec3 d = vWorld - uLightPos[i].xyz;\n" +
     "  float range = max(uLightPos[i].w, " + (PL_NEAR * 2).toFixed(1) + ");\n" +
     "  vec3 a = abs(d);\n" +
-    "  float zv; vec2 uv; float face;\n" +
+    "  float zv; vec2 uv; float face; float lean;\n" + // lean: tilt of the surface against this face
     "  if (a.x >= a.y && a.x >= a.z) {\n" +
-    "    zv = a.x;\n" +
+    "    zv = a.x; lean = abs(faceN.y) + abs(faceN.z);\n" +
     "    uv = d.x > 0.0 ? vec2(-d.z, d.y) : vec2(d.z, d.y);\n" +
     "    face = d.x > 0.0 ? 0.0 : 1.0;\n" +
     "  } else if (a.y >= a.x && a.y >= a.z) {\n" +
-    "    zv = a.y;\n" +
+    "    zv = a.y; lean = abs(faceN.x) + abs(faceN.z);\n" +
     "    uv = d.y > 0.0 ? vec2(d.x, d.z) : vec2(d.x, -d.z);\n" +
     "    face = d.y > 0.0 ? 2.0 : 3.0;\n" +
     "  } else {\n" +
-    "    zv = a.z;\n" +
+    "    zv = a.z; lean = abs(faceN.x) + abs(faceN.y);\n" +
     "    uv = d.z > 0.0 ? vec2(d.x, d.y) : vec2(-d.x, d.y);\n" +
     "    face = d.z > 0.0 ? 4.0 : 5.0;\n" +
     "  }\n" +
@@ -184,7 +194,7 @@ export function createThreeRenderer(): any {
     "  uv = uv / zv * 0.5 + 0.5;\n" +
     "  float col = face >= 3.0 ? face - 3.0 : face;\n" +
     "  float row = float(i) * 2.0 + (face >= 3.0 ? 1.0 : 0.0);\n" +
-    "  float bias = 3.0 + zv * 0.05;\n" + // slope term: ground is near-grazing in the side faces
+    "  float bias = min(3.0 + zv * 0.05, 0.75 + lean * zv * zv / max(abs(dot(d, faceN)), 0.001) * " + (3 / PL_FACE).toFixed(6) + ");\n" +
     "  float vis = 0.0;\n" +
     "  for (int ty = 0; ty < 2; ty++) {\n" + // 4-tap PCF inside the face
     "    for (int tx = 0; tx < 2; tx++) {\n" +
@@ -217,6 +227,9 @@ export function createThreeRenderer(): any {
     "#endif\n" +
     ALPHA_CUT +
     "void main() {\n" +
+    "#if defined(SHADOWS) || defined(POINT_SHADOWS)\n" +
+    "  faceN = normalize(cross(dFdx(vWorld), dFdy(vWorld)));\n" +
+    "#endif\n" +
     "#ifdef CLIPY\n" +
     "  if (uClipY.x > 0.5 && vWorld.y < uClipY.y) discard;\n" +
     "#endif\n" +
@@ -1729,6 +1742,11 @@ export function createThreeRenderer(): any {
       if (ref.solid) base = fillSquare(base);
     }
     if (over) drawLayerCell(over.getContext("2d")!, [ref.over], 1, 1, 0, 0, 0, 0, TILE, A.drawTile);
+    if (ref.stands) {
+      const px = (ref.id ? base : over!).getContext("2d")!.getImageData(0, 0, TILE, TILE).data;
+      const down = sinkRows((x, y) => px[(y * TILE + x) * 4 + 3], TILE);
+      if (down) for (const c of [base, over]) if (c) moveDown(c, down);
+    }
     const img = mk();
     const ig = img.getContext("2d")!;
     ig.drawImage(base, 0, 0);
@@ -1738,6 +1756,13 @@ export function createThreeRenderer(): any {
     else if (over && tileGlows(ref.over)) glow = over;
     else if (ref.id && tileGlows(ref.id)) glow = base;
     return { img, glow };
+  }
+
+  function moveDown(c: HTMLCanvasElement, rows: number): void {
+    const g = c.getContext("2d")!;
+    g.globalCompositeOperation = "copy";
+    g.drawImage(c, 0, rows);
+    g.globalCompositeOperation = "source-over";
   }
 
   /** Make a picture cover its whole square. Furniture tiles (crates, shelves)

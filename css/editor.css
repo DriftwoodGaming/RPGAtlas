@@ -1331,7 +1331,7 @@ button.danger:hover { background: #6a3636; }
 .anim-params { min-height: 120px; }
 .anim-preview { display: flex; gap: 10px; align-items: flex-end; }
 .anim-arena {
-  position: relative; width: 420px; max-width: 100%; height: 170px; overflow: hidden;
+  position: relative; width: 480px; max-width: 100%; height: 230px; overflow: hidden;
   background: linear-gradient(#1a2033, #10141f); border: 1px solid var(--line-2); border-radius: 8px;
 }
 .anim-arena-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
@@ -1353,6 +1353,7 @@ button.danger:hover { background: #6a3636; }
   position: absolute; display: block; opacity: 0; pointer-events: none;
   border-radius: 50%; color: #fff; will-change: transform, opacity;
 }
+.anim-arena .fx-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .anim-arena .fx-hit, .anim-arena .fx-crit { border-radius: 1px; }
 .anim-arena .fx-fire { border-radius: 55% 45% 60% 40%; }
 .anim-arena .fx-ice { border-radius: 0; clip-path: polygon(50% 0, 100% 72%, 58% 100%, 0 68%); }

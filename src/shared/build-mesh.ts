@@ -27,9 +27,29 @@ export interface TileRef {
   py: number;
   /** Skin of a solid: must cover its square, whatever holes the picture has. */
   solid: boolean;
+  /** A picture standing on the ground (props, fences): the empty rows under
+   *  what is drawn are left out, see sinkRows(). */
+  stands: boolean;
 }
 export function tileRefKey(r: TileRef): string {
-  return r.id + "/" + r.over + "/" + r.nb.join(",") + "/" + r.px + r.py + (r.solid ? "s" : "");
+  return r.id + "/" + r.over + "/" + r.nb.join(",") + "/" + r.px + r.py + (r.solid ? "s" : "") + (r.stands ? "g" : "");
+}
+
+/** Tile art keeps a few empty rows under its feet. Stood up in 3D those rows
+ *  would lift the thing off the ground and away from its shadow, so this many
+ *  rows are taken away from below. `alpha(x, y)` is 0-255, y down. A picture
+ *  drawn high up in its square hangs or hovers on purpose (icicles, bunting, a
+ *  wisp) and stays where it is. */
+export function sinkRows(alpha: (x: number, y: number) => number, size: number): number {
+  const drawn = (y: number) => {
+    for (let x = 0; x < size; x++) if (alpha(x, y) >= 128) return true;
+    return false;
+  };
+  let below = 0, above = 0;
+  while (below < size && !drawn(size - 1 - below)) below++;
+  if (!below || below === size) return 0;
+  while (!drawn(above)) above++;
+  return below > size * 0.2 && above * 2 <= below ? 0 : below;
 }
 
 export interface MeshQuad {
@@ -81,8 +101,8 @@ export function pieceQuads(p: MapPiece): MeshQuad[] {
   const refAt = (face: Face, u: number, v: number, cols: number, rows: number): TileRef => {
     const id = faceTile(p, face);
     const over = (p.paint && Number(p.paint[face + ":" + u + "," + v])) || 0;
-    const solid = isSolidKind(p.kind);
-    if (p.stretch) return { id, over, nb: [], px: 0, py: 0, solid };
+    const solid = isSolidKind(p.kind), stands = p.kind === "prop" || p.kind === "fence";
+    if (p.stretch) return { id, over, nb: [], px: 0, py: 0, solid, stands };
     const at = (face === "w" || face === "e" ? b.y : b.x) + u;
     const px = at & 3, py = (face === "t" ? b.y + v : -Math.floor(b.z + v) - 1) & 3;
     // Vertical faces count rows upward, the top face counts them southward.
@@ -91,7 +111,7 @@ export function pieceQuads(p: MapPiece): MeshQuad[] {
       const x = u + du, y = v + dn * up;
       return x < 0 || y < 0 || x >= cols || y >= rows ? -1 : id;
     });
-    return { id, over, nb, px, py, solid };
+    return { id, over, nb, px, py, solid, stands };
   };
   const add = (
     face: Face, u: number, v: number, cols: number, rows: number,

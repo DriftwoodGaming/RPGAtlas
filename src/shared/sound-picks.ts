@@ -74,7 +74,7 @@ export function soundsUsedBy(project: any): string[] {
   for (const part of ["maps", "commonEvents", "troops", "animations"]) walk(project && project[part]);
   const start = ((project && project.maps) || []).find((m: any) => m && m.id === sys.startMapId);
   if (start) { add(start.music); for (const l of start.ambience || []) add(l && l.key); }
-  for (const s of (project && project.skills) || []) if (s && !s.animationId) found.add(skillSound(s));
+  for (const s of (project && project.skills) || []) if (s && !s.animationId) { found.add(skillSound(s)); if (s.type !== "phys") found.add("magic"); }
   for (const w of (project && project.weapons) || []) if (w && !w.animationId) found.add(weaponSound(w));
   return [...found];
 }

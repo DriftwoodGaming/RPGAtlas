@@ -663,6 +663,9 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .battlewin.hasbb { background-size: cover; background-position: center; background-color: #080a16; }
 .battlewin.pixelbb { image-rendering: pixelated; }
 .battle-fx { position: absolute; inset: 0; z-index: 7; overflow: hidden; pointer-events: none; }
+/* Seen from the front the heroes are lines in the strip: show effects over it. */
+.battlewin:not(.side) .battle-fx { z-index: 10; }
+.fx-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 /* The field is the whole screen: fighters are placed on it by battle-stage.ts. */
 .battle-field { position: absolute; inset: 0; z-index: 4; }
 .battle-enemies, .battle-actors { display: contents; }
@@ -827,7 +830,24 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 }
 
 /* ---------- side-view battle ---------- */
-.actor-spr.acting { transform: translateX(-26px); }
+/* battle.ts says how far: a step to act, or a run up to the enemy. */
+.actor-spr.acting, .enemy-spr.acting { z-index: 3; transform: translate(var(--step-x, 0), var(--step-y, 0)); }
+.casting .battler-body { filter: brightness(1.35) saturate(1.15); transition: filter 0.5s; }
+.battle-weapon {
+  position: absolute; left: -12px; bottom: 14px; width: 48px; height: 48px; z-index: 2; pointer-events: none;
+  image-rendering: pixelated; transform-origin: 85% 85%; animation: weapon-swing 0.42s ease-in both;
+}
+.battle-weapon.thrust { animation-name: weapon-thrust; }
+.battle-weapon.aim { animation-name: weapon-aim; }
+@keyframes weapon-swing {
+  0% { opacity: 0; transform: rotate(80deg); } 15% { opacity: 1; transform: rotate(95deg); }
+  55% { transform: rotate(-50deg); } 80% { opacity: 1; transform: rotate(-62deg); } 100% { opacity: 0; transform: rotate(-62deg); }
+}
+@keyframes weapon-thrust {
+  0% { opacity: 0; transform: translateX(18px) rotate(-40deg); } 20% { opacity: 1; }
+  50% { transform: translateX(-26px) rotate(-45deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(0) rotate(-45deg); }
+}
+@keyframes weapon-aim { 0%, 100% { opacity: 0; } 20%, 75% { opacity: 1; } 60% { transform: none; } 70% { transform: translateX(6px); } }
 .actor-spr.hurt canvas { animation: ahurt 0.4s; }
 @keyframes ahurt {
   0%, 60% { filter: brightness(3) sepia(1) saturate(4) hue-rotate(-50deg); }
@@ -842,7 +862,6 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   transform: translate(calc(var(--tall) * -0.5), calc(var(--thick) * -0.32)) rotate(90deg);
 }
 .actor-spr.dead .battler-shadow { opacity: 0; }
-.battlewin.side .enemy-spr.acting { transform: translateX(26px); }
 .battlewin.side .enemy-spr.dead { transform: translateY(20px); }
 
 /* ---------- pooled battle particles ---------- */
@@ -867,10 +886,6 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .fx-projectile.fx-fire { border-radius: 65% 35% 60% 40%; }
 .fx-projectile.fx-ice { border-radius: 0; }
 .fx-projectile.fx-thunder { width: 11px !important; height: 24px !important; clip-path: polygon(45% 0,100% 0,65% 42%,100% 42%,20% 100%,40% 54%,0 54%); }
-.fx-pulse {
-  width: 26px !important; height: 26px !important; background: transparent !important;
-  border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 18px currentColor;
-}
 .fx-number {
   width: auto !important; height: auto !important; white-space: nowrap;
   color: #fff; background: transparent !important; box-shadow: none !important;
@@ -965,7 +980,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   .floating .battler-body { animation: none; transform: translateY(-15px); }
   .targeted::after, .actor-spr.choosing::after { animation: none; }
   .battlewin.shake { animation: none; }
-  .actor-spr.acting, .battlewin.side .enemy-spr.acting { transform: none; }
+  .actor-spr.acting, .enemy-spr.acting { transform: none; }
   .quest-hud.flash { animation: none; }
 }
 /* Reduced Motion option (Phase 7): the engine mirrors the resolved
@@ -975,8 +990,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 #stage.reduced-motion .floating .battler-body { animation: none; transform: translateY(-15px); }
 #stage.reduced-motion .targeted::after, #stage.reduced-motion .actor-spr.choosing::after { animation: none; }
 #stage.reduced-motion .battlewin.shake { animation: none; }
-#stage.reduced-motion .actor-spr.acting,
-#stage.reduced-motion .battlewin.side .enemy-spr.acting { transform: none; }
+#stage.reduced-motion .actor-spr.acting, #stage.reduced-motion .enemy-spr.acting { transform: none; }
 #stage.reduced-motion .quest-hud.flash { animation: none; }
 
 /* ---------- game over ---------- */
