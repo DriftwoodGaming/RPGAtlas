@@ -75,6 +75,12 @@ export function openHudDesigner(): void {
     touch();
     if (render) renderAll();
   }
+  /** While someone types in a box, redraw only the picture: a rebuilt box would
+   *  lose the cursor after the first letter. */
+  function typed() {
+    touch();
+    renderScreen();
+  }
 
   function uniqueId(type: string) {
     let n = 1;
@@ -89,6 +95,7 @@ export function openHudDesigner(): void {
       label: TYPE_LABELS[type], binding: type === "gauge" ? "actorHp" : "none",
       max: 100, color: "#6aa6ff", questLimit: 3, menuItems: [], text: "Value",
     };
+    if (type === "minimap") system.minimap = true;
     if (type === "menu") widget.menuItems = [{ label: "Open menu", action: "menu", commonEventId: 0 }];
     design.widgets.push(widget);
     selected = { kind: "widget", id: widget.id };
@@ -99,12 +106,30 @@ export function openHudDesigner(): void {
     return selected.kind === "widget" ? design.widgets.find((w: any) => w.id === selected.id) : null;
   }
 
+  // The minimap has a switch of its own on Database ▸ System ▸ Map systems. Its
+  // "Visible" box here turns that on too, so what you see is what players get.
+  const shown = (widget: any): boolean => widget.visible && (widget.type !== "minimap" || !!system.minimap);
+  function show(widget: any, on: boolean) {
+    widget.visible = on;
+    if (on && widget.type === "minimap") system.minimap = true;
+    changed();
+  }
+
   function previewText(widget: any) {
     if (widget.type === "minimap") return "▦  Minimap";
     if (widget.type === "quests") return "Quests\n◆ Find the waystone\n◇ Return to the village";
-    if (widget.type === "gauge") return `${widget.label || "Gauge"}\n██████░░░ 68 / 100`;
     if (widget.type === "menu") return (widget.label ? widget.label + "\n" : "") + (widget.menuItems || []).map((item: any) => `[ ${item.label} ]`).join("  ");
-    return `${widget.label ? widget.label + ": " : ""}${widget.text || "42"}`;
+    return `${widget.label ? widget.label + ": " : ""}${EXAMPLE[widget.binding] ? EXAMPLE[widget.binding]() : widget.text || "42"}`;
+  }
+  /** What a bound value might look like in the game. */
+  const EXAMPLE: Record<string, () => any> = {
+    gold: () => system.startGold || 0, actorLevel: () => 1, steps: () => 42, variable: () => 7, switch: () => "ON",
+    actorHp: () => 68, actorMp: () => 24, actorTp: () => 10, mapName: () => (S.proj.maps[0] ? S.proj.maps[0].name : ""),
+  };
+  function preview(widget: any): any {
+    if (widget.type !== "gauge") return h("div", { class: "hud-design-node-preview" }, previewText(widget));
+    return h("div", { class: "hud-design-node-preview" }, `${widget.label || "Gauge"}   68 / 100`,
+      h("div", { class: "hud-design-bar" }, h("i", { style: `background:${widget.color || "#6aa6ff"}` })));
   }
 
   /** `node` is what the pointer grabs (the widget for a move, the little grip
@@ -159,10 +184,10 @@ export function openHudDesigner(): void {
     screen.style.setProperty("--hud-preview-accent", theme.accent);
     for (const widget of design.widgets) {
       const node = h("div", {
-        class: "hud-design-node" + (selected.kind === "widget" && selected.id === widget.id ? " sel" : "") + (widget.visible ? "" : " hidden-widget"),
+        class: "hud-design-node" + (selected.kind === "widget" && selected.id === widget.id ? " sel" : "") + (shown(widget) ? "" : " hidden-widget"),
         style: `left:${widget.x}%;top:${widget.y}%;width:${widget.w}%;height:${widget.h}%`,
       }, h("div", { class: "hud-design-node-label" }, TYPE_LABELS[widget.type] || widget.type),
-      h("div", { class: "hud-design-node-preview" }, previewText(widget)));
+      preview(widget));
       const handle = h("span", { class: "hud-design-resize", title: "Drag to resize" });
       node.appendChild(handle);
       node.addEventListener("click", (event: any) => { event.stopPropagation(); selected = { kind: "widget", id: widget.id }; renderAll(); });
@@ -187,15 +212,18 @@ export function openHudDesigner(): void {
     screen.addEventListener("click", clearSelection);
   }
 
+  /** A number box that keeps its value between `lo` and `hi`. */
+  function number(target: any, key: string, lo: number, hi: number, step = 1) {
+    return input("number", target[key], (v) => { target[key] = Math.max(lo, Math.min(hi, v)); typed(); }, {
+      min: lo, max: hi, step, onchange(e: any) { e.target.value = target[key]; },
+    });
+  }
+
   function positionFields(target: any) {
-    const changeNum = (key: string, lo: number, hi: number) => (value: number) => {
-      target[key] = Math.max(lo, Math.min(hi, value)); changed();
-    };
+    const place = (key: string, lo: number, hi: number) => number(target, key, lo, hi, .5);
     return row(
-      field("X %", input("number", target.x, changeNum("x", 0, 98), { min: 0, max: 98, step: .5 })),
-      field("Y %", input("number", target.y, changeNum("y", 0, 98), { min: 0, max: 98, step: .5 })),
-      field("Width %", input("number", target.w, changeNum("w", 4, 100), { min: 4, max: 100, step: .5 })),
-      field("Height %", input("number", target.h, changeNum("h", 4, 100), { min: 4, max: 100, step: .5 })),
+      field("X %", place("x", 0, 98)), field("Y %", place("y", 0, 98)),
+      field("Width %", place("w", 4, 100)), field("Height %", place("h", 4, 100)),
     );
   }
 
@@ -233,7 +261,7 @@ export function openHudDesigner(): void {
       inspector.appendChild(tick("Use custom layout", checkbox(msg.enabled, (v) => { msg.enabled = v; changed(); })));
       inspector.appendChild(positionFields(msg));
       inspector.appendChild(row(
-        field("Padding (px)", input("number", msg.padding, (v) => { msg.padding = Math.max(0, Math.min(48, v)); changed(); }, { min: 0, max: 48 })),
+        field("Padding (px)", number(msg, "padding", 0, 48)),
         field("Text alignment", select(msg.textAlign, [{ v: "left", l: "Left" }, { v: "center", l: "Center" }, { v: "right", l: "Right" }], (v) => { msg.textAlign = v; changed(); })),
       ));
       inspector.appendChild(h("div", { class: "dim" }, "When enabled, this rectangle replaces the default top/middle/bottom message positions so every dialogue uses the authored layout."));
@@ -242,18 +270,18 @@ export function openHudDesigner(): void {
     const widget = selectedWidget();
     if (!widget) return;
     inspector.appendChild(h("h3", null, TYPE_LABELS[widget.type] || "HUD widget"));
-    inspector.appendChild(tick("Visible", checkbox(widget.visible, (v) => { widget.visible = v; changed(); })));
-    inspector.appendChild(field("Label", input("text", widget.label || "", (v) => { widget.label = v; changed(); })));
+    inspector.appendChild(tick("Visible", checkbox(shown(widget), (v) => show(widget, v))));
+    inspector.appendChild(field("Label", input("text", widget.label || "", (v) => { widget.label = v; typed(); })));
     inspector.appendChild(positionFields(widget));
     if (widget.type === "quests") {
-      inspector.appendChild(field("Maximum quests", input("number", widget.questLimit || 3, (v) => { widget.questLimit = Math.max(1, Math.min(10, v)); changed(); }, { min: 1, max: 10 })));
+      inspector.appendChild(field("Maximum quests", number(widget, "questLimit", 1, 10)));
     } else if (widget.type === "text" || widget.type === "gauge") {
-      if (widget.type === "text") inspector.appendChild(field("Static text / prefix", input("text", widget.text || "", (v) => { widget.text = v; changed(); })));
+      if (widget.type === "text") inspector.appendChild(field("Static text / prefix", input("text", widget.text || "", (v) => { widget.text = v; typed(); })));
       inspector.appendChild(field("Value binding", select(widget.binding || "none", BINDINGS, (v) => { widget.binding = v; changed(); })));
       const idControl = bindingIdControl(widget); if (idControl) inspector.appendChild(idControl);
       if (widget.type === "gauge") inspector.appendChild(row(
-        field("Maximum (variables/gold)", input("number", widget.max || 100, (v) => { widget.max = Math.max(1, v); changed(); }, { min: 1 })),
-        field("Fill color", input("color", widget.color || "#6aa6ff", (v) => { widget.color = v; changed(); })),
+        field("Maximum (variables/gold)", number(widget, "max", 1, 9999999)),
+        field("Fill color", input("color", widget.color || "#6aa6ff", (v) => { widget.color = v; typed(); })),
       ));
     } else if (widget.type === "menu") {
       renderMenuItems(widget, inspector);
