@@ -21,7 +21,8 @@ Each **page** has:
 - **Conditions** — when this page is the active one (switches, variables, self-switches, quest
   status/objectives, and a **time of day** band — morning/day/evening/night — so a shop can simply
   have a night page that says it's closed).
-- A **graphic** — how the event looks (a sprite, a chest, nothing/invisible).
+- A **graphic** — how the event looks (a sprite, a chest, nothing/invisible). **Pose** can hold one of its
+  pictures still, for a lever, an open door or a sleeping cat.
 - A **trigger** — what makes its commands run.
 - A **command list** — the sequence of things that happen.
 
