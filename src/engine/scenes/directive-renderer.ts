@@ -36,6 +36,12 @@ import { showScrollText } from "./presentation-runtime.js";
 import { frameWait } from "./map.js";
 import { Shop } from "./shop.js";
 
+/** The message the player closed a moment ago. Choices that open right after it
+ *  put it back on the screen, so the question can still be read. */
+let justSaid: unknown[] | null = null;
+let forget: ReturnType<typeof setTimeout> | undefined;
+const STILL_FRESH_MS = 250; // room for an online round trip
+
 /** Render one directive with the client's UI and return the player's answer.
  *  The world side validates the answer again (C3.2) — this function is
  *  presentation, not authority. */
@@ -45,20 +51,28 @@ export async function renderDirective(d: Directive): Promise<DirectiveReplyValue
       // The old `text` handler's showMessage call, args reconstructed
       // losslessly (names → RM numerics; omitted fields stay undefined, so
       // the message system applies its own defaults exactly as before).
-      await ctx.showMessage(d.speaker, d.text, d.portrait, {
-        background: d.background == null ? undefined : MESSAGE_BG_NAMES.indexOf(d.background),
-        position: d.pos == null ? undefined : MESSAGE_POS_NAMES.indexOf(d.pos),
-        shrinkWidth: d.shrinkWidth,
-        shrinkHeight: d.shrinkHeight,
-      });
+      {
+        const said = [d.speaker, d.text, d.portrait, {
+          background: d.background == null ? undefined : MESSAGE_BG_NAMES.indexOf(d.background),
+          position: d.pos == null ? undefined : MESSAGE_POS_NAMES.indexOf(d.pos),
+          shrinkWidth: d.shrinkWidth,
+          shrinkHeight: d.shrinkHeight,
+        }];
+        await ctx.showMessage(...said);
+        justSaid = said;
+        clearTimeout(forget);
+        forget = setTimeout(() => { justSaid = null; }, STILL_FRESH_MS);
+      }
       return { kind: "message", done: true };
     case "choices": {
+      const question = justSaid && ctx.stillMessage ? ctx.stillMessage(...justSaid) : null;
+      justSaid = null;
       // The old `choices` handler's showList call — richText runs client-side
       // now (same module, same tick, same values in loopback).
       const i = await showList(
         d.options.map((o) => ({ html: ctx.richText(o) })),
         { className: "choicewin", cancellable: !!d.cancelable },
-      );
+      ).finally(() => { if (question) question.remove(); });
       return i < 0 ? { kind: "choices", canceled: true } : { kind: "choices", choice: i };
     }
     case "numberInput":

@@ -141,6 +141,8 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 }
 @keyframes bob { 50% { transform: translateY(3px); } }
 
+/* The question above, kept while the player picks an answer. */
+.msgwin.msg-still { pointer-events: none; }
 .choicewin { left: auto; right: 16px; top: auto; bottom: 176px; transform: none; min-width: 180px; }
 
 /* ---------- message backdrop + position options (Project Compass M2·B) ---------- */
