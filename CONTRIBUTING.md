@@ -29,13 +29,41 @@ be merged. These things are settled:
 
 ## Setting up
 
-You need Windows 10 or 11, [Node.js](https://nodejs.org) 20 or newer, and
-[Rust](https://www.rust-lang.org/tools/install) (for the desktop app).
+Install [Node.js](https://nodejs.org) 20 or newer and
+[Rust](https://www.rust-lang.org/tools/install) for the desktop app.
+
+### Windows 10 or 11
 
 ```sh
 npm install
 npm run package:exe   # builds RPGAtlas-Desktop.exe from your copy of the source
 ```
+
+### Linux desktop editor
+
+Install the [Tauri Linux prerequisites](https://v2.tauri.app/start/prerequisites/)
+including GTK 3 and WebKitGTK 4.1. For audio, install GStreamer base, good, libav
+and the audio output plugins for your system. AppImage packaging also needs
+`patchelf` and the GStreamer development packages.
+
+```sh
+npm ci
+npm run tauri:dev        # run the native editor
+npm run tauri:appimage   # build the editor under src-tauri/target/release/bundle/appimage/
+```
+
+For a portable x86-64 build, run the [Linux editor AppImage workflow](.github/workflows/linux-editor.yml)
+on Ubuntu 24.04. It pins linuxdeploy so host Mesa can use the system Wayland
+client, and selects GStreamer plugins from the listed packages. A local build
+uses your own Tauri tool cache and installed plugins, so its contents can differ.
+
+Download `linux-editor-appimage`, unzip it and mark the AppImage executable
+with `chmod +x`. Test without graphics overrides on Ubuntu and a current
+Mesa desktop. Check the HD viewport, preview imported music, then playtest
+built-in effects and imported audio. Close and reopen the playtest to check
+that sound stops and starts again. CI checks plugin discovery. Audible output
+still needs a desktop test, including on PipeWire with PulseAudio compatibility.
+Standalone Linux game export is outside this contribution.
 
 A short tour of the code is in the [README](README.md#code-structure), and a longer one is in
 [`docs/architectural_overview.md`](docs/architectural_overview.md). [`AGENTS.md`](AGENTS.md) lists the

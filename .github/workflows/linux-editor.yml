@@ -1,0 +1,80 @@
+name: Linux editor AppImage
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - feature/linux-editor-v2 # Temporary while testing the contribution.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+
+      - name: Install Tauri and select GStreamer plugins
+        shell: bash
+        run: |
+          media=(libgstreamer1.0-0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good
+                 gstreamer1.0-gl gstreamer1.0-libav gstreamer1.0-pulseaudio gstreamer1.0-alsa)
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential curl wget file \
+            libssl-dev libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev \
+            patchelf libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-tools "${media[@]}"
+
+          # linuxdeploy copies every plugin in its input directory, including runner extras.
+          plugins="$RUNNER_TEMP/gst-plugins"
+          mkdir "$plugins"
+          dpkg-query -L "${media[@]}" | grep -E '/gstreamer-1\.0/libgst[^/]+\.so$' | xargs cp -t "$plugins"
+          echo "GSTREAMER_PLUGINS_DIR=$plugins" >> "$GITHUB_ENV"
+
+      - name: Build with linuxdeploy 1-alpha-20251107-1
+        run: |
+          # Tauri reuses tools in its cache. This release leaves libwayland-client to host Mesa.
+          export XDG_CACHE_HOME="$RUNNER_TEMP/linux-cache"
+          tool="$XDG_CACHE_HOME/tauri/linuxdeploy-x86_64.AppImage"
+          mkdir -p "$(dirname "$tool")"
+          curl -fL --retry 3 -o "$tool" \
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage
+          echo "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  $tool" | sha256sum -c -
+          chmod +x "$tool"
+          npm run tauri:appimage
+
+      - name: Check graphics dependencies and bundled audio plugins
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE"/src-tauri/target/release/bundle/appimage/*.AppImage --appimage-extract > /dev/null
+          export APPDIR="$PWD/squashfs-root"
+          if [[ -n "$(find "$APPDIR" -name 'libwayland-client.so*' -print -quit)" ]]; then
+            echo "::error::Bundled libwayland-client can prevent host Mesa from loading"
+            exit 1
+          fi
+
+          source "$APPDIR/apprun-hooks/linuxdeploy-plugin-gstreamer.sh"
+          [[ "$GST_PLUGIN_SCANNER_1_0" == "$APPDIR/"*/gst-plugin-scanner && -x "$GST_PLUGIN_SCANNER_1_0" ]]
+          [[ "$GST_PLUGIN_SYSTEM_PATH_1_0" == "$APPDIR/usr/lib/gstreamer-1.0" ]]
+          [[ "$GST_PLUGIN_PATH_1_0" == "$GST_PLUGIN_SYSTEM_PATH_1_0" ]]
+          export LD_LIBRARY_PATH="$APPDIR/usr/lib:$APPDIR/usr/lib/x86_64-linux-gnu"
+          export GST_REGISTRY_1_0="$RUNNER_TEMP/appimage-registry.bin"
+          for element in appsrc appsink decodebin audioconvert audioresample autoaudiosink pulsesink alsasink \
+                         wavparse oggdemux vorbisdec opusdec mpg123audiodec flacdec qtdemux avdec_aac; do
+            gst-inspect-1.0 "$element" > /dev/null || { echo "::error::Cannot load $element"; exit 1; }
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-editor-appimage
+          path: src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error

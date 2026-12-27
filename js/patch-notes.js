@@ -5,6 +5,15 @@
 export const PATCH_NOTES = [
   {
     date: "December 26, 2026",
+    title: "Linux desktop editor",
+    summary: "You can now build the RPGAtlas editor as a Linux AppImage.",
+    items: [
+      "Open a project folder, edit maps and playtest in a separate window on Linux.",
+      "The AppImage includes plugins for playing music and sound effects.",
+    ],
+  },
+  {
+    date: "December 26, 2026",
     title: "No wasted turns in battle, and right-click is always Cancel",
     summary:
       "Heroes find a new target when theirs is gone, orders can be taken back, battles can be sped up, and the browser's own menu no longer opens during a game.",
