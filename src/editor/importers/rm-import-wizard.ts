@@ -18,6 +18,7 @@ import { Assets, DataDefaults, RA, editorState as S, editorHooks } from "../edit
 import { touch } from "../persistence";
 import { validateProject, type ImportReportDoc, type ImportReportLine, type ImportReportPlugin } from "../../shared/schema";
 import { consumeEmbeddedAssets, libraryImageEntries } from "../../shared/asset-library";
+import { bringInArt } from "./rm-art";
 import { downloadBlob } from "../../../js/editor/project-io.js";
 import {
   fileListSource,
@@ -66,9 +67,10 @@ async function openZipSource(bytes: Uint8Array): Promise<MzFileSource> {
 
 /** Load the imported project into the editor — the same live-refresh path as a
  *  .json Open (persistence.importProject), plus the saved report. */
-async function commit(outcome: RmImportOutcome): Promise<void> {
+async function commit(outcome: RmImportOutcome, source: MzFileSource, say: (label: string) => Promise<void>): Promise<void> {
   const project = validateProject(RA.migrateProject(outcome.project), "import");
   project.importReport = outcome.report; // survive migrate (mutates in place)
+  await bringInArt(source, outcome.conversion, project, outcome.report, say);
   S.proj = project;
   await consumeEmbeddedAssets(S.proj);
   Assets.registerCustomChars(S.proj.customChars);
@@ -138,7 +140,10 @@ async function importFromSource(getSource: () => Promise<MzFileSource>): Promise
   try {
     const source = await getSource();
     const outcome = await runRmImport(source, DataDefaults.newProject(), onProgress);
-    await commit(outcome);
+    await commit(outcome, source, async (text) => {
+      label.textContent = text;
+      await new Promise((r) => setTimeout(r, 0));
+    });
     prog.close();
     showReport(outcome.report, prevReport);
   } catch (e) {
@@ -264,6 +269,7 @@ export function renderReportDoc(doc: ImportReportDoc, prev?: ImportReportDoc): H
   add("items", s.items); add("weapons", s.weapons); add("armor pieces", s.armors);
   add("enemies", s.enemies); add("battle groups", s.troops);
   add("common events", s.commonEvents); add("switches", s.switches); add("variables", s.variables);
+  add("pictures", s.pictures || 0); add("music and sound files", s.sounds || 0);
 
   // Re-import banner (M6·A): only when a previous report existed and there's
   // something worth saying — a green "look what's new" when Atlas has learned to
@@ -316,8 +322,8 @@ export function renderReportDoc(doc: ImportReportDoc, prev?: ImportReportDoc): H
   box.appendChild(h("h4", null, "What next?"));
   box.appendChild(h("ul", null,
     h("li", null, "Press ▶ Playtest (F5) to try your game right away."),
-    h("li", null, "Your maps kept their shapes, layout, and events. To bring in your own " +
-      "tile artwork, use the Asset Browser (Tools ▸ Asset Browser) and Import Autotile Sheet."),
+    h("li", null, "Your maps look flat, the way you made them. Press “Play it in 3D” under a map " +
+      "to give it depth and light."),
     h("li", null, "You can reopen this report any time from File ▸ Import Report.")));
   return box;
 }

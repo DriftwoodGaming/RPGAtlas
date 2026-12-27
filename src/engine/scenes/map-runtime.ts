@@ -309,10 +309,21 @@ export function setMapParallax(cfg: any): void {
   if (!src || typeof Image === "undefined") return;
   const slot = { cfg, img: null as any };
   const img = new Image();
-  img.onload = () => { if (parallaxState === slot) slot.img = img; };
+  img.onload = () => { if (parallaxState === slot) slot.img = roomyTile(img); };
   img.onerror = () => { /* missing art → no background, never a crash */ };
   img.src = src;
   parallaxState = slot;
+}
+/** A tiny background picture, repeated into a bigger one that looks the same, so
+ *  covering the screen takes a few draws a frame and not thousands. */
+function roomyTile(img: HTMLImageElement): HTMLImageElement | HTMLCanvasElement {
+  const nx = Math.ceil(256 / (img.width || 256)), ny = Math.ceil(256 / (img.height || 256));
+  if (nx === 1 && ny === 1) return img;
+  const c = document.createElement("canvas");
+  c.width = img.width * nx; c.height = img.height * ny;
+  const g = c.getContext("2d")!;
+  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) g.drawImage(img, x * img.width, y * img.height);
+  return c;
 }
 /** Paint the parallax under the map buffers (Canvas-2D path). MZ origin
  *  semantics: `lock` scrolls 1:1 with the map ("!"-prefixed sources); a loop

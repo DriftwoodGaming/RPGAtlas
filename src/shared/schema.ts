@@ -2173,6 +2173,9 @@ export interface ImportReportSummary {
   commonEvents: number;
   switches: number;
   variables: number;
+  /** Pictures and sound files brought along from the project's own folders. */
+  pictures?: number;
+  sounds?: number;
 }
 
 /** One add-on (RPG Maker plugin) from `js/plugins.js`, with honest guidance

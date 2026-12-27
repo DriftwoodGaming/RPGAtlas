@@ -7,12 +7,13 @@
    STRUCTURE — which RM autotile "kinds" the maps use become which Atlas groups,
    which plain (A5/B–E) tile ids get which stable Atlas ids, what passability /
    ★-priority / ladder-bush-counter-damage / terrain-tag each tile carries. It
-   does NOT slice pixels (the fixtures ship 1×1 placeholder sheets; real slicing
-   needs the DOM canvas the wizard has). So every autotile group ships a decodable
-   1×1 placeholder `sheet`, and every referenced plain tile is registered under a
-   deterministic `asset:tilesets/<slug>_<fam>-t<index>` key in `project.assets.tiles`
-   with a pre-assigned numeric id. M1·D slices the project's real tileset images
-   into those SAME keys; `js/assets.js bindExternalAssets` reuses the pre-assigned
+   does NOT slice pixels (that needs the DOM canvas the wizard has). So every
+   autotile group ships a decodable 1×1 placeholder `sheet`, and every referenced
+   plain tile is registered under a deterministic
+   `asset:tilesets/<slug>_<fam>-t<index>[.pass|.terrain]` key in
+   `project.assets.tiles` with a pre-assigned numeric id. ../rm-art.ts then cuts the
+   project's real tileset images into those SAME keys; `js/assets.js
+   bindExternalAssets` reuses the pre-assigned
    ids, so the map layers this step paints resolve to the real art with no
    re-numbering. Unmapped/blocked passability lands in the map's `passOv` +
    the group `pass` flag; ladder/bush/counter/damage/terrain live in the engine
@@ -74,14 +75,22 @@ export interface TilesetsConversion {
   autotiles: Autotile[];
   /** `project.assets.tiles` seed: stable `asset:tilesets/…` key → Atlas id. */
   assetTiles: Record<string, number>;
+  /** Atlas group id → where its picture sits, for the art step (rm-art.ts). */
+  terrainSources: Record<number, TerrainSource>;
   /** Raw RM cell value (for a map on `tilesetId`) → Atlas stored tile id.
    *  Autotiles → reserved id; plain → pre-assigned id; empty/unmapped → 0. */
   resolve(tilesetId: number, rmId: number): number;
-  /** passOv contribution for a GROUND cell painted with `rmId`: 2 (block) when
-   *  the tile's RM passage is fully/partly blocked, else 0 (auto). */
-  passOvOf(tilesetId: number, rmId: number): number;
+  /** True when RM stops the player on `rmId` (fully, or from some side). */
+  isBlocked(tilesetId: number, rmId: number): boolean;
   /** True when `rmId` is ★-flagged and should route to the `over` layer. */
   isStar(tilesetId: number, rmId: number): boolean;
+}
+
+/** The RM terrain an Atlas group was made from. */
+export interface TerrainSource {
+  tilesetId: number;
+  family: "A1" | "A2" | "A3" | "A4";
+  kind: number;
 }
 
 /** The used autotile kinds + plain tile ids a map scan found, per RM tileset id. */
@@ -112,6 +121,7 @@ export function convertTilesets(
   const tilesets: Tileset[] = [];
   const autotiles: Autotile[] = [];
   const assetTiles: Record<string, number> = {};
+  const terrainSources: Record<number, TerrainSource> = {};
   const byId = new Map<number, OneTileset>();
 
   let nextGroupId = 1;
@@ -162,6 +172,7 @@ export function convertTilesets(
         } as Autotile["props"];
       }
       autotiles.push(group);
+      terrainSources[groupId] = { tilesetId: rm.id, family: family as TerrainSource["family"], kind };
       one.autotileByKind.set(kind, tileIdOf(groupId));
       one.blockedById.set(base, f.blockedAll || f.blockedPartial);
 
@@ -180,7 +191,11 @@ export function convertTilesets(
       const d = decodeRmTileId(rmId);
       if (d.family === "empty") continue;
       const famLower = d.family.toLowerCase();
-      const key = assetKeyOf("tilesets", `${slug}_${famLower}-t${d.index}`);
+      const f = decodeFlags(flagOf(rmId));
+      // The name's ending is what makes a library tile walkable (".terrain" also
+      // makes it ground for the Auto layer), here and on a game server.
+      const walk = f.star || !(f.blockedAll || f.blockedPartial) ? (d.family === "A5" ? ".terrain" : ".pass") : "";
+      const key = assetKeyOf("tilesets", `${slug}_${famLower}-t${d.index}${walk}`);
       let id = assetTiles[key];
       if (id == null) {
         id = nextPlainId++;
@@ -188,7 +203,6 @@ export function convertTilesets(
       }
       one.plainById.set(rmId, id);
 
-      const f = decodeFlags(flagOf(rmId));
       one.blockedById.set(rmId, f.blockedAll || f.blockedPartial);
       if (f.star) one.starById.add(rmId);
 
@@ -215,6 +229,7 @@ export function convertTilesets(
     tilesets,
     autotiles,
     assetTiles,
+    terrainSources,
     resolve(tilesetId, rmId) {
       const one = pick(tilesetId);
       if (!one) return 0;
@@ -223,14 +238,10 @@ export function convertTilesets(
       if (d.kind >= 0) return one.autotileByKind.get(d.kind) ?? 0;
       return one.plainById.get(rmId) ?? 0;
     },
-    passOvOf(tilesetId, rmId) {
+    isBlocked(tilesetId, rmId) {
       const one = pick(tilesetId);
-      if (!one) return 0;
       const d = decodeRmTileId(rmId);
-      // Autotile passability rides the group `pass` flag; only plain-tile blocks
-      // bake into passOv (the group would otherwise be doubly-blocked).
-      if (d.kind >= 0) return 0;
-      return one.blockedById.get(rmId) ? 2 : 0;
+      return !!one && !!one.blockedById.get(d.kind >= 0 ? kindBaseTileId(d.kind) : rmId);
     },
     isStar(tilesetId, rmId) {
       const one = pick(tilesetId);

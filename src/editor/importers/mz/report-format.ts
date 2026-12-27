@@ -43,6 +43,7 @@ const SUMMARY_LABELS: [keyof ImportReportDoc["summary"], string][] = [
   ["weapons", "weapons"], ["armors", "armor pieces"], ["enemies", "enemies"],
   ["troops", "battle groups"], ["commonEvents", "common events"],
   ["switches", "switches"], ["variables", "variables"],
+  ["pictures", "pictures"], ["sounds", "music and sound files"],
 ];
 
 /** `Date.now()` → a stable YYYY-MM-DD stamp (no locale/timezone surprises in a
@@ -68,7 +69,7 @@ export function reportDocToText(doc: ImportReportDoc): string {
   out.push("");
   out.push("Here's everything that came along:");
   for (const [key, label] of SUMMARY_LABELS) {
-    const n = doc.summary[key];
+    const n = doc.summary[key] || 0;
     if (n > 0) out.push(`  • ${n} ${label}`);
   }
 
@@ -110,8 +111,8 @@ export function reportDocToText(doc: ImportReportDoc): string {
   out.push("");
   out.push("What next?");
   out.push("  • Press Playtest (F5) to try your game right away.");
-  out.push("  • Your maps kept their shapes, layout, and events. To bring in your own tile");
-  out.push("    artwork, use the Asset Browser (Tools ▸ Asset Browser) and Import Autotile Sheet.");
+  out.push("  • Your maps look flat, the way you made them. Press \"Play it in 3D\" under a map");
+  out.push("    to give it depth and light.");
   out.push("  • Re-run File ▸ Import from RPG Maker on the same folder any time — Atlas keeps");
   out.push("    learning to convert more, and a re-import picks up whatever's newly supported.");
 

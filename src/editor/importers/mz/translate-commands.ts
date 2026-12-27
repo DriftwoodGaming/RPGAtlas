@@ -24,6 +24,7 @@ import type { AnyCommand, Condition } from "../../../shared/schema";
 import { analyzeMzScript } from "../../../shared/mz-script";
 import { assetKeyOf, slugName } from "../../../shared/asset-library";
 import { slugKey, paramKey } from "./slug";
+import { characterKey } from "./art-cuts";
 import type { CommandTranslator } from "./convert-events";
 import type { ImportReport, ReportKind } from "./report";
 import type { RmCommand, RmMoveRoute } from "./raw-types";
@@ -311,7 +312,9 @@ class Translator {
     const cmd: AnyCommand = { t: "text", text: lines.join("\n") } as any;
     // MZ carries a speaker name as the 5th param (MV has none — that's the §0 delta).
     if (typeof p[4] === "string" && p[4]) (cmd as any).name = p[4];
-    // faceName+faceIndex → a portrait; Atlas links faces after the wizard slices art (M1·D).
+    // faceName+faceIndex → a portrait, named like a character. The art step (rm-art.ts)
+    // turns the name into the real picture, or takes it out when the file is missing.
+    if (p[0]) (cmd as any).face = characterKey(String(p[0]), num(p[1]));
     if (p[0]) this.bump("text-face", "partial", "message portraits", "message face pictures get linked after the import finishes");
     // Window backdrop + position (M2·B): background 0 window / 1 dim / 2 transparent,
     // positionType 0 top / 1 middle / 2 bottom (default). Store only the non-defaults.

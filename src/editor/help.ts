@@ -151,7 +151,7 @@ export function openHelp() {
 <li><b>Re-importing</b>: run the import again on the same folder any time — Atlas keeps learning to convert more, and the report's 🔁 banner tells you how many things that were “coming later” now come across. See the wiki's <b>Coming from RPG Maker</b> guide.</li>
 <li><b>Add-ons (plugins)</b>: the report lists your game's RPG Maker plugins and tells you, in plain words, whether Atlas already does that (like quest journals), does something close, or doesn't — your settings are kept either way. Atlas never runs plugin code; it only reads the list.</li>
 <li><b>Script snippets</b>: little “Script” commands and code-based Conditional Branches that just <em>read</em> your switches, variables, or party (<code>$gameSwitches</code>, <code>$gameVariables</code>, <code>$gameParty</code>) now run in Atlas, so those branches decide the right way. Scripts that <em>change</em> game data, or read things Atlas doesn't have yet, are listed in the report and left out — for safety, imported scripts only ever read.</li>
-<li>Only your <b>own</b> project is supported — encrypted artwork is unlocked with the project's own key. To see your tile artwork, bring your tileset images in with the Asset Browser and Import Autotile Sheet.</li>
+<li>Only your <b>own</b> project is supported — encrypted artwork is unlocked with the project's own key. The tiles, characters, faces, monsters, pictures, icons and music your game uses come along by themselves.</li>
 </ul>
 <h3>Playtesting & saving</h3>
 <ul>

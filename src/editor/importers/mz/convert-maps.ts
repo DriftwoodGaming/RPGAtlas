@@ -93,9 +93,13 @@ export function convertMapData(m: RmMap, ts: TilesetsConversion, report: ImportR
       }
     }
 
-    // Ground-tile passage → passOv block (whole-tile; matrix §11).
-    const po = ts.passOvOf(tsId, rawG);
-    if (po) passOv[i] = po;
+    // In RM the topmost tile that isn't ★ decides, across all four planes; Atlas
+    // asks decor2, decor, then ground. Where the two differ (a table on the top
+    // plane, a cell with only ★ tiles), the cell gets an explicit mark.
+    const rmTop = [rawO, rawD2, rawD, rawG].find((raw) => raw && !ts.isStar(tsId, raw));
+    const atlasTop = [rawD2, rawD, rawG].find((raw) => raw && !ts.isStar(tsId, raw));
+    const blocked = !rmTop || ts.isBlocked(tsId, rmTop);
+    if ((rawG || rawD || rawD2 || rawO) && blocked !== (!atlasTop || ts.isBlocked(tsId, atlasTop))) passOv[i] = blocked ? 2 : 1;
 
     const sh = z(i, 4) & 0x0f; // RM shadow = 4-bit quadrant mask
     if (sh) shadows[i] = sh;

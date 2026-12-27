@@ -33,7 +33,7 @@ import { convertCommonEvents, convertTroops, type CommandTranslator } from "./co
 import { convertAnimations, type AnimationFallback } from "./convert-animations";
 import { makeTranslator } from "./translate-commands";
 import { collectTilesetUsage, convertMaps } from "./convert-maps";
-import { convertTilesets } from "./convert-tilesets";
+import { convertTilesets, type TerrainSource } from "./convert-tilesets";
 import { convertRmPlugins, type ConvertedRmPlugin } from "./plugin-converter";
 import type { MzFormat, MzRawData, RmMap } from "./raw-types";
 
@@ -134,6 +134,8 @@ export interface MzProjectConversion extends DatabaseConversion {
   mapFolders: MapFolder[];
   /** `project.assets.tiles` seed — stable `asset:tilesets/…` key → Atlas id. */
   assetTiles: Record<string, number>;
+  /** Atlas terrain group id → the RM sheet block its picture comes from. */
+  terrainSources: Record<number, TerrainSource>;
   /** RM add-ons converted into Atlas plugin shells (credits + settings kept,
    *  original code inert) — `assembleProject` appends them to the project. */
   convertedPlugins: ConvertedRmPlugin[];
@@ -163,6 +165,7 @@ export function convertProject(
     tilesets: ts.tilesets,
     mapFolders: folders,
     assetTiles: ts.assetTiles,
+    terrainSources: ts.terrainSources,
     // The plugin converter: every js/plugins.js add-on becomes an Atlas plugin
     // shell — credits + settings carried, original source inert reference.
     convertedPlugins: convertRmPlugins(raw.plugins, raw.pluginSources),
