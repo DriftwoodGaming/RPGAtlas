@@ -74,8 +74,10 @@ export function fitView(): boolean {
   clampLook(); camMoved();
   return true;
 }
+let lookProj: any = null;
 /** First look at a map: near enough to work, centred on what matters. */
 function openLook(m: any) {
+  if (lookProj !== S.proj) { looks.clear(); lookKey = ""; lookProj = S.proj; } // another game: its map 1 is a different map
   if (lookKey) looks.set(lookKey, { ...look });
   lookKey = String(m.id);
   const known = looks.get(lookKey);
@@ -398,7 +400,7 @@ function frame() {
   // and none at all while another window (the playtest, say) is in use.
   if (now > lively && (now - lastDraw < 80 || (view === shown && !document.hasFocus() && !sceneStale()))) return;
   lastDraw = now;
-  if (String(m.id) !== lookKey) { cancelDrag(); ST.sel.clear(); ST.lamp = -1; ST.hover = null; S.hoverCell = null; openLook(m); studioChanged(); }
+  if (String(m.id) !== lookKey || lookProj !== S.proj) { cancelDrag(); ST.sel.clear(); ST.lamp = -1; ST.hover = null; S.hoverCell = null; openLook(m); studioChanged(); }
   const hidden = [...ST.hidden].join();
   if (ST.ghost !== lastGhost || hidden !== lastHidden) {
     lastGhost = ST.ghost; lastHidden = hidden;

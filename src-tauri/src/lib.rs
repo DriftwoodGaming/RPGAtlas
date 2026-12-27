@@ -18,6 +18,7 @@ mod project;
 mod project_assets;
 mod project_imports;
 mod project_paths;
+mod rm_source;
 // Project Harbor (H5·A/H5·B): launch-from-a-project plumbing — capture the initial
 // argv path + the take_launch_path command, plus the single-instance open event.
 mod launch;
@@ -603,6 +604,8 @@ pub fn run() {
             project_imports::project_import_scan,
             project_imports::project_import_book_read,
             project_imports::project_import_book_write,
+            rm_source::rm_folder_scan,
+            rm_source::rm_folder_read,
             launch::take_launch_path,
             game_export::game_export_choose,
             game_export::game_export_data,

@@ -314,7 +314,8 @@ export async function bringInArt(
   // ---- point the game at all of it ----
   eachText(game, (text, field) => {
     if (field === "charset") {
-      if (!newPeople.has(text) && Assets.charsetIndex(text) < 0) lost.push("characters");
+      // "vehicle" stands for a boat, ship or airship the game never dressed.
+      if (!newPeople.has(text) && text !== "vehicle" && Assets.charsetIndex(text) < 0) lost.push("characters");
       return newPeople.get(text) ?? text;
     }
     // Only a face that really arrived; an unknown one would show an empty box.

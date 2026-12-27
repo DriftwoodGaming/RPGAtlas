@@ -240,10 +240,20 @@ describe("conversion-math edge paths (synthetic input)", () => {
     expect(map.passOv).toEqual([0, 0, 0, 0]); // the names say it all
   });
 
-  it("lets the topmost plane decide where Atlas would ask a lower one", () => {
+  it("keeps objects from RM's top plane below the hero, so their own passage counts", () => {
     // Cell 0: grass with a blocked tile on the top plane. Cell 1: a blocked tile with a walkable one on top.
     const data = [1536, 40, 0, 0, 0, 0, 40, 25, 0, 0, 0, 0];
-    expect(convertOne({ id: 1, width: 2, height: 1, tilesetId: 1, data }).map.passOv).toEqual([2, 1]);
+    const { map } = convertOne({ id: 1, width: 2, height: 1, tilesetId: 1, data });
+    expect(map.layers.over).toEqual([0, 0]);
+    expect(map.layers.decor2.every((id) => id > 0)).toBe(true);
+    expect(map.passOv).toEqual([0, 0]);
+  });
+
+  it("marks a cell when its deciding tile had to go above the hero", () => {
+    // Three objects on one ground: the third is drawn above, but still blocks.
+    const { map } = convertOne({ id: 1, width: 1, height: 1, tilesetId: 1, data: [1536, 25, 25, 40, 0, 0] });
+    expect(map.layers.over[0]).toBeGreaterThan(0);
+    expect(map.passOv).toEqual([2]);
   });
 
   it("floats a ★ tile from a LOWER plane (z1 decor) up to over", () => {

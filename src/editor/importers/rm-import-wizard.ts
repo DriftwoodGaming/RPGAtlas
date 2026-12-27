@@ -19,14 +19,18 @@ import { touch } from "../persistence";
 import { validateProject, type ImportReportDoc, type ImportReportLine, type ImportReportPlugin } from "../../shared/schema";
 import { consumeEmbeddedAssets, libraryImageEntries } from "../../shared/asset-library";
 import { bringInArt } from "./rm-art";
+import { activeManagerHost, managerActive } from "../project-manager/manager-host";
 import { downloadBlob } from "../../../js/editor/project-io.js";
 import {
   fileListSource,
+  fsSource,
   objectSource,
   readZip,
   runRmImport,
   reportDocToText,
   reimportDelta,
+  countOf,
+  SUMMARY_LABELS,
   PLUGIN_VERDICT_WORD,
   type MzFileSource,
   type RmImportOutcome,
@@ -156,12 +160,12 @@ async function importFromSource(getSource: () => Promise<MzFileSource>): Promise
 // The report
 // ---------------------------------------------------------------------------
 
-function chip(label: string, n: number): HTMLElement {
+function chip(text: string): HTMLElement {
   return h("span", {
     style:
       "display:inline-block;margin:2px 4px;padding:2px 9px;border-radius:11px;" +
       "background:rgba(120,216,144,.16);border:1px solid rgba(120,216,144,.45)",
-  }, `${n} ${label}`);
+  }, text);
 }
 
 /** Verdict → badge (icon + tint + short verdict word). Honest, not scary: even
@@ -262,14 +266,11 @@ function reportFooter(doc: ImportReportDoc, primaryLabel: string): { footer: HTM
  *  re-import "here's what's new" banner (M6·A). */
 export function renderReportDoc(doc: ImportReportDoc, prev?: ImportReportDoc): HTMLElement {
   const srcName = doc.source === "mz" ? "RPG Maker MZ" : "RPG Maker MV";
-  const s = doc.summary;
   const chips = h("div", { style: "margin:6px 0 4px" });
-  const add = (label: string, n: number) => { if (n > 0) chips.appendChild(chip(label, n)); };
-  add("maps", s.maps); add("heroes", s.actors); add("skills", s.skills);
-  add("items", s.items); add("weapons", s.weapons); add("armor pieces", s.armors);
-  add("enemies", s.enemies); add("battle groups", s.troops);
-  add("common events", s.commonEvents); add("switches", s.switches); add("variables", s.variables);
-  add("pictures", s.pictures || 0); add("music and sound files", s.sounds || 0);
+  for (const [key, label] of SUMMARY_LABELS) {
+    const n = doc.summary[key] || 0;
+    if (n > 0) chips.appendChild(chip(countOf(n, label)));
+  }
 
   // Re-import banner (M6·A): only when a previous report existed and there's
   // something worth saying — a green "look what's new" when Atlas has learned to
@@ -343,6 +344,28 @@ function showReport(doc: ImportReportDoc, prev?: ImportReportDoc): void {
 // Entry points (wired from workspace.ts actions + boot.ts)
 // ---------------------------------------------------------------------------
 
+/** Choose a folder with the normal Windows dialog and import it. False = this
+ *  isn't the desktop app, so the page's own folder input has to do. */
+async function importPickedFolder(): Promise<boolean> {
+  const host = managerActive() ? activeManagerHost() : null;
+  if (!host || !host.pickRmFolder || !host.rmFolderScan || !host.rmFolderRead) return false;
+  const folder = await host.pickRmFolder();
+  if (!folder) return true; // cancelled
+  const read = host.rmFolderRead, scan = host.rmFolderScan;
+  await importFromSource(async () => {
+    let paths: string[];
+    try { paths = await scan(folder); }
+    catch { throw new Error("That folder isn't an RPG Maker MV or MZ project."); }
+    return fsSource(folder, {
+      listFiles: async () => paths,
+      readBytes: (path) => read(folder, path),
+      readText: async (path) => new TextDecoder().decode(await read(folder, path)),
+      join: (_root, rel) => rel,
+    });
+  });
+  return true;
+}
+
 /** Open the "which one" launcher: pick a folder or a .zip. The hidden inputs'
  *  change handlers (wired by initRmImport) do the actual work. */
 export function openRmImportWizard(): void {
@@ -366,7 +389,7 @@ export function openRmImportWizard(): void {
       h("p", { class: "dim" }, "Only your own project works — encrypted artwork is unlocked with the " +
         "project's own key. Your current project will be replaced, so use File ▸ Export first if you want to keep it.")),
     buttons: [
-      { label: "Choose Folder…", primary: true, onClick(close: any) { close(); pick("rm-import-folder"); } },
+      { label: "Choose Folder…", primary: true, onClick(close: any) { close(); void importPickedFolder().then((done) => { if (!done) pick("rm-import-folder"); }); } },
       { label: "Choose .zip File…", onClick(close: any) { close(); pick("rm-import-zip"); } },
       { label: "Cancel" },
     ],

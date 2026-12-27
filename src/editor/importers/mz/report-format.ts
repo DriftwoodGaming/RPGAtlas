@@ -38,13 +38,18 @@ export const PLUGIN_VERDICT_WORD: Record<ImportReportPlugin["verdict"], { icon: 
 // Text export
 // ---------------------------------------------------------------------------
 
-const SUMMARY_LABELS: [keyof ImportReportDoc["summary"], string][] = [
+export const SUMMARY_LABELS: [keyof ImportReportDoc["summary"], string][] = [
   ["maps", "maps"], ["actors", "heroes"], ["skills", "skills"], ["items", "items"],
   ["weapons", "weapons"], ["armors", "armor pieces"], ["enemies", "enemies"],
   ["troops", "battle groups"], ["commonEvents", "common events"],
   ["switches", "switches"], ["variables", "variables"],
   ["pictures", "pictures"], ["sounds", "music and sound files"],
 ];
+
+/** "1 map", "2 maps", "1 battle group"… */
+export function countOf(n: number, label: string): string {
+  return n + " " + (n !== 1 ? label : label === "heroes" ? "hero" : label === "enemies" ? "enemy" : label.replace(/s$/, ""));
+}
 
 /** `Date.now()` → a stable YYYY-MM-DD stamp (no locale/timezone surprises in a
  *  saved file or a test). */
@@ -70,7 +75,7 @@ export function reportDocToText(doc: ImportReportDoc): string {
   out.push("Here's everything that came along:");
   for (const [key, label] of SUMMARY_LABELS) {
     const n = doc.summary[key] || 0;
-    if (n > 0) out.push(`  • ${n} ${label}`);
+    if (n > 0) out.push("  • " + countOf(n, label));
   }
 
   const byKind = (k: ImportReportLine["kind"]) => doc.lines.filter((l) => l.kind === k);

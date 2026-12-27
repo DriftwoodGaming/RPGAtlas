@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { blocksWay, poseOf } from "../src/shared/event-page";
 
 const page = (over = {}) => ({ charset: "", priority: "same", through: false, commands: [], ...over });
-const running = (pages: any[], i: number) => ({ ev: { pages }, page: pages[i] });
+const running = (pages: ReturnType<typeof page>[], i: number) => ({ ev: { pages }, page: pages[i] });
 
 describe("events in the way", () => {
   const chicken = page({ charset: "chicken" });
