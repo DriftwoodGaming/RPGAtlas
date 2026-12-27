@@ -9,7 +9,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { PATCH_NOTES } from "../../js/patch-notes.js?v=115";
+import { PATCH_NOTES } from "../../js/patch-notes.js?v=116";
 import { editorI18n } from "./editor-state";
 import { $, h, field } from "./dom";
 import { modal } from "./modals";
@@ -141,8 +141,8 @@ export function openHelp() {
 <li><b>States</b>: poison / stun / regen-style battle effects, inflicted or cured by skills.</li>
 <li><b>Plugin Manager</b>: project-embedded JavaScript that runs at game boot, with map-load and per-frame hooks.</li>
 <li><b>Character Generator</b>: build original walking sprites; they appear in every sprite picker.</li>
-<li><b>Resource Manager</b>: browse every generated tile/character/battler and export PNGs.</li>
-<li><b>Your own art and sound</b>: bring files in with the <b>Asset Browser</b> (Tools menu). They are kept in your game's folder.</li>
+<li><b>Resource Manager</b>: look through the art you brought in, add an art pack, or save any built-in tile, character or battler as a PNG.</li>
+<li><b>Your own art and sound</b>: choose <b>Tools ▸ Open import-assets Folder…</b> and paste your files into the folder that fits. They come into your game by themselves.</li>
 </ul>
 <h3>Coming from RPG Maker MZ / MV?</h3>
 <ul>

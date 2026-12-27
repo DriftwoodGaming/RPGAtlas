@@ -38,8 +38,9 @@ and your exports. No external files to manage.
 
 ## The Resource Manager
 
-**Tools ▸ Resource Manager** lets you browse **every** generated tile, character, and battler in the
-engine, and **export them as PNGs** (including full sprite sheets). Handy for previews, promo images,
+**Tools ▸ Resource Manager** opens on **Your Art**, where you look after what you brought in, and
+**Art Packs**, which adds ready-made sets. The other tabs show **every** built-in tile, character, and
+battler, and **save them as PNGs** (including full sprite sheets). Handy for previews, promo images,
 or editing a sprite in an external tool and bringing it back as a custom asset.
 
 ---

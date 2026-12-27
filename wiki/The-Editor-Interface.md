@@ -182,7 +182,7 @@ control over what stacks on what, or to use the Overhead layer for things the pl
 | **Event Searcher** | Find message text or event names, or pick a switch, variable, item, map… and see everywhere it is used. The Database has a **Where used?** button that does the same |
 | **Check My Project** (Game menu) | Lists mistakes in your game, such as a door to a deleted map or an Autorun event that never ends. Click one to go and fix it |
 | **Playtest Inspector** (Game menu) | Shows your game's switches and variables while it runs, and lets you change them |
-| **Resource Manager** | Browse every generated tile/sprite/battler and export them as PNGs |
+| **Resource Manager** | Look after the art you brought in, add an art pack, or save any built-in tile, character or battler as a PNG |
 | **Character Generator** | Compose original walking sprites (skin/hair/outfit/style). See [Characters & Custom Assets](Characters-and-Custom-Assets) |
 
 ---

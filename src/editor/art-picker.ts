@@ -1,7 +1,7 @@
 /* RPGAtlas — src/editor/art-picker.ts
    Picking art by looking at it. `artSel` is the ordinary drop-down plus a
    Browse… button that opens a wall of thumbnails with search, the built-in art
-   and whatever came in through the import-assets folder or the Asset Browser.
+   and whatever came in through the import-assets folder.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -126,7 +126,7 @@ export function openArtPicker(kind: ArtKind, choices: () => Choices, current: st
   const search = h("input", { type: "search", placeholder: "Search…", oninput(e: any) { query = e.target.value; redraw(); } });
   const note = h("span", { class: "dim" }, importFolderAvailable()
     ? "Paste pictures into import-assets/" + FOLDER[kind] + " and they show up here."
-    : "Bring in your own with Tools ▸ Asset Browser.");
+    : "");
   const extra = h("div", { class: "art-extra" }, note);
   if (importFolderAvailable()) {
     extra.appendChild(h("button", { class: "mini", onclick() {

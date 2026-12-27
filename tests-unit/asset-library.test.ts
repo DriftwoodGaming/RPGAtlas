@@ -20,7 +20,9 @@ import {
   initAssetLibrary,
   libraryMetas,
   parseAssetKey,
-  removeAsset,
+  removeAssets,
+  discardAssets,
+  restoreAsset,
   renameAsset,
   rewriteAssetKey,
   slugName,
@@ -306,8 +308,25 @@ describe("embedded assets (file round-trip)", () => {
   });
   it("cleans up after a delete", async () => {
     await importAssets([{ blob: png("z"), name: "gone.png", type: "enemies" }], { probe: noProbe });
-    await removeAsset("asset:enemies/gone");
+    await removeAssets(["asset:enemies/gone"]);
     expect(libraryMetas()).toHaveLength(0);
     expect(store.metas.size).toBe(0);
+  });
+  it("restores lost bytes under the same key", async () => {
+    await importAssets([{ blob: png("old"), name: "hero.png", type: "characters", relPath: "assets/characters/hero.png" }], { probe: noProbe });
+    const meta = await restoreAsset("asset:characters/hero", png("new"), {}, { probe: noProbe });
+    expect(meta!.key).toBe("asset:characters/hero");
+    expect(meta!.relPath).toBeUndefined(); // the store picks the file again
+    expect(await (await store.get("asset:characters/hero"))!.text()).toBe("new");
+    expect(await restoreAsset("asset:characters/nobody", png("x"))).toBeNull();
+  });
+  it("discards through the store when it can move files, else just forgets", async () => {
+    await importAssets([{ blob: png("a"), name: "a.png", type: "enemies" }, { blob: png("b"), name: "b.png", type: "enemies" }], { probe: noProbe });
+    await discardAssets(["asset:enemies/a"]);
+    const seen: string[] = [];
+    (store as any).discard = async (keys: string[]) => { for (const key of keys) { seen.push(key); await store.remove(key); } };
+    await discardAssets(["asset:enemies/b"]);
+    expect(seen).toEqual(["asset:enemies/b"]);
+    expect(libraryMetas()).toHaveLength(0);
   });
 });

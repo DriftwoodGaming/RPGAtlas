@@ -90,7 +90,7 @@ import { initPerfHud } from "./perf-hud.js";
 import { initTouchControls } from "./touch-controls.js";
 import { Renderer } from "../renderer/index.js";
 import { initAssetLibrary } from "../shared/asset-library.js";
-import { createDefaultAssetStore } from "../platform/default-asset-store.js";
+import { createPlaytestAssetStore } from "../platform/default-asset-store.js";
 // Side effect: registers window.AtlasAudioDeck, the seam js/sfx.js routes
 // "asset:" music/sound references through (Phase 6 audio v2).
 import "../shared/audio-deck.js";
@@ -292,12 +292,11 @@ async function boot(): Promise<void> {
   initScreen();
   initTouchControls();
   Assets.registerCustomChars(ctx.proj.customChars);
-  // Device asset library (Phase 6): the playtest player resolves the same
-  // library the editor imported into (shared IndexedDB origin in the browser,
-  // shared app-data dir under Tauri). Standalone exports carry their assets
-  // embedded (RPGATLAS_ASSETS) and skip the library entirely.
+  // Imported art and sound (Phase 6): a playtest reads the library the editor
+  // imports into, which is inside the open game's folder. Standalone exports
+  // carry their assets embedded (RPGATLAS_ASSETS) and skip the library entirely.
   if (!(window as any).RPGATLAS_ASSETS) {
-    await initAssetLibrary(await createDefaultAssetStore());
+    await initAssetLibrary(await createPlaytestAssetStore());
   }
   await Promise.all([Assets.loadIconSet(ctx.proj.assets.icons), Assets.loadExternalAssets(ctx.proj)]);
   Plugins.runAll();

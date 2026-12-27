@@ -5,6 +5,20 @@
 export const PATCH_NOTES = [
   {
     date: "December 27, 2026",
+    title: "Your own characters show up in playtests, and there is one way to add art",
+    summary:
+      "Pictures and sounds you add now work when you playtest, and the import-assets folder is the only place to put them.",
+    items: [
+      "Fixed: a playtest showed the standard hero instead of your own sprite sheet. Faces, monsters, tiles, pictures and sounds you added were missing there too.",
+      "To add art or sound, choose Tools, Open import-assets Folder, and paste your files. That is now the only way, so the Asset Browser is gone.",
+      "The Resource Manager opens on a new Your Art tab: see everything you added, search it, rename it, remove what your game doesn't use, and see which files need help.",
+      "The ready-made tile sets moved to the new Art Packs tab beside it.",
+      "If your game loses its copy of a picture that is still in import-assets, RPGAtlas puts it back by itself.",
+      "The note in a game's assets folder used to say you could add files there. It now points to import-assets.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
     title: "A right-click menu for trees and blocks, and no more squashed trees",
     summary:
       "Right-click any prop or block for everything you can do with it, and choose how flat pictures are shown on 3D maps.",

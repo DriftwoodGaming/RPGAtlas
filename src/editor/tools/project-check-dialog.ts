@@ -8,6 +8,7 @@ import { h } from "../dom";
 import { modal } from "../modals";
 import { checkProject, type Finding } from "../../shared/project-check";
 import { assetUrlSync, isAssetKey, libraryCatalog, usedAssetKeys } from "../../shared/asset-library";
+import { folderForType } from "../importers/import-rules";
 import { canGoTo, goToPlace } from "./go-to-place";
 
 /** checkProject, plus pictures and sounds missing from the asset library. */
@@ -18,7 +19,8 @@ export function projectFindings(): Finding[] {
       if (isAssetKey(key) && assetUrlSync(key) == null)
         found.unshift({
           level: "problem", place: { label: "Assets" },
-          text: "“" + key.replace(/^asset:/, "") + "” is used in your game but isn't in this device's Asset Browser.",
+          text: "“" + key.replace(/^asset:[^/]+\//, "") + "” is used in your game, but its file is gone. Put it in " +
+            folderForType(key.replace(/^asset:/, "").split("/")[0]) + " again.",
         });
   } catch { /* no asset library in this session — the rest still counts */ }
   return found;

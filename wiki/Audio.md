@@ -3,7 +3,7 @@
 RPGAtlas comes with its own songs, jingles, sound effects and background sounds. You can use them in
 any game you make. The engine makes them itself while the game runs, so they add **no audio files**
 to your export. You can also **import your own OGG, MP3 or WAV files** (see
-[The Asset Browser](The-Asset-Browser)) and use them in all the same places. An export only includes
+[Adding Your Own Art and Music](Adding-Your-Own-Art-and-Music)) and use them in all the same places. An export only includes
 the files your game uses.
 
 ---
@@ -48,8 +48,9 @@ Click a song to play it and click it again to stop. **Stop everything** makes it
 
 ## Your own audio: the four roles
 
-Audio you import gets a role. RPGAtlas guesses it from the file name, and you can change it on the
-file's card in the Asset Browser.
+Audio you bring in gets a role, and the folder you paste it into decides which: `music` is BGM,
+`ambience` is BGS, and `sounds` is SE. A file in `sounds` with **jingle**, **fanfare** or **victory** in
+its name becomes an ME.
 
 | Role | Meaning | Where it shows up |
 |---|---|---|

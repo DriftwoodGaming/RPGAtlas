@@ -18,7 +18,6 @@
 - [Battles & States](Battles-and-States)
 - [Characters & Custom Assets](Characters-and-Custom-Assets)
 - [Adding Your Own Art and Music](Adding-Your-Own-Art-and-Music)
-- [The Asset Browser](The-Asset-Browser)
 - [Audio](Audio)
 
 **Play together (online)**

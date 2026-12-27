@@ -44,7 +44,7 @@ import { initAutotileUI, renderAutotileBar, stepBrush } from "./map-editor/autot
 import { syncAutotileRegistry } from "./autotile-store";
 import { initRmImport } from "./importers/rm-import-wizard";
 import { consumeEmbeddedAssets, initAssetLibrary } from "../shared/asset-library";
-import { createDefaultAssetStore } from "../platform/default-asset-store";
+import { createDefaultAssetStore, noteOpenRoot } from "../platform/default-asset-store";
 import { ProjectAssetStore } from "../platform/project-asset-store";
 // Project Harbor H2: the desktop Project Manager launcher. managerActive() gates
 // the whole pre-boot screen behind isTauri (or the H2·D ?fakehost test hook), so
@@ -170,6 +170,7 @@ export async function bootWithProject(project: any) {
   // per-project store. openFolderRoot() is bound by the manager before boot; it is
   // null on the pure browser build, so that path stays the IndexedDB store, unchanged.
   const folderRoot = openFolderRoot();
+  noteOpenRoot(folderRoot); // so a playtest finds this game's art
   const store = folderRoot
     ? new ProjectAssetStore(folderRoot, activeManagerHost())
     : await createDefaultAssetStore();

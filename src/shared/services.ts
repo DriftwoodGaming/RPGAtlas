@@ -89,7 +89,12 @@ export interface AssetStore {
   /** Optional: new bytes for an asset that keeps its key and its file. Absent →
    *  the caller uses put(), which overwrites by key. */
   replace?(meta: AssetMeta, blob: Blob): Promise<void>;
+  /** Forget an asset. Its file in the game's folder stays where it is. */
   remove(key: string): Promise<void>;
+  /** Optional: forget assets because the person took them out of their game. Their
+   *  files are moved out of the way too, or the next scan would find them again.
+   *  The index is written once. Absent → the caller uses remove(). */
+  discard?(keys: string[]): Promise<void>;
   /** Update metadata (tags/kind/meta) without touching the blob. */
   setMeta(meta: AssetMeta): Promise<void>;
 }

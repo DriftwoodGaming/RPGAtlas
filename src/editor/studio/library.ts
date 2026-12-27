@@ -20,7 +20,7 @@ import { importAutotile } from "../map-editor/autotile-ui";
 import { autotileSwatch, deleteAutotile, ensureAutotiles } from "../autotile-store";
 import { stamps, deleteStamp } from "../advanced/adv-stamps";
 import { advState } from "../advanced/adv-state";
-import { openAssetBrowser } from "../tools/asset-browser";
+import { importFolderAvailable, revealImportAssets } from "../tools/import-folder";
 import { CATEGORY_LABEL_KEY, CATEGORY_ORDER, filterTileIds, type TileCategory } from "../../shared/tile-categories";
 import { PROP_THEMES, SHELF_GROUPS, propFromTile, shelfItems, standsUp, type PropTheme, type ShelfGroup, type ShelfItem } from "../../shared/piece-library";
 import { groupIdOf, isAutotileId, tileIdOf } from "../../shared/autotile-registry";
@@ -256,7 +256,7 @@ function noTiles() {
   return kind !== "mine" || query ? empty("No tiles match your search.") : noImports();
 }
 function noImports() {
-  return h("div", { class: "lib-empty" }, h("p", { class: "dim" }, t("Pictures you import show up here.")), h("button", { onclick: () => openAssetBrowser() }, t("Asset Browser…")));
+  return h("div", { class: "lib-empty" }, h("p", { class: "dim" }, t("Pictures you import show up here.")), importFolderAvailable() ? h("button", { onclick() { void revealImportAssets().catch((e: any) => alert(String((e && e.message) || e))); } }, t("Open import-assets Folder…")) : null);
 }
 
 export function mountLibrary(): HTMLElement {

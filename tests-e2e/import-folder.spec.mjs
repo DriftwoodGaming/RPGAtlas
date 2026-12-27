@@ -36,6 +36,24 @@ const paste = (page, root, relPath, w, h, color) => page.evaluate(([root, relPat
 
 const comeBack = (page) => page.evaluate(() => window.dispatchEvent(new Event("focus")));
 
+const BARMAID = "asset:characters/barmaid";
+const keys = (page, root) => page.evaluate((r) => window.__ATLAS_TEST_HOST__.readAssetIndex(r).map((m) => m.key).sort(), root);
+/** The game's own files under assets/characters. */
+const copies = (page, root) => page.evaluate((r) =>
+  Object.keys(JSON.parse(localStorage.getItem("atlas.fakehost.assetfiles"))[r] || {}).filter((rel) => rel.startsWith("assets/characters/")), root);
+
+/** Give the first actor the pasted sprite, and wait until the game is saved. */
+async function useBarmaid(page) {
+  await page.keyboard.press("F1");
+  await page.locator(".dbtabs-vert button", { hasText: /^Actors$/ }).click();
+  await page.locator(".artsel select").first().selectOption(BARMAID);
+  for (const x of await page.locator(".toast-x").all()) await x.click(); // they lie over the OK button
+  await page.locator(".db-modal .modal-btns button").first().click();
+  await expect(page.locator(".db-modal")).toHaveCount(0);
+  await expect.poll(() => page.evaluate((key) =>
+    JSON.parse(localStorage.getItem("rpgatlas_project")).actors[0].charset === key, BARMAID), { timeout: 10_000 }).toBe(true);
+}
+
 test.describe("import-assets folder", () => {
   test("pasted art arrives by itself and can be picked", async ({ page }) => {
     const root = await newGame(page, "Drop");
@@ -76,8 +94,102 @@ test.describe("import-assets folder", () => {
     await comeBack(page);
     await expect.poll(async () => { const all = await index(); return all.length === 1 && all[0][0] === key && all[0][1] !== hash; }, { timeout: 20_000 }).toBe(true);
     await page.locator("#menus .menu-label", { hasText: "Tools" }).click();
-    await page.locator(".menu-item", { hasText: "Asset Browser" }).click();
-    await expect(page.locator(".ab-problems")).toContainText("sketch.psd");
+    await page.locator(".menu-item", { hasText: "Resource Manager" }).click();
+    await expect(page.locator(".my-problems")).toContainText("sketch.psd");
+  });
+
+  test("a pasted character is what a playtest shows", async ({ page }) => {
+    test.setTimeout(60_000);
+    const root = await newGame(page, "Barmaid");
+    await paste(page, root, "import-assets/actors/barmaid.png", 144, 192, "#884422");
+    await comeBack(page);
+    await expect.poll(() => keys(page, root), { timeout: 20_000 }).toEqual([BARMAID]);
+    await useBarmaid(page);
+
+    // The playtest window has no editor in it: only the game's folder to read from.
+    const game = await page.context().newPage();
+    await game.addInitScript(() => {
+      const read = (what) => JSON.parse(localStorage.getItem("atlas.fakehost." + what) || "{}");
+      window.__ATLAS_TEST_HOST__ = {
+        assetIndexRead: async (r) => read("assetindex")[r] || "[]",
+        assetRead: async (r, rel, hash) => {
+          const data = rel ? ((read("assetfiles")[r] || {})[rel] || {}).data : (read("assetcache")[r] || {})[hash];
+          return data ? { data, mime: "image/png" } : null;
+        },
+      };
+    });
+    await game.goto("/play.html");
+    await expect.poll(() => game.evaluate((key) => window.Assets ? window.Assets.charsetIndex(key) : -1, BARMAID), { timeout: 20_000 }).toBeGreaterThanOrEqual(0);
+    await expect.poll(() => game.evaluate((key) => {
+      const c = window.Assets.charFrameCanvas(window.Assets.charsetIndex(key), 0, 1);
+      return Array.from(c.getContext("2d").getImageData(14, 40, 1, 1).data).join();
+    }, BARMAID)).toBe("136,68,34,255");
+  });
+
+  test("a picture the game lost its copy of is put back", async ({ page }) => {
+    test.setTimeout(60_000);
+    const root = await newGame(page, "Lost");
+    // Pasted into assets/ first, as the old note there said...
+    await paste(page, root, "assets/characters/barmaid.png", 144, 192, "#884422");
+    await comeBack(page);
+    await expect.poll(() => keys(page, root), { timeout: 20_000 }).toEqual([BARMAID]);
+    await useBarmaid(page);
+    // ...then moved to import-assets.
+    await paste(page, root, "import-assets/actors/barmaid.png", 144, 192, "#884422");
+    await page.evaluate((r) => window.__ATLAS_TEST_HOST__.deleteAssetFile(r, "assets/characters/barmaid.png"), root);
+    await comeBack(page);
+    await expect.poll(() => copies(page, root), { timeout: 20_000 }).toHaveLength(1);
+    expect(await keys(page, root)).toEqual([BARMAID]);
+
+    // The list itself was emptied while the game still uses her (what happened to a real game).
+    await page.evaluate((r) => {
+      const all = JSON.parse(localStorage.getItem("atlas.fakehost.assetindex"));
+      all[r] = "[]";
+      localStorage.setItem("atlas.fakehost.assetindex", JSON.stringify(all));
+      const files = JSON.parse(localStorage.getItem("atlas.fakehost.assetfiles"));
+      for (const rel of Object.keys(files[r])) if (rel.startsWith("assets/characters/")) delete files[r][rel];
+      localStorage.setItem("atlas.fakehost.assetfiles", JSON.stringify(files));
+    }, root);
+    await page.goto("/index.html?fakehost");
+    await page.locator(".pm-recent", { hasText: "Lost" }).click();
+    await expect.poll(() => keys(page, root), { timeout: 20_000 }).toEqual([BARMAID]);
+    expect(await copies(page, root)).toHaveLength(1);
+  });
+
+  test("Your Art renames a thing everywhere, and only removes what nothing uses", async ({ page }) => {
+    test.setTimeout(60_000);
+    const root = await newGame(page, "Tidy");
+    await paste(page, root, "import-assets/actors/barmaid.png", 144, 192, "#884422");
+    await paste(page, root, "import-assets/enemies/imp.png", 96, 96, "#446622");
+    await comeBack(page);
+    await expect.poll(() => keys(page, root), { timeout: 20_000 }).toEqual([BARMAID, "asset:enemies/imp"]);
+    await useBarmaid(page);
+    await page.locator("#menus .menu-label", { hasText: "Tools" }).click();
+    await page.locator(".menu-item", { hasText: "Resource Manager" }).click();
+    const cell = (key) => page.locator(`.resource-modal .res-cell[data-key="${key}"]`);
+    await expect(cell(BARMAID)).toContainText("in your game");
+    await expect(cell(BARMAID).locator("button", { hasText: "Remove" })).toHaveCount(0);
+
+    await cell(BARMAID).locator("button", { hasText: "Rename" }).click();
+    await page.locator('.modal input[type="text"]').last().fill("azrael");
+    await page.locator(".overlay").last().locator("button", { hasText: "OK" }).click();
+    await expect(cell("asset:characters/azrael")).toContainText("in your game");
+
+    await cell("asset:enemies/imp").locator("button", { hasText: "Remove" }).click();
+    await page.locator(".overlay").last().locator("button", { hasText: "OK" }).click();
+    await expect(cell("asset:enemies/imp")).toHaveCount(0);
+    // It stays away although its file is still in the folder, and nothing else came back.
+    await page.locator(".resource-modal button", { hasText: "Look Again" }).click();
+    await expect(page.locator(".resource-modal")).toContainText("Nothing new.", { timeout: 20_000 });
+    expect(await keys(page, root)).toEqual(["asset:characters/azrael"]);
+    // Taken out of the folder and pasted in again, it is welcome.
+    const gone = "import-assets/enemies/imp.png";
+    await page.evaluate(([r, f]) => window.__ATLAS_TEST_HOST__.deleteAssetFile(r, f), [root, gone]);
+    await page.locator(".resource-modal button", { hasText: "Look Again" }).click();
+    await expect(page.locator(".resource-modal")).toContainText("Nothing new.");
+    await paste(page, root, gone, 96, 96, "#446622");
+    await comeBack(page);
+    await expect(cell("asset:enemies/imp")).toBeVisible({ timeout: 20_000 });
   });
 });
 

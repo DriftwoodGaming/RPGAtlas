@@ -1,16 +1,15 @@
 /* RPGAtlas — src/editor/console/commands-data.ts
-   Console commands: bulk data & asset operations — database tables as JSON
-   (export/import), folder-scale asset import, and the editor-translation
+   Console commands: bulk data operations — database tables as JSON
+   (export/import) and the editor-translation
    parity check. The painful-through-dialogs bulk work.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { downloadBlob } from "../../../js/editor/project-io.js";
 import { EDITOR_LOCALE_MESSAGES } from "../../../js/editor/i18n.js";
-import { Assets, editorState as S, editorHooks } from "../editor-state";
+import { editorState as S, editorHooks } from "../editor-state";
 import { touch } from "../persistence";
-import { importAssets, libraryImageEntries, type ImportItem } from "../../shared/asset-library";
-import { registerConsoleCommand, done, fail, text, table, type ConsoleBlock } from "./registry";
+import { registerConsoleCommand, done, fail, text, type ConsoleBlock } from "./registry";
 
 // Database tables addressable from the console. Import stays limited to these
 // flat lists — maps travel via full project files, which run the migrator.
@@ -100,41 +99,6 @@ registerConsoleCommand({
       text("✓ Imported " + parsed.length + " " + key + " (replaced the previous " + before + ").", "ok"),
       text("This replaced the whole table and can't be undone — “data export " + key + "” beforehand is your backup.", "dim"),
     ], { table: key, imported: parsed.length, replaced: before });
-  },
-});
-
-const IMAGE_TYPES = ["characters", "facesets", "enemies", "tilesets", "pictures"];
-
-registerConsoleCommand({
-  name: "assets import",
-  group: "Data",
-  summary: "Batch-import image or audio files into the asset library",
-  usage: "assets import <type>",
-  args: [{ name: "type", hint: "audio, or an image type: " + IMAGE_TYPES.join(", "), required: true }],
-  async run(args) {
-    const type = args[0].toLowerCase();
-    if (type !== "audio" && !IMAGE_TYPES.includes(type)) {
-      return fail("Pick what these files are: audio, " + IMAGE_TYPES.join(", ") + ". Example: assets import characters");
-    }
-    const files = await pickFiles({
-      accept: type === "audio" ? "audio/*,.ogg,.mp3,.wav,.m4a,.flac" : "image/*",
-      multiple: true,
-    });
-    if (!files) return done([text("Import cancelled — nothing changed.", "dim")]);
-    const items: ImportItem[] = files.map((f) => ({
-      blob: f,
-      name: f.name,
-      type: type === "audio" ? undefined : (type as any),
-    }));
-    const metas = await importAssets(items);
-    // Live-register image entries so tile/character pickers see them without a reload.
-    await Assets.registerExternalAssets(libraryImageEntries(), S.proj);
-    const rows = metas.map((m: any) => [m.name, m.type, m.w ? m.w + "×" + m.h : m.dur ? m.dur.toFixed(1) + "s" : "", Math.round((m.bytes || 0) / 1024) + " KB"]);
-    return done([
-      text("✓ Imported " + metas.length + " file" + (metas.length === 1 ? "" : "s") + " into the library (duplicates are detected and reused).", "ok"),
-      table(["Name", "Type", "Size", "Bytes"], rows),
-      text("They're now available in the Asset Browser and all pickers.", "dim"),
-    ], { imported: metas.map((m: any) => ({ key: m.key, name: m.name, type: m.type })) });
   },
 });
 

@@ -56,7 +56,7 @@ stuck.
 | Enemies and Troops | Enemies and battle groups |
 | States (poison, stun, buffs…) | **States** |
 | Common Events | Common Events |
-| Tilesets, characters, faces, enemies, icons, pictures and audio files | Pieces in your **Asset Browser**, already in use |
+| Tilesets, characters, faces, enemies, icons, pictures and audio files | Pictures and sounds in your game, already in use |
 | Switches and Variables (with their names) | Switches and Variables |
 | System settings (title, party, starting position, sounds) | **Database ▸ System** |
 | Animations (MV sheet animations) | Real flipbook battle animations |
@@ -133,7 +133,7 @@ The pictures and sounds your game uses come along by themselves:
 - **Pictures**, battle backgrounds, scrolling backgrounds, battle animations and the **title picture**.
 - **Music, background sounds and sound effects.**
 
-They land in the [Asset Browser](The-Asset-Browser), tagged **rpg-maker**. Files your game never uses
+They are listed in **Tools ▸ Resource Manager ▸ Your Art**, tagged **rpg-maker**. Files your game never uses
 are left where they are. If a file is missing, the report says so, and you can add it by hand.
 
 An RPG Maker map starts out flat, the way you made it. Press **Play it in 3D** under the map to give it

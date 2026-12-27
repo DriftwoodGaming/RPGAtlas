@@ -362,7 +362,7 @@ chance — great for foliage, rubble, and clutter.</li>
 
 <h3>Part 5 — Turn a tile sheet into a smart terrain</h3>
 <ol>
-<li>Import a tile sheet first (see the wiki's <b>Asset Browser</b> page), then open
+<li>Paste a tile sheet into <b>import-assets/tilesets</b> first (Tools ▸ Open import-assets Folder…), then open
 <b>Advanced ▸ Terrain &amp; Autotile Studio…</b>.</li>
 <li>Follow its five steps — <b>Source, Layout, Terrain Types, Rules, Preview</b> — it
 auto-detects common arrangements (A2 terrain, animated A1 water, fences, walls, roofs).</li>

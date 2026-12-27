@@ -276,6 +276,14 @@ function makeFakeHost(): FakeHost {
         setCache(all);
       }
     },
+    async assetSetAside(root, relPath) {
+      const all = files();
+      const rec = all[root]?.[relPath];
+      if (!rec) return;
+      all[root][".atlas/removed/" + leafOf(relPath)] = rec;
+      delete all[root][relPath];
+      setFiles(all);
+    },
     async assetsScan(root) {
       // Mirror the native scan: only files directly under assets/<knownType>/ with a
       // known image/audio extension (so the README and stray files are skipped).
@@ -294,7 +302,7 @@ function makeFakeHost(): FakeHost {
       return out;
     },
     async ensureAssetsReadme(root) {
-      const readmeRel = "assets/READ ME — how to add assets.txt";
+      const readmeRel = "assets/READ ME — use import-assets instead.txt";
       const all = files();
       const rootFiles = all[root] || (all[root] = {});
       if (!rootFiles[readmeRel]) {

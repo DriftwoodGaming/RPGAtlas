@@ -38,6 +38,12 @@ export const IMPORT_FOLDERS: ImportFolder[] = [
   { id: "sounds", what: "Sound effects: doors, swords, coins.", also: ["sound", "se", "sfx", "soundeffects", "me", "jingles"], audio: true },
 ];
 
+/** Where in import-assets/ a kind of library asset comes from. */
+export function folderForType(type: string): string {
+  const folder = ({ characters: "actors", facesets: "faces", audio: "music or sounds" } as Record<string, string>)[type] || type;
+  return IMPORT_ROOT + "/" + folder;
+}
+
 const BY_NAME = new Map<string, ImportFolder>();
 for (const folder of IMPORT_FOLDERS) {
   for (const name of [folder.id, ...folder.also]) BY_NAME.set(name, folder);
@@ -123,9 +129,40 @@ export interface ImportPlan {
   problems: { relPath: string; why: string }[];
 }
 
+/** What became of the art we brought in, for deciding whether to do it again. */
+export interface KeptArt {
+  /** Every asset key the game's library knows. */
+  known: Set<string>;
+  /** The known ones whose own file is gone from the game's folder. */
+  lost: Set<string>;
+  /** Keys the game uses. Only asked for when something isn't known any more. */
+  used: () => Set<string>;
+}
+
+/** Did the game lose its copy of a part? Either the copy's file is gone, or the
+ *  library forgot it while the game still uses it. Art that was removed and isn't
+ *  used anywhere stays removed. */
+export function lostItsCopy(key: string | number, kept: KeptArt): boolean {
+  if (typeof key !== "string" || !key.startsWith("asset:")) return false;
+  return kept.known.has(key) ? kept.lost.has(key) : kept.used().has(key);
+}
+
+/** Notes about files that left the folder and whose art was removed from the game.
+ *  Dropping them lets the same file be brought in again later. */
+export function finishedNotes(book: ImportBook, files: ImportFile[], known: Set<string>): string[] {
+  const here = new Set(files.map((f) => f.relPath));
+  return Object.keys(book).filter((rel) => {
+    const parts = Object.values(book[rel].parts || {});
+    return !here.has(rel) && parts.every((key) => typeof key === "string" && key.startsWith("asset:") && !known.has(key));
+  });
+}
+
 /** Compare the folder with what was brought in before. A file that vanished is
- *  no concern of ours: the game keeps its own copy. */
-export function planImport(files: ImportFile[], recordFor: (file: SortedFile) => ImportRecord | undefined): ImportPlan {
+ *  no concern of ours: the game keeps its own copy. A file whose copy was lost
+ *  is brought in again. */
+export function planImport(
+  files: ImportFile[], recordFor: (file: SortedFile) => ImportRecord | undefined, kept?: KeptArt,
+): ImportPlan {
   const todo: SortedFile[] = [];
   const problems: ImportPlan["problems"] = [];
   for (const file of files) {
@@ -136,7 +173,8 @@ export function planImport(files: ImportFile[], recordFor: (file: SortedFile) =>
     // A server that lists names only gives no size or date: known is known.
     const same = known && (file.size == null || known.size === file.size) &&
       (file.mtimeMs == null || known.mtime === file.mtimeMs);
-    if (!same) todo.push(sorted);
+    const lost = !!kept && !!known && Object.values(known.parts || {}).some((key) => lostItsCopy(key, kept));
+    if (!same || lost) todo.push(sorted);
   }
   const order = (f: SortedFile) => IMPORT_FOLDERS.indexOf(f.folder);
   todo.sort((a, b) => order(a) - order(b) || a.relPath.localeCompare(b.relPath, undefined, { numeric: true }));

@@ -40,6 +40,8 @@ infinite. Copy your game's folder at milestones.
   fits**: `tilesets`, `actors`, `faces`, `enemies` and so on.
 - Pictures must be PNG, WebP or JPG. Sounds must be OGG, MP3, WAV, M4A or FLAC.
 - **Switch back to RPGAtlas** after pasting. It brings new files in when its window comes to the front.
+- **Tools ▸ Resource Manager ▸ Your Art** lists files that need help, with the reason. **Look Again** there
+  tries once more, and puts back anything your game uses but lost.
 - The whole guide is in [Adding Your Own Art and Music](Adding-Your-Own-Art-and-Music).
 
 ### The player can walk through a wall (or can't cross a bridge)

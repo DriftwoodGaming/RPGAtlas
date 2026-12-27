@@ -44,7 +44,7 @@ or FLAC.
 - **Faces find their character.** Give a face the same name as a character, and that
   character uses it.
 - **Folders become tags.** Make a folder inside `tilesets` called `castle`, and everything in
-  it is tagged *castle*, so you can find it again in the Asset Browser.
+  it is tagged *castle*, so you can find it again with the search box.
 
 To say how a **tile** behaves, end its name with `.pass` (people can walk on it), or
 `.terrain` (it is ground, and the Auto layer treats it that way): `bridge.pass.png`,
@@ -56,8 +56,41 @@ Save the picture again **under the same name** in the same folder. It changes ev
 your game: every map, every event, every menu.
 
 Your game keeps its own copy of everything, so you can tidy up `import-assets` whenever you
-like. Taking a file out of the folder does not take it out of your game. To do that, delete it
-in the [Asset Browser](The-Asset-Browser).
+like. Taking a file out of the folder does not take it out of your game. To do that, use
+**Your Art**, below.
+
+## Looking after your art
+
+**Tools ▸ Resource Manager** opens on **Your Art**: everything you brought into this game. Search
+it, or choose one kind from the list.
+
+- **Rename** gives a thing a new name. Everything in your game that uses it follows along.
+- **Remove** takes a thing out of your game. If your game uses it, the card says **in your game**
+  instead, so you can't break anything by accident. Choose something else there first.
+- **Remove Not Used…** clears out everything your game doesn't use, in one go.
+
+Removing something never touches the file in `import-assets`. If you want it back, take the
+file out of the folder, switch to RPGAtlas for a moment, and paste it in again.
+
+## Ready-made art packs
+
+The **Art Packs** tab in the Resource Manager adds a whole set with one click. All four are free to
+use for anything (CC0):
+
+- **Driftwood Starter**: recoloured ground, four villagers, three monsters, songs, rain and jingles.
+- **World Map Deluxe**: 48 tiles for a map of the whole world, with roads, towns, ruins and an oasis.
+- **Village & Countryside Deluxe**: 80 tiles for villages: paths, buildings, trees, fences and gates.
+- **Dungeon Depths Deluxe**: 48 tiles for dungeons: floors, coloured water, stone walls and things
+  that hang from the ceiling.
+
+**Remove** takes a pack out again and leaves the pieces your game uses. **Add a Pack List…** reads
+packs from a web address. Check the licence on each card before you use somebody else's pack.
+
+## Battle effects from Aseprite
+
+Export the sprite sheet as a `.png` with its `.json`, and paste both into `animations`, with the same
+name. The frame tags you made come along, with their speed. In **Database ▸ Animations**, choose the
+sheet, then a **Frame tag**.
 
 ## Choosing art by looking at it
 
@@ -73,18 +106,18 @@ game has its own. **Tools ▸ Open import-assets Folder…** takes you there.
 
 ## If something doesn't show up
 
-Open **Tools ▸ Asset Browser**. Files that need help are listed at the top, each with the
-reason: for example a Photoshop file that has to be saved as a PNG first, or a picture that is
-empty. Click **Scan for New Files** to look again.
+Open **Tools ▸ Resource Manager**. Files that need help are listed at the top of **Your Art**, each
+with the reason: for example a Photoshop file that has to be saved as a PNG first, or a picture that
+is empty. Click **Look Again** to try once more.
 
-If you pasted something into the wrong folder, delete it in the Asset Browser and paste it
-into the right one.
+If you pasted something into the wrong folder, remove it in Your Art and move the file to the right
+folder.
 
-## The `assets` folder in a desktop game
+## What is the `assets` folder for?
 
 A game folder also has an `assets/` folder. That is your game's own store, and RPGAtlas looks
-after it. You can still put finished files straight in there if you like to manage everything
-yourself: they are used exactly where they are, and never cut up or cleaned.
+after it. **You don't need to put anything there.** Always use `import-assets`. If a file your game
+uses goes missing from `assets/` and you still have it in `import-assets`, RPGAtlas puts it back.
 
 Because every picture and sound is inside the game's folder, you can zip the folder, move it
 to another computer, and open it there with all your art and music.
@@ -92,4 +125,4 @@ to another computer, and open it there with all your art and music.
 > Only use art you made yourself or that you are allowed to use. If somebody else made it,
 > say thank you in your game's credits.
 
-**Next:** [The Asset Browser →](The-Asset-Browser)
+**Next:** [Audio →](Audio)

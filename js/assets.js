@@ -857,6 +857,24 @@ const Assets = (() => {
     if (fresh.length) preparedExternal = (preparedExternal || []).concat(await prepareExternalAssets(fresh));
     return bindExternalAssets(project);
   }
+  // Imported art that was taken out of the game leaves every list at once.
+  function forgetExternalAssets(keys, project) {
+    const gone = new Set(keys);
+    const mine = (item) => gone.has(assetKey(item.type, item.name)) && /^blob:/.test(item.src);
+    preparedExternal = (preparedExternal || []).filter((item) => !mine(item));
+    for (const key of gone) {
+      const item = externalByKey.get(key);
+      if (!item) continue;
+      externalByKey.delete(key);
+      external[item.type] = external[item.type].filter((other) => other !== item);
+      if (item.type === "facesets") faceByName.delete(item.name);
+      const pose = charsets.findIndex((c) => c.key === key);
+      if (pose >= 0) charsets.splice(pose, 1);
+      const enemy = ENEMY_TYPES.indexOf(key);
+      if (enemy >= 0) ENEMY_TYPES.splice(enemy, 1);
+    }
+    return bindExternalAssets(project); // art that ships with RPGAtlas under the same name comes back
+  }
   function collectUsedExternalKeys(project) {
     const used = new Set();
     const use = (key) => { if (externalByKey.has(key)) used.add(key); };
@@ -921,7 +939,7 @@ const Assets = (() => {
     charsets, charsetIndex, drawChar, charFrameCanvas, faceCanvas, charSheetCanvas,
     HAIR_STYLES, CHARACTER_ART_STYLES, CHARACTER_BODY_TYPES, CHARACTER_OUTFITS, CHARACTER_ACCESSORIES,
     humanPreviewCanvas, humanPortraitCanvas, registerHuman, removeCharset, registerCustomChars,
-    ENEMY_TYPES, enemyCanvas, enemySize, SCENES, sceneCanvas, sceneUrl, sceneForTile, assetLabel, loadExternalAssets, bindExternalAssets, registerExternalAssets, exportUsedExternalAssets,
+    ENEMY_TYPES, enemyCanvas, enemySize, SCENES, sceneCanvas, sceneUrl, sceneForTile, assetLabel, loadExternalAssets, bindExternalAssets, registerExternalAssets, forgetExternalAssets, exportUsedExternalAssets,
     get artVersion() { return artVersion; },
     ICON_SIZE, BASE_ICON_COUNT, get ICON_COUNT() { return iconCount; }, loadIconSet, iconSpan, iconHtml, iconCanvas,
     inputGlyphCanvas, inputGlyphDataUrl, inputGlyphHtml,

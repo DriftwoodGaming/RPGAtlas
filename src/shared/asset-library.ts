@@ -529,42 +529,66 @@ export async function replaceAsset(
   if (store.replace) await store.replace(next, blob);
   else await store.put(next, blob);
   metas = metas.map((m) => (m.key === key ? next : m));
-  const url = urls.get(key);
   if (next.type !== "audio") makeUrl(key, blob);
-  else if (url) { URL.revokeObjectURL(url); urls.delete(key); } // fetched again when next played
+  else dropUrl(key); // fetched again when next played
   publish();
   return next;
 }
 
-/** Delete an asset (store + catalog + published entries). */
-export async function removeAsset(key: string): Promise<void> {
-  if (!store) return;
-  await store.remove(key);
-  metas = metas.filter((m) => m.key !== key);
-  const url = urls.get(key);
-  if (url) {
-    URL.revokeObjectURL(url);
-    urls.delete(key);
-  }
+/** Store an asset again whose file is gone from the game's folder. Same key, so
+ *  everything that uses it finds it again. Returns the new meta. */
+export async function restoreAsset(
+  key: string,
+  blob: Blob,
+  extra: Record<string, any> = {},
+  opts: ImportOptions = {},
+): Promise<AssetMeta | null> {
+  const old = metas.find((m) => m.key === key);
+  if (!store || !old) return null;
+  // Without a relPath the store writes a new file and notes where it went.
+  const next: AssetMeta = {
+    ...old,
+    hash: await sha256Hex(blob),
+    bytes: blob.size,
+    mime: blob.type || old.mime,
+    relPath: undefined,
+    mtimeMs: undefined,
+    meta: { ...old.meta, ...extra },
+  };
+  await (opts.probe || domProbe)(blob, next);
+  await store.put(next, blob);
+  metas = metas.map((m) => (m.key === key ? next : m));
+  dropUrl(key);
+  if (next.type !== "audio") makeUrl(key, blob);
+  publish();
+  return next;
+}
+
+/** Forget assets (one catalog publish at the end). Files in the game's folder stay. */
+export async function removeAssets(keys: string[]): Promise<void> {
+  await forget(keys, async (doomed) => { for (const key of doomed) await store!.remove(key); });
+}
+
+/** The person took these out of the game: their files go out of the way as well. */
+export async function discardAssets(keys: string[]): Promise<void> {
+  if (store && store.discard) await forget(keys, (doomed) => store!.discard!(doomed));
+  else await removeAssets(keys);
+}
+
+async function forget(keys: string[], drop: (keys: string[]) => Promise<void>): Promise<void> {
+  if (!store || !keys.length) return;
+  const doomed = new Set(keys);
+  await drop([...doomed]);
+  for (const key of doomed) dropUrl(key);
+  metas = metas.filter((m) => !doomed.has(m.key));
   publish();
 }
 
-/** Delete many assets in one pass (one catalog publish at the end) — the
- *  Asset Browser's bulk cleanup; per-key removeAsset republishes every time,
- *  which is quadratic over a thousand-tile mistake. */
-export async function removeAssets(keys: string[]): Promise<void> {
-  if (!store || !keys.length) return;
-  const doomed = new Set(keys);
-  for (const key of doomed) {
-    await store.remove(key);
-    const url = urls.get(key);
-    if (url) {
-      URL.revokeObjectURL(url);
-      urls.delete(key);
-    }
-  }
-  metas = metas.filter((m) => !doomed.has(m.key));
-  publish();
+function dropUrl(key: string): void {
+  const url = urls.get(key);
+  if (!url) return;
+  URL.revokeObjectURL(url);
+  urls.delete(key);
 }
 
 /** Update an asset's tags/kind/meta. */

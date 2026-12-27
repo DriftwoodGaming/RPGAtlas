@@ -207,6 +207,8 @@ export function traitsEditor(e: any, emptyNote: string) {
 // fresh on every activation — the same contract as the main dbTabs show().
 const subTabMemory = new Map<string, number>();
 
+/** The next time these tabs are built, start on this one. */
+export function openOnSubTab(key: string, index: number) { subTabMemory.set(key, index); }
 export function subTabs(key: string, tabs: Array<{ label: string; build: () => any }>) {
   const bar = h("div", { class: "dbsubtabs" });
   const body = h("div", { class: "dbsubbody" });

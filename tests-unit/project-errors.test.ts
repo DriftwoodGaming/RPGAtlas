@@ -7,7 +7,6 @@
 import { describe, expect, it } from "vitest";
 import {
   projectErrorCopy,
-  MISSING_ASSET_COPY,
   type ProjectErrorCode,
 } from "../src/shared/project-errors";
 
@@ -39,12 +38,5 @@ describe("projectErrorCopy", () => {
     const io = projectErrorCopy("IO");
     // @ts-expect-error deliberately passing an off-taxonomy code
     expect(projectErrorCopy("NOPE")).toEqual(io);
-  });
-});
-
-describe("MISSING_ASSET_COPY (gate amendment 4)", () => {
-  it("carries non-empty title + body", () => {
-    expect(MISSING_ASSET_COPY.title.trim().length).toBeGreaterThan(0);
-    expect(MISSING_ASSET_COPY.body.trim().length).toBeGreaterThan(0);
   });
 });

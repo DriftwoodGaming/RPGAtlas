@@ -23,6 +23,7 @@ use crate::project_paths::{canonical_root, contained_join, map_io, ProjectError,
 const ASSETS_DIR: &str = "assets";
 const ATLAS_DIR: &str = ".atlas";
 const CACHE_DIR: &str = "cache";
+const REMOVED_DIR: &str = "removed";
 const LIBRARY_FILE: &str = "library.json";
 const ASSET_SUBDIRS: [&str; 6] = ["characters", "facesets", "enemies", "tilesets", "pictures", "audio"];
 
@@ -215,8 +216,29 @@ pub fn project_asset_delete_cache(root: String, hash: String) -> Result<(), Proj
     Ok(())
 }
 
-/// Re-create the in-place `assets/` README if the child deleted it (H4·C), reusing the
-/// H1 scaffold text (project.rs). Present → left untouched. Best-effort by nature; a
+/// Take a file out of the game: move `assets/<type>/<file>` to `.atlas/removed/`, where
+/// it is out of the way but not lost. A file that is already gone is fine.
+#[tauri::command]
+pub fn project_asset_set_aside(root: String, rel_path: String) -> Result<(), ProjectError> {
+    let croot = canonical_root(&root)?;
+    let segs = rel_segments(&rel_path)?;
+    if segs.len() != 3 || segs[0] != ASSETS_DIR || !ASSET_SUBDIRS.contains(&segs[1]) {
+        return Err(ProjectError::detailed(
+            ProjectErrorCode::UnsafePath,
+            "not a file in assets/<type>/",
+        ));
+    }
+    let path = contained_join(&croot, &segs)?;
+    if !path.is_file() {
+        return Ok(());
+    }
+    let dir = contained_join(&croot, &[ATLAS_DIR, REMOVED_DIR])?;
+    std::fs::create_dir_all(&dir).map_err(map_io)?;
+    std::fs::rename(&path, crate::free_path(&dir, segs[2])).map_err(map_io)
+}
+
+/// Re-create the `assets/` README if it was deleted (H4·C), and swap the one older
+/// versions wrote for today's (project.rs). Present → left untouched. Best-effort by nature; a
 /// failure is returned but the caller treats it as non-fatal.
 #[tauri::command]
 pub fn project_ensure_assets_readme(root: String) -> Result<(), ProjectError> {
@@ -226,6 +248,10 @@ pub fn project_ensure_assets_readme(root: String) -> Result<(), ProjectError> {
     let readme = contained_join(&croot, &[ASSETS_DIR, crate::project::ASSETS_README_NAME])?;
     if !readme.exists() {
         std::fs::write(&readme, crate::project::ASSETS_README).map_err(map_io)?;
+    }
+    let old = contained_join(&croot, &[ASSETS_DIR, crate::project::OLD_ASSETS_README_NAME])?;
+    if std::fs::read_to_string(&old).is_ok_and(|text| crate::project::is_old_assets_readme(&text)) {
+        std::fs::remove_file(&old).map_err(map_io)?;
     }
     Ok(())
 }
@@ -363,6 +389,39 @@ mod tests {
     }
 
     #[test]
+    fn set_aside_moves_a_file_and_never_overwrites_an_earlier_one() {
+        let (root, croot) = make_root("aside");
+        for body in [b"one", b"two"] {
+            std::fs::write(root.join("assets/enemies/slime.png"), body).unwrap();
+            project_asset_set_aside(croot.clone(), "assets/enemies/slime.png".into()).unwrap();
+        }
+        assert!(!root.join("assets/enemies/slime.png").exists());
+        assert_eq!(std::fs::read(root.join(".atlas/removed/slime.png")).unwrap(), b"one");
+        assert_eq!(std::fs::read(root.join(".atlas/removed/slime-2.png")).unwrap(), b"two");
+        project_asset_set_aside(croot.clone(), "assets/enemies/slime.png".into()).unwrap(); // already gone
+        for bad in ["game.rpgatlas", "import-assets/enemies/slime.png", "assets/enemies/../../game.rpgatlas"] {
+            let err = project_asset_set_aside(croot.clone(), bad.into()).unwrap_err();
+            assert_eq!(err.code, ProjectErrorCode::UnsafePath);
+        }
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn the_old_readme_is_swapped_unless_somebody_wrote_in_it() {
+        let (root, croot) = make_root("oldreadme");
+        let old = root.join("assets").join(crate::project::OLD_ASSETS_README_NAME);
+        let shipped = include_str!("../tests/old-assets-readme.txt").replace("\r\n", "\n").replace('\n', "\r\n");
+        std::fs::write(&old, format!("{shipped}my notes")).unwrap();
+        project_ensure_assets_readme(croot.clone()).unwrap();
+        assert!(old.is_file());
+        std::fs::write(&old, &shipped).unwrap();
+        project_ensure_assets_readme(croot).unwrap();
+        assert!(!old.exists());
+        assert!(root.join("assets").join(crate::project::ASSETS_README_NAME).is_file());
+        std::fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
     fn write_inplace_rejects_unknown_type() {
         let (root, croot) = make_root("badtype");
         let err = project_asset_write_inplace(croot, "system".into(), "x.png".into(), b64_encode(b"Z"))
@@ -438,7 +497,7 @@ mod tests {
         project_ensure_assets_readme(croot.clone()).unwrap();
         let path = root.join("assets").join(crate::project::ASSETS_README_NAME);
         assert!(path.is_file());
-        assert!(std::fs::read_to_string(&path).unwrap().contains("STAY right here"));
+        assert!(std::fs::read_to_string(&path).unwrap().contains("import-assets"));
         // An existing (even child-edited) README is left exactly as-is.
         std::fs::write(&path, "my own notes").unwrap();
         project_ensure_assets_readme(croot).unwrap();
