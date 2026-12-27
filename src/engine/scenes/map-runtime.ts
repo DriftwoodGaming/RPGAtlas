@@ -23,10 +23,14 @@ import { advanceRoute, eventMayStep, type RouteOps } from "../../shared/move-rou
 import { syncAutotileRegistry } from "../../shared/autotile-load.js";
 import { scanAnimatedCells, redrawAnimatedCells, frameAtTick } from "../../shared/autotile-anim.js";
 import { anyAutotileAnimated, isAutotileId, autotilePassable } from "../../shared/autotile-registry.js";
-import { clamp, rnd, compareVariable, sysSe } from "../util.js";
+import { clamp, rnd, rndf, compareVariable, sysSe } from "../util.js";
 import { DEVELOPER_THROUGH_ACTION } from "../developer-mode.js";
 import { ctx, fns } from "../state/engine-context.js";
-import { G, Quests, objectiveDone, onEnemyKilled, param } from "../state/game-state.js";
+import {
+  G, Quests, actorEffCarrier, addCurrency, addInv, currencyName, currencyRewardTotals, dbFor, gainExp, objectiveDone, onEnemyKilled, param,
+} from "../state/game-state.js";
+import { rollDrops } from "./battle-logic.js";
+import type { Placer } from "../camera.js";
 import { Plugins } from "../plugin-runtime.js";
 import { applyMapAmbience } from "./ambience.js";
 import { resetZoneState, zonePassAt, mapHasZones } from "./zone-runtime.js";
@@ -34,6 +38,7 @@ import { rebuildTileBehaviors, ladderAt, terrainTagAt, wrapX, wrapY } from "./ti
 import { resolvePictureSrc } from "./presentation-runtime.js";
 
 import { buildGridOf, coverAt, hasBuild, mapStepAllowed } from "../../shared/blocks.js";
+import { blocksWay, poseOf } from "../../shared/event-page.js";
 
 const TILE = Assets.TILE;
 
@@ -304,10 +309,21 @@ export function setMapParallax(cfg: any): void {
   if (!src || typeof Image === "undefined") return;
   const slot = { cfg, img: null as any };
   const img = new Image();
-  img.onload = () => { if (parallaxState === slot) slot.img = img; };
+  img.onload = () => { if (parallaxState === slot) slot.img = roomyTile(img); };
   img.onerror = () => { /* missing art → no background, never a crash */ };
   img.src = src;
   parallaxState = slot;
+}
+/** A tiny background picture, repeated into a bigger one that looks the same, so
+ *  covering the screen takes a few draws a frame and not thousands. */
+function roomyTile(img: HTMLImageElement): HTMLImageElement | HTMLCanvasElement {
+  const nx = Math.ceil(256 / (img.width || 256)), ny = Math.ceil(256 / (img.height || 256));
+  if (nx === 1 && ny === 1) return img;
+  const c = document.createElement("canvas");
+  c.width = img.width * nx; c.height = img.height * ny;
+  const g = c.getContext("2d")!;
+  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) g.drawImage(img, x * img.width, y * img.height);
+  return c;
 }
 /** Paint the parallax under the map buffers (Canvas-2D path). MZ origin
  *  semantics: `lock` scrolls 1:1 with the map ("!"-prefixed sources); a loop
@@ -393,8 +409,7 @@ export function entityAt(x: any, y: any, exclude?: any): any[] {
 export function blockingEventAt(x: any, y: any, exclude?: any): any {
   x = wrapX(x); y = wrapY(y);
   for (const rt of ctx.evRTs) {
-    if (rt === exclude || rt.erased || !rt.page) continue;
-    if (rt.page.priority !== "same" || rt.page.through) continue;
+    if (rt === exclude || rt.erased || !blocksWay(rt)) continue;
     if (rt.x === x && rt.y === y) return rt;
     if (rt.moving && wrapX(rt.tx) === x && wrapY(rt.ty) === y) return rt;
   }
@@ -434,8 +449,7 @@ export function stepLevel(x: any, y: any, nx: any, ny: any): boolean {
 }
 export function eventBlocksChaseTile(mover: any, other: any, x: any, y: any): boolean {
   if (mover && mover.page && mover.page.through) return false;
-  if (!other || other === mover || other.erased || !other.page) return false;
-  if (other.page.priority !== "same" || other.page.through) return false;
+  if (!other || other === mover || other.erased || !blocksWay(other)) return false;
   if (other.x === x && other.y === y) return true;
   return !!(other.moving && other.tx === x && other.ty === y);
 }
@@ -545,15 +559,10 @@ function attackIsActive(attack: any): boolean {
   const frame = attackFrame(attack);
   return !!attack && frame >= 3 && frame <= 11;
 }
-function addMapFloatText(text: any, x: any, y: any, color?: any): void {
-  mapFloatTexts.push({
-    text,
-    x,
-    y,
-    color: color || "#ffffff",
-    life: 46,
-    total: 46,
-  });
+/** A line of text that floats up from a character: `up` tiles above their tile,
+ *  after `wait` ticks. */
+function addMapFloatText(text: any, who: any, up: number, color: string, wait = 0, life = 46): void {
+  mapFloatTexts.push({ text, rx: who.rx, ry: who.ry, up, color, wait, life, total: life });
 }
 export function startPlayerAttack(): boolean {
   const p = G.player;
@@ -580,12 +589,35 @@ function applyEnemyKnockback(rt: any, dir: any, tiles: any): void {
   rt.combat.stagger = Math.max(rt.combat.stagger || 0, 14);
   startMove(rt, dir);
 }
+/** EXP, gold and finds for an enemy beaten on the map, the same as a won battle
+ *  pays, told in lines that float up one after the other. */
+function payForMapEnemy(rt: any, enemy: any): void {
+  if (!enemy) return;
+  const has = (key: string) => G.party.some((a: any) => RA.traitsOf(actorEffCarrier(a), "special", key).length > 0);
+  const exp = Number(enemy.exp) || 0;
+  const gold = (Number(enemy.gold) || 0) * (has("goldDouble") ? 2 : 1);
+  const paid: string[] = [];
+  if (exp) paid.push("+" + exp + " EXP");
+  if (gold) { addCurrency(1, gold); paid.push("+" + gold + " " + currencyName(1)); }
+  for (const r of currencyRewardTotals([enemy])) { addCurrency(r.currencyId, r.amount); paid.push("+" + r.amount + " " + currencyName(r.currencyId)); }
+  const lines = paid.length ? [{ text: paid.join("  "), color: "#ffe08a" }] : [];
+  if (exp) for (const a of G.party)
+    if (a.hp > 0) gainExp(a, Math.floor(exp * RA.traitRate(actorEffCarrier(a), "special", "expRate", 1)), (m: string) => lines.push({ text: m, color: "#9fe8ff" }));
+  for (const loot of rollDrops(enemy.drops, has("dropDouble") ? 2 : 1, rndf)) {
+    const rec = RA.byId(dbFor(loot.kind), loot.id);
+    if (!rec) continue;
+    addInv(loot.kind, loot.id, 1);
+    lines.push({ text: "Found " + rec.name + "!", color: "#b8f0a0" });
+  }
+  lines.forEach((l, i) => addMapFloatText(l.text, rt, 0.2, l.color, 34 + i * 40, 70));
+}
 function defeatMapEnemy(rt: any, cfg: any): void {
   if (!combatReady(rt)) return;
   rt.combat.dead = true;
   rt.combat.hp = 0;
   onEnemyKilled(rt.combat.enemyId);
-  addMapFloatText("DEFEATED", rt.rx + 0.5, rt.ry - 0.1, "#f6e27a");
+  addMapFloatText("DEFEATED", rt, 0.55, "#f6e27a"); // above the last hit's number
+  if (cfg.rewards) payForMapEnemy(rt, combatEnemy(cfg));
   sysSe("crit");
   const sw = cfg.defeatSelfSwitch;
   if (sw) {
@@ -604,7 +636,7 @@ function damageMapEnemy(rt: any): void {
   rt.combat.invuln = Math.max(1, Number(cfg.invulnFrames) || 0);
   rt.combat.hurtFlash = 12;
   rt.combat.stagger = Math.max(rt.combat.stagger || 0, 10);
-  addMapFloatText("-" + dmg, rt.rx + 0.5, rt.ry - 0.15, "#ffd86a");
+  addMapFloatText("-" + dmg, rt, 0.15, "#ffd86a");
   sysSe("hit");
   if (rt.combat.hp <= 0) {
     defeatMapEnemy(rt, cfg);
@@ -624,7 +656,7 @@ function damagePlayerFromEnemy(rt: any): void {
   rt.dir = dirTo(rt.x, rt.y, p.x, p.y);
   a.hp = Math.max(0, a.hp - dmg);
   p.hurtInvuln = 60;
-  addMapFloatText("-" + dmg, p.rx + 0.5, p.ry - 0.2, "#ff8a8a");
+  addMapFloatText("-" + dmg, p, 0.2, "#ff8a8a");
   sysSe("hit");
   ctx.shakePower = 3;
   ctx.shakeSpeed = 6;
@@ -661,6 +693,7 @@ export function updateMapCombat(): void {
     if (!ctx.blockingRun) damagePlayerFromEnemy(rt);
   }
   for (let i = mapFloatTexts.length - 1; i >= 0; i--) {
+    if (mapFloatTexts[i].wait > 0) { mapFloatTexts[i].wait--; continue; }
     mapFloatTexts[i].life--;
     if (mapFloatTexts[i].life <= 0) mapFloatTexts.splice(i, 1);
   }
@@ -719,35 +752,40 @@ function drawSwordSlash(g: any, hitbox: any, dir: any): void {
   g.stroke();
   g.restore();
 }
-export function drawMapCombatOverlay(g: any, camX: any, camY: any, shakeX: any, shakeY: any, alpha: any, playerX: any, playerY: any): void {
-  g.save();
-  g.translate(Math.round(shakeX), Math.round(shakeY));
-  g.scale(ctx.cameraZoom, ctx.cameraZoom);
-  g.translate(-camX, -camY);
+/** The player's sword swing and the numbers that float up from a hit. */
+export function drawMapCombatOverlay(g: any, place: Placer, playerX: any, playerY: any): void {
   const p = G.player;
   if (p && p.attack && attackIsActive(p.attack)) {
+    const mx = (playerX + 0.5) * TILE, my = (playerY + 0.5) * TILE;
+    const at = place(mx, my, { rx: playerX, ry: playerY });
+    g.save();
+    g.translate(at.x, at.y);
+    g.scale(at.k, at.k);
+    g.translate(-mx, -my);
     drawSwordSlash(g, swordHitboxAt(playerX, playerY, p.attack.dir), p.attack.dir);
+    g.restore();
   }
-  for (const rt of ctx.evRTs) {
-    if (!combatReady(rt) || rt.combat.hurtFlash <= 0) continue;
-    const rx = (rt.prx == null ? rt.rx : rt.prx + (rt.rx - rt.prx) * alpha) * TILE;
-    const ry = (rt.pry == null ? rt.ry : rt.pry + (rt.ry - rt.pry) * alpha) * TILE;
-    g.fillStyle = "rgba(255,255,255,0.36)";
-    g.fillRect(rx + 6, ry - 6, TILE - 12, TILE);
-  }
+  if (!mapFloatTexts.length) return;
+  const zoom = ctx.cameraZoom;
+  g.save();
   g.font = "700 14px " + (ctx.proj.system.fontMenu || "sans-serif");
   g.textAlign = "center";
   g.textBaseline = "middle";
   for (const ft of mapFloatTexts) {
+    if (ft.wait > 0) continue;
     const t = ft.life / ft.total;
+    const at = place((ft.rx + 0.5) * TILE, (ft.ry - ft.up - (1 - t) * 0.55) * TILE, ft);
+    g.save();
+    g.translate(at.x, at.y);
+    g.scale(zoom, zoom);
     g.globalAlpha = clamp(t * 1.4, 0, 1);
     g.fillStyle = "rgba(0,0,0,0.75)";
-    g.fillText(ft.text, ft.x * TILE + 1, (ft.y - (1 - t) * 0.55) * TILE + 1);
+    g.fillText(ft.text, 1, 1);
     g.fillStyle = ft.color;
-    g.fillText(ft.text, ft.x * TILE, (ft.y - (1 - t) * 0.55) * TILE);
+    g.fillText(ft.text, 0, 0);
+    g.restore();
   }
   g.restore();
-  g.globalAlpha = 1;
 }
 
 export function updateEntityMotion(ent: any, speed: any): boolean {
@@ -797,6 +835,8 @@ export function walkFrame(ent: any): number {
   // Walking Animation off (a move-route step): the sprite slides without its
   // legs moving — how a ghost drifts, or a statue is pushed. Stepping
   // Animation on is the opposite: it keeps cycling while standing still.
+  const pose = ent.moving || ent.stepAnim ? null : poseOf(ent.page); // a pulled lever, an open door
+  if (pose !== null) return pose;
   if (ent.walkAnim === false && !ent.stepAnim) return 1;
   if (!ent.moving && ent.kind !== "object" && !ent.stepAnim) return 1;
   const seq = [0, 1, 2, 1];

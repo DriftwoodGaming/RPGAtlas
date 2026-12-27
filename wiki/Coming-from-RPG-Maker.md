@@ -34,7 +34,7 @@ When the import finishes you get a report — and you can reopen it any time fro
 **File ▸ Import Report**. It's written in plain words, not error codes, and it's organized as:
 
 - **🎉 Everything that came along** — a quick count of maps, heroes, skills, items, enemies,
-  battle groups, common events, switches, and variables.
+  battle groups, common events, switches, variables, pictures, and music and sound files.
 - **✏️ Came in a little differently** — things that converted but aren't a perfect 1:1 match.
 - **⏳ Saved for a later update** — things RPGAtlas can't convert *yet*. They're kept, not deleted.
 - **📦 Left out on purpose** — things RPGAtlas deliberately does differently.
@@ -56,6 +56,7 @@ stuck.
 | Enemies and Troops | Enemies and battle groups |
 | States (poison, stun, buffs…) | **States** |
 | Common Events | Common Events |
+| Tilesets, characters, faces, enemies, icons, pictures and audio files | Pieces in your **Asset Browser**, already in use |
 | Switches and Variables (with their names) | Switches and Variables |
 | System settings (title, party, starting position, sounds) | **Database ▸ System** |
 | Animations (MV sheet animations) | Real flipbook battle animations |
@@ -123,12 +124,20 @@ have yet, is listed honestly in the report and left out. Your game keeps playing
 
 ---
 
-## Bringing in your artwork
+## Your artwork and music
 
-Your maps keep their **shapes, layout, and events** on import. To see your own **tile artwork**,
-bring the tileset images in with the **Asset Browser** (Tools ▸ Asset Browser) and
-**Import Autotile Sheet** — see [The Asset Browser](The-Asset-Browser) and
-[Maps & Tiles](Maps-and-Tiles). Character and battler images import the same way.
+The pictures and sounds your game uses come along by themselves:
+
+- **Map tiles**, with water that moves, waterfalls, roofs and walls that join up.
+- **Characters** and their **faces**, **monsters**, and **item icons**.
+- **Pictures**, battle backgrounds, scrolling backgrounds, battle animations and the **title picture**.
+- **Music, background sounds and sound effects.**
+
+They land in the [Asset Browser](The-Asset-Browser), tagged **rpg-maker**. Files your game never uses
+are left where they are. If a file is missing, the report says so, and you can add it by hand.
+
+An RPG Maker map starts out flat, the way you made it. Press **Play it in 3D** under the map to give it
+depth and light, then build on it with [3D pieces](Building-in-3D).
 
 ---
 
@@ -146,8 +155,8 @@ keep.)
 
 ## If something looks off
 
-- **A map is blank or grey?** Its tiles imported by position, but the *artwork* comes in through the
-  Asset Browser — see [Bringing in your artwork](#bringing-in-your-artwork) above.
+- **Some tiles are missing?** Their image wasn't in the project folder. Check the report for
+  "some map tiles", put the file back into `img/tilesets`, and import again.
 - **An event does nothing at a certain step?** Check the report's **⏳ Saved for a later update**
   list — that command may be waiting on a future update. It's kept, so it'll light up when support
   lands and you re-import.

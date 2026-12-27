@@ -794,7 +794,7 @@ import { NEW_TEXT } from "../../shared/show-text";
         group("Random battles",
           field("Encounter rate (steps, 0 = off)", nIn(work, "rate", 0, 999)),
           h("div", { class: "fld full" }, h("span", null, "Encounter troops"), troopBox)),
-        group("Region encounter pools", hint("Paint regions in Region mode. These troops replace the ones above while the player stands there."), regionBox),
+        group("Region encounter pools", hint("Number parts of the map with Rules ▸ Regions first. These troops replace the ones above while the player stands there."), regionBox),
         group("Night encounter pool", hint("From 21:00 to 5:00 on the game's clock. Leave empty to use the troops above."), nightBox),
       ) },
       { label: "HD-2D", build: () => h("div", null,

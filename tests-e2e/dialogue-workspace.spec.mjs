@@ -44,6 +44,14 @@ test("authors and previews a reusable dialogue tree", async ({ page }) => {
   expect(Math.abs(tickBox.y + tickBox.height / 2 - (words.y + words.height / 2))).toBeLessThan(6);
   await once.locator(".tick-name").click();
   await expect(once.locator("input")).toBeChecked();
+
+  // One click writes a topic's answer, which leads back to the list of topics.
+  await workspace.locator(".dialogue-topic-row").getByRole("button", { name: "Write the answer" }).click();
+  await workspace.locator(".dialogue-inspector textarea").pressSequentially("Because!");
+  await expect(workspace.locator(".dialogue-node-card.line").last()).toContainText("Because!");
+  await expect(workspace.locator(".dialogue-end", { hasText: "Back to the topics" })).toHaveCount(1);
+  await workspace.locator(".dialogue-node-card.hub").click();
+  await expect(workspace.locator(".dialogue-topic-row").getByRole("button", { name: "Open the answer" })).toBeVisible();
   expect(await workspace.locator(".dialogue-inspector").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   await expect.poll(() => page.evaluate(() =>
     JSON.parse(localStorage.getItem("rpgatlas_project")).dialogues?.at(-1)?.topics?.[0].once)).toBe(true);

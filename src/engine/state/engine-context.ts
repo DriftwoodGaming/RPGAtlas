@@ -44,6 +44,7 @@ export const ctx: any = {
   // message system (late-bound: assigned at wiring)
   richText: null,
   showMessage: null,
+  stillMessage: null,
   setMsgSpeed: null,
   // Scene generation. Bumped every time the world the interpreter was talking
   // to stops existing (return to title, New Game, load). An Interp captures it

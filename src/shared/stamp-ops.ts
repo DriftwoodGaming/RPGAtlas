@@ -57,3 +57,21 @@ export function writeStampData(m: StampMapView, s: Stamp, ox: number, oy: number
     }
   }
 }
+
+/** A stamp for scattering trees, flowers and rocks: they stand on whatever
+ *  ground is there. A stamp that is only ground keeps it. */
+export function withoutGround(s: Stamp): Stamp {
+  const upper = CORE_ROLES.some((role) => role !== "ground" && (s.layers[role] || []).some(Boolean));
+  return upper ? { ...s, layers: { ...s.layers, ground: [] } } : s;
+}
+
+/** Nothing stands where this stamp would go. `taken` cells also stay free. */
+export function stampFits(m: StampMapView, s: Stamp, ox: number, oy: number, taken: Set<number>): boolean {
+  for (let y = Math.max(0, oy); y < Math.min(m.height, oy + s.h); y++) {
+    for (let x = Math.max(0, ox); x < Math.min(m.width, ox + s.w); x++) {
+      const i = y * m.width + x;
+      if (taken.has(i) || CORE_ROLES.some((role) => role !== "ground" && m.layers[role][i])) return false;
+    }
+  }
+  return true;
+}

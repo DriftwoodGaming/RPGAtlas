@@ -196,8 +196,8 @@ act("mode-start", { label: "Set Start Position…", active: () => S.mode === "st
 [["pen", "Q"], ["erase", "W"], ["rect", "E"], ["circle", "R"], ["fill", "T"], ["shadow", "Y"]].forEach(([t, key]) => {
   act("tool-" + t, { label: TOOL_LABELS[t], icon: t, key,
     tip: t === "shadow" ? "Shadow Pen — left paints a shadow quadrant, right erases" : TOOL_LABELS[t],
-    active: () => S.tool === t && (S.mode === "map" || S.mode === "height"),
-    run() { if (S.mode !== "map" && S.mode !== "height") setMode("map"); setTool(t); } });
+    active: () => S.tool === t && (S.mode === "map" || S.mode === "height" || S.mode === "region"),
+    run() { if (S.mode !== "map" && S.mode !== "height" && (S.mode !== "region" || t === "shadow")) setMode("map"); setTool(t); } });
 });
 
 act("zoomin", { label: "Zoom In", icon: "zoomin", key: "+", run: () => zoomStep(1) });

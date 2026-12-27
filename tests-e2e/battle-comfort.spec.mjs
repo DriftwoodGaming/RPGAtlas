@@ -298,3 +298,16 @@ test("numbers and names can be entered with the mouse", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.Atlas.game.state().party[0].name)).toBe("Zo");
   expect(page.errors).toEqual([]);
 });
+
+test("words in the middle of a battle leave the party's health in view", async ({ page }) => {
+  await startGame(page, (p) => {
+    p.troops[0].pages = [{ cond: { turn: { a: 0, b: 0 }, enemyHpBelow: { index: 0, pct: 100 }, actorHpBelow: { actorId: 0, pct: 0 }, switchId: 0 }, span: "battle",
+      commands: [{ t: "text", text: "You will never win!", shrinkWidth: true, shrinkHeight: true }] }];
+  });
+  await page.evaluate(() => { window.Atlas.atlas.startBattle(1, true); });
+  const words = page.locator(".msgwin", { hasText: "You will never win!" });
+  await expect(words).toBeVisible();
+  const [box, party] = [await words.boundingBox(), await page.locator(".battle-party").boundingBox()];
+  expect(box.y + box.height).toBeLessThanOrEqual(party.y);
+  expect(page.errors).toEqual([]);
+});

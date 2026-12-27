@@ -21,7 +21,8 @@ Each **page** has:
 - **Conditions** — when this page is the active one (switches, variables, self-switches, quest
   status/objectives, and a **time of day** band — morning/day/evening/night — so a shop can simply
   have a night page that says it's closed).
-- A **graphic** — how the event looks (a sprite, a chest, nothing/invisible).
+- A **graphic** — how the event looks (a sprite, a chest, nothing/invisible). **Pose** can hold one of its
+  pictures still, for a lever, an open door or a sleeping cat.
 - A **trigger** — what makes its commands run.
 - A **command list** — the sequence of things that happen.
 
@@ -46,7 +47,7 @@ pick a template. Each one asks two or three plain questions and places a finishe
 | **Healing Crystal** | The message shown | A glowing crystal that fully restores the party's HP and MP each time it's touched |
 | **Monster** | A look, the enemy troop, an optional gold reward | Blocks the way and fights (no escape); once beaten it hands over the reward and vanishes for good |
 | **Gift NPC** | A look, the gift (item/weapon/armor/gold), the lines | Hands over the gift once, then only repeats the afterward line (self-switch A) |
-| **Quest Giver** | A look, the quest to start, the lines | Speaks and starts the quest, then only repeats the afterward line (self-switch A) |
+| **Quest Giver** | A look, the quest to start, the lines | Speaks and starts the quest. When the player comes back with every objective done, completes it and hands over the rewards |
 
 Quick Events are ordinary events — open one in the event editor afterwards to see exactly how its
 pages, conditions, and commands fit together. They're the fastest way to *learn* eventing, not just
@@ -117,6 +118,7 @@ Event pages can also act as real-time map enemies. In the page's **Action Combat
 
 - Turn **Enabled** on.
 - Pick an **Enemy** from the Database. HP 0 uses that enemy's database HP.
+- Tick **Rewards** to pay the enemy's EXP, gold and drops when it is beaten, just like a battle.
 - Pick an **AI** behavior. **None** keeps the normal event movement; **Chase player** makes the
   enemy close distance when the player is nearby.
 - Set optional **Touch damage**, **Knockback**, and **Invuln frames**.
@@ -169,7 +171,8 @@ Use **Play Dialogue** in an event list or Atlas Graph to run the asset. See the 
 ## Command reference
 
 Add commands with **+** inside a page. Each picker page holds up to 24 command buttons; use the
-numbered page tabs across the top to jump directly between pages. Commands run top to bottom.
+numbered page tabs across the top to jump directly between pages. Commands run top to bottom, and a
+new command goes right below the selected one.
 
 The final picker page includes **+Add New**. It creates a named, project-saved JavaScript button for
 tasks you reuse across many events. Clicking a saved button inserts its script command; right-click
@@ -196,6 +199,7 @@ the button to edit or delete it.
 | **Control Switch** | Turn a named on/off flag ON or OFF (affects the whole game). |
 | **Control Self-Switch** | Turn this event's local A/B/C/D flag ON or OFF. |
 | **Control Variable** | Set, add, subtract, or randomize a named number. |
+| **Set Time of Day** | Move the game's clock to an hour. Pages with a **time of day** condition change at once: great for beds, inns and bells. See [a day that really passes](Building-in-3D#light-moods-and-night). |
 
 ### Party, items & money
 | Command | What it does |

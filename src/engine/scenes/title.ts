@@ -21,6 +21,7 @@ import { setPlayTime } from "../state/play-time.js";
 import { applyWindowTone } from "../state/window-tone.js";
 import { loadMap, initPlayer, syncFollowers } from "./map-runtime.js";
 import { resetPresentation } from "./presentation-runtime.js";
+import { startHour } from "../../shared/day-clock.js";
 import { seedZonePresence } from "./zone-runtime.js";
 import { optionsMenu } from "./menus.js";
 import { fadeTo } from "../message.js";
@@ -53,7 +54,7 @@ export async function newGame(start?: { mapId: number; x: number; y: number }): 
     G.party = [makeActor(ctx.proj.actors[0].id)];
   G.steps = 0;
   setPlayTime(0);
-  G.timeOfDay = 12; // fresh day/night clock (loadMap applies the map's pin below)
+  G.timeOfDay = startHour(ctx.proj.system); // fresh day/night clock (loadMap applies the map's pin below)
   G.vehicles = {}; // fresh vehicle placements (lazily seeded from System)
   G.vehicle = null;
   G.vehicleImages = null; // M4·A image overrides don't survive a New Game

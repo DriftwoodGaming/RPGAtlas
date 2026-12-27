@@ -25,6 +25,7 @@ import { buildCmdRows, cmdListWidget } from "./command-list";
 import { cmdSummary, mountForm } from "./command-defs";
 import { graphEditorWidget } from "./graph-editor";
 import { compileGraph, decompileCommands } from "../../shared/event-graph";
+import { poseOf } from "../../shared/event-page";
 
   // ============================ event editor ============================
   // onCommitNew (optional): for a brand-new, not-yet-inserted event, called on OK after the edited
@@ -299,7 +300,8 @@ import { compileGraph, decompileCommands } from "../../shared/event-graph";
           propRow("Switch", sel(pg.cond, "switchId", switchOpts(), refreshConditions)),
           propRow("Variable", h("div", { class: "cond-var" },
             sel(pg.cond, "varId", varOpts(), refreshConditions),
-            sel(pg.cond, "cmp", cmpOpts(), refreshConditions),
+            // A page that never chose a comparison uses ≥, so show that, not an empty box.
+            sel({ get cmp() { return pg.cond.cmp || ">="; }, set cmp(v: any) { pg.cond.cmp = v; } }, "cmp", cmpOpts(), refreshConditions),
             nIn(pg.cond, "varVal"))),
           propRow("Self-Switch", sel(pg.cond, "selfSw",
             [{ v: "", l: "(none)" }, { v: "A", l: "A" }, { v: "B", l: "B" }, { v: "C", l: "C" }, { v: "D", l: "D" }],
@@ -318,14 +320,15 @@ import { compileGraph, decompileCommands } from "../../shared/event-graph";
       function redrawPreview() {
         preview.innerHTML = "";
         const ci = Assets.charsetIndex(pg.charset);
-        if (ci >= 0) preview.appendChild(Assets.charFrameCanvas(ci, pg.dir || 0, 1));
+        if (ci >= 0) preview.appendChild(Assets.charFrameCanvas(ci, pg.dir || 0, poseOf(pg) ?? 1));
       }
       redrawPreview();
       const appSection = section("Appearance", [
         h("div", { class: "appearance-row" },
           h("div", { class: "prop-rows appearance-fields" },
             propRow("Graphic", characterSel(pg, "charset", redrawPreview)),
-            propRow("Facing", sel(pg, "dir", DIR_OPTS, redrawPreview))),
+            propRow("Facing", sel(pg, "dir", DIR_OPTS, redrawPreview)),
+            propRow("Pose", sel(pg, "pose", [{ v: "", l: "Usual" }, { v: 0, l: "First picture" }, { v: 1, l: "Middle picture" }, { v: 2, l: "Last picture" }], redrawPreview))),
           preview),
       ]);
       const behSection = section("Behaviour", [
@@ -354,6 +357,7 @@ import { compileGraph, decompileCommands } from "../../shared/event-graph";
         h("div", { class: "prop-rows" },
           tick("Enabled", chk(pg.combat, "enabled"), "The player can fight this event right on the map."),
           propRow("Enemy", sel(pg.combat, "enemyId", dbOpts(S.proj.enemies, "(none)"))),
+          tick("Rewards", chk(pg.combat, "rewards"), "Beating it gives the enemy's EXP, gold and drops, just like a battle."),
           h("div", { class: "subhead" }, "Enemy AI"),
           propRow("AI", sel(pg.combat, "ai", RA.ACTION_COMBAT_AI || [{ v: "none", l: "None" }])),
           propRow("HP override", nIn(pg.combat, "hp", 0, 9999)),

@@ -17,6 +17,7 @@ import { adopt, boundsOf, movedTo, nextGroup, nudge, turnSet, withGroups } from 
 import type { MapBuild, MapPiece } from "../../shared/schema";
 import { dropShapes } from "./projector";
 import { ST, studioChanged } from "./studio-state";
+import { bringForward } from "./library";
 
 export function pieces(): MapPiece[] {
   const m = curMap();
@@ -166,7 +167,7 @@ export function saveAsMine() {
         const mine = proj.piecePresets || (proj.piecePresets = []);
         const id = mine.reduce((n: number, p: any) => Math.max(n, p.id), 0) + 1;
         mine.push({ id, name, pieces: movedTo(list, 0, 0, 0).map((p, i) => ({ ...p, id: i + 1, locked: undefined })) });
-        ST.libTab = "mine";
+        bringForward("mine");
         touch(); studioChanged();
         close();
       } },

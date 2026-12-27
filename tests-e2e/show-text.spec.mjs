@@ -53,6 +53,37 @@ test("Dim stays dark to the bottom edge", async ({ page }) => {
   expect(Math.min(...alphas)).toBeGreaterThan(0.6);
 });
 
+test("a question stays on the screen while the player picks an answer, and only then", async ({ page }) => {
+  const ask = { text: "Do you want an apple?", name: "Pip", ...FIT };
+  const pick = { t: "choices", options: ["Yes", "No"], branches: [[], []] };
+  await gotoWithAtlasQuest(page, "/play.html", { transformProject(p) {
+    p.commonEvents = [{ id: 1, name: "Ask", trigger: "parallel", switchId: 0, commands: [
+      { t: "if", cond: { kind: "switch", id: 951, val: false }, else: [], then: [
+        { t: "text", ...ask }, pick, { t: "text", text: "Much later.", ...FIT }, { t: "wait", frames: 60 }, pick,
+        { t: "switch", id: 951, val: true }] }] }];
+    return p;
+  } });
+  await page.getByText("New Game", { exact: true }).click();
+  const message = page.locator(".msgwin"), choices = page.locator(".choicewin");
+  await expect(message).toHaveClass(/msg-done/);
+  await page.keyboard.press("Enter");
+  await expect(choices).toBeVisible();
+  // The whole question, name and all: no arrow, no second window.
+  await expect(message).toHaveCount(1);
+  await expect(message).toContainText("Do you want an apple?");
+  await expect(message).toContainText("Pip");
+  await expect(message).not.toHaveClass(/msg-done/);
+  // The mouse goes through it to the answers.
+  await choices.getByText("No", { exact: true }).click();
+  await expect(choices).toHaveCount(0);
+  await expect(message).toContainText("Much later.");
+  await expect(message).toHaveClass(/msg-done/);
+  await page.keyboard.press("Enter");
+  // After a pause it is not that message's question any more.
+  await expect(choices).toBeVisible();
+  await expect(message).toHaveCount(0);
+});
+
 /** The editor with one event that says `commands`, opened, on its first command. */
 async function openEvent(page, commands, change = () => {}) {
   const p = JSON.parse(atlasQuestJson());

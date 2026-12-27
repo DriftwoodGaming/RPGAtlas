@@ -1005,9 +1005,16 @@ export const Battle: any = {
     /** Does any state on this fighter lift them off the ground (Float)? */
     const isFloating = (b: any) =>
       statesOf(b).some((st: any) => (stateDef(st.id) || {}).motion === "float");
+    /** Stunned, frozen, asleep: stand still, in a glow of the state's color. */
+    function markHeld(el: any, b: any) {
+      const held = aliveB(b) && statesOf(b).map((st: any) => stateDef(st.id)).find((d: any) => d && d.restrict === "act");
+      el.classList.toggle("held", !!held);
+      if (held) el.style.setProperty("--held", held.color || "#e8e8f4");
+    }
     function refreshStates() {
       enemies.forEach((en: any, i: any) => {
         sprs[i].classList.toggle("floating", isFloating(en));
+        markHeld(sprs[i], en);
         const slot = sprs[i].querySelector(".battler-states");
         if (slot) slot.innerHTML = stateTagsHtml(en);
       });
@@ -1015,6 +1022,7 @@ export const Battle: any = {
         const a = G.party[i],
           slot = w.querySelector(".battler-states");
         if (a) w.classList.toggle("floating", isFloating(a));
+        if (a) markHeld(w, a);
         if (a && slot) slot.innerHTML = stateTagsHtml(a);
       });
       refreshParty();

@@ -26,6 +26,7 @@ import { entryArray } from "../../shared/layer-view";
 import { anyAutotileAnimated, autotileVersion } from "../../shared/autotile-registry";
 import { frameAt, scanAnimatedCells } from "../../shared/autotile-anim";
 import { buildLights, invalidateBuild } from "../../shared/blocks";
+import { poseOf } from "../../shared/event-page";
 import type { MapPiece } from "../../shared/schema";
 import { Renderer as GLRender } from "../../renderer/index.js";
 
@@ -146,7 +147,7 @@ export function sceneActors(m: any, hour: number) {
       const ci = Assets.charsetIndex(pg.charset);
       if (ci >= 0) sprites.push({
         id: "hdview_ev_" + ev.id,
-        canvas: Assets.charFrameCanvas(ci, pg.dir || 0, 1),
+        canvas: Assets.charFrameCanvas(ci, pg.dir || 0, poseOf(pg) ?? 1),
         rx: ev.x, ry: ev.y, pr: 1,
       });
     }

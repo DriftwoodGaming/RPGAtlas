@@ -17,6 +17,7 @@ import { layerView, shadowIndex, entryArray, BLEND_COMPOSITE } from "../../share
 import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
 import { buildGridOf, coverAt, hasBuild } from "../../shared/blocks";
 import { drawPiecesFlat } from "../../shared/build-flat";
+import { poseOf } from "../../shared/event-page";
 
   // ============================ map rendering ============================
   /** Everything renderMapView reads besides the map itself: the classic
@@ -474,7 +475,7 @@ import { drawPiecesFlat } from "../../shared/build-flat";
           const ci = Assets.charsetIndex(pg.charset);
           if (ci >= 0) {
             if (!interactiveEvents) g.globalAlpha = 0.55;
-            Assets.drawChar(g, ci, pg.dir || 0, 1, ev.x * TILE, ev.y * TILE - 6);
+            Assets.drawChar(g, ci, pg.dir || 0, poseOf(pg) ?? 1, ev.x * TILE, ev.y * TILE - 6);
             g.globalAlpha = 1;
           }
         }
@@ -520,7 +521,7 @@ import { drawPiecesFlat } from "../../shared/build-flat";
     }
     // hover / drag previews
     if (v.hoverCell && !v.pasteMode) {
-      if ((v.tool === "rect" || v.tool === "circle") && v.rectStart && v.painting && (v.mode === "map" || v.mode === "height")) {
+      if ((v.tool === "rect" || v.tool === "circle") && v.rectStart && v.painting && (v.mode === "map" || v.mode === "height" || v.mode === "region")) {
         const r2 = normRect(v.rectStart, v.hoverCell);
         g.strokeStyle = "#ffd86a";
         g.lineWidth = 2 / v.zoom;

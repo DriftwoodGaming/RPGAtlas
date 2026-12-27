@@ -221,9 +221,19 @@ async function prepare(file: SortedFile, blob: Blob): Promise<Prepared> {
       const layout = characterLayout(mask, file.fileName);
       if (layout.asIs) return one("characters");
       return { pieces: await Promise.all(layout.characters.map(async (plan) => {
-        const { w: fw, h: fh } = plan.frames[0];
+        const { w: bw, h: bh } = plan.frames[0];
+        // One drawing has no steps of its own, so it rocks from foot to foot
+        // (with some room around it for that) instead of sliding along.
+        const fw = plan.waddle ? bw + 2 * Math.ceil(bw * 0.06) : bw, fh = plan.waddle ? Math.ceil(bh * 1.05) : bh;
         const [c, g] = canvas(fw * 3, fh * 4);
-        plan.frames.forEach((box, i) => g.drawImage(sheet, box.x, box.y, fw, fh, (i % 3) * fw, Math.floor(i / 3) * fh, fw, fh));
+        plan.frames.forEach((box, i) => {
+          const step = plan.waddle ? (i % 3) - 1 : 0;
+          g.save();
+          g.translate((i % 3) * fw + fw / 2, (Math.floor(i / 3) + 1) * fh - Math.abs(step) * Math.round(bh * 0.02));
+          g.rotate(step * 0.05);
+          g.drawImage(sheet, box.x, box.y, bw, bh, -bw / 2, -bh, bw, bh);
+          g.restore();
+        });
         return {
           part: plan.part && "c" + plan.part, blob: await toBlob(c),
           name: plan.part ? name + "-" + plan.part : name, type: "characters" as const,

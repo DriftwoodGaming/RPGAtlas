@@ -26,7 +26,7 @@ export async function fadeTo(opacity: any, ms: any): Promise<void> {
  *  its entry points onto the shared context. Called by the engine body at the
  *  exact point the monolith destructured createMessageSystem(). */
 export function initMessageSystem(): void {
-  const { richText, showMessage, setTextSpeed } = createMessageSystem({
+  const { richText, showMessage, buildMessage, setTextSpeed } = createMessageSystem({
     Assets,
     RA,
     el,
@@ -40,5 +40,13 @@ export function initMessageSystem(): void {
   });
   ctx.richText = richText;
   ctx.showMessage = showMessage;
+  // The finished message as a picture: all its words, no arrow, no clicks. It
+  // keeps a question on the screen while the player picks an answer.
+  ctx.stillMessage = (name: any, text: any, face: any, opts: any) => {
+    const { win, typewriter } = buildMessage(ctx.uiLayer, name, text, face, opts);
+    typewriter.reveal(typewriter.total);
+    win.classList.add("msg-still");
+    return win;
+  };
   ctx.setMsgSpeed = setTextSpeed;
 }

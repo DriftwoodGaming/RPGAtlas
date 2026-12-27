@@ -39,7 +39,7 @@ or FLAC.
   again.
 - **Character sheets are recognised.** A 3 × 4 walking sheet, a 4 × 4 sheet, an RPG Maker
   sheet of eight characters, or one single drawing of somebody standing all work. A sheet of
-  eight becomes eight characters.
+  eight becomes eight characters. A single drawing rocks from foot to foot as it walks.
 - **Plain backgrounds are removed** from characters, faces and monsters.
 - **Faces find their character.** Give a face the same name as a character, and that
   character uses it.

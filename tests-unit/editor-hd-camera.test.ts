@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  makeCam, projectToScreen, pickTile, screenToPlane, clampTilt, clampZoom,
+  makeCam, projectToScreen, pickTile, screenToPlane, clampTilt, clampZoom, keepInView,
 } from "../src/shared/hd-camera";
 
 const CASES = [
@@ -102,5 +102,35 @@ describe("pickTile (tap-to-move on tilted maps)", () => {
     const face = projectToScreen(cam, [14.5 * T, 1.5 * T, 11 * T - 0.01]);
     expect(pickTile(cam, top.sx, top.sy, T, heightAt, 2)).toEqual({ x: 14, y: 10 });
     expect(pickTile(cam, face.sx, face.sy, T, heightAt, 2)).toEqual({ x: 14, y: 10 });
+  });
+});
+
+describe("keepInView: the player never walks out of the picture", () => {
+  const T = 48, W = 20 * T, H = 15 * T, w = 816, h = 624;
+  const camFor = (x: number, y: number) => ({
+    camX: Math.max(0, Math.min(x * T + 24 - w / 2, W - w)),
+    camY: Math.max(0, Math.min(y * T + 24 - h / 2, H - h)),
+  });
+  const who = (x: number, y: number, ground = 0) => ({ x: x * T + 24, z: (y + 1) * T - 8, ground, tall: T, half: 24 });
+
+  it("leaves the camera alone while the player is in sight", () => {
+    for (const [x, y] of [[10, 7], [5, 4], [14, 9]]) {
+      const c = camFor(x, y);
+      expect(keepInView(c.camX, c.camY, w, h, 1, 50, who(x, y))).toEqual(c);
+    }
+  });
+  it("shows the player whole on every tile of the map, at any tilt and zoom", () => {
+    for (const tilt of [25, 50, 80]) for (const zoom of [1, 1.6]) for (let y = 0; y < 15; y++) for (let x = 0; x < 20; x++) {
+      const c = camFor(x, y), p = who(x, y, y === 3 ? 96 : 0);
+      const k = keepInView(c.camX, c.camY, w, h, zoom, tilt, p);
+      const cam = makeCam(k.camX, k.camY, w, h, zoom, tilt);
+      for (const dx of [-24, 24]) for (const dy of [0, T]) {
+        const at = projectToScreen(cam, [p.x + dx, p.ground + dy, p.z]);
+        expect(at.sx).toBeGreaterThanOrEqual(0);
+        expect(at.sx).toBeLessThanOrEqual(w);
+        expect(at.sy).toBeGreaterThanOrEqual(-1);
+        expect(at.sy).toBeLessThanOrEqual(h);
+      }
+    }
   });
 });

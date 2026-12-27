@@ -149,6 +149,13 @@ export const projectHost = {
     const parsed = JSON.parse((await call<string>("project_import_scan", { root })) || "[]");
     return Array.isArray(parsed) ? parsed : [];
   },
+  /** Every file of an RPG Maker project folder; rejects when it isn't one. */
+  async rmFolderScan(folder: string): Promise<string[]> {
+    return JSON.parse(await call<string>("rm_folder_scan", { folder })) as string[];
+  },
+  async rmFolderRead(folder: string, path: string): Promise<Uint8Array> {
+    return new Uint8Array(await call<ArrayBuffer>("rm_folder_read", { folder, path }));
+  },
   importBookRead(root: string): Promise<string> {
     return call<string>("project_import_book_read", { root });
   },

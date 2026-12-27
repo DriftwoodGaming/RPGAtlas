@@ -79,23 +79,42 @@ export function convertMapData(m: RmMap, ts: TilesetsConversion, report: ImportR
 
   for (let i = 0; i < plane; i++) {
     const rawG = z(i, 0), rawD = z(i, 1), rawD2 = z(i, 2), rawO = z(i, 3);
-    ground[i] = ts.resolve(tsId, rawG);
-    decor[i] = ts.resolve(tsId, rawD);
-    decor2[i] = ts.resolve(tsId, rawD2);
-    over[i] = ts.resolve(tsId, rawO);
-
-    // ★ tiles from a lower plane float to `over` (render above the player), if
-    // that cell's over slot is free (else they stay put — see report).
-    for (const [raw, arr] of [[rawG, ground], [rawD, decor], [rawD2, decor2]] as const) {
-      if (raw && ts.isStar(tsId, raw) && over[i] === 0) {
-        over[i] = ts.resolve(tsId, raw);
-        arr[i] = 0;
+    // RM draws all four planes under the hero, except ★ tiles; its editor puts most
+    // objects on the top plane. So ★ tiles go to `over`, and the rest stay below.
+    const star = (raw: number): boolean => !!raw && ts.isStar(tsId, raw);
+    const low = (raw: number): number => (star(raw) ? 0 : raw);
+    let g = low(rawG), d = low(rawD), d2 = low(rawD2), o = 0;
+    const top = low(rawO);
+    if (top) {
+      if (!d2) d2 = top;
+      else if (!d) { d = d2; d2 = top; }
+      else {
+        o = top; // three objects on one ground: Atlas has room for two
+        report.bump("full-cell", () => ({
+          area: "Maps", kind: "partial", what: "cells with many tiles",
+          detail: "a cell can hold two objects below the hero, so a third one is drawn above",
+        }));
       }
     }
+    for (const raw of [rawO, rawD2, rawD, rawG]) {
+      if (!star(raw)) continue;
+      if (!o) o = raw; // the topmost one; any others keep a free place below
+      else if (!d2) d2 = raw;
+      else if (!d) d = raw;
+      else if (!g) g = raw;
+    }
+    ground[i] = ts.resolve(tsId, g);
+    decor[i] = ts.resolve(tsId, d);
+    decor2[i] = ts.resolve(tsId, d2);
+    over[i] = ts.resolve(tsId, o);
 
-    // Ground-tile passage → passOv block (whole-tile; matrix §11).
-    const po = ts.passOvOf(tsId, rawG);
-    if (po) passOv[i] = po;
+    // In RM the topmost tile that isn't ★ decides about walking; Atlas asks decor2,
+    // decor, then ground. Where the two differ, the cell gets an explicit mark.
+    const rmTop = [rawO, rawD2, rawD, rawG].find((raw) => low(raw));
+    const atlasTop = d2 || d || g;
+    const rmBlocks = !rmTop || ts.isBlocked(tsId, rmTop);
+    const atlasBlocks = !atlasTop || (!star(atlasTop) && ts.isBlocked(tsId, atlasTop));
+    if ((rmTop || o) && rmBlocks !== atlasBlocks) passOv[i] = rmBlocks ? 2 : 1;
 
     const sh = z(i, 4) & 0x0f; // RM shadow = 4-bit quadrant mask
     if (sh) shadows[i] = sh;

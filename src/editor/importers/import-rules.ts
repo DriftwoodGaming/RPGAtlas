@@ -169,7 +169,8 @@ export function seamScore(mask: Mask, cols: number, rows: number): number {
 export interface Box { x: number; y: number; w: number; h: number }
 
 /** One character to build: 12 boxes, three frames each for down, left, right, up. */
-export interface WalkPlan { part: string; frames: Box[] }
+/** waddle = one still drawing: its steps have to be made. */
+export interface WalkPlan { part: string; frames: Box[]; waddle?: boolean }
 export interface CharacterLayout {
   /** True when the picture already is one ordinary 3×4 sheet: use it untouched. */
   asIs: boolean;
@@ -240,7 +241,7 @@ export function characterLayout(mask: Mask, fileName = ""): CharacterLayout {
     return { asIs: false, characters: [walk("", h, h, [1, 0, n > 2 ? 2 : 1], [0, 0, 0, 0])] };
   }
   const still: Box = { x: 0, y: 0, w, h };
-  return { asIs: false, characters: [{ part: "", frames: Array.from({ length: 12 }, () => still) }] };
+  return { asIs: false, characters: [{ part: "", frames: Array.from({ length: 12 }, () => still), waddle: true }] };
 }
 
 /** A sheet of eight faces (RPG Maker) → its boxes; otherwise the one picture. */

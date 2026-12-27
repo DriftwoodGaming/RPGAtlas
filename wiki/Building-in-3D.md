@@ -110,6 +110,12 @@ Open the **Light** tab.
 - Any piece or lamp can be **Shown** always, **Only by day** or **Only at night**, and can **Glow in the
   dark**. Night lasts from 18:00 to 6:00. This changes what players see, not where they can walk.
 
+**A day that really passes.** In **Database ▸ System ▸ Map systems**, choose how many real minutes a full
+day lasts (0 keeps the clock still) and the hour a new game starts at. Then tick **Sunlight follows the
+clock** on the Light tab of each outdoor map. Time waits while people talk, and a map with its own hour
+("In the game: 20:00") keeps that hour. The **Set Time of Day** command moves the clock from an event, for
+beds, inns and bells. In online games, only the host's screen shows the sun move.
+
 ---
 
 ## Try it while you build

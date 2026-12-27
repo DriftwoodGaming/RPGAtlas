@@ -11,7 +11,7 @@ import { characterSel, faceSel, pictureSel } from "../art-picker";
 import { describeStep } from "../../shared/move-route";
 import {
   h, tIn, nIn, sel, chk, field, row, tick, ticks, tickStrip,
-  dbOpts, switchOpts, varOpts, cmpOpts,
+  dbOpts, switchOpts, varOpts, cmpOpts, hourOpts,
   DIR_OPTS, SE_OPTS, MUSIC_OPTS, BGS_OPTS, ME_OPTS, stringSelOpts,
 } from "../dom";
 import { modal, confirmBox } from "../modals";
@@ -279,6 +279,7 @@ import { NEW_TEXT } from "../../shared/show-text";
       case "windowTone": return "Change Window Color [" + (c.tone || []).join(", ") + "]";
       case "getLocationInfo": return "Get Location Info → Variable " + varName(c.varId) + " (" + (c.infoType || "region") + " @ " + (c.x || 0) + "," + (c.y || 0) + ")";
       case "erase": return "Erase This Event";
+      case "time": return "Set Time of Day: " + (Number(c.hour) || 0) + ":00";
       case "save": return "Open Save Screen";
       case "gameover": return "Game Over";
       case "totitle": return "Return to Title";
@@ -1038,7 +1039,7 @@ import { NEW_TEXT } from "../../shared/show-text";
             const arr = gd.kind === "weapon" ? S.proj.weapons : gd.kind === "armor" ? S.proj.armors : S.proj.items;
             const e = RA.byId(arr, gd.id);
             list.appendChild(h("div", { class: "minirow" },
-              h("span", null, gd.kind + ": " + (e ? e.name : "?")),
+              h("span", null, (({ weapon: "Weapon", armor: "Armor" } as any)[gd.kind] || "Item") + ": " + (e ? e.name : "?")),
               h("button", { class: "mini", onclick() { goods.splice(i, 1); redraw(); } }, "✕")));
           });
           const pick = { kind: "item", id: S.proj.items.length ? S.proj.items[0].id : 0 };
@@ -1734,6 +1735,13 @@ import { NEW_TEXT } from "../../shared/show-text";
         const ta = h("textarea", { rows: 10, class: "code", spellcheck: "false" }, c.code || "");
         box.appendChild(field("JS — api: game.setSwitch(id,v) getSwitch setVar getVar addGold(n) callCommonEvent(id) party() quest(id) questStatus startQuest advanceQuestObjective setQuestObjective completeQuest failQuest abandonQuest state()", ta));
         return () => { c.code = ta.value; };
+      } },
+    { t: "time", label: "Set Time of Day", make: () => ({ t: "time", hour: 6 }),
+      form(c: any, box: any) {
+        const w = { hour: Number(c.hour) || 0 };
+        box.appendChild(field("Hour", sel(w, "hour", hourOpts())));
+        box.appendChild(h("div", { class: "dim" }, "Moves the game's clock. Pages with a “Time of day” condition change at once, and so does the light on maps where “Sunlight follows the clock” is on. Good for beds, inns and bells."));
+        return () => { c.hour = Number(w.hour); };
       } },
     // Read-only MZ/MV Script command (Project Compass M5·B). Not offered in the
     // Add Command picker (`hidden`) — Atlas authors use the regular Script

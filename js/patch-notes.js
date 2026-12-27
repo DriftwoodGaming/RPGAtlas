@@ -4,6 +4,80 @@
 
 export const PATCH_NOTES = [
   {
+    date: "December 27, 2026",
+    title: "Bring your RPG Maker game along, pictures and all",
+    summary:
+      "File > Import from RPG Maker now brings the art and sound of your MV or MZ game with it, so your maps look the way you made them.",
+    items: [
+      "Map tiles, water, walls, characters, faces, monsters, icons, pictures and the title picture come along. So do your music and sounds.",
+      "Choose Folder opens the normal Windows folder window. Your RPG Maker game is only copied, never changed.",
+      "Trees, signs and other objects from RPG Maker's top layer stay on the ground, where the hero can walk in front of them.",
+      "The Import Report counts the pictures and sounds, and tells you when a file was missing.",
+      "Your maps start out flat, like before. Press \"Play it in 3D\" under a map to give it depth and light.",
+      "Opening another game no longer keeps the last game's zoom and position.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
+    title: "A clock for your game, and nights you can see",
+    summary:
+      "Your game can have its own day and night, events can change the time, and dark maps look much better.",
+    items: [
+      "Database > System > Map systems: choose how long a full day lasts and the hour a new game starts.",
+      "The new command Set Time of Day (page 4) jumps to an hour. Use it for a nap, or for a story scene at sunset.",
+      "Nights that follow the clock are moonlit instead of black. Lit windows, lamps and mushrooms glow, and lamplight is golden.",
+      "People no longer have thin shadow stripes when the sun is low.",
+      "Events have a Pose: hold the first, middle or last picture, for levers, doors and sleeping cats.",
+      "An event whose page has no picture no longer blocks the way after it is gone.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
+    title: "Easier painting, map fights and talking",
+    summary:
+      "Many small things that got in the way while making games are fixed, from the Library search to sword fights on the map.",
+    items: [
+      "Library search looks in every group when the chosen one has no match, and a piece you just saved is never hidden behind an old search.",
+      "Regions can be painted with Rectangle, Circle, Fill and Eraser, just like the ground.",
+      "Scatter at random plants a stamp only on free spots, never in water or on top of somebody. Your stamps are in the Library, under Mine.",
+      "Sword fights on the map look right in 3D. Tick Rewards to give EXP and gold for a win, and the hero always stays in the picture.",
+      "Fighters who cannot act stand still and glow in the color of their state.",
+      "Messages in the middle of a battle no longer cover the party's health.",
+      "Friends who follow the hero no longer show through the hero.",
+      "A single drawing you bring in now waddles when it walks.",
+      "Dialogue & Cutscenes: Write the answer adds the reply to a topic in one click.",
+      "The Visual UI / HUD Designer keeps up while you type, and its little map box works.",
+      "The words on the title screen are easy to read on bright pictures.",
+      "Event pages show the comparison they really use, like \"5 or more\".",
+    ],
+  },
+  {
+    date: "December 27, 2026",
+    title: "Quests you can finish, and questions that stay",
+    summary:
+      "A Quest Giver now completes the quest and pays the reward, a question stays on screen while the player answers, and chests say what you found.",
+    items: [
+      "Quest Giver: when the player comes back with every objective done, the quest is completed and its rewards are handed over. There is a new line for \"What they say when it's done\".",
+      "Show Choices right after Show Text: the question stays on the screen until the player picks an answer. This works in games you already made, too.",
+      "Chest: the message names the treasure, like \"Found Cottage Key!\", instead of \"Found ×1!\".",
+      "Pick destination on map shows houses, trees and characters, so you can see where the hero will arrive.",
+      "Shopkeeper: the goods you add are easier to read and have their own line.",
+      "Events you placed earlier stay as they are. Place a new Quest Giver or Chest to get the new behavior.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
+    title: "An easier start for new game makers",
+    summary:
+      "Commands you add to an event stay in the order you add them, pick lists show plain names, and an empty game is really empty.",
+    items: [
+      "In the event editor, + Add puts the new command right below the selected one. Add Show Text and then Show Choices, and the choices come after the text.",
+      "To put a command in an exact spot, click an \"Add command…\" line first, as before. Move Up in the right-click menu moves a command higher.",
+      "Pick lists for items, skills, weapons and more say \"1: Potion\" instead of \"1: Icon 24 · Potion\".",
+      "A new game made with \"Empty map\" no longer starts with two switches named after the sample game's story.",
+    ],
+  },
+  {
     date: "December 26, 2026",
     version: "2.7.0",
     title: "RPGAtlas 2.7.0, with all-new battles and menus",

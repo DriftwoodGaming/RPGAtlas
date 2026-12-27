@@ -27,7 +27,7 @@ let rail: HTMLElement, strip: HTMLElement;
 const glyph = (name: string) => STUDIO_ICONS[name] || ICONS[name] || "";
 
 function lit(id: string): boolean {
-  if (S.mode === "height" && id.startsWith("tool-")) return false; // the strip shows the height tools
+  if ((S.mode === "height" || S.mode === "region") && id.startsWith("tool-")) return false; // the strip shows their tools
   const a = ACT[id];
   return !!(a && a.active && a.active());
 }
@@ -55,15 +55,14 @@ function drawStrip() {
     if (S.tool === "pen" || S.tool === "erase") strip.appendChild(h("div", { class: "stage-seg", role: "group", "aria-label": t("Brush") },
       ...[1, 3, 5].map((n) => seg(n + "×" + n, "Brush", S.brushSize === n, () => { setBrushSize(n); studioChanged(); }))));
     if (S.tool !== "erase" && S.tool !== "shadow") strip.append(small("adv-flip-h", "", "↔"), small("adv-flip-v", "", "↕"), small("adv-rotate", "", "⟳"));
-  } else if (S.mode === "height") {
+  } else if (S.mode === "height" || S.mode === "region") {
     for (const [id, icon] of [["tool-pen", "pen"], ["tool-erase", "erase"], ["tool-rect", "rect"], ["tool-circle", "circle"], ["tool-fill", "fill"]]) {
       const b = small(id, icon, "");
       b.classList.toggle("sel", S.tool === id.slice(5));
       strip.appendChild(b);
     }
-    strip.appendChild(h("div", { class: "stage-seg", role: "group", "aria-label": t("Ground height") },
-      ...[0, 0.5, 1, 2, 3, 4].map((v) => seg(String(v), "Ground height", S.heightVal === v, () => { S.heightVal = v; studioChanged(); }))));
-    strip.appendChild(small("build-height-picture", "picture", "Picture…"));
+    if (S.mode === "height") strip.append(h("div", { class: "stage-seg", role: "group", "aria-label": t("Ground height") },
+      ...[0, 0.5, 1, 2, 3, 4].map((v) => seg(String(v), "Ground height", S.heightVal === v, () => { S.heightVal = v; studioChanged(); }))), small("build-height-picture", "picture", "Picture…"));
   } else if (S.mode === "build" && ST.tool === "paint") {
     strip.appendChild(h("div", { class: "stage-seg", role: "group", "aria-label": t("Paint") },
       seg(t("One square"), "Paint one square at a time", ST.reach === "square", () => { ST.reach = "square"; studioChanged(); }),

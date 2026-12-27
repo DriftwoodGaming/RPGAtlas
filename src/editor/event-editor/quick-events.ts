@@ -122,7 +122,10 @@ import { NEW_TEXT } from "../../shared/show-text";
           const give = w.kind === "gold"
             ? { t: "gold", op: "add", val: w.val }
             : { t: "item", kind: w.kind, id: w.id, op: "add", val: w.val };
-          const label = w.kind === "gold" ? (w.val + " Gold") : ("×" + w.val);
+          const db = w.kind === "weapon" ? S.proj.weapons : w.kind === "armor" ? S.proj.armors : S.proj.items;
+          const treasure = RA.byId(db, w.id);
+          const label = w.kind === "gold" ? w.val + " " + S.proj.system.currency
+            : (treasure ? treasure.name : "nothing") + (w.val > 1 ? " ×" + w.val : "");
           placeQuickEvent(cell, "Chest", [
             mkPage({ charset: "chest", trigger: "action" }, [
               { t: "se", name: "chest" },
@@ -191,7 +194,7 @@ import { NEW_TEXT } from "../../shared/show-text";
         const arr = gd.kind === "weapon" ? S.proj.weapons : gd.kind === "armor" ? S.proj.armors : S.proj.items;
         const e = RA.byId(arr, gd.id);
         list.appendChild(h("div", { class: "minirow" },
-          h("span", null, gd.kind + ": " + (e ? e.name : "?")),
+          h("span", null, (({ weapon: "Weapon", armor: "Armor" } as any)[gd.kind] || "Item") + ": " + (e ? e.name : "?")),
           h("button", { class: "mini", onclick() { goods.splice(i, 1); redrawGoods(); } }, "✕")));
       });
       const pick = { kind: "item", id: S.proj.items.length ? S.proj.items[0].id : 0 };
@@ -381,7 +384,7 @@ import { NEW_TEXT } from "../../shared/show-text";
         field("Gold reward (0 = none)", nIn(w, "reward", 0, 999999))),
       field("Says after you win", tIn(w, "text")),
       h("div", { class: "dim" },
-        "Blocks the way and fights (no escape) when the player steps up to it. Beaten, it hands over the reward and vanishes for good (self-switch A). Lose and it's Game Over."));
+        "Blocks the way. The fight starts when the player walks up and presses Enter, and there is no escape. Beaten, it hands over the reward and vanishes for good (self-switch A). Lose and it's Game Over."));
     modal({
       title: "New Monster",
       class: "roomy cmd-modal",
@@ -470,14 +473,16 @@ import { NEW_TEXT } from "../../shared/show-text";
     const w: any = { charset: "elder",
       questId: quests[0] ? quests[0].id : 0,
       text: "Please, I need your help. Will you take on this task?",
-      after: "Thank you — I'm counting on you!" };
+      after: "Thank you — I'm counting on you!",
+      done: "You did it! Thank you so much!" };
     const content = h("div", null,
       charsetField(w, "charset", "Looks like"),
       field("Quest to start", sel(w, "questId", dbOpts(quests, "(none)"))),
       field("What they say when giving the quest", tIn(w, "text")),
-      field("What they say afterward", tIn(w, "after")),
+      field("What they say while it isn't done yet", tIn(w, "after")),
+      field("What they say when it's done", tIn(w, "done")),
       h("div", { class: "dim" },
-        "Speaks the first line and starts the quest, then only repeats the afterward line (self-switch A). Add quests in Database ▸ Quests first."));
+        "Starts the quest. When the player comes back with every objective done, the quest is completed and its rewards are handed over. Add quests in Database ▸ Quests first."));
     modal({
       title: "New Quest Giver",
       class: "roomy cmd-modal",
@@ -488,10 +493,18 @@ import { NEW_TEXT } from "../../shared/show-text";
           const cmds: any[] = [{ ...NEW_TEXT, name: "", face: w.charset, text: w.text }];
           if (w.questId) cmds.push({ t: "questStart", questId: w.questId });
           cmds.push({ t: "selfsw", key: "A", val: true });
+          const waiting = { ...NEW_TEXT, name: "", face: w.charset, text: w.after };
+          // Complete Quest does nothing until every objective is met, so it is
+          // safe to try on each visit; the branch then picks the right line.
+          const back: any[] = w.questId ? [
+            { t: "questComplete", questId: w.questId },
+            { t: "if", cond: { kind: "quest", questId: w.questId, status: "completed" },
+              then: [{ ...NEW_TEXT, name: "", face: w.charset, text: w.done }], else: [waiting] },
+          ] : [waiting];
           placeQuickEvent(cell, "Quest Giver", [
             mkPage({ charset: w.charset, trigger: "action" }, cmds),
             mkPage({ cond: { selfSw: "A" }, charset: w.charset, trigger: "action" },
-              [{ ...NEW_TEXT, name: "", face: w.charset, text: w.after }]),
+              back),
           ]);
         } },
         { label: "Cancel" },

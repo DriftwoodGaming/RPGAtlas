@@ -186,8 +186,11 @@ import { cmdSummary, condSummary, editCommand, pickCommand } from "./command-def
       return (f && f.cmd) ? { arr: f.arr, lo: f.idx, hi: f.idx, count: 1, cmds: [f.cmd] } : null;
     }
     function addAt(r2?: any) {
-      let target = r2 || cur();
-      if (!target || (!target.slot && !target.cmd)) target = { arr: getList(), idx: getList().length };
+      // A slot takes the new command where it is. A selected command (or block) gets it
+      // right after, so pressing + Add again and again builds the list in order.
+      const at = r2 || cur(), b = at && at.cmd ? selBlock() : null;
+      const target = b ? { arr: b.arr, idx: b.hi + 1 }
+        : at && at.slot ? at : { arr: getList(), idx: getList().length };
       pickCommand((nc: any) => {
         // Edit the new command in its own dialog FIRST; only insert it on OK, so Cancel adds nothing.
         editCommand(nc, () => {

@@ -18,14 +18,19 @@ import { Assets, DataDefaults, RA, editorState as S, editorHooks } from "../edit
 import { touch } from "../persistence";
 import { validateProject, type ImportReportDoc, type ImportReportLine, type ImportReportPlugin } from "../../shared/schema";
 import { consumeEmbeddedAssets, libraryImageEntries } from "../../shared/asset-library";
+import { bringInArt } from "./rm-art";
+import { activeManagerHost, managerActive } from "../project-manager/manager-host";
 import { downloadBlob } from "../../../js/editor/project-io.js";
 import {
   fileListSource,
+  fsSource,
   objectSource,
   readZip,
   runRmImport,
   reportDocToText,
   reimportDelta,
+  countOf,
+  SUMMARY_LABELS,
   PLUGIN_VERDICT_WORD,
   type MzFileSource,
   type RmImportOutcome,
@@ -66,9 +71,10 @@ async function openZipSource(bytes: Uint8Array): Promise<MzFileSource> {
 
 /** Load the imported project into the editor — the same live-refresh path as a
  *  .json Open (persistence.importProject), plus the saved report. */
-async function commit(outcome: RmImportOutcome): Promise<void> {
+async function commit(outcome: RmImportOutcome, source: MzFileSource, say: (label: string) => Promise<void>): Promise<void> {
   const project = validateProject(RA.migrateProject(outcome.project), "import");
   project.importReport = outcome.report; // survive migrate (mutates in place)
+  await bringInArt(source, outcome.conversion, project, outcome.report, say);
   S.proj = project;
   await consumeEmbeddedAssets(S.proj);
   Assets.registerCustomChars(S.proj.customChars);
@@ -138,7 +144,10 @@ async function importFromSource(getSource: () => Promise<MzFileSource>): Promise
   try {
     const source = await getSource();
     const outcome = await runRmImport(source, DataDefaults.newProject(), onProgress);
-    await commit(outcome);
+    await commit(outcome, source, async (text) => {
+      label.textContent = text;
+      await new Promise((r) => setTimeout(r, 0));
+    });
     prog.close();
     showReport(outcome.report, prevReport);
   } catch (e) {
@@ -151,12 +160,12 @@ async function importFromSource(getSource: () => Promise<MzFileSource>): Promise
 // The report
 // ---------------------------------------------------------------------------
 
-function chip(label: string, n: number): HTMLElement {
+function chip(text: string): HTMLElement {
   return h("span", {
     style:
       "display:inline-block;margin:2px 4px;padding:2px 9px;border-radius:11px;" +
       "background:rgba(120,216,144,.16);border:1px solid rgba(120,216,144,.45)",
-  }, `${n} ${label}`);
+  }, text);
 }
 
 /** Verdict → badge (icon + tint + short verdict word). Honest, not scary: even
@@ -257,13 +266,11 @@ function reportFooter(doc: ImportReportDoc, primaryLabel: string): { footer: HTM
  *  re-import "here's what's new" banner (M6·A). */
 export function renderReportDoc(doc: ImportReportDoc, prev?: ImportReportDoc): HTMLElement {
   const srcName = doc.source === "mz" ? "RPG Maker MZ" : "RPG Maker MV";
-  const s = doc.summary;
   const chips = h("div", { style: "margin:6px 0 4px" });
-  const add = (label: string, n: number) => { if (n > 0) chips.appendChild(chip(label, n)); };
-  add("maps", s.maps); add("heroes", s.actors); add("skills", s.skills);
-  add("items", s.items); add("weapons", s.weapons); add("armor pieces", s.armors);
-  add("enemies", s.enemies); add("battle groups", s.troops);
-  add("common events", s.commonEvents); add("switches", s.switches); add("variables", s.variables);
+  for (const [key, label] of SUMMARY_LABELS) {
+    const n = doc.summary[key] || 0;
+    if (n > 0) chips.appendChild(chip(countOf(n, label)));
+  }
 
   // Re-import banner (M6·A): only when a previous report existed and there's
   // something worth saying — a green "look what's new" when Atlas has learned to
@@ -316,8 +323,8 @@ export function renderReportDoc(doc: ImportReportDoc, prev?: ImportReportDoc): H
   box.appendChild(h("h4", null, "What next?"));
   box.appendChild(h("ul", null,
     h("li", null, "Press ▶ Playtest (F5) to try your game right away."),
-    h("li", null, "Your maps kept their shapes, layout, and events. To bring in your own " +
-      "tile artwork, use the Asset Browser (Tools ▸ Asset Browser) and Import Autotile Sheet."),
+    h("li", null, "Your maps look flat, the way you made them. Press “Play it in 3D” under a map " +
+      "to give it depth and light."),
     h("li", null, "You can reopen this report any time from File ▸ Import Report.")));
   return box;
 }
@@ -336,6 +343,28 @@ function showReport(doc: ImportReportDoc, prev?: ImportReportDoc): void {
 // ---------------------------------------------------------------------------
 // Entry points (wired from workspace.ts actions + boot.ts)
 // ---------------------------------------------------------------------------
+
+/** Choose a folder with the normal Windows dialog and import it. False = this
+ *  isn't the desktop app, so the page's own folder input has to do. */
+async function importPickedFolder(): Promise<boolean> {
+  const host = managerActive() ? activeManagerHost() : null;
+  if (!host || !host.pickRmFolder || !host.rmFolderScan || !host.rmFolderRead) return false;
+  const folder = await host.pickRmFolder();
+  if (!folder) return true; // cancelled
+  const read = host.rmFolderRead, scan = host.rmFolderScan;
+  await importFromSource(async () => {
+    let paths: string[];
+    try { paths = await scan(folder); }
+    catch { throw new Error("That folder isn't an RPG Maker MV or MZ project."); }
+    return fsSource(folder, {
+      listFiles: async () => paths,
+      readBytes: (path) => read(folder, path),
+      readText: async (path) => new TextDecoder().decode(await read(folder, path)),
+      join: (_root, rel) => rel,
+    });
+  });
+  return true;
+}
 
 /** Open the "which one" launcher: pick a folder or a .zip. The hidden inputs'
  *  change handlers (wired by initRmImport) do the actual work. */
@@ -360,7 +389,7 @@ export function openRmImportWizard(): void {
       h("p", { class: "dim" }, "Only your own project works — encrypted artwork is unlocked with the " +
         "project's own key. Your current project will be replaced, so use File ▸ Export first if you want to keep it.")),
     buttons: [
-      { label: "Choose Folder…", primary: true, onClick(close: any) { close(); pick("rm-import-folder"); } },
+      { label: "Choose Folder…", primary: true, onClick(close: any) { close(); void importPickedFolder().then((done) => { if (!done) pick("rm-import-folder"); }); } },
       { label: "Choose .zip File…", onClick(close: any) { close(); pick("rm-import-zip"); } },
       { label: "Cancel" },
     ],

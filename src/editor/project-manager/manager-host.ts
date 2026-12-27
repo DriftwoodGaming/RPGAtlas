@@ -93,6 +93,14 @@ export interface ManagerHost {
   importBookRead(root: string): Promise<string>;
   importBookWrite(root: string, json: string): Promise<void>;
 
+  // --- Import from RPG Maker ------------------------------------------------
+  // Absent on the test host, where the page's own file inputs do the picking.
+  /** Pick an RPG Maker project's folder. null = cancelled. */
+  pickRmFolder?(): Promise<string | null>;
+  /** Its files, as project-relative paths. Rejects when the folder isn't an RPG Maker project. */
+  rmFolderScan?(folder: string): Promise<string[]>;
+  rmFolderRead?(folder: string, path: string): Promise<Uint8Array>;
+
   // --- Legacy global-library bridge (Project Harbor H4·A) -------------------
   // Optional read-only access to the old `<app-data>/library` so opening a project
   // that references global-library assets can copy them into the project's assets/
@@ -186,6 +194,17 @@ const realManagerHost: ManagerHost = {
   importScan: (root) => projectHost.importScan(root),
   importBookRead: (root) => projectHost.importBookRead(root),
   importBookWrite: (root, json) => projectHost.importBookWrite(root, json),
+
+  async pickRmFolder() {
+    const res = await tauriDialog().open({
+      directory: true,
+      multiple: false,
+      title: "Choose your RPG Maker game's folder",
+    });
+    return firstPath(res);
+  },
+  rmFolderScan: (folder) => projectHost.rmFolderScan(folder),
+  rmFolderRead: (folder, path) => projectHost.rmFolderRead(folder, path),
 
   // Legacy bridge → the existing app-data library_* commands (no new Rust needed).
   async globalAssetList() {

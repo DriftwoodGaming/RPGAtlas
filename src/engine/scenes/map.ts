@@ -14,6 +14,7 @@ import { Assets, RA } from "../../shared/deps.js";
 import { clamp, rnd, rndf, sysSe } from "../util.js";
 import { findPath } from "../../shared/pathfind.js";
 import { eventMayStep } from "../../shared/move-route.js";
+import { clockStep, hourOf } from "../../shared/day-clock.js";
 import { ctx, fns } from "../state/engine-context.js";
 import { G, actorEffCarrier, param } from "../state/game-state.js";
 import { defaultWorld } from "../state/default-world.js";
@@ -36,7 +37,7 @@ import { UIStack } from "../ui-stack.js";
 import { Interp } from "../interpreter/interp.js";
 import { Plugins } from "../plugin-runtime.js";
 import { updateZonePresence, seedZonePresence, zoneEncounterPool, mapHasZones } from "./zone-runtime.js";
-import { cameraView, hdIsLive } from "../camera.js";
+import { cameraView, hdIsLive, mapTilt } from "../camera.js";
 import { makeCam, pickTile } from "../../shared/hd-camera.js";
 import { buildGridOf, coverAt } from "../../shared/blocks.js";
 import { pickMap, screenRay } from "../../shared/build-pick.js";
@@ -263,11 +264,16 @@ export function update(): void {
   // HUD toggle (Phase 5): works any time the map has control focus
   if (!UIStack.length && !ctx.menuOpen && ctx.Input.consume("hud")) toggleHud();
   // Day/night gameplay (Phase 5): pages with a timeBand condition flip when
-  // the clock crosses a band boundary (shops close at night, etc.)
+  // the clock crosses a band boundary (shops close at night, etc.). Time waits
+  // while someone talks; an hour changed by that talk counts once it is over.
+  if (activePlayerControl()) {
+    const step = clockStep(ctx.proj.system, ctx.map);
+    if (step) G.timeOfDay = hourOf((G.timeOfDay == null ? 12 : Number(G.timeOfDay)) + step);
+  }
   const band = timeBandOf(G.timeOfDay);
-  if (band !== defaultWorld.lastTimeBand) {
+  if (band !== defaultWorld.lastTimeBand && !ctx.blockingRun) {
     defaultWorld.lastTimeBand = band;
-    if (!ctx.blockingRun) refreshAllPages();
+    refreshAllPages();
   }
   // snapshot start-of-tick positions so render() can interpolate between ticks
   p.prx = p.rx; p.pry = p.ry;
@@ -817,8 +823,7 @@ function tileAtScreen(sx: number, sy: number): { x: number; y: number } | null {
   const { camX, camY, loopH, loopV } = cameraView(p.rx, p.ry, hd);
   let tile: { x: number; y: number } | null;
   if (hd) {
-    const tilt = m.hd2d && m.hd2d.tilt != null ? Number(m.hd2d.tilt) : 50;
-    const cam = makeCam(camX, camY, ctx.SCREEN_W, ctx.SCREEN_H, ctx.cameraZoom, tilt);
+    const cam = makeCam(camX, camY, ctx.SCREEN_W, ctx.SCREEN_H, ctx.cameraZoom, mapTilt());
     if (buildGridOf(m)) { // 3D pieces: whatever solid the tap really landed on
       const hit = pickMap(m, screenRay(cam, sx, sy, TILE));
       return hit && { x: hit.x, y: hit.y };

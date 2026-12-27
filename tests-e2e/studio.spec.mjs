@@ -140,6 +140,51 @@ test("a roof clicked onto a house covers it, even with a shaky hand", async ({ p
   expect([roof.x, roof.y, roof.z, roof.w, roof.d]).toEqual([walls.x, walls.y, walls.h, walls.w, walls.d]);
 });
 
+test("a Library search looks in every group when the chosen one has no match", async ({ page }) => {
+  await openStudio(page);
+  await page.click("[data-task=build]");
+  const chip = page.locator(".lib-chips .chip.sel"), search = page.locator("#panel-library .lib-search");
+  await page.locator(".lib-chips .chip", { hasText: "Slopes & Stairs" }).click();
+  await search.fill("stairs");
+  await expect(chip).toHaveText("Slopes & Stairs"); // it has matches of its own
+  await search.fill("bridge");
+  await expect(chip).toHaveText("All");
+  await expect(page.locator(".lib-card", { hasText: "Wooden Bridge" })).toBeVisible();
+  await page.locator(".lib-tab", { hasText: "Tiles" }).click();
+  await search.fill("");
+  await page.locator(".lib-chips .chip", { hasText: "Water" }).click();
+  await search.fill("door");
+  await expect(chip).toHaveText("All Tiles");
+  await search.fill("no such thing");
+  await expect(page.locator(".lib-empty")).toBeVisible();
+});
+
+test("regions can be painted as a rectangle, filled, and erased", async ({ page }) => {
+  await openStudio(page);
+  await page.click("[data-task=rules]");
+  await page.click(".stage-rail [data-act=mode-region]");
+  // Where the painted squares are: they must fill a whole box, not a line.
+  const box = async () => {
+    await expect(page.locator("#save-ind")).toHaveText(/^✓ /, { timeout: 5000 });
+    const m = (await saved(page)).maps[0], at = m.regions.flatMap((v, i) => (v === 1 ? [[i % m.width, Math.floor(i / m.width)]] : []));
+    const span = (k) => (at.length ? Math.max(...at.map((q) => q[k])) - Math.min(...at.map((q) => q[k])) + 1 : 0);
+    return { n: at.length, w: span(0), h: span(1) };
+  };
+  await page.click(".stage-strip [data-act=tool-rect]");
+  await expect(page.locator(".stage-rail [data-act=mode-region]")).toHaveClass(/sel/); // still painting regions
+  const [x, y] = await middle(page);
+  await page.mouse.move(x - 90, y - 50); await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 4 }); await page.mouse.move(x + 60, y + 50, { steps: 4 }); await page.mouse.up();
+  await expect(page.locator("#save-ind")).toHaveText(/^● /);
+  const drawn = await box();
+  expect(drawn.w).toBeGreaterThan(1); expect(drawn.h).toBeGreaterThan(1);
+  expect(drawn.n).toBe(drawn.w * drawn.h);
+  await page.click(".stage-strip [data-act=tool-erase]");
+  await page.mouse.click(x, y);
+  await expect(page.locator("#save-ind")).toHaveText(/^● /);
+  expect((await box()).n).toBe(drawn.n - 1);
+});
+
 test("group pieces from the Outline, save them, and use them again", async ({ page }) => {
   await openStudio(page);
   await page.click("[data-task=build]");
@@ -147,10 +192,13 @@ test("group pieces from the Outline, save them, and use them again", async ({ pa
   await page.click('.out-row[data-key="p2"]', { modifiers: ["Shift"] });
   await page.keyboard.press("Control+g");
   await expect(page.locator('.out-row[data-key^="g"]')).toHaveCount(1);
+  // A search left over from choosing a window must not hide the saved piece.
+  await page.locator("#panel-library .lib-search").fill("window");
   await page.getByRole("button", { name: "Save to My Pieces…" }).click();
   await page.locator(".modal input[type=text]").fill("Lookout");
   await page.locator(".modal button.primary").click();
-  await page.locator("#panel-library").getByRole("tab", { name: "Mine", exact: true }).click();
+  await expect(page.locator("#panel-library").getByRole("tab", { name: "Mine", exact: true })).toHaveClass(/sel/);
+  await expect(page.locator("#panel-library .lib-search")).toHaveValue("");
   await page.click('[data-item^="mine:"]');
   const [x, y] = await middle(page);
   await page.mouse.move(x, y);

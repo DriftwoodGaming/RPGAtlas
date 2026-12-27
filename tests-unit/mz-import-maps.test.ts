@@ -98,11 +98,11 @@ describe("plain-tile id map (assets.tiles contract with M1·D)", () => {
   it("assigns stable asset:tilesets/<slug>_<fam>-t<index> keys, ids from 100", () => {
     // Used plain ids: B 16/24/32, A5 0/4 → sorted 16,24,32,1536,1540.
     expect(mz.assetTiles).toEqual({
-      "asset:tilesets/world_b-t16": 100,
-      "asset:tilesets/world_b-t24": 101,
-      "asset:tilesets/world_b-t32": 102,
-      "asset:tilesets/world_a5-t0": 103,
-      "asset:tilesets/world_a5-t4": 104,
+      "asset:tilesets/world_b-t16.pass": 100,
+      "asset:tilesets/world_b-t24.pass": 101,
+      "asset:tilesets/world_b-t32.pass": 102,
+      "asset:tilesets/world_a5-t0.terrain": 103,
+      "asset:tilesets/world_a5-t4.terrain": 104,
     });
   });
 });
@@ -110,11 +110,11 @@ describe("plain-tile id map (assets.tiles contract with M1·D)", () => {
 describe("tileset flag bits → tileProps (§11 / decision D10)", () => {
   it("maps bush/counter/damage flags onto the Database tile-props schema", () => {
     const tp = byId(mz.tilesets, 1).tileProps;
-    expect(tp["asset:tilesets/world_b-t16"]).toEqual({ pass: 0xff, flag: 1, terrain: 0 }); // bush bit0
-    expect(tp["asset:tilesets/world_b-t32"]).toEqual({ pass: 0xff, flag: 4, terrain: 0 }); // counter bit2
-    expect(tp["asset:tilesets/world_a5-t4"]).toEqual({ pass: 0xff, flag: 8, terrain: 0 }); // damage bit3
+    expect(tp["asset:tilesets/world_b-t16.pass"]).toEqual({ pass: 0xff, flag: 1, terrain: 0 }); // bush bit0
+    expect(tp["asset:tilesets/world_b-t32.pass"]).toEqual({ pass: 0xff, flag: 4, terrain: 0 }); // counter bit2
+    expect(tp["asset:tilesets/world_a5-t4.terrain"]).toEqual({ pass: 0xff, flag: 8, terrain: 0 }); // damage bit3
     // The ★ (above-player) tile carries no tile-prop flag — it routes to `over`.
-    expect(tp["asset:tilesets/world_b-t24"]).toBeUndefined();
+    expect(tp["asset:tilesets/world_b-t24.pass"]).toBeUndefined();
   });
 
   it("behaviors are live since M4·A — only partial passage keeps a line", () => {
@@ -225,14 +225,35 @@ describe("conversion-math edge paths (synthetic input)", () => {
     })(),
   };
 
-  it("bakes a fully-blocked plain ground tile into passOv 2", () => {
-    // 2x1 map: (0,0) blocked plain tile 40, (1,0) empty. One tile plane only.
-    const m: RmMap = { id: 1, width: 2, height: 1, tilesetId: 1, data: [40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
-    const usage = collectTilesetUsage([m]);
-    const ts = convertTilesets([null, tileset], usage, new ImportReport());
-    const map = convertMap(1, "T", m, ts, new ImportReport());
-    expect(map.passOv?.[0]).toBe(2);
-    expect(map.passOv?.[1]).toBe(0); // full-length array; untouched cell = auto
+  const convertOne = (m: RmMap) => {
+    const ts = convertTilesets([null, tileset], collectTilesetUsage([m]), new ImportReport());
+    return { ts, map: convertMap(1, "T", m, ts, new ImportReport()) };
+  };
+
+  it("names walkable tiles .pass / .terrain and leaves blocked ones plain", () => {
+    const m: RmMap = { id: 1, width: 4, height: 1, tilesetId: 1, data: [40, 24, 25, 1536, ...new Array(20).fill(0)] };
+    const { ts, map } = convertOne(m);
+    expect(Object.keys(ts.assetTiles)).toEqual([
+      "asset:tilesets/world_b-t24.pass", "asset:tilesets/world_b-t25.pass",
+      "asset:tilesets/world_b-t40", "asset:tilesets/world_a5-t0.terrain",
+    ]);
+    expect(map.passOv).toEqual([0, 0, 0, 0]); // the names say it all
+  });
+
+  it("keeps objects from RM's top plane below the hero, so their own passage counts", () => {
+    // Cell 0: grass with a blocked tile on the top plane. Cell 1: a blocked tile with a walkable one on top.
+    const data = [1536, 40, 0, 0, 0, 0, 40, 25, 0, 0, 0, 0];
+    const { map } = convertOne({ id: 1, width: 2, height: 1, tilesetId: 1, data });
+    expect(map.layers.over).toEqual([0, 0]);
+    expect(map.layers.decor2.every((id) => id > 0)).toBe(true);
+    expect(map.passOv).toEqual([0, 0]);
+  });
+
+  it("marks a cell when its deciding tile had to go above the hero", () => {
+    // Three objects on one ground: the third is drawn above, but still blocks.
+    const { map } = convertOne({ id: 1, width: 1, height: 1, tilesetId: 1, data: [1536, 25, 25, 40, 0, 0] });
+    expect(map.layers.over[0]).toBeGreaterThan(0);
+    expect(map.passOv).toEqual([2]);
   });
 
   it("floats a ★ tile from a LOWER plane (z1 decor) up to over", () => {
@@ -261,6 +282,6 @@ describe("assembleProject → a bootable Atlas project", () => {
     expect(proj.quests).toEqual([]);
     expect((proj.meta as { formatVersion?: number }).formatVersion).toBe(2);
     // The pre-assigned tile ids ride along so M1·D's slice reuses them.
-    expect((proj.assets as { tiles: Record<string, number> }).tiles["asset:tilesets/world_b-t16"]).toBe(100);
+    expect((proj.assets as { tiles: Record<string, number> }).tiles["asset:tilesets/world_b-t16.pass"]).toBe(100);
   });
 });

@@ -141,6 +141,8 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 }
 @keyframes bob { 50% { transform: translateY(3px); } }
 
+/* The question above, kept while the player picks an answer. */
+.msgwin.msg-still { pointer-events: none; }
 .choicewin { left: auto; right: 16px; top: auto; bottom: 176px; transform: none; min-width: 180px; }
 
 /* ---------- message backdrop + position options (Project Compass M2·B) ---------- */
@@ -148,6 +150,10 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .msgwin.msg-top.has-name { top: 40px; } /* the name box sits above the window */
 .msgwin.msg-mid { top: 0; bottom: 0; height: fit-content; margin-top: auto; margin-bottom: auto; }
 .msgwin.msg-custom-layout { min-width: 0; max-width: none; }
+/* Words in the middle of a battle sit above the party's health, not on top of it.
+   (Only windows that fit their words; the classic tall one would hide the fighters.) */
+.battlewin ~ .msgwin.msg-fit-h:not(.msg-top):not(.msg-mid):not(.msg-custom-layout) { bottom: calc(var(--strip-h) + 22px); }
+.battlewin ~ .msgwin.msg-fit-h.msg-still:not(.msg-top):not(.msg-mid) ~ .choicewin { bottom: calc(var(--strip-h) + 154px); }
 .msgwin.msg-dim {
   background: linear-gradient(180deg, rgba(6,10,20,0.86), rgba(6,10,20,0.68)) border-box;
   border-color: transparent; box-shadow: none;
@@ -652,7 +658,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   font-size: 52px; font-weight: 800; letter-spacing: 2px; color: #fff;
   text-shadow: 0 4px 0 #1a2c50, 0 8px 24px rgba(0,0,0,0.8);
 }
-.title-sub { color: #f0d8a0; margin-top: 6px; font-style: italic; letter-spacing: 1px; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
+.title-sub { color: #ffe6b0; margin-top: 6px; font-style: italic; letter-spacing: 1px; text-shadow: 1px 0 #1d1830, -1px 0 #1d1830, 0 1px #1d1830, 0 -1px #1d1830, 0 2px 5px rgba(0,0,0,0.7); }
 .titlemenu { top: 62%; min-width: 220px; text-align: center; }
 
 /* ---------- battle ---------- */
@@ -723,6 +729,10 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   0%, 100% { transform: translateY(-13px); }
   50% { transform: translateY(-18px); }
 }
+
+/* Fighters that cannot act (Stun, Sleep, Frozen) hold perfectly still. */
+.held .battler-body { filter: drop-shadow(0 0 3px var(--held)) drop-shadow(0 0 7px var(--held)); }
+.held:not(.flash) canvas { animation-play-state: paused !important; }
 
 .enemy-spr canvas { animation: enemy-breathe 2.6s ease-in-out infinite; }
 .enemy-slime canvas, .enemy-shroom canvas { animation-name: enemy-squish; animation-duration: 1.65s; }

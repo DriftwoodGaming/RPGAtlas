@@ -22,6 +22,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Assets } from "../../shared/deps.js";
+import type { Placer } from "../camera.js";
 import { assetUrlSync, isAssetKey } from "../../shared/asset-library.js";
 import { el } from "../util.js";
 import { pushUI, removeUI } from "../ui-stack.js";
@@ -419,7 +420,7 @@ function drawPictures(g: any): void {
   }
 }
 
-function drawBalloon(g: any, entity: any, camX: number, camY: number, TILE: number): void {
+function drawBalloon(g: any, entity: any, place: Placer, TILE: number): void {
   const bl = entity && entity.balloon;
   if (!bl) return;
   const age = ctx.globalT - bl.start;
@@ -428,11 +429,10 @@ function drawBalloon(g: any, entity: any, camX: number, camY: number, TILE: numb
   // A little pop-in / bob, from the sprite's head.
   const pop = Math.min(1, age / 6);
   const bob = Math.sin(age * 0.25) * 2;
-  // The overlay is in screen pixels, so the camera zoom applies to the position
-  // (not to the bubble, which stays readable at any zoom).
-  const zoom = ctx.cameraZoom || 1;
-  const cx = Math.round(((entity.rx + 0.5) * TILE - camX) * zoom);
-  const cy = Math.round((entity.ry * TILE - camY) * zoom - 10 - bob - (1 - pop) * 6);
+  // Only the position follows the camera; the bubble stays readable at any zoom.
+  const head = place((entity.rx + 0.5) * TILE, entity.ry * TILE, entity);
+  const cx = Math.round(head.x);
+  const cy = Math.round(head.y - 10 - bob - (1 - pop) * 6);
   const rw = 22, rh = 20;
   g.save();
   g.globalAlpha = pop;
@@ -484,12 +484,12 @@ function drawTimer(g: any, w: number): void {
 /** Paint the whole presentation layer onto ctx.g2d (map scene only). Order:
  *  pictures → screen tint → balloons → timer HUD. Called after the map
  *  composites and before the screen flash in render-glue. */
-export function drawPresentation(g: any, camX: number, camY: number, TILE: number): void {
+export function drawPresentation(g: any, place: Placer, TILE: number): void {
   if (pictures.size) drawPictures(g);
   if (!toneEq(defaultWorld.tint, NORMAL_TONE)) paintTone(g, defaultWorld.tint, ctx.SCREEN_W, ctx.SCREEN_H);
   // balloons (player + visible events)
-  drawBalloon(g, G.player, camX, camY, TILE);
-  for (const rt of ctx.evRTs || []) if (rt && rt.balloon && !rt.erased) drawBalloon(g, rt, camX, camY, TILE);
+  drawBalloon(g, G.player, place, TILE);
+  for (const rt of ctx.evRTs || []) if (rt && rt.balloon && !rt.erased) drawBalloon(g, rt, place, TILE);
   drawTimer(g, ctx.SCREEN_W);
 }
 

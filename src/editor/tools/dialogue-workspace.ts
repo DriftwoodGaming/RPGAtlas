@@ -224,13 +224,14 @@ export function openDialogueWorkspace(initialDialogueId?: number, initialNodeId?
   function addNode(kind: string) {
     if (!dialogue) return;
     const id = RA.nextId(dialogue.nodes);
+    const speakerId = (node && node.speakerId) || 0; // the same person goes on talking
     const next: any = kind === "choice"
-      ? { id, kind, speakerId: 0, portrait: "", voice: "", text: "What will you say?", key: "", nextId: 0, options: [{ text: "Choice", key: "", nextId: 0 }] }
+      ? { id, kind, speakerId, portrait: "", voice: "", text: "What will you say?", key: "", nextId: 0, options: [{ text: "Choice", key: "", nextId: 0 }] }
       : kind === "hub"
-        ? { id, kind, speakerId: 0, portrait: "", voice: "", text: "What do you want to ask about?", key: "", nextId: 0, exitText: "Leave", includeIds: [], maxTopics: 0 }
+        ? { id, kind, speakerId, portrait: "", voice: "", text: "What do you want to ask about?", key: "", nextId: 0, exitText: "Leave", includeIds: [], maxTopics: 0 }
         : kind === "cutscene"
           ? { id, kind, label: "Cutscene commands", commands: [], nextId: 0 }
-          : { id, kind: "line", speakerId: 0, portrait: "", voice: "", text: "New dialogue line.", key: "", nextId: 0 };
+          : { id, kind: "line", speakerId, portrait: "", voice: "", text: "New dialogue line.", key: "", nextId: 0 };
     // A brand-new hub with nothing to offer is a dead end, so seed the pool.
     if (kind === "hub") {
       dialogue.topics = Array.isArray(dialogue.topics) ? dialogue.topics : [];
@@ -238,10 +239,27 @@ export function openDialogueWorkspace(initialDialogueId?: number, initialNodeId?
     }
     dialogue.nodes.push(next);
     if (!dialogue.startNodeId) dialogue.startNodeId = id;
-    else if (node && !node.nextId) node.nextId = id;
+    // A new part continues the one that is open. Topics lead to
+    // answers of their own (writeAnswer), so a hub is not touched.
+    else if (node && !node.nextId && node.kind !== "hub") node.nextId = id;
     node = next;
     touch(); redraw();
   }
+
+  /** Open the answer to a topic or a choice, making an empty one the first time.
+   *  After a topic's answer the player is back at the list of topics. */
+  function openAnswer(asked: any) {
+    const from = node, there = RA.byId(dialogue.nodes, Number(asked.nextId));
+    if (there) { node = there; redraw(); return; }
+    const id = RA.nextId(dialogue.nodes);
+    node = { id, kind: "line", speakerId: from.speakerId || 0, portrait: from.portrait || "", voice: "", text: "", key: "", nextId: 0 };
+    dialogue.nodes.push(node);
+    asked.nextId = id;
+    touch(); redraw();
+    inspector.querySelector("textarea")?.focus();
+  }
+  const answerButton = (asked: any) => h("button", { class: "mini", onclick: () => openAnswer(asked) },
+    RA.byId(dialogue.nodes, Number(asked.nextId)) ? "Open the answer" : "✎ Write the answer");
 
   function deleteNode(target: any) {
     if (!dialogue || !target) return;
@@ -297,9 +315,10 @@ export function openDialogueWorkspace(initialDialogueId?: number, initialNodeId?
     const tree = h("div", { class: "dialogue-tree" });
     const rendered = new Set<number>();
     const visiting = new Set<number>();
-    const renderBranch = (id: number, depth: number, branchLabel?: string) => {
+    // A topic's answer ends back at its list of topics; anything else ends the talk.
+    const renderBranch = (id: number, depth: number, branchLabel?: string, end = "End") => {
       if (!id) {
-        tree.appendChild(h("div", { class: "dialogue-end", style: "--depth:" + depth }, branchLabel ? branchLabel + " → End" : "End"));
+        tree.appendChild(h("div", { class: "dialogue-end", style: "--depth:" + depth }, branchLabel ? branchLabel + " → " + end : end));
         return;
       }
       const current = RA.byId(dialogue.nodes, id);
@@ -331,11 +350,11 @@ export function openDialogueWorkspace(initialDialogueId?: number, initialNodeId?
       tree.appendChild(card);
       if (current.kind === "choice") {
         const options = current.options || [];
-        if (!options.length) renderBranch(Number(current.nextId) || 0, depth + 1, "No options");
+        if (!options.length) renderBranch(Number(current.nextId) || 0, depth + 1, "No options", end);
         // The label carries the guard, so a glance at the tree says which
         // options are conditional — the same "(if…)" cue the command list uses.
         options.forEach((option: any) => renderBranch(Number(option.nextId) || Number(current.nextId) || 0, depth + 1,
-          (option.text || "Choice") + (option.condition ? " (if " + condSummary(option.condition) + ")" : "")));
+          (option.text || "Choice") + (option.condition ? " (if " + condSummary(option.condition) + ")" : ""), end));
       } else if (current.kind === "hub") {
         // A hub's branches are its dialogue's topics, in the order the player
         // will see them (priority first) — plus wherever "leave" goes.
@@ -347,15 +366,15 @@ export function openDialogueWorkspace(initialDialogueId?: number, initialNodeId?
             "❓ " + (topic.text || "Topic")
             + (Number(topic.priority) ? " [p" + topic.priority + "]" : "")
             + (topic.once ? " (once)" : "")
-            + (topic.condition ? " (if " + condSummary(topic.condition) + ")" : ""));
+            + (topic.condition ? " (if " + condSummary(topic.condition) + ")" : ""), "↩ Back to the topics");
         }
         for (const id2 of current.includeIds || []) {
           const extra = RA.byId(S.proj.dialogues, Number(id2));
           tree.appendChild(h("div", { class: "dialogue-end", style: "--depth:" + (depth + 1) },
             "+ topics from " + (extra ? extra.name : "missing dialogue #" + id2)));
         }
-        renderBranch(Number(current.nextId) || 0, depth + 1, current.exitText || "Leave");
-      } else renderBranch(Number(current.nextId) || 0, depth, undefined);
+        renderBranch(Number(current.nextId) || 0, depth + 1, current.exitText || "Leave", end);
+      } else renderBranch(Number(current.nextId) || 0, depth, undefined, end);
       visiting.delete(id);
     };
     renderBranch(Number(dialogue.startNodeId) || 0, 0);
@@ -416,7 +435,8 @@ export function openDialogueWorkspace(initialDialogueId?: number, initialNodeId?
       node.options.forEach((option: any, index: number) => options.appendChild(h("div", { class: "dialogue-choice-row" },
         cardHead("Choice " + (index + 1), () => node.options.splice(index, 1)),
         wideField("Text", tIn(option, "text")),
-        wideField("Goes to", sel(option, "nextId", targetOpts(dialogue), redrawTree)),
+        wideField("Goes to", sel(option, "nextId", targetOpts(dialogue), redraw)),
+        answerButton(option),
         // Per-option show condition — the Dialogue System's own "Only if…",
         // matching Show Choices on event pages.
         wideField("Show this option", conditionCell(option, () => { redrawInspector(); redrawTree(); }, "always shown")),
@@ -466,7 +486,8 @@ export function openDialogueWorkspace(initialDialogueId?: number, initialNodeId?
     dialogue.topics.forEach((topic: any, index: number) => topics.appendChild(h("div", { class: "dialogue-topic-row" },
       cardHead("Topic " + (index + 1), () => dialogue.topics.splice(index, 1)),
       wideField("Topic", tIn(topic, "text")),
-      field("Goes to", sel(topic, "nextId", targetOpts(dialogue), redrawTree)),
+      field("Goes to", sel(topic, "nextId", targetOpts(dialogue), redraw)),
+      answerButton(topic),
       field("Priority", nIn(topic, "priority", -99, 99)),
       tick("Ask once", chk(topic, "once"), "Once the player picks it, it is gone for the rest of that save."),
       wideField("Offer this topic", conditionCell(topic, () => { redrawInspector(); redrawTree(); }, "always offered")),

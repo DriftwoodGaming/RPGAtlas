@@ -11,7 +11,7 @@
 
 import { Assets, RA, Sfx } from "../shared/deps.js";
 import { clamp, el } from "./util.js";
-import { cameraView, hdIsLive } from "./camera.js";
+import { cameraView, hdIsLive, screenPlacer } from "./camera.js";
 import { ctx } from "./state/engine-context.js";
 import { G } from "./state/game-state.js";
 import { createBattleFx } from "../shared/battle-fx.js";
@@ -35,11 +35,10 @@ function ensureMapFx(): any {
 export function entityScreenPoint(entity: any): { x: number; y: number } {
   const TILE = Assets.TILE;
   const p = G.player;
-  const { camX, camY } = cameraView(p.rx, p.ry, hdIsLive());
-  return {
-    x: (entity.rx * TILE + TILE / 2 - camX) * ctx.cameraZoom,
-    y: (entity.ry * TILE + TILE * 0.3 - camY) * ctx.cameraZoom,
-  };
+  const hd = hdIsLive();
+  const { camX, camY } = cameraView(p.rx, p.ry, hd);
+  const { x, y } = screenPlacer(camX, camY, hd)(entity.rx * TILE + TILE / 2, entity.ry * TILE + TILE * 0.3, entity);
+  return { x, y };
 }
 
 /** Play a battle animation on the map. `targetEntity` = an event runtime or

@@ -97,15 +97,17 @@ export const $ = (id: any): any => document.getElementById(id);
 
   // option helpers -------------------------------------------------------
   export function dbOpts(arr: any, noneLabel?: any) {
-    const o = arr.map((e: any) => ({
-      v: e.id,
-      l: e.id + ": " + (e.icon == null ? "" : "Icon " + String(e.icon).padStart(2, "0") + " · ") + e.name,
-    }));
+    const o = arr.map((e: any) => ({ v: e.id, l: e.id + ": " + e.name }));
     if (noneLabel != null) o.unshift({ v: 0, l: noneLabel });
     return o;
   }
   export function switchOpts() {
     return [{ v: 0, l: "(none)" }].concat(S.proj.system.switches.map((n: any, i: any) => ({ v: i + 1, l: (i + 1) + ": " + (n || "—") })));
+  }
+  /** Every hour of the day, with the part of the day it belongs to. */
+  export function hourOpts() {
+    const part = (n: number) => (n >= 5 && n < 10 ? "morning" : n >= 10 && n < 17 ? "day" : n >= 17 && n < 21 ? "evening" : "night");
+    return Array.from({ length: 24 }, (_, n) => ({ v: n, l: n + ":00 (" + part(n) + ")" }));
   }
   export function varOpts() {
     return [{ v: 0, l: "(none)" }].concat(S.proj.system.variables.map((n: any, i: any) => ({ v: i + 1, l: (i + 1) + ": " + (n || "—") })));
