@@ -1037,7 +1037,7 @@ export function createThreeRenderer(): any {
     }
     return {
       daylight: dl,
-      scale: 0.25 + 0.75 * dl,
+      scale: 0.55 + 0.45 * dl, // moonlight: a night you can still walk through
       tint,
       azimuth: 90 + Math.min(1, Math.max(0, (h - 6) / 12)) * 180, // east -> west
       elevation: 15 + 60 * daylight,
@@ -2582,7 +2582,7 @@ export function createThreeRenderer(): any {
     }
     // A map set at night keeps its lit windows, lava and crystals bright, even
     // when the author left enough light to see by (the night moods are at 0.44).
-    const nightGlow = !cfg.dayNight && isNightHour(extra.timeOfDay) ? Math.min(0.8, (0.7 - effAmbient) * 4) : 0;
+    const nightGlow = cfg.dayNight ? (1 - sunDl) * 0.85 : isNightHour(extra.timeOfDay) ? Math.min(0.8, (0.7 - effAmbient) * 4) : 0;
     U.uGlow.value = Math.min(1, Math.max(0, nightGlow, (0.45 - effAmbient) / 0.45));
 
     for (const m of pieceMeshes) { // pieces that only exist by day or by night
