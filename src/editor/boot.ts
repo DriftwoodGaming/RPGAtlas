@@ -56,6 +56,9 @@ import { migrateGlobalLibraryAssets, showLegacyMigrationNotice } from "./project
 // Project Harbor H4·B: auto-discover files copied into the project's assets/ folder.
 import { installProjectScanFocus, runProjectScan } from "./tools/project-scan";
 import { watchImportFolder } from "./tools/import-folder";
+import { offerNewBuiltIns } from "./animation-library";
+import { toast } from "./toast";
+import { openDatabase } from "./database";
 // Side effect: registers window.AtlasAudioDeck so imported audio previews
 // (Audio Manager, command "▶ test" buttons) play in the editor too.
 import "../shared/audio-deck";
@@ -186,6 +189,7 @@ export async function bootWithProject(project: any) {
       console.warn("Legacy asset migration skipped:", e);
     }
   }
+  const newAnimations = offerNewBuiltIns(S.proj, RA.stockAnimations());
   Assets.registerCustomChars(S.proj.customChars);
   await Assets.loadIconSet(S.proj.assets.icons);
   // External images (shipped img/ + the device library) bind in the background
@@ -291,6 +295,13 @@ export async function bootWithProject(project: any) {
   // Project Harbor H4·A: if the legacy bridge copied global-library assets into this
   // project's folder, tell the child in plain language (after the gate, never before).
   showLegacyMigrationNotice(migratedAssetCount);
+  if (newAnimations && folderRoot) {
+    toast({
+      title: newAnimations + " new battle animations",
+      lines: ["They are now in this game, ready for your skills, weapons and events. Find them in Database, under Animations."],
+      action: { label: "Show me", run: () => openDatabase("Animations") },
+    });
+  }
   // Project Harbor H4·B: discover anything already sitting in assets/ (files copied in
   // while the game was closed), then keep watching on window focus. Inert on the browser
   // build (no folder game); fire-and-forget so a slicer prompt never blocks boot.

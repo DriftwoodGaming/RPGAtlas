@@ -909,27 +909,188 @@ const RA = {
   },
   // The built-in battle animations. `at` is in ticks (60/s), durations in ms.
   // "effect" items are the painted effects of src/shared/battle-effects.ts.
+  // Ids are for good: starter skills and older projects point at them, so new ones
+  // go at the END of the list, whatever their heading.
   stockAnimations() {
     const cast = (color) => [{ at: 0, type: "sound", se: "magic" }, { at: 0, type: "effect", effect: "cast", anchor: "source", color }];
-    const strike = (at, effect, more) => [{ at, type: "sound", se: effect }, Object.assign({ at, type: "effect", effect }, more)];
+    const fx = (at, effect, more) => Object.assign({ at, type: "effect", effect }, more);
+    const strike = (at, effect, more) => [{ at, type: "sound", se: effect }, fx(at, effect, more)];
     const bolt = (at, of, color) => ({ at, type: "effect", effect: "bolt", of, color });
     const flash = (at, color, opacity, duration) => ({ at, type: "flash", anchor: "screen", color, opacity, duration });
-    const shake = (at, power) => ({ at, type: "shake", power, speed: 6, duration: 18 });
+    const shake = (at, power, duration) => ({ at, type: "shake", power, speed: 6, duration: duration || 18 });
+    /** Sounds, one after another: se(0, "slash", 14, "slash"). */
+    const se = (...list) => list.flatMap((at, i) => (i % 2 ? [] : [{ at, type: "sound", se: list[i + 1] }]));
+    const pictures = (at, of, motion, count, more) => fx(at, "pictures", Object.assign({ of, motion, count }, more));
+    const BLOWS = "Blows and weapons", FIRE = "Fire", ICE = "Ice and water", SKY = "Thunder and wind", LAND = "Earth and nature", LIGHT = "Light";
+    const DARK = "Shadow", STARS = "Stars, time and magic", HELP = "Help and protection", ILL = "Ailments", LIFE = "Feelings and the map";
     const list = [
-      ["Slash", [...strike(0, "slash"), { at: 10, type: "particles", kind: "hit", shape: "burst", count: 14, radius: 58, size: 7, duration: 620 }]],
-      ["Fire Burst", [...cast("#ff8a30"), bolt(38, "fire", "#ff8a30"), ...strike(64, "fire"), flash(66, "#ff8830", 0.22, 420), shake(72, 4)]],
-      ["Healing Light", [...cast("#79e8a2"), ...strike(38, "heal"), { at: 74, type: "particles", kind: "heal", shape: "ring", count: 16, radius: 56, size: 6, duration: 700 }]],
-      ["Meteor", [...cast("#ff8a30"), { at: 38, type: "effect", effect: "meteor" }, { at: 78, type: "sound", se: "earth" }, { at: 80, type: "sound", se: "fire" }, flash(80, "#ff8830", 0.3, 500), shake(80, 8)]],
-      ["Arrow Shot", [{ at: 0, type: "sound", se: "arrow" }, bolt(4, "arrow", "#c8f070"), { at: 30, type: "effect", effect: "arrow" }, { at: 30, type: "sound", se: "stab" }]],
-      ["Frost Bloom", [...cast("#8edcff"), bolt(38, "ice", "#8edcff"), ...strike(64, "ice")]],
-      ["Lightning Strike", [...cast("#fff06a"), ...strike(38, "thunder"), shake(44, 6)]],
-      ["Holy Pillar", [...cast("#ffe48a"), ...strike(38, "holy"), flash(58, "#fff4c8", 0.2, 500)]],
-      ["Shadow Grasp", [...cast("#9a5cff"), bolt(38, "dark", "#9a5cff"), ...strike(64, "dark"), shake(108, 4)]],
-      ["Revival", [...cast("#ffe9a8"), ...strike(38, "revive")]],
-      ["Flame Slash", [...strike(0, "slash", { color: "#ff9a50" }), ...strike(12, "fire", { scale: 0.9 }), shake(14, 4)]],
-      ["Shadow Slash", [...strike(0, "slash", { color: "#b070ff" }), ...strike(12, "dark", { scale: 0.8, duration: 1100 })]],
+      ["Slash", BLOWS, [...strike(0, "slash"), { at: 10, type: "particles", kind: "hit", shape: "burst", count: 14, radius: 58, size: 7, duration: 620 }]],
+      ["Fire Burst", FIRE, [...cast("#ff8a30"), bolt(38, "fire", "#ff8a30"), ...strike(64, "fire"), flash(66, "#ff8830", 0.22, 420), shake(72, 4)]],
+      ["Healing Light", HELP, [...cast("#79e8a2"), ...strike(38, "heal"), { at: 74, type: "particles", kind: "heal", shape: "ring", count: 16, radius: 56, size: 6, duration: 700 }]],
+      ["Meteor", FIRE, [...cast("#ff8a30"), { at: 38, type: "effect", effect: "meteor" }, { at: 78, type: "sound", se: "earth" }, { at: 80, type: "sound", se: "fire" }, flash(80, "#ff8830", 0.3, 500), shake(80, 8)]],
+      ["Arrow Shot", BLOWS, [{ at: 0, type: "sound", se: "arrow" }, bolt(4, "arrow", "#c8f070"), { at: 30, type: "effect", effect: "arrow" }, { at: 30, type: "sound", se: "stab" }]],
+      ["Frost Bloom", ICE, [...cast("#8edcff"), bolt(38, "ice", "#8edcff"), ...strike(64, "ice")]],
+      ["Lightning Strike", SKY, [...cast("#fff06a"), ...strike(38, "thunder"), shake(44, 6)]],
+      ["Holy Pillar", LIGHT, [...cast("#ffe48a"), ...strike(38, "holy"), flash(58, "#fff4c8", 0.2, 500)]],
+      ["Shadow Grasp", DARK, [...cast("#9a5cff"), bolt(38, "dark", "#9a5cff"), ...strike(64, "dark"), shake(108, 4)]],
+      ["Revival", HELP, [...cast("#ffe9a8"), ...strike(38, "revive")]],
+      ["Flame Slash", BLOWS, [...strike(0, "slash", { color: "#ff9a50" }), ...strike(12, "fire", { scale: 0.9 }), shake(14, 4)]],
+      ["Shadow Slash", BLOWS, [...strike(0, "slash", { color: "#b070ff" }), ...strike(12, "dark", { scale: 0.8, duration: 1100 })]],
+
+      ["Punch", BLOWS, [...se(0, "miss", 7, "hit"), fx(0, "blunt", { scale: 0.8 })]],
+      ["Heavy Blow", BLOWS, [...strike(0, "blunt", { scale: 1.3 }), shake(8, 4)]],
+      ["Flying Fists", BLOWS, [fx(0, "punches"), ...se(3, "hit", 10, "hit", 17, "hit", 25, "hit", 32, "hit", 42, "blunt"), shake(42, 5)]],
+      ["Claw Swipe", BLOWS, [...strike(0, "claw")]],
+      ["Raking Paws", BLOWS, [fx(0, "maul"), ...se(0, "roar", 6, "claw", 22, "claw"), shake(24, 4)]],
+      ["Snapping Jaws", BLOWS, [fx(0, "bite"), ...se(0, "roar", 16, "claw", 18, "break"), shake(17, 4)]],
+      ["Stab", BLOWS, [...strike(0, "stab")]],
+      ["Critical Strike", BLOWS, [...strike(0, "slash"), ...strike(10, "crit", { scale: 1.2 }), flash(10, "#ffffff", 0.35, 260), shake(11, 5)]],
+      ["Flurry of Cuts", BLOWS, [fx(0, "flurry"), ...se(2, "slash", 13, "slash", 24, "slash", 35, "slash"), shake(36, 3)]],
+      ["Cross Cut", BLOWS, [fx(0, "crosscut"), ...se(0, "slash", 12, "slash", 18, "crit")]],
+      ["Rising Slash", BLOWS, [fx(0, "rising"), ...se(0, "jump", 6, "slash")]],
+      ["Spinning Blade", BLOWS, [fx(0, "whirl"), ...se(0, "slash", 14, "slash", 28, "slash")]],
+      ["Hundred Cuts", BLOWS, [fx(0, "flurry"), fx(24, "flurry", { color: "#ffd0a0" }), fx(62, "crosscut", { scale: 1.3 }), ...se(2, "slash", 12, "slash", 22, "slash", 32, "slash", 42, "slash", 62, "slash", 76, "crit"), flash(78, "#ffffff", 0.4, 300), shake(78, 6)]],
+      ["Hammer Slam", BLOWS, [fx(0, "slam"), ...se(4, "miss", 18, "blunt", 19, "earth"), shake(18, 8, 24)]],
+      ["Axe Cleave", BLOWS, [fx(0, "cleave"), ...se(8, "slash", 16, "crit"), shake(16, 5)]],
+      ["Spears from Below", BLOWS, [fx(0, "impale"), ...se(4, "earth", 9, "stab", 14, "stab"), shake(10, 4)]],
+      ["Fan of Knives", BLOWS, [fx(0, "knives"), ...se(0, "arrow", 14, "stab", 22, "stab")]],
+      ["Throwing Stars", BLOWS, [pictures(0, "shuriken", "throw", 5, { duration: 900 }), ...se(0, "arrow", 5, "arrow", 10, "arrow", 22, "stab", 30, "stab")]],
+      ["Rain of Arrows", BLOWS, [fx(0, "arrowrain"), ...se(0, "arrow", 8, "arrow", 16, "stab", 26, "arrow", 36, "stab")]],
+      ["Rain of Swords", BLOWS, [...cast("#9ac8ff"), fx(38, "swordrain"), ...se(44, "slash", 52, "stab", 62, "stab", 72, "stab"), shake(54, 4, 40)]],
+      ["Gunshots", BLOWS, [fx(0, "gunshot"), ...se(0, "explosion", 9, "explosion", 18, "explosion"), shake(18, 3)]],
+      ["Thrown Bomb", BLOWS, [fx(0, "bomb"), ...se(0, "jump", 31, "explosion"), flash(32, "#ffb060", 0.3, 400), shake(32, 8, 26)]],
+      ["Explosion", BLOWS, [...strike(0, "explosion"), flash(2, "#ffb060", 0.35, 400), shake(4, 9, 30)]],
+      ["Frost Slash", BLOWS, [...strike(0, "slash", { color: "#a8e4ff" }), ...strike(12, "ice", { scale: 0.9 })]],
+      ["Thunder Slash", BLOWS, [...strike(0, "slash", { color: "#fff06a" }), ...strike(12, "thunder", { scale: 0.9 }), shake(16, 5)]],
+      ["Holy Slash", BLOWS, [fx(0, "crosscut", { color: "#ffe48a" }), ...se(0, "slash", 12, "slash"), ...strike(16, "holy", { scale: 0.9 })]],
+      ["Gale Slash", BLOWS, [fx(0, "rising", { color: "#a8f0cc" }), ...se(6, "slash"), ...strike(10, "wind", { scale: 0.9 })]],
+      ["Poison Fang", BLOWS, [fx(0, "bite", { color: "#a452dc" }), ...se(16, "claw"), ...strike(18, "poison", { scale: 0.9 })]],
+      ["Blazing Fists", BLOWS, [fx(0, "punches", { color: "#ff8a30" }), ...se(3, "hit", 10, "hit", 17, "hit", 25, "hit", 32, "hit", 42, "blunt"), ...strike(40, "fire"), shake(42, 6)]],
+
+      ["Fireball", FIRE, [...se(0, "fire"), bolt(0, "fire", "#ff8a30"), ...strike(26, "fire"), shake(28, 3)]],
+      ["Pillar of Fire", FIRE, [...cast("#ff8a30"), fx(38, "firepillar"), ...se(38, "explosion", 50, "fire"), flash(50, "#ff8830", 0.2, 500), shake(50, 5)]],
+      ["Ring of Fire", FIRE, [...cast("#ff8a30"), fx(38, "firering"), ...se(38, "fire", 82, "explosion"), flash(82, "#ff8830", 0.25, 420), shake(83, 6)]],
+      ["Firebird", FIRE, [...cast("#ffb040"), fx(38, "phoenix"), ...se(38, "chirp", 58, "wind", 88, "fire", 90, "explosion"), flash(90, "#ff9040", 0.35, 600), shake(90, 7)]],
+      ["Dragon Breath", FIRE, [fx(0, "dragonfire"), ...se(0, "roar", 24, "fire", 50, "fire"), shake(36, 5, 36)]],
+      ["Lava Burst", FIRE, [fx(0, "eruption"), ...se(0, "rumble", 17, "explosion", 26, "fire"), shake(4, 4, 50)]],
+      ["Blue Flame", FIRE, [...cast("#4a9cff"), bolt(38, "magic", "#4a9cff"), ...strike(64, "fire", { color: "#4a9cff" })]],
+      ["Meteor Shower", FIRE, [...cast("#ff8a30"), fx(38, "meteors"), ...se(38, "fall", 60, "explosion", 74, "fire", 90, "explosion", 106, "earth"), flash(62, "#ff8830", 0.2, 700), shake(60, 6, 70)]],
+      ["Inferno", FIRE, [...cast("#ff6030"), fx(38, "firering"), fx(80, "firepillar", { scale: 1.3 }), fx(92, "explosion"), ...se(38, "fire", 80, "fire", 92, "explosion"), flash(92, "#ff7020", 0.4, 700), shake(92, 9, 34)]],
+
+      ["Ice Lance", ICE, [...se(0, "ice"), bolt(0, "icicle", "#8edcff"), ...se(26, "stab", 28, "break"), fx(26, "stab", { color: "#a8e4ff" }), fx(32, "ice", { scale: 0.7 })]],
+      ["Falling Icicles", ICE, [...cast("#8edcff"), fx(38, "icicles"), ...se(40, "ice", 54, "break", 66, "break", 78, "break")]],
+      ["Blizzard", ICE, [...cast("#8edcff"), fx(38, "blizzard"), ...se(38, "wind", 60, "ice", 84, "wind"), flash(60, "#cfeaff", 0.16, 900)]],
+      ["Frozen Solid", ICE, [...cast("#8edcff"), fx(38, "frozen"), ...se(42, "ice", 111, "break"), shake(111, 5)]],
+      ["Absolute Zero", ICE, [...cast("#c8f0ff"), fx(38, "blizzard", { scale: 1.2 }), fx(90, "frozen", { scale: 1.2 }), ...se(38, "wind", 64, "ice", 94, "ice", 163, "break", 165, "crit"), flash(163, "#ffffff", 0.55, 600), shake(163, 8)]],
+      ["Water Shot", ICE, [...se(0, "water"), bolt(0, "water", "#5ab4ff"), fx(26, "splash", { scale: 1.3 }), ...se(26, "splash")]],
+      ["Water Burst", ICE, [...cast("#5ab4ff"), ...strike(38, "water"), ...se(60, "splash")]],
+      ["Great Wave", ICE, [...cast("#5ab4ff"), fx(38, "wave"), ...se(38, "water", 76, "splash", 78, "blunt"), shake(76, 5, 30)]],
+      ["Bubbles", ICE, [fx(0, "bubbles"), ...se(0, "water", 34, "coin", 46, "coin")]],
+      ["Geyser", ICE, [fx(0, "geyser"), ...se(0, "rumble", 14, "splash", 18, "water"), shake(2, 3, 30)]],
+
+      ["Spark", SKY, [...se(0, "thunder"), bolt(0, "thunder", "#fff06a"), fx(26, "stun"), ...se(26, "hit")]],
+      ["Thunderstorm", SKY, [...cast("#fff06a"), fx(38, "storm"), ...se(38, "wind", 58, "thunder", 75, "thunder", 89, "thunder", 101, "thunder"), flash(58, "#ffffff", 0.3, 260), flash(89, "#ffffff", 0.3, 260), shake(58, 5, 50)]],
+      ["Ball Lightning", SKY, [...cast("#8ab8ff"), fx(38, "orb"), ...se(38, "charge", 86, "thunder", 87, "explosion"), flash(87, "#c8dcff", 0.35, 360), shake(87, 6)]],
+      ["Whirlwind", SKY, [...cast("#a8f0cc"), ...strike(38, "wind"), ...se(62, "wind")]],
+      ["Blades of Wind", SKY, [fx(0, "gale"), ...se(0, "wind", 14, "slash", 24, "slash", 34, "slash", 44, "slash")]],
+      ["Hurricane", SKY, [...cast("#a8f0cc"), fx(38, "wind", { scale: 1.5, duration: 2100 }), fx(50, "leaves"), fx(74, "gale", { scale: 1.2 }), ...se(38, "wind", 66, "wind", 88, "slash", 98, "slash", 108, "wind"), shake(60, 5, 80)]],
+      ["Wrath of the Storm", SKY, [...cast("#ffe65a"), fx(38, "storm", { scale: 1.2 }), fx(112, "thunder", { scale: 1.4 }), ...se(38, "rumble", 58, "thunder", 75, "thunder", 89, "thunder", 116, "explosion", 118, "thunder"), flash(116, "#ffffff", 0.6, 500), shake(116, 9, 34)]],
+
+      ["Stone Throw", LAND, [...se(0, "jump"), bolt(0, "earth", "#d8a868"), ...strike(26, "blunt")]],
+      ["Stone Spikes", LAND, [...cast("#d8a868"), ...strike(38, "earth"), shake(44, 5)]],
+      ["Earthquake", LAND, [fx(0, "quake"), ...se(0, "rumble", 12, "earth", 40, "rumble", 56, "earth"), shake(4, 8, 80)]],
+      ["Falling Boulder", LAND, [...cast("#d8a868"), fx(38, "boulder"), ...se(40, "fall", 62, "earth", 80, "break"), shake(62, 9, 26)]],
+      ["Thorny Vines", LAND, [...cast("#7cd858"), fx(38, "vines"), ...se(38, "grass", 56, "grass", 74, "stab")]],
+      ["Dance of Petals", LAND, [...cast("#ff9ac8"), fx(38, "petals"), ...se(38, "wind", 76, "slash")]],
+      ["Storm of Leaves", LAND, [...cast("#8adc68"), fx(38, "leaves"), ...se(38, "wind", 52, "grass", 72, "slash")]],
+      ["Sandstorm", LAND, [...cast("#e8c080"), fx(38, "sandstorm"), ...se(38, "wind", 66, "wind"), shake(66, 3, 30)]],
+      ["Mushroom Spores", LAND, [fx(0, "spores"), ...se(0, "grass", 8, "jump", 30, "poison")]],
+      ["Poison Cloud", LAND, [...cast("#a452dc"), ...strike(38, "poison")]],
+      ["Venom Shot", LAND, [...se(0, "miss"), bolt(0, "poison", "#a452dc"), ...strike(26, "poison")]],
+      ["Wrath of Nature", LAND, [...cast("#7cd858"), fx(38, "vines", { scale: 1.2 }), fx(76, "quake"), fx(96, "leaves", { scale: 1.2 }), ...se(38, "grass", 74, "earth", 100, "wind", 132, "slash"), shake(78, 7, 60)]],
+
+      ["Ray of Light", LIGHT, [...se(0, "holy"), bolt(0, "holy", "#ffe48a"), fx(26, "sparkle", { scale: 1.2 }), ...se(26, "hit")]],
+      ["Sword of Judgement", LIGHT, [...cast("#ffe48a"), fx(38, "judgement"), ...se(38, "holy", 74, "slash", 75, "explosion"), flash(75, "#fff4c8", 0.4, 600), shake(75, 7)]],
+      ["Great Cross", LIGHT, [...cast("#ffe48a"), fx(38, "grandcross"), ...se(38, "bell", 64, "holy"), flash(66, "#fff4c8", 0.3, 600)]],
+      ["Rain of Light", LIGHT, [...cast("#ffe48a"), fx(38, "lightrain"), ...se(38, "holy", 52, "stab", 62, "stab", 72, "stab"), shake(54, 3, 40)]],
+      ["Blazing Sun", LIGHT, [...cast("#ffc040"), fx(38, "sunburst"), ...se(38, "charge", 78, "fire", 80, "holy"), flash(78, "#ffd870", 0.35, 700)]],
+      ["Moonlight", LIGHT, [...cast("#a8c4ff"), fx(38, "moonlight"), ...se(38, "bell", 78, "holy")]],
+      ["Rainbow Burst", LIGHT, [...cast("#ffb8e8"), fx(38, "prism"), ...se(38, "charge", 70, "magic", 72, "levelup")]],
+      ["Falling Feathers", LIGHT, [...cast("#fff0b8"), fx(38, "feathers"), ...se(38, "wind", 80, "holy")]],
+      ["Final Light", LIGHT, [...cast("#ffe48a"), fx(38, "lightrain"), fx(84, "grandcross", { scale: 1.2 }), fx(120, "judgement", { scale: 1.3 }), ...se(38, "holy", 54, "stab", 66, "stab", 110, "bell", 157, "explosion", 158, "holy"), flash(157, "#ffffff", 0.7, 800), shake(157, 9, 34)]],
+
+      ["Black Hole", DARK, [...cast("#9a5cff"), fx(38, "blackhole"), ...se(38, "dark", 70, "rumble", 131, "explosion"), shake(60, 3, 60), flash(131, "#d0a8ff", 0.4, 500), shake(131, 8)]],
+      ["Life Drain", DARK, [...cast("#ff5a7a"), fx(38, "drain"), ...se(38, "dark", 84, "heal")]],
+      ["Magic Drain", DARK, [...cast("#5a9cff"), fx(38, "drain", { color: "#5a9cff" }), ...se(38, "dark", 84, "charge")]],
+      ["Curse", DARK, [...cast("#a45cff"), fx(38, "curse"), ...se(38, "ghost", 92, "dark")]],
+      ["Restless Spirits", DARK, [...cast("#9adcff"), fx(38, "ghosts"), ...se(38, "ghost", 66, "dark", 90, "ghost")]],
+      ["Swarm of Bats", DARK, [fx(0, "bats"), ...se(0, "wind", 8, "chirp", 24, "claw", 42, "claw")]],
+      ["Grasping Hands", DARK, [...cast("#9a5cff"), fx(38, "grasp"), ...se(38, "rumble", 50, "ghost", 82, "dark"), shake(82, 4)]],
+      ["Reaper's Scythe", DARK, [...cast("#a45cff"), fx(38, "reap"), ...se(38, "ghost", 58, "slash", 64, "crit"), flash(64, "#c8a0ff", 0.3, 300)]],
+      ["Rain of Cursed Swords", DARK, [...cast("#a45cff"), fx(38, "darkrain"), ...se(40, "dark", 52, "stab", 62, "stab", 72, "stab"), shake(54, 4, 40)]],
+      ["Nightmare", DARK, [...cast("#7a4ae0"), fx(38, "ghosts", { color: "#b070ff" }), fx(74, "grasp"), fx(116, "curse", { scale: 1.2 }), ...se(38, "ghost", 78, "rumble", 118, "heartbeat", 136, "heartbeat", 170, "dark"), flash(170, "#6030a0", 0.45, 700), shake(170, 6)]],
+
+      ["Magic Missile", STARS, [...se(0, "magic"), bolt(0, "magic", "#a894ff"), fx(26, "magic", { scale: 0.8, duration: 1000 }), ...se(46, "hit")]],
+      ["Magic Burst", STARS, [...cast("#a894ff"), ...strike(38, "magic"), ...se(66, "explosion"), shake(67, 4)]],
+      ["Star Shot", STARS, [...se(0, "chirp"), bolt(0, "star", "#ffe48a"), fx(26, "sparkle"), ...se(26, "coin", 32, "hit")]],
+      ["Falling Stars", STARS, [...cast("#ffe48a"), fx(38, "starfall"), ...se(40, "fall", 60, "magic", 76, "coin", 90, "magic", 104, "coin")]],
+      ["Exploding Star", STARS, [...cast("#8a9cff"), fx(38, "nova"), ...se(38, "charge", 85, "explosion", 86, "magic"), flash(85, "#ffffff", 0.6, 700), shake(85, 8, 30)]],
+      ["Circle of Signs", STARS, [...cast("#a894ff"), fx(38, "runes"), ...se(38, "charge", 60, "tick", 74, "tick", 88, "tick", 100, "magic")]],
+      ["Magic Gate", STARS, [...cast("#a07cff"), fx(38, "gate"), ...se(38, "teleport", 91, "magic")]],
+      ["Stop Time", STARS, [...cast("#8ad0ff"), fx(38, "time"), ...se(40, "tick", 52, "tick", 62, "tick", 70, "tick", 77, "tick", 83, "tick", 99, "bell"), flash(99, "#c8e8ff", 0.35, 500)]],
+      ["Dream Butterflies", STARS, [...cast("#d0a0ff"), fx(38, "dream"), ...se(38, "sleep", 76, "bell")]],
+      ["Magic Cards", STARS, [fx(0, "cards"), ...se(0, "page", 8, "page", 28, "slash", 34, "magic")]],
+      ["Great Beam", STARS, [...cast("#6ad0ff"), fx(38, "beam"), ...se(38, "charge", 66, "explosion", 68, "thunder"), flash(66, "#c8f0ff", 0.3, 700), shake(66, 7, 50)]],
+      ["Big Bang", STARS, [...cast("#8a9cff"), fx(38, "blackhole"), fx(108, "nova", { scale: 1.4 }), ...se(38, "rumble", 80, "charge", 155, "explosion", 158, "explosion"), shake(60, 3, 80), flash(155, "#ffffff", 0.85, 1100), shake(155, 9, 50)]],
+
+      ["Quick Heal", HELP, [...strike(0, "heal", { scale: 0.85 })]],
+      ["Greater Heal", HELP, [...cast("#79e8a2"), fx(38, "angel", { color: "#b8ffcc" }), ...strike(52, "heal", { scale: 1.2 }), ...se(80, "holy")]],
+      ["Blooming Flowers", HELP, [...cast("#8af07c"), fx(38, "bloom"), ...se(38, "grass", 74, "heal")]],
+      ["Drink Potion", HELP, [fx(0, "potion"), ...se(10, "potion", 43, "heal")]],
+      ["Magic Restored", HELP, [fx(0, "mana"), ...se(0, "charge", 45, "magic")]],
+      ["Attack Up", HELP, [fx(0, "statup", { color: "#ff7a50" }), ...se(0, "buff")]],
+      ["Defence Up", HELP, [fx(0, "statup", { color: "#5aa0ff" }), ...se(0, "buff")]],
+      ["Magic Up", HELP, [fx(0, "statup", { color: "#b080ff" }), ...se(0, "buff")]],
+      ["Speed Up", HELP, [fx(0, "statup", { color: "#7ae890" }), ...se(0, "buff")]],
+      ["Power Down", HELP, [fx(0, "statdown"), ...se(0, "debuff")]],
+      ["Shield", HELP, [fx(0, "guard"), ...se(0, "equip", 18, "block")]],
+      ["Magic Barrier", HELP, [...cast("#6ae0ff"), fx(38, "barrier"), ...se(38, "charge", 64, "bell")]],
+      ["Cleansing", HELP, [fx(0, "cleanse"), ...se(0, "water", 36, "heal")]],
+      ["Angel Wings", HELP, [...cast("#fff0b0"), fx(38, "angel"), ...se(38, "wind", 80, "holy")]],
+      ["Haste", HELP, [fx(0, "haste"), ...se(0, "wind", 24, "buff")]],
+      ["Flaring Aura", HELP, [fx(0, "aura"), ...se(0, "charge", 30, "fire"), shake(30, 2, 30)]],
+      ["Level Up", HELP, [fx(0, "levelup"), ...se(0, "levelup")]],
+
+      ["Poisoned", ILL, [...strike(0, "poison", { scale: 0.75 })]],
+      ["Sleep", ILL, [fx(0, "drowsy"), ...se(0, "sleep")]],
+      ["Confusion", ILL, [fx(0, "confusion"), ...se(0, "debuff", 20, "chirp")]],
+      ["Stunned", ILL, [fx(0, "stun"), ...se(0, "hit", 8, "thunder")]],
+      ["Silence", ILL, [fx(0, "silence"), ...se(0, "whistle", 34, "buzzer")]],
+      ["Blindness", ILL, [fx(0, "blind"), ...se(0, "debuff", 44, "dark")]],
+      ["Charm", ILL, [fx(0, "charm"), ...se(0, "chirp", 30, "bell")]],
+      ["Broken Heart", ILL, [fx(0, "heartbreak"), ...se(0, "heartbeat", 24, "break")]],
+      ["Rage", ILL, [fx(0, "rage"), ...se(0, "roar", 12, "fire"), shake(12, 3)]],
+      ["Turned to Stone", ILL, [fx(0, "petrify"), ...se(0, "rumble", 53, "earth")]],
+      ["Spider Webs", ILL, [fx(0, "webbed"), ...se(0, "miss", 14, "grass", 28, "grass")]],
+      ["Chains", ILL, [fx(0, "chained"), ...se(0, "unlock", 14, "unlock", 34, "lever")]],
+      ["Doom", ILL, [fx(0, "doom"), ...se(0, "ghost", 20, "tick", 40, "tick", 60, "tick", 91, "dark")]],
+
+      ["Surprise!", LIFE, [fx(0, "surprise"), ...se(0, "alert")]],
+      ["Question", LIFE, [fx(0, "wonder"), ...se(0, "chirp")]],
+      ["Love", LIFE, [pictures(0, "heart", "rise", 8), ...se(0, "heartbeat", 18, "heartbeat")]],
+      ["Music", LIFE, [fx(0, "music"), ...se(0, "whistle", 40, "bell")]],
+      ["Fireworks", LIFE, [fx(0, "fireworks"), ...se(0, "whistle", 14, "explosion", 34, "explosion", 54, "explosion", 78, "explosion")]],
+      ["Confetti", LIFE, [fx(0, "confetti"), ...se(0, "explosion", 4, "success")]],
+      ["Shower of Coins", LIFE, [fx(0, "coins"), ...se(0, "coin", 10, "coin", 20, "coin", 32, "coin")]],
+      ["Treasure Found", LIFE, [fx(0, "sparkle", { scale: 1.3 }), pictures(6, "gem", "pop", 1, { duration: 1500 }), ...se(0, "chest", 10, "item")]],
+      ["Crowned", LIFE, [pictures(0, "crown", "pop", 1, { duration: 1800 }), fx(6, "confetti"), ...se(0, "success")]],
+      ["Sparkles", LIFE, [fx(0, "sparkle"), ...se(0, "bell")]],
+      ["Puff of Smoke", LIFE, [fx(0, "smoke"), ...se(0, "teleport")]],
+      ["Splash", LIFE, [...strike(0, "splash")]],
+      ["Teleport", LIFE, [fx(0, "warp"), ...se(0, "teleport")]],
+      ["Vanish", LIFE, [fx(0, "vanish"), ...se(0, "enemydown")]],
     ];
-    return list.map(([name, items], i) => ({ id: i + 1, name, target: "target", items }));
+    return list.map(([name, group, items], i) => ({ id: i + 1, name, target: "target", group, items: items.sort((a, b) => a.at - b.at) }));
   },
   // The first three used to be a few short sparks. A project that still has them
   // exactly as they came gets the new ones; an edited animation is left alone.
@@ -1420,7 +1581,7 @@ const DataDefaults = (() => {
   // ---------- default database ----------
   function newProject() {
     const proj = {
-      meta: { engine: "rpgatlas", version: 3, builtinsSeeded: true, formatVersion: RA.FORMAT_VERSION },
+      meta: { engine: "rpgatlas", version: 3, builtinsSeeded: true, animLibrary: RA.stockAnimations().length, formatVersion: RA.FORMAT_VERSION },
       plugins: typeof AtlasBuiltins !== "undefined" ? AtlasBuiltins.seed(1) : [],
       quests: [
         {

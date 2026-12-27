@@ -14,6 +14,7 @@ import {
   elementSelOpts, skillTypeSelOpts, switchOpts, typeSelOpts,
 } from "../dom";
 import { touch } from "../persistence";
+import { animationPicker } from "./animation-gallery";
 import { getFormula, parseFormula } from "../../shared/formula";
 import {
   STAT_KEYS, listFormTab, nameRefresher, iconPickerField,
@@ -172,7 +173,7 @@ export const skillsTab = () => listFormTab({
       if (e.hits == null) e.hits = 1;
       if (e.commonEventId == null) e.commonEventId = 0;
       p.appendChild(row(
-        field("Battle animation", sel(e, "animationId", dbOpts(S.proj.animations || [], "(automatic)"))),
+        field("Battle animation", animationPicker(e, "animationId", "(automatic)")),
         field("Hits", nIn(e, "hits", 1, 8)),
         field("After-use common event", sel(e, "commonEventId", dbOpts(S.proj.commonEvents || [], "(none)")))));
       return p;

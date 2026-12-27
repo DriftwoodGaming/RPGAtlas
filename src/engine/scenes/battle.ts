@@ -46,7 +46,7 @@ import { inputPromptGlyph } from "../input.js";
 import { createBattleFx } from "./battle-fx.js";
 import { skillSound, weaponSound } from "../../shared/sound-picks.js";
 import { animHitMs, playAnimation } from "../../shared/anim-player.js";
-import { EFFECTS, effectForSkill, effectForWeapon, flies, hitMs, isMelee } from "../../shared/battle-effects.js";
+import { EFFECTS, effectForSkill, effectForWeapon, flies, hitMs, isMelee, warmPictures } from "../../shared/battle-effects.js";
 import { playMe } from "../../shared/audio-deck.js";
 import { resolvePlaybackSheet } from "../../shared/asset-library.js";
 import { Interp } from "../interpreter/interp.js";
@@ -290,6 +290,7 @@ export const Battle: any = {
     // monolith's inner functions closed over.
     const fx = createBattleFx(win, fxLayer, { pace: () => paceNow(), calm: motionReduced });
     const { burst, floatText, skillKind } = fx;
+    warmPictures([...(proj.skills || []), ...(proj.weapons || [])].filter((s: any) => s && s.animationId).map((s: any) => RA.byId(proj.animations || [], Number(s.animationId))));
     // ---- authored battle animations (Phase 5) ----
     // A skill/weapon with animationId plays its timeline INSTEAD of the legacy
     // painted effects its element or weapon would get (showBlow/showSpell).

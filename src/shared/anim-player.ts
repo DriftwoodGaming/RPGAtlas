@@ -344,7 +344,7 @@ function fireItem(anim: BattleAnimation, item: AnimItem, env: AnimEnv, live: Fli
         const source = env.source == null ? null : env.source;
         fx.effect(item.effect, item.effect === "bolt" ? source : pt, {
           to: item.effect === "bolt" ? pt : source,
-          of: item.of, color: item.color, scale: item.scale, duration: item.duration,
+          of: item.of, color: item.color, scale: item.scale, duration: item.duration, motion: item.motion, count: item.count,
         });
       }
       return;

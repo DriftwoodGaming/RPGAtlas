@@ -10,6 +10,7 @@
 import { RA, editorState as S } from "../editor-state";
 import { h, tIn, nIn, sel, chk, field, row, tick, ticks, dbOpts, switchOpts, typeSelOpts } from "../dom";
 import { touch } from "../persistence";
+import { animationPicker } from "./animation-gallery";
 import { cmdListWidget } from "../event-editor/command-list";
 import { PARAM_KEYS, listFormTab, nameRefresher, iconPickerField, subTabs } from "./shared";
 import { damageFormulaEditor, extraEffectsEditor } from "./battler-tabs";
@@ -76,7 +77,7 @@ export const weaponsTab = () => listFormTab({
     box.appendChild(pr);
     // Normal-attack battle animation (Phase 5). "(default FX)" = legacy hit FX.
     if (e.animationId == null) e.animationId = 0;
-    box.appendChild(field("Attack animation", sel(e, "animationId", dbOpts(S.proj.animations || [], "(automatic)"))));
+    box.appendChild(field("Attack animation", animationPicker(e, "animationId", "(automatic)")));
   },
 });
 

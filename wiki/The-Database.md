@@ -48,15 +48,32 @@ come with the engine, and **Browse…** shows them all. See [Battles & States](B
 always references a *troop*, not a single enemy. A troop can be one slime or a whole pack.
 
 ### Animations
-**Battle animations**: effect timelines built from timed items — **painted effects** (sword slashes,
-fire, ice, lightning, healing light and more, each with its own color, size and length),
-**particle bursts** (with ring / rain / spiral emitter shapes), **flashes** (over a battler or the
-whole screen), **screen shake**, **sounds**, **source→target projectiles**, and **flipbooks**
-(icon-strip or image-sheet frame playback). Item start times are in ticks (60 per second); drag the
-chips on the timeline strip to retime them, and use the **preview arena** to play the animation with
-the exact runtime the game uses. Assign animations to **skills** and **weapons** (the *Battle
-animation* picker), or show one on the map with the **Play Animation** event command. A skill
-or weapon set to **(automatic)** picks a painted effect that fits its element, type and name. In
+Every game starts with **154 built-in battle animations**: blows and weapons, fire, ice and water, thunder
+and wind, earth and nature, light, shadow, stars and magic, help and protection, ailments, and feelings.
+Games made before there were so many get the missing ones the first time you open them. Animations you made
+or changed stay as they are, and a built-in one you delete stays deleted.
+
+**Choosing one.** Skills and weapons have a **Battle animation** list with a **Browse…** button beside it. It opens
+a gallery: point at a picture to see it move, click it to play it with its sounds, and press **Use this one**.
+The **Play Animation** event command has the same button, so animations work on the map too. A skill or weapon
+set to **(automatic)** picks a painted effect that fits its element, type and name.
+
+**The Animations tab.** The list above the entries shows one heading at a time. **Built-in…** opens the gallery
+to bring back a built-in animation you deleted, or to add a second copy that you can change. Type a **Heading**
+to sort your own animations.
+
+**Making your own.** An animation is a list of timed items:
+
+- **Painted effect**: one of 118, each with its own color, size and length. Two of them use pictures:
+  - **Flying bolt** goes from the attacker to the target. It can be made of magic, fire, ice, water, thunder,
+    wind, earth, poison, holy or dark light, or of a picture such as a throwing knife.
+  - **Flying pictures** shows any of 63 painted pictures, or any icon of your game. Choose how they move (fall,
+    float up, burst out, circle, be thrown, pop up) and how many there are.
+- **Particles**, **Flash** (over a battler or the whole screen), **Shake**, **Sound** and **Projectile**.
+- **Flipbook**: your own sprite sheet or a row of icons, played frame by frame.
+
+Start times are in ticks (60 per second). Drag the chips on the timeline to change them. The **Preview** plays the
+animation exactly as the game does, with **Slow motion**, **Repeat** and **Three targets** if you want them. In
 battle the damage number appears when the painted effect lands, not when the whole timeline ends.
 
 ### Common Events

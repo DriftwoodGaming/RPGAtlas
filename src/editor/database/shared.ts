@@ -232,7 +232,8 @@ const REF_KIND_OF = Object.fromEntries(
   Object.entries(REF_LISTS).map(([kind, meta]) => [meta.list, kind])) as Record<string, RefKind | undefined>;
 
 export function listFormTab(spec: any) {
-  // spec: {list(), blank(), form(e, box), kind?, reorderable?, allowEmpty?}
+  // spec: {list(), blank(), form(e, box), kind?, reorderable?, allowEmpty?,
+  //        groupOf?(e): its heading, for a "show only" list; extra?(show): more buttons}
   // Stage E upgrades: a search box filters the list; per-row checkboxes drive
   // multi-select bulk actions (Bulk Edit / Duplicate / Copy / Delete); Copy/
   // Paste use a cross-project clipboard keyed by `spec.kind`.
@@ -243,10 +244,11 @@ export function listFormTab(spec: any) {
   const formEl = h("div", { class: "dbform" });
   const bulkBar = h("div", { class: "dbbulk", style: "display:none" });
   let cur: any = null;
-  let filter = "";
+  let filter = "", group = "";
   const checked = new Set<any>();
 
   function matches(e: any) {
+    if (group && spec.groupOf(e) !== group) return false;
     if (!filter) return true;
     const q = filter.toLowerCase();
     return String(e.id).includes(q) || String(e.name || "").toLowerCase().includes(q);
@@ -293,13 +295,29 @@ export function listFormTab(spec: any) {
     const rows = shown.map(rowFor);
     if (!shown.length) {
       rows.push(h("li", { class: "db-empty dim" },
-        filter ? "No entries match “" + filter + "”." : "No entries yet."));
+        filter ? "No entries match “" + filter + "”." : group ? "Nothing under this heading." : "No entries yet."));
     }
     if (rows.length !== current.length || rows.some((li: any, i: number) => li !== current[i])) {
       listEl.replaceChildren(...rows);
       current = rows;
     }
+    redrawGroups();
     redrawBulk();
+  }
+  // The headings in use, as a "show only" list above the entries.
+  const groupBox = spec.groupOf ? h("select", { class: "db-group", title: "Show only one kind", "aria-label": "Show only one kind",
+    onchange(e: any) { group = e.target.value; redrawList(); } }) : null;
+  let groupsShown = "";
+  function redrawGroups() {
+    if (!groupBox) return;
+    const counts = new Map<string, number>();
+    for (const e of spec.list()) { const g = spec.groupOf(e); counts.set(g, (counts.get(g) || 0) + 1); }
+    const names = spec.groupOrder([...counts.keys()]), id = JSON.stringify(names.map((g: string) => [g, counts.get(g)]));
+    if (id === groupsShown) return;
+    groupsShown = id;
+    if (group && !counts.has(group)) { group = ""; queueMicrotask(redrawList); }
+    groupBox.replaceChildren(h("option", { value: "" }, "All (" + spec.list().length + ")"), ...names.map((g: string) => h("option", { value: g }, g + " (" + counts.get(g) + ")")));
+    groupBox.value = group;
   }
   function redrawForm() {
     formEl.innerHTML = "";
@@ -397,6 +415,7 @@ export function listFormTab(spec: any) {
     h("button", { onclick() {
       const e = spec.blank();
       e.id = RA.nextId(spec.list());
+      if (group) { group = ""; groupBox.value = ""; }
       spec.list().push(e);
       cur = e; touch(); redrawList(); redrawForm();
     } }, "+ New"),
@@ -411,6 +430,7 @@ export function listFormTab(spec: any) {
         touch(); redrawList(); redrawForm();
       });
     } }, "Delete"),
+    ...(spec.extra ? spec.extra((e: any) => { if (e) { cur = e; group = ""; if (groupBox) groupBox.value = ""; } redrawList(); redrawForm(); const li = listEl.querySelector("li.sel"); if (li) li.scrollIntoView({ block: "nearest" }); }) : []),
     ...(refKind ? [h("button", { class: "mini db-uses", title: "See everywhere the selected entry is used",
       onclick() { if (cur) openEventSearcher(refKind, cur.id); } }, "Where used?")] : []),
     // Reorder buttons go last so on narrow toolbars they wrap onto their own
@@ -440,7 +460,7 @@ export function listFormTab(spec: any) {
   openOnEntry = null;
   redrawList(); redrawForm();
   requestAnimationFrame(() => { const li = listEl.querySelector("li.sel"); if (li) li.scrollIntoView({ block: "nearest" }); });
-  wrap.appendChild(h("div", { class: "dbside" }, search, btns, bulkBar, listEl));
+  wrap.appendChild(h("div", { class: "dbside" }, search, groupBox, btns, bulkBar, listEl));
   wrap.appendChild(formEl);
   return wrap;
 }
@@ -472,6 +492,10 @@ export function iconPickerField(entry: any, redrawList: any) {
   } }, preview, h("span", null, "Choose Icon"));
   return h("div", { class: "fld icon-field" }, h("span", null, "Icon"), button);
 }
+
+/** A small button showing icon `current`; it opens the wall of icons. */
+export const iconPickerFor = (current: number, onPick: (index: number) => void) =>
+  h("button", { type: "button", class: "icon-pick-button", title: "Choose Icon", onclick(ev: any) { ev.preventDefault(); openIconPicker(current, onPick); } }, Assets.iconSpan(current, "icon-preview"));
 
 /** The wall of icons, with a button to add your own. `onAdded` hears about the
  *  first of the new ones; the wall stays open so it can be picked. */

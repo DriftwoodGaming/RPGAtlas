@@ -1282,20 +1282,52 @@ button.danger:hover { background: #6a3636; }
 .anim-item-at { color: var(--text-dim); font-variant-numeric: tabular-nums; flex: none; }
 .anim-add-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 6px 8px; }
 .anim-params { min-height: 120px; }
-.anim-preview { display: flex; gap: 10px; align-items: flex-end; }
+.anim-preview { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+.anim-controls { display: grid; gap: 8px; }
+.anim-options { display: grid; gap: 4px; }
+.anim-options .fld { margin: 0; }
 .anim-arena {
-  position: relative; width: 480px; max-width: 100%; height: 230px; overflow: hidden;
+  position: relative; width: 560px; max-width: 100%; height: 300px; overflow: hidden;
   background: linear-gradient(#1a2033, #10141f); border: 1px solid var(--line-2); border-radius: 8px;
 }
-.anim-arena-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
-.anim-battler {
-  position: absolute; top: 50%; width: 74px; height: 86px; transform: translateY(-50%);
-  border: 1px dashed rgba(255,255,255,.3); border-radius: 8px;
-  display: flex; align-items: flex-end; justify-content: center;
-  font-size: 10px; letter-spacing: 1px; color: var(--text-dim); padding-bottom: 5px;
+.anim-scene { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; image-rendering: pixelated; filter: brightness(.62); }
+.anim-arena-fx, .anim-arena-pool { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.anim-arena-fx { z-index: 5; }
+.anim-battler { position: absolute; bottom: 44px; display: flex; align-items: flex-end; justify-content: center; }
+.anim-battler[hidden] { display: none; }
+.anim-battler canvas { display: block; image-rendering: pixelated; }
+.anim-battler.src { left: 9%; width: 58px; }
+.anim-battler.src canvas { width: 100%; height: auto; }
+.anim-battler.tgt { right: 26%; width: 92px; height: 92px; }
+.anim-battler.tgt canvas { width: 92px; height: 92px; }
+.anim-battler.t1 { right: 6%; bottom: 76px; }
+.anim-battler.t2 { right: 4%; bottom: 8px; }
+/* An animation list with its Browse button */
+.anim-pick { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.anim-pick select { flex: 1; min-width: 120px; }
+.db-group { width: 100%; }
+/* The animation gallery */
+.modal.anim-gallery { width: min(1180px, 95vw); }
+.anim-gallery-body { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 18px; height: min(66vh, 680px); }
+.anim-gallery-list { display: flex; flex-direction: column; min-height: 0; gap: 10px; }
+.anim-gallery-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+.anim-gallery-bar input { flex: 1; min-width: 140px; }
+.anim-cards { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; align-content: start; padding: 2px 6px 6px 2px; }
+.anim-cards-head { grid-column: 1 / -1; font-weight: 700; color: var(--heading); margin-top: 6px; }
+.anim-card { display: flex; flex-direction: column; gap: 3px; padding: 5px 5px 7px; text-align: left; background: var(--raise-2); border: 1px solid var(--line-2); border-radius: 7px; cursor: pointer; }
+.anim-card:hover, .anim-card:focus-visible { border-color: var(--gold-edge); }
+.anim-card.sel { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.anim-card canvas { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 4px; }
+.anim-card-name { font-weight: 600; line-height: 1.25; }
+.anim-card-mark { color: var(--text-dim); font-size: 12px; }
+.anim-card-mark:empty { display: none; }
+.anim-gallery-stage { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.anim-gallery-stage .anim-arena { width: 100%; }
+.anim-chosen { font-size: 17px; color: var(--heading); }
+@media (max-width: 900px) {
+  .anim-gallery-body { grid-template-columns: 1fr; height: auto; }
+  .anim-cards { max-height: 40vh; }
 }
-.anim-battler.src { left: 34px; }
-.anim-battler.tgt { right: 44px; border-color: rgba(255,150,150,.4); }
 .anim-arena.shake { animation: anim-arena-shake .3s; }
 @keyframes anim-arena-shake {
   20% { transform: translateX(-6px); } 40% { transform: translateX(5px); }

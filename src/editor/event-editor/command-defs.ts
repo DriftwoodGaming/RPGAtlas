@@ -16,6 +16,7 @@ import {
 } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
+import { animationPicker } from "../database/animation-gallery";
 import { openLocationPicker } from "./location-picker";
 import { messagePreview } from "./message-preview";
 import { textCodeBar, textCodesHelp } from "./text-codes";
@@ -1378,7 +1379,7 @@ import { NEW_TEXT } from "../../shared/show-text";
       form(c: any, box: any) {
         const w = { animationId: c.animationId || 1, target: c.target || "player", wait: c.wait !== false };
         box.appendChild(row(
-          field("Animation", sel(w, "animationId", dbOpts(S.proj.animations || [], "(none)"))),
+          field("Animation", animationPicker(w, "animationId", "(none)")),
           field("Show over", sel(w, "target", [
             { v: "player", l: "Player" },
             { v: "this", l: "This Event" },

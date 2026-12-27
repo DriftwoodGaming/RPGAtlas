@@ -5,6 +5,23 @@
 export const PATCH_NOTES = [
   {
     date: "December 27, 2026",
+    title: "154 built-in battle animations, and a gallery to choose them from",
+    summary:
+      "Every game now has a big library of ready-made animations: weapons, spells, healing, ailments, feelings and more.",
+    items: [
+      "There were 12 built-in animations, now there are 154: dragon fire, a phoenix, meteor showers, tidal waves, black holes, angel wings, poison, sleep, hearts, level-ups, teleports and many more, all with sounds.",
+      "Games you already started get the new ones too, the next time you open them. Your own animations and your changes stay as they are.",
+      "New Browse button beside the battle animation of skills and weapons, and in Play Animation: a gallery of moving pictures. Click one to see and hear it, then press Use this one.",
+      "New Built-in button in Database, Animations: bring back any built-in animation you deleted, or add a second copy to change.",
+      "Animations are sorted under headings such as Fire, Ailments or Blows and weapons. You can show one heading at a time, and give your own animations a heading.",
+      "Make your own from 118 painted effects and 63 new pictures: swords, claws, leaves, skulls, stars, crowns and more.",
+      "New effect Flying pictures: any of those pictures, or any icon of your game, can fall, float up, burst out, circle, be thrown or pop up over a head.",
+      "Flying bolts can be water, thunder, wind, earth, poison, holy light, or any picture, such as a throwing knife.",
+      "The preview shows a hero and monsters on a real battlefield, with Slow motion, Repeat and Three targets.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
     title: "Your own characters are sharp, and as big as you like",
     summary:
       "Sprite sheets you add keep all their detail in the game, and every character has a size you can set.",

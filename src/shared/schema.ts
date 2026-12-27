@@ -697,8 +697,11 @@ export interface AnimItem {
   /** A painted effect: a key of EFFECTS in battle-effects.ts ("fire", "slash"…).
    *  Uses `color`, `scale` and `duration` (absent = its own length). */
   effect?: string;
-  /** What a "bolt" effect is made of: "fire", "ice", "arrow", "dark", "magic". */
+  /** What a "bolt" effect is made of: "fire", "ice", "arrow", "dark", "magic"… or,
+   *  for "pictures", which one: a key of ART in effect-art.ts, or "icon:12". */
   of?: string;
+  /** "pictures" only: how they move (MOTIONS in effects-aid.ts); `count` = how many. */
+  motion?: string;
   // -- flash --
   opacity?: number; // 0..1
   // -- shake (same units as the `shake` command) --
@@ -732,6 +735,8 @@ export interface BattleAnimation {
   name: string;
   /** Default anchor for items without their own `anchor`. */
   target: "target" | "source" | "screen";
+  /** Heading it is listed under ("Fire", "Ailments"…); free text, absent = none. */
+  group?: string;
   items: AnimItem[];
 }
 

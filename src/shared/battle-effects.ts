@@ -8,214 +8,24 @@
    preview, at any speed. `hit` in EFFECTS says when the blow lands; battles show
    the damage at that moment.
 
+   This file has the first set and the list of all of them; more live in
+   effects-blows.ts, effects-magic.ts and effects-aid.ts. They are drawn with the
+   brushes of effect-brushes.ts and the pictures of effect-art.ts.
+   `npm run art:sheet -- effects` paints every one over time onto a sheet.
+
    Built-in skills pick an effect by element or name (effectForSkill), authors
    place them on a timeline as "effect" items (Database > Animations).
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 
 import { skillSound, weaponSound } from "./sound-picks.js";
 
-type G = CanvasRenderingContext2D;
-/** Where an effect plays: the target's middle, its feet, and its size. */
-export interface FxSpot { x: number; y: number; foot: number; w: number; h: number }
-interface Shot extends FxSpot {
-  /** How far along, 0-1. */
-  p: number;
-  /** Size of everything: 1 for a hero-sized target. */
-  s: number;
-  color: string;
-  /** Repeatable random number 0-1 for thing number `n`. */
-  R: (n: number) => number;
-  /** Where a flying effect is heading. */
-  to: FxSpot;
-  /** What a flying effect is made of. */
-  of: string;
-  /** Fewer flickers, for players who asked for less motion. */
-  calm: boolean;
-  /** Top of the screen, for things that come from the sky. */
-  sky: number;
-}
-interface Effect { name: string; ms: number; hit: number; color: string; draw: (g: G, o: Shot) => void }
-
-const TAU = Math.PI * 2;
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-/** Progress of the stretch a..b of an effect, 0-1. */
-const part = (p: number, a: number, b: number) => clamp01((p - a) / (b - a));
-const out = (t: number) => 1 - (1 - t) * (1 - t) * (1 - t);
-/** Up and down again: fades in over `i`, out over the last `o`. */
-const swell = (t: number, i = 0.2, o = 0.4) => (t <= 0 || t >= 1 ? 0 : Math.min(1, t / i, (1 - t) / o));
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-
-// ---------- the brushes ----------
-
-const glows = new Map<string, HTMLCanvasElement>();
-/** A soft round light. Drawn from a small picture per colour: gradients are slow. */
-function glow(g: G, x: number, y: number, r: number, color: string, a: number, ry = r): void {
-  if (a <= 0.004 || r <= 0) return;
-  let c = glows.get(color);
-  if (!c) {
-    c = document.createElement("canvas");
-    c.width = c.height = 64;
-    const q = c.getContext("2d")!;
-    const f = q.createRadialGradient(32, 32, 0, 32, 32, 32);
-    f.addColorStop(0, color);
-    f.addColorStop(0.35, color + "99");
-    f.addColorStop(1, color + "00");
-    q.fillStyle = f;
-    q.fillRect(0, 0, 64, 64);
-    if (glows.size > 60) glows.clear();
-    glows.set(color, c);
-  }
-  g.globalAlpha = Math.min(1, a);
-  g.drawImage(c, x - r, y - ry, r * 2, ry * 2);
-}
-function shape(g: G, pts: number[][], color: string, a = 1): void {
-  if (a <= 0.004) return;
-  g.globalAlpha = Math.min(1, a);
-  g.fillStyle = color;
-  g.beginPath();
-  pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-  g.closePath();
-  g.fill();
-}
-function ring(g: G, x: number, y: number, rx: number, ry: number, width: number, color: string, a: number): void {
-  if (a <= 0.004 || width <= 0 || rx <= 0 || ry <= 0) return;
-  g.globalAlpha = Math.min(1, a);
-  g.strokeStyle = color;
-  g.lineWidth = width;
-  g.beginPath();
-  g.ellipse(x, y, rx, ry, 0, 0, TAU);
-  g.stroke();
-}
-/** A thin line that tapers away at both ends. */
-function streak(g: G, x0: number, y0: number, x1: number, y1: number, width: number, color: string, a: number): void {
-  const d = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (-(y1 - y0) / d) * width / 2, ny = ((x1 - x0) / d) * width / 2;
-  const mx = mix(x0, x1, 0.6), my = mix(y0, y1, 0.6);
-  shape(g, [[x0, y0], [mx + nx, my + ny], [x1, y1], [mx - nx, my - ny]], color, a);
-}
-/** A four-pointed twinkle. */
-function twinkle(g: G, x: number, y: number, r: number, color: string, a: number, turn = 0): void {
-  const pts: number[][] = [];
-  for (let i = 0; i < 8; i++) {
-    const q = turn + (i * TAU) / 8, k = i % 2 ? r * 0.16 : r;
-    pts.push([x + Math.cos(q) * k, y + Math.sin(q) * k]);
-  }
-  shape(g, pts, color, a);
-}
-/** The blade of an arc: thin at the ends, thickest near its head. */
-function crescent(g: G, x: number, y: number, rx: number, ry: number, turn: number, a0: number, a1: number, width: number, color: string, a: number): void {
-  if (Math.abs(a1 - a0) < 0.02) return;
-  const outer: number[][] = [], inner: number[][] = [], c = Math.cos(turn), s = Math.sin(turn);
-  for (let i = 0; i <= 22; i++) {
-    const t = i / 22, q = mix(a0, a1, t), w = width * Math.pow(Math.sin(Math.PI * Math.pow(t, 1.7)), 0.8);
-    const at = (k: number) => {
-      const u = Math.cos(q) * (rx - k), v = Math.sin(q) * (ry - k * (ry / rx));
-      return [x + u * c - v * s, y + u * s + v * c];
-    };
-    outer.push(at(0));
-    inner.unshift(at(w));
-  }
-  shape(g, outer.concat(inner), color, a);
-}
-const light = (g: G, on = true) => { g.globalCompositeOperation = on ? "lighter" : "source-over"; };
-
-/** Sparks thrown out from a point, pulled down as they go. */
-function sparks(g: G, o: Shot, t: number, n: number, reach: number, colors: string[], seed = 0, fall = 34): void {
-  if (t <= 0 || t >= 1) return;
-  for (let i = 0; i < n; i++) {
-    const q = o.R(seed + i) * TAU, far = reach * o.s * (0.4 + o.R(seed + i + 50) * 0.75), e = out(t), e0 = out(Math.max(0, t - 0.12));
-    const at = (k: number, tt: number) => [o.x + Math.cos(q) * far * k, o.y + Math.sin(q) * far * 0.8 * k + fall * o.s * tt * tt];
-    const [x1, y1] = at(e, t), [x0, y0] = at(e0, Math.max(0, t - 0.12));
-    streak(g, x0, y0, x1, y1, 3.4 * o.s * (1 - t * 0.6), colors[i % colors.length], 1 - t * t);
-  }
-}
-/** Dust or smoke puffs, drawn as real colour rather than light. */
-function puffs(g: G, o: Shot, t: number, n: number, color: string, a: number, spread: number, rise: number, y: number, seed = 0): void {
-  if (t <= 0 || t >= 1) return;
-  for (let i = 0; i < n; i++) {
-    const side = (i / Math.max(1, n - 1)) * 2 - 1 + (o.R(seed + i) - 0.5) * 0.4;
-    glow(g, o.x + side * spread * o.s * (0.4 + out(t) * 0.7), y - rise * o.s * t * (0.4 + o.R(seed + i + 30)), (9 + o.R(seed + i + 60) * 12) * o.s * (0.5 + t), color, a * (1 - t));
-  }
-}
-/** A blow landing: a hot flash and a ring of air. */
-function impact(g: G, o: Shot, t: number, color: string, r = 46): void {
-  if (t <= 0 || t >= 1) return;
-  glow(g, o.x, o.y, r * o.s * (0.7 + t * 0.7), color, (1 - t) * 0.85);
-  glow(g, o.x, o.y, r * 0.5 * o.s * (1 - t * 0.4), "#ffffff", (1 - t * 1.6) * 0.95);
-  ring(g, o.x, o.y, r * o.s * (0.3 + out(t) * 0.95), r * o.s * (0.3 + out(t) * 0.95), 5 * o.s * (1 - t), color, 1 - t);
-}
-/** Light lying on the ground around the feet. */
-const pool = (g: G, o: Shot, r: number, color: string, a: number) => glow(g, o.x, o.foot, r * o.s, color, a, r * 0.32 * o.s);
-
-function jagged(g: G, o: Shot, x0: number, y0: number, x1: number, y1: number, width: number, color: string, a: number, seed: number): number[][] {
-  const n = 9, pts: number[][] = [];
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, off = i && i < n ? (o.R(seed + i) - 0.5) * 34 * o.s : 0;
-    pts.push([mix(x0, x1, t) + off, mix(y0, y1, t) + (i && i < n ? (o.R(seed + i + 20) - 0.5) * 14 * o.s : 0)]);
-  }
-  g.lineJoin = "miter";
-  g.lineCap = "round";
-  for (const [w, c, k] of [[width * 4, color, 0.25], [width * 1.9, color, 0.7], [width * 0.8, "#ffffff", 1]] as const) {
-    g.globalAlpha = Math.min(1, a * k);
-    g.strokeStyle = c;
-    g.lineWidth = w * o.s;
-    g.beginPath();
-    pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-    g.stroke();
-  }
-  return pts;
-}
-/** A ring of light on the ground with turning marks, the sign of a spell. */
-function sigil(g: G, x: number, y: number, r: number, turn: number, color: string, a: number, flat = 0.36): void {
-  if (a <= 0.004 || r <= 1) return;
-  g.save();
-  g.translate(x, y);
-  g.scale(1, flat);
-  ring(g, 0, 0, r, r, r * 0.05, color, a);
-  ring(g, 0, 0, r * 0.82, r * 0.82, r * 0.025, color, a * 0.8);
-  for (let k = 0; k < 2; k++) {
-    g.beginPath();
-    for (let i = 0; i <= 3; i++) {
-      const q = turn + (i * TAU) / 3 + k * Math.PI;
-      if (i) g.lineTo(Math.cos(q) * r * 0.8, Math.sin(q) * r * 0.8); else g.moveTo(Math.cos(q) * r * 0.8, Math.sin(q) * r * 0.8);
-    }
-    g.stroke();
-  }
-  for (let i = 0; i < 12; i++) {
-    const q = -turn * 1.4 + (i * TAU) / 12, k = r * 0.91, w = r * (i % 3 ? 0.03 : 0.055);
-    shape(g, [[Math.cos(q) * (k - w), Math.sin(q) * (k - w)], [Math.cos(q + 0.09) * k, Math.sin(q + 0.09) * k], [Math.cos(q) * (k + w), Math.sin(q) * (k + w)], [Math.cos(q - 0.09) * k, Math.sin(q - 0.09) * k]], "#ffffff", a * 0.9);
-  }
-  g.restore();
-}
-/** One tongue of fire, pointing up. */
-function flame(g: G, x: number, y: number, w: number, h: number, lean: number, color: string, a: number): void {
-  if (a <= 0.004) return;
-  g.globalAlpha = Math.min(1, a);
-  g.fillStyle = color;
-  g.beginPath();
-  g.moveTo(x + lean, y - h);
-  g.bezierCurveTo(x + w * 0.35 + lean * 0.6, y - h * 0.62, x + w, y - h * 0.35, x + w * 0.62, y - h * 0.06);
-  g.quadraticCurveTo(x, y + h * 0.1, x - w * 0.62, y - h * 0.06);
-  g.bezierCurveTo(x - w, y - h * 0.35, x - w * 0.3 + lean * 0.6, y - h * 0.55, x + lean, y - h);
-  g.fill();
-}
-/** A crystal standing on (x, y), leaning by `lean`. */
-function crystal(g: G, x: number, y: number, w: number, h: number, lean: number, a: number): void {
-  const tip = [x + lean, y - h], l = [x - w / 2 + lean * 0.62, y - h * 0.68], r = [x + w / 2 + lean * 0.62, y - h * 0.62], m = [x + w * 0.08 + lean * 0.58, y - h * 0.6];
-  shape(g, [tip, l, [x - w / 2, y], [x + w * 0.08, y + w * 0.12], m], "#bdefff", a);
-  shape(g, [tip, r, [x + w / 2, y], [x + w * 0.08, y + w * 0.12], m], "#58a8f0", a);
-  shape(g, [tip, l, m], "#f4fdff", a);
-  shape(g, [tip, r, m], "#8fd0fa", a);
-}
-function rock(g: G, o: Shot, x: number, y: number, r: number, turn: number, seed: number, a: number, base = "#8a6a4a", lit = "#c4a070"): void {
-  const pts: number[][] = [];
-  for (let i = 0; i < 7; i++) {
-    const q = turn + (i * TAU) / 7, k = r * (0.72 + o.R(seed + i) * 0.4);
-    pts.push([x + Math.cos(q) * k, y + Math.sin(q) * k]);
-  }
-  shape(g, pts, "#3a2a22", a);
-  shape(g, pts.map(([px, py]) => [mix(x, px, 0.86), mix(y, py, 0.86)]), base, a);
-  shape(g, pts.map(([px, py]) => [mix(x - r * 0.2, px, 0.5), mix(y - r * 0.24, py, 0.46)]), lit, a);
-}
+import { TAU, part, out, swell, mix, palette, glow, shape, ring, streak, twinkle, crescent, light, sparks, puffs, impact, pool, jagged, sigil, flame, crystal, rock, smooth, type G, type Shot, type FxSpot, type Effect } from "./effect-brushes.js";
+import { BLOWS } from "./effects-blows.js";
+import { MAGIC } from "./effects-magic.js";
+import { HELP } from "./effects-aid.js";
+import { artCanvas, hasPicture, picture } from "./effect-art.js";
+export { MOTIONS } from "./effects-aid.js";
+export type { FxSpot } from "./effect-brushes.js";
 
 // ---------- blows ----------
 
@@ -314,18 +124,18 @@ function crit(g: G, o: Shot): void {
 // ---------- the elements ----------
 
 function fire(g: G, o: Shot): void {
-  const top = o.foot, up = Math.max(o.h, 70 * o.s);
+  const top = o.foot, up = Math.max(o.h, 70 * o.s), [deep, main, pale] = palette(o.color, "#ff8a30", ["#d8321a", "#ff8420", "#ffe27a"], [-0.35, 0.1, 0.65]);
   light(g, false);
   for (let i = 0; i < 9; i++) { // smoke
     const t = part(o.p, 0.3 + o.R(i) * 0.25, 0.85 + o.R(i) * 0.15);
     glow(g, o.x + (o.R(i + 9) - 0.5) * 80 * o.s, top - up * (0.6 + t * 0.9), (12 + 20 * t) * o.s, "#2a2024", swell(t, 0.3, 0.6) * 0.5);
   }
   light(g);
-  pool(g, o, 92, "#ff6a1c", swell(o.p, 0.12, 0.35) * 0.9);
-  glow(g, o.x, o.y, 84 * o.s, "#ff5a18", swell(o.p, 0.15, 0.4) * 0.5);
-  impact(g, o, part(o.p, 0, 0.32), "#ffb040", 62);
+  pool(g, o, 92, main, swell(o.p, 0.12, 0.35) * 0.9);
+  glow(g, o.x, o.y, 84 * o.s, deep, swell(o.p, 0.15, 0.4) * 0.5);
+  impact(g, o, part(o.p, 0, 0.32), main, 62);
   // three curtains of flame, back to front, each hotter and lower
-  for (const [n, color, tall, wide, seed] of [[13, "#d8321a", 1.35, 1, 0], [12, "#ff8420", 1.08, 0.8, 100], [10, "#ffe27a", 0.72, 0.56, 200]] as const) {
+  for (const [n, color, tall, wide, seed] of [[13, deep, 1.35, 1, 0], [12, main, 1.08, 0.8, 100], [10, pale, 0.72, 0.56, 200]] as const) {
     for (let i = 0; i < n; i++) {
       const start = o.R(seed + i) * 0.5, t = part(o.p, start, start + 0.42);
       if (t <= 0 || t >= 1) continue;
@@ -338,7 +148,7 @@ function fire(g: G, o: Shot): void {
     const s0 = o.R(i + 300) * 0.55, t = part(o.p, s0, s0 + 0.45);
     if (t <= 0 || t >= 1) continue;
     const x = o.x + (o.R(i + 330) - 0.5) * 96 * o.s + Math.sin(t * 7 + i) * 9 * o.s;
-    glow(g, x, top - out(t) * up * (1 + o.R(i + 360) * 0.7), (3 + o.R(i) * 3.5) * o.s, i % 3 ? "#ffb24a" : "#fff0b0", 1 - t);
+    glow(g, x, top - out(t) * up * (1 + o.R(i + 360) * 0.7), (3 + o.R(i) * 3.5) * o.s, i % 3 ? main : pale, 1 - t);
   }
 }
 function meteor(g: G, o: Shot): void {
@@ -368,7 +178,7 @@ function meteor(g: G, o: Shot): void {
       const t = part(o.p, 0.35 + d, 0.8 + d);
       ring(g, o.x, o.foot, 118 * r * out(t) * o.s, 40 * r * out(t) * o.s, 9 * o.s * (1 - t), "#ffb060", (1 - t) * (t > 0 ? 1 : 0));
     }
-    fire(g, { ...o, p: after, s: o.s * 1.15 });
+    fire(g, { ...o, p: after, s: o.s * 1.15, color: "#ff8a30" });
   }
 }
 function ice(g: G, o: Shot): void {
@@ -661,6 +471,10 @@ function cast(g: G, o: Shot): void {
   glow(g, o.x, o.y, (18 + 26 * full) * o.s, o.color, swell(full, 0.5, 0.15) * 0.9);
   glow(g, o.x, o.y, (8 + 12 * full) * o.s, "#ffffff", swell(full, 0.5, 0.15));
 }
+/** What a flying bolt can be made of, besides any picture of effect-art.ts. */
+export const MADE_OF: [string, string][] = [["magic", "Magic"], ["fire", "Fire"], ["ice", "Ice"], ["water", "Water"], ["thunder", "Lightning"], ["wind", "Wind"], ["earth", "Stone"], ["holy", "Light"], ["dark", "Darkness"], ["poison", "Poison"], ["arrow", "An arrow"]];
+/** These fly point first; every other picture tumbles or spins. */
+const POINTED = ["sword", "holysword", "darksword", "spear", "dagger", "icicle"], UPRIGHT = ["heart", "heartbreak", "note", "notes", "ghost", "skull", "eye", "butterfly", "bat", "phoenix", "bubble", "drop", "fist"];
 /** Something flying from (x, y) to `to`, made of `of`. */
 function bolt(g: G, o: Shot): void {
   const t = part(o.p, 0, 0.9), a = swell(o.p, 0.08, 0.1), dist = Math.hypot(o.to.x - o.x, o.to.y - o.y), lift = Math.min(46, dist * 0.12) * (o.of === "arrow" ? 0.4 : 1);
@@ -697,6 +511,30 @@ function bolt(g: G, o: Shot): void {
       const w = Math.sin(o.p * 60) * 3;
       shape(g, local([[17 * r, 0], [9 * r, -12 * r], [-8 * r, -13 * r], [-34 * r, -5 * r + w], [-20 * r, 0], [-34 * r, 6 * r - w], [-8 * r, 13 * r], [9 * r, 12 * r]]), col, a);
     }
+  } else if (o.of === "water") {
+    light(g, false);
+    for (const [r, col] of [[1, "#1f6fd0"], [0.76, "#4aa8f0"], [0.44, "#d4f2ff"]] as const) { const w = Math.sin(o.p * 50) * 3; shape(g, smooth(([[18, 0], [10, -11], [-6, -12], [-22, -5 + w], [-38, 0], [-22, 5 + w], [-6, 12], [10, 11], [18, 0]]).map(([u, v]) => [u * r, v * r]), 3).map(([u, v]) => local([[u, v]])[0]), col, a); }
+  } else if (o.of === "thunder") {
+    const [tx, ty] = at(Math.max(0, t - 0.3)), n = o.calm ? 0 : Math.floor(o.p * 14) * 30;
+    for (let i = 0; i < 2; i++) jagged(g, { ...o, s: S * 0.7 }, tx, ty, x, y, 3.4 - i * 1.4, o.color, a, n + i * 13);
+  } else if (o.of === "wind") {
+    for (let i = 0; i < 3; i++) { const [px, py] = at(Math.max(0, t - i * 0.05)); crescent(g, px, py, 30 * S, 30 * S, q, -1.2, 1.2, (17 - i * 4) * S, i ? o.color : "#ffffff", a * (1 - i * 0.28)); }
+  } else if (o.of === "earth") {
+    light(g, false);
+    rock(g, o, x, y, 17 * S, o.p * 14, 4, a, "#8a6a4a", "#d0ac7c");
+    return;
+  } else if (o.of === "poison") {
+    light(g, false);
+    for (let i = 0; i < 5; i++) { const w = o.p * 18 + i * 1.26, r = (i ? 6 : 13) * S; g.globalAlpha = a; g.fillStyle = i % 2 ? "#74c04a" : "#8a3cc0"; g.beginPath(); g.arc(x + (i ? Math.cos(w) * 13 * S : 0), y + (i ? Math.sin(w) * 13 * S : 0), r, 0, TAU); g.fill(); }
+    glow(g, x - 4 * S, y - 4 * S, 6 * S, "#ffffff", a);
+    return;
+  } else if (o.of === "holy") {
+    twinkle(g, x, y, 34 * S, "#ffffff", a, o.p * 5); twinkle(g, x, y, 24 * S, o.color, a, o.p * 5 + Math.PI / 4);
+  } else if (hasPicture(o.of)) {
+    glow(g, x, y, 30 * S, o.color, a * 0.8);
+    light(g, false);
+    picture(g, o.of, x, y, 50 * S, { a, turn: POINTED.includes(o.of) ? q + Math.PI / 2 : UPRIGHT.includes(o.of) || o.of.startsWith("icon:") ? Math.sin(o.p * 14) * 0.15 : o.p * 16 * (c < 0 ? -1 : 1), flip: UPRIGHT.includes(o.of) && c < 0 });
+    return;
   } else if (o.of === "dark") {
     light(g, false);
     glow(g, x, y, 28 * S, "#6a2ac8", a);
@@ -722,31 +560,50 @@ function vanish(g: G, o: Shot): void {
   }
 }
 
+/** Paint the pictures these animations use before they are needed, one at a time in
+ *  idle moments: the first paint of a picture can take a few hundredths of a second. */
+export function warmPictures(animations: { items?: { type?: string; effect?: string; of?: string }[] }[]): void {
+  const keys = new Set<string>();
+  for (const a of animations) for (const it of (a && a.items) || []) {
+    if (it.type !== "effect") continue;
+    for (const key of (EFFECTS[it.effect || ""] || {}).art || []) keys.add(key);
+    if (it.of && hasPicture(it.of) && !it.of.startsWith("icon:")) keys.add(it.of);
+  }
+  const todo = [...keys], idle = (globalThis as { requestIdleCallback?: (fn: () => void) => void }).requestIdleCallback || ((fn: () => void) => { setTimeout(fn, 30); });
+  const next = () => { const key = todo.pop(); if (key) { artCanvas(key); idle(next); } };
+  if (todo.length) idle(next);
+}
+
 /** Every effect: its name in the editor, length, the moment it lands, own colour. */
 export const EFFECTS: Record<string, Effect> = {
-  slash: { name: "Sword slash", ms: 760, hit: 0.22, color: "#8fc4ff", draw: slash },
-  claw: { name: "Claws", ms: 760, hit: 0.24, color: "#ff5a48", draw: claw },
-  stab: { name: "Stab", ms: 800, hit: 0.36, color: "#9ad8ff", draw: stab },
-  blunt: { name: "Heavy blow", ms: 820, hit: 0.14, color: "#ffb84a", draw: blunt },
-  arrow: { name: "Arrow hit", ms: 640, hit: 0.04, color: "#c8f070", draw: arrow },
-  crit: { name: "Critical hit", ms: 680, hit: 0.05, color: "#ffd257", draw: crit },
-  fire: { name: "Fire", ms: 1350, hit: 0.18, color: "#ff8a30", draw: fire },
-  meteor: { name: "Meteor", ms: 1900, hit: 0.37, color: "#ff8a30", draw: meteor },
-  ice: { name: "Ice", ms: 1450, hit: 0.18, color: "#8edcff", draw: ice },
-  thunder: { name: "Lightning", ms: 1200, hit: 0.08, color: "#fff06a", draw: thunder },
-  water: { name: "Water", ms: 1350, hit: 0.26, color: "#5ab4ff", draw: water },
-  wind: { name: "Wind", ms: 1300, hit: 0.3, color: "#a8f0cc", draw: wind },
-  earth: { name: "Earth", ms: 1300, hit: 0.14, color: "#d8a868", draw: earth },
-  holy: { name: "Holy light", ms: 1450, hit: 0.28, color: "#ffe48a", draw: holy },
-  dark: { name: "Darkness", ms: 1450, hit: 0.5, color: "#9a5cff", draw: dark },
-  poison: { name: "Poison", ms: 1350, hit: 0.3, color: "#a452dc", draw: poison },
-  magic: { name: "Magic burst", ms: 1200, hit: 0.4, color: "#a894ff", draw: magic },
-  heal: { name: "Healing", ms: 1450, hit: 0.42, color: "#79e8a2", draw: heal },
-  revive: { name: "Revival", ms: 1800, hit: 0.45, color: "#ffe9a8", draw: revive },
-  cast: { name: "Casting", ms: 720, hit: 0.9, color: "#a894ff", draw: cast },
-  bolt: { name: "Flying bolt", ms: 480, hit: 0.9, color: "#a894ff", draw: bolt },
-  vanish: { name: "Vanishing", ms: 1100, hit: 0.1, color: "#b8c4f0", draw: vanish },
+  slash: { name: "Sword slash", group: "Blows and weapons", ms: 760, hit: 0.22, color: "#8fc4ff", draw: slash },
+  claw: { name: "Claws", group: "Blows and weapons", ms: 760, hit: 0.24, color: "#ff5a48", draw: claw },
+  stab: { name: "Stab", group: "Blows and weapons", ms: 800, hit: 0.36, color: "#9ad8ff", draw: stab },
+  blunt: { name: "Heavy blow", group: "Blows and weapons", ms: 820, hit: 0.14, color: "#ffb84a", draw: blunt },
+  arrow: { name: "Arrow hit", group: "Blows and weapons", ms: 640, hit: 0.04, color: "#c8f070", draw: arrow },
+  crit: { name: "Critical hit", group: "Blows and weapons", ms: 680, hit: 0.05, color: "#ffd257", draw: crit },
+  fire: { name: "Fire", group: "Fire", ms: 1350, hit: 0.18, color: "#ff8a30", draw: fire },
+  meteor: { name: "Meteor", group: "Fire", ms: 1900, hit: 0.37, color: "#ff8a30", draw: meteor },
+  ice: { name: "Ice", group: "Ice and water", ms: 1450, hit: 0.18, color: "#8edcff", draw: ice },
+  thunder: { name: "Lightning", group: "Thunder and wind", ms: 1200, hit: 0.08, color: "#fff06a", draw: thunder },
+  water: { name: "Water", group: "Ice and water", ms: 1350, hit: 0.26, color: "#5ab4ff", draw: water },
+  wind: { name: "Wind", group: "Thunder and wind", ms: 1300, hit: 0.3, color: "#a8f0cc", draw: wind },
+  earth: { name: "Earth", group: "Earth and nature", ms: 1300, hit: 0.14, color: "#d8a868", draw: earth },
+  holy: { name: "Holy light", group: "Light", ms: 1450, hit: 0.28, color: "#ffe48a", draw: holy },
+  dark: { name: "Darkness", group: "Shadow", ms: 1450, hit: 0.5, color: "#9a5cff", draw: dark },
+  poison: { name: "Poison", group: "Earth and nature", ms: 1350, hit: 0.3, color: "#a452dc", draw: poison },
+  magic: { name: "Magic burst", group: "Stars, time and magic", ms: 1200, hit: 0.4, color: "#a894ff", draw: magic },
+  heal: { name: "Healing", group: "Help and protection", ms: 1450, hit: 0.42, color: "#79e8a2", draw: heal },
+  revive: { name: "Revival", group: "Help and protection", ms: 1800, hit: 0.45, color: "#ffe9a8", draw: revive },
+  cast: { name: "Casting", group: "Stars, time and magic", ms: 720, hit: 0.9, color: "#a894ff", draw: cast },
+  bolt: { name: "Flying bolt", group: "Stars, time and magic", ms: 480, hit: 0.9, color: "#a894ff", draw: bolt },
+  vanish: { name: "Vanishing", group: "Shadow", ms: 1100, hit: 0.1, color: "#b8c4f0", draw: vanish },
+  ...BLOWS,
+  ...MAGIC,
+  ...HELP,
 };
+/** The headings, in the order lists show them. Built-in animations use the same ones. */
+export const EFFECT_GROUPS = ["Blows and weapons", "Fire", "Ice and water", "Thunder and wind", "Earth and nature", "Light", "Shadow", "Stars, time and magic", "Help and protection", "Ailments", "Feelings and the map"];
 /** How long the blow takes to land, in milliseconds. */
 export const hitMs = (key: string): number => (EFFECTS[key] ? EFFECTS[key].ms * EFFECTS[key].hit : 0);
 
@@ -772,7 +629,7 @@ export function fxColor(color: unknown, other: string): string {
   return other;
 }
 
-export interface EffectShot { key: string; at: FxSpot; to?: FxSpot; of?: string; color?: unknown; scale?: number; seed: number; calm?: boolean; sky?: number }
+export interface EffectShot { key: string; at: FxSpot; to?: FxSpot; of?: string; color?: unknown; scale?: number; seed: number; calm?: boolean; sky?: number; motion?: string; count?: number }
 /** Draw one effect as it looks `p` (0-1) of the way through. */
 export function drawEffect(g: G, shot: EffectShot, p: number): void {
   const e = EFFECTS[shot.key];
@@ -790,6 +647,8 @@ export function drawEffect(g: G, shot: EffectShot, p: number): void {
     of: shot.of || "magic",
     calm: !!shot.calm,
     sky: shot.sky || 0,
+    motion: shot.motion || "fall",
+    count: Math.max(1, Math.min(40, Math.round(Number(shot.count) || 10))),
   });
   g.restore();
 }

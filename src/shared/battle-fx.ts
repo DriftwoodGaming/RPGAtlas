@@ -119,7 +119,7 @@ export function createBattleFx(win: any, fxLayer: any, opts: BattleFxOptions = {
       requestAnimationFrame(frame);
     }
     playing.push({
-      shot: { key, at: spotOf(target), to: o.to === undefined ? undefined : spotOf(o.to), of: o.of, color: o.color, scale: o.scale, seed: 1 + rnd(9999), calm: calm() },
+      shot: { key, at: spotOf(target), to: o.to === undefined ? undefined : spotOf(o.to), of: o.of, color: o.color, scale: o.scale, motion: o.motion, count: o.count, seed: 1 + rnd(9999), calm: calm() },
       ms: Math.max(1, Number(o.duration) || def.ms), age: -(Number(o.delay) || 0),
     });
   }
