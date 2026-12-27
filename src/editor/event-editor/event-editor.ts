@@ -299,7 +299,8 @@ import { compileGraph, decompileCommands } from "../../shared/event-graph";
           propRow("Switch", sel(pg.cond, "switchId", switchOpts(), refreshConditions)),
           propRow("Variable", h("div", { class: "cond-var" },
             sel(pg.cond, "varId", varOpts(), refreshConditions),
-            sel(pg.cond, "cmp", cmpOpts(), refreshConditions),
+            // A page that never chose a comparison uses ≥, so show that, not an empty box.
+            sel({ get cmp() { return pg.cond.cmp || ">="; }, set cmp(v: any) { pg.cond.cmp = v; } }, "cmp", cmpOpts(), refreshConditions),
             nIn(pg.cond, "varVal"))),
           propRow("Self-Switch", sel(pg.cond, "selfSw",
             [{ v: "", l: "(none)" }, { v: "A", l: "A" }, { v: "B", l: "B" }, { v: "C", l: "C" }, { v: "D", l: "D" }],

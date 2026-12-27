@@ -66,6 +66,19 @@ test("a chest names the treasure inside", async ({ page }) => {
   expect(event.pages[0].commands.find((c) => c.t === "text").text).toBe(`Found ${item.name} ×3!`);
 });
 
+test("a page's variable condition shows the comparison it really uses", async ({ page }) => {
+  await openEvents(page);
+  const stage = await page.locator("#stage").boundingBox();
+  await page.mouse.dblclick(stage.x + stage.width * 0.55, stage.y + stage.height * 0.62);
+  await expect(box(page)).toBeVisible();
+  const [variable, compare] = [0, 1].map((i) => box(page).locator(".cond-var select").nth(i));
+  await expect(compare).toHaveValue(">=");
+  await variable.selectOption("1");
+  await compare.selectOption("<=");
+  await press(page, "OK");
+  expect((await onlyEvent(page)).pages[0].cond).toMatchObject({ varId: 1, cmp: "<=" });
+});
+
 test("the shop's goods are listed by kind and name", async ({ page }) => {
   await openEvents(page);
   await place(page, "Shopkeeper");

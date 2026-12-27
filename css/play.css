@@ -658,7 +658,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   font-size: 52px; font-weight: 800; letter-spacing: 2px; color: #fff;
   text-shadow: 0 4px 0 #1a2c50, 0 8px 24px rgba(0,0,0,0.8);
 }
-.title-sub { color: #f0d8a0; margin-top: 6px; font-style: italic; letter-spacing: 1px; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
+.title-sub { color: #f0d8a0; margin-top: 6px; font-style: italic; letter-spacing: 1px; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0,0,0,0.9), 0 0 16px rgba(0,0,0,0.7); }
 .titlemenu { top: 62%; min-width: 220px; text-align: center; }
 
 /* ---------- battle ---------- */
