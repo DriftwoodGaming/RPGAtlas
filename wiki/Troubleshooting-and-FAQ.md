@@ -99,6 +99,7 @@ per player, no authoring needed):
   authored base font size.
 - **Colorblind Assist** — switches HP/MP gauges to a colorblind-safe orange/sky-blue palette,
   and the better/worse colors in the Equip and Status menus to blue and orange (damage and healing popups always carry explicit −/+ signs, so color is never the only signal).
+- **Battle Speed** (Normal / Fast / Fastest) — how long battle messages and moves stay on screen.
 - Screen Shake (Off / Reduced / Full) and per-channel volume sliders have been there since earlier
   releases.
 

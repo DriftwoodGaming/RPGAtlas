@@ -41,7 +41,7 @@ function makeButton(action: string): HTMLElement {
   };
   b.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
-    if (finger !== null) return;
+    if (finger !== null || ev.button) return;
     finger = ev.pointerId;
     b.setPointerCapture(ev.pointerId);
     b.classList.add("down");
@@ -81,7 +81,7 @@ function makePad(): HTMLElement {
   const up = () => { finger = null; hold([]); };
   pad.addEventListener("pointerdown", (ev) => {
     ev.preventDefault();
-    if (finger !== null) return;
+    if (finger !== null || ev.button) return;
     finger = ev.pointerId;
     pad.setPointerCapture(ev.pointerId);
     aim(ev);
@@ -101,7 +101,6 @@ function build(): HTMLElement {
   for (const a of ["cancel", "ok", "dash"]) actions.appendChild(makeButton(a));
   if (usesActionCombat()) actions.appendChild(makeButton("attack"));
   el.append(makePad(), actions);
-  el.addEventListener("contextmenu", (ev) => ev.preventDefault()); // a long press is just a hold
   document.body.appendChild(el);
   return el;
 }

@@ -167,6 +167,17 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 }
 .numcell.sel { border-color: #9ab8f0; background: rgba(90,130,220,0.4); box-shadow: 0 0 10px rgba(120,160,240,0.5); }
 
+/* The mouse turns a digit with the arrows over and under it. */
+.numcol { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.numarrow { width: 40px; line-height: 22px; border-radius: 6px; font-size: 13px; color: #9ab0d8; cursor: pointer; }
+.numarrow:hover { color: #fff; background: rgba(90,130,220,0.4); }
+.numcell, .name-key { cursor: pointer; }
+.num-ok {
+  margin: 8px 0 6px; padding: 6px 22px; border: 1px solid #9ab8f0; border-radius: 7px; cursor: pointer;
+  font: inherit; font-size: 15px; color: #fff; background: rgba(90,130,220,0.4);
+}
+.num-ok:hover { background: rgba(90,130,220,0.65); }
+
 /* ---------- Name Input scene (M2·B) ---------- */
 .nameinputwin { left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 360px; text-align: center; }
 .name-field {
@@ -181,6 +192,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   width: 30px; height: 30px; line-height: 30px; border-radius: 6px;
   color: #dbe4ff; background: rgba(20,28,52,0.55);
 }
+.name-key:hover { background: rgba(90,130,220,0.35); }
 .name-key.wide { width: auto; padding: 0 14px; }
 .name-key.sel { background: rgba(90,130,220,0.55); outline: 1px solid #9ab8f0; color: #fff; }
 
@@ -662,6 +674,14 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 }
 #stage { --strip-h: 158px; --dock-w: clamp(230px, 36%, 300px); }
 .battle-dockspace { flex: 0 0 var(--dock-w); }
+.battle-dockspace { display: flex; align-items: flex-end; }
+.battle-hurry {
+  display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px;
+  font-size: 13px; color: #d5def5; background: rgba(8,12,26,0.55);
+}
+.battle-hurry .input-glyph, .cmd-back .input-glyph { height: 20px; margin: 0; }
+.battlewin.asking .battle-hurry { visibility: hidden; }
+.battlewin.hurried .battle-hurry { color: #ffd86a; }
 .battlewin.shake { animation: shake 0.3s; }
 @keyframes shake {
   20% { transform: translateX(-6px); } 40% { transform: translateX(5px); }
@@ -788,6 +808,12 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   padding: 8px 10px;
 }
 .battledock .win-title { margin-bottom: 5px; padding-bottom: 5px; line-height: 18px; }
+/* Whose order Cancel goes back to, at the end of a command window's title. */
+.cmd-back {
+  float: right; display: inline-flex; align-items: center; gap: 4px; max-width: 55%; overflow: hidden;
+  font-size: 13px; font-weight: 600; color: #b9c8ea; cursor: pointer; white-space: nowrap;
+}
+.cmd-back:hover { color: #fff; }
 .battledock .menu-list { max-height: 108px; }
 .battledock .menu-list li { min-height: 34px; padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; }
 .battledock .win-help { white-space: normal; }

@@ -251,6 +251,7 @@ function volBar(v: any): string {
 }
 const OPT_TEXT_SPEED: any[] = [["Slow", 1], ["Normal", 2], ["Fast", 4], ["Instant", 9999]];
 const OPT_DASH: any[] = [["Hold", "hold"], ["Toggle", "toggle"], ["Always On", "always"]];
+const OPT_BATTLE_SPEED: any[] = [["Normal", 1], ["Fast", 1.6], ["Fastest", 2.5]];
 const OPT_SHAKE: any[] = [["Off", 0], ["Reduced", 0.5], ["Full", 1]];
 // Registry-row builders: a slider (continuous 0..1) and a cycler (fixed [label,value] list).
 // sliderRow exposes bar()/pct() for the split display and seek(frac) for click-to-seek.
@@ -301,6 +302,7 @@ export async function optionsMenu(): Promise<void> {
       sliderRow("Ambience Volume", () => audioVol("bgs"), (v: any) => setOptAudio("bgs", v)),
       sliderRow("SFX Volume", () => audioVol("se"), (v: any) => setOptAudio("se", v)),
       choiceRow("Text Speed", OPT_TEXT_SPEED, () => ctx.playerOptions.textSpeed || 2, (v: any) => setOptTextSpeed(v)),
+      choiceRow("Battle Speed", OPT_BATTLE_SPEED, () => ctx.playerOptions.battleSpeed || 1, (v: any) => setOpt("battleSpeed", v)),
       choiceRow("Dash", OPT_DASH, () => ctx.playerOptions.dashMode || "hold", (v: any) => setOpt("dashMode", v)),
       choiceRow("Screen Shake", OPT_SHAKE, () => (ctx.playerOptions.shakeScale == null ? 1 : ctx.playerOptions.shakeScale), (v: any) => setOpt("shakeScale", v)),
       // Accessibility (Phase 7 Stage B)
@@ -442,7 +444,7 @@ async function rebindCapture(device: any): Promise<any> {
     "div",
     "win listwin cap-prompt",
     "<div class='win-title'>Press any " + (device === "keyboard" ? "key" : "button") + "</div>" +
-      "<div class='win-help'>Esc cancels</div>",
+      "<div class='win-help'>Esc or a right-click cancels</div>",
   );
   ctx.uiLayer.appendChild(prompt);
   let cap;

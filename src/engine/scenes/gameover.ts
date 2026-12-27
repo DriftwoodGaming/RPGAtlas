@@ -58,7 +58,7 @@ export async function gameOver(): Promise<void> {
     const ui = {
       el: gw,
       onKey(k: any) {
-        if (k === "ok") {
+        if (k === "ok" || k === "cancel") {
           removeUI(ui);
           resolve();
         }

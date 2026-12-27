@@ -5,9 +5,9 @@
    interpreter command handler stores (a variable, or the actor's name), so it
    plugs into the same await-a-scene seam the message system uses.
 
-   They are driven entirely through the named-action input system (UIStack
-   onKey), so keyboard and gamepad both work — no raw key capture, matching the
-   rest of the in-game UI. GPL-3.0-or-later (see LICENSE). */
+   They are driven through the named-action input system (UIStack onKey), so
+   keyboard and gamepad both work, and every digit, letter and button can be
+   clicked too. GPL-3.0-or-later (see LICENSE). */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -21,7 +21,9 @@ const clampi = (v: number, a: number, b: number): number => (v < a ? a : v > b ?
 
 // ---------------------------------------------------------------------------
 // Input Number (RM 103) — a fixed-width column of digits the player dials in.
-// Up/Down change the selected digit, Left/Right move columns, OK confirms.
+// Up/Down change the selected digit, Left/Right move columns, OK confirms and
+// Cancel puts the first number back. The mouse has an arrow over and under each
+// digit, and the wheel.
 // ---------------------------------------------------------------------------
 export function numberInputScene(digits: number, initial: number): Promise<number> {
   const n = clampi(Math.floor(digits) || 1, 1, 8);
@@ -30,19 +32,42 @@ export function numberInputScene(digits: number, initial: number): Promise<numbe
     const max = Math.pow(10, n) - 1;
     const cells: number[] = [];
     const v = clampi(Math.floor(initial) || 0, 0, max);
-    for (let i = n - 1; i >= 0; i--) cells[i] = Math.floor(v / Math.pow(10, n - 1 - i)) % 10;
+    const reset = () => { for (let i = 0; i < n; i++) cells[i] = Math.floor(v / Math.pow(10, n - 1 - i)) % 10; };
+    reset();
     let sel = n - 1; // start on the least-significant digit, like RM
 
     const win = el("div", "win numinputwin");
     win.appendChild(el("div", "win-title", "Enter a number"));
     const rowEl = el("div", "numrow");
     win.appendChild(rowEl);
-    win.appendChild(el("div", "win-help", "◄ ► pick a digit · ▲ ▼ change it · OK to confirm"));
+    const okBtn = el("button", "num-ok", "✓ OK");
+    okBtn.setAttribute("type", "button");
+    okBtn.tabIndex = -1;
+    okBtn.addEventListener("click", () => ui.onKey("ok"));
+    win.appendChild(okBtn);
+    win.appendChild(el("div", "win-help", "◄ ► pick a digit · ▲ ▼ change it · Cancel starts over"));
+
+    function turn(i: number, by: number) {
+      sel = i;
+      cells[i] = (cells[i] + by + 10) % 10;
+      sysSe("cursor");
+      redraw();
+    }
 
     function redraw() {
       rowEl.innerHTML = "";
       for (let i = 0; i < n; i++) {
-        rowEl.appendChild(el("span", "numcell" + (i === sel ? " sel" : ""), String(cells[i])));
+        const col = el("div", "numcol");
+        const arrow = (glyph: string, by: number) => {
+          const a = el("span", "numarrow", glyph);
+          a.addEventListener("click", () => turn(i, by));
+          return a;
+        };
+        const cell = el("span", "numcell" + (i === sel ? " sel" : ""), String(cells[i]));
+        cell.addEventListener("click", () => { sel = i; sysSe("cursor"); redraw(); });
+        col.append(arrow("▲", 1), cell, arrow("▼", -1));
+        col.addEventListener("wheel", (e: any) => { e.preventDefault(); if (e.deltaY) turn(i, e.deltaY < 0 ? 1 : -1); }, { passive: false });
+        rowEl.appendChild(col);
       }
     }
     function value(): number { return cells.reduce((a, d) => a * 10 + d, 0); }
@@ -51,11 +76,12 @@ export function numberInputScene(digits: number, initial: number): Promise<numbe
     const ui = {
       el: win,
       onKey(k: string) {
-        if (k === "up") { cells[sel] = (cells[sel] + 1) % 10; sysSe("cursor"); redraw(); }
-        else if (k === "down") { cells[sel] = (cells[sel] + 9) % 10; sysSe("cursor"); redraw(); }
+        if (k === "up") turn(sel, 1);
+        else if (k === "down") turn(sel, -1);
         else if (k === "left") { sel = (sel - 1 + n) % n; sysSe("cursor"); redraw(); }
         else if (k === "right") { sel = (sel + 1) % n; sysSe("cursor"); redraw(); }
-        else if (k === "ok" || k === "cancel") { sysSe("ok"); finish(); }
+        else if (k === "ok") { sysSe("ok"); finish(); }
+        else if (k === "cancel") { reset(); sysSe("cancel"); redraw(); }
       },
     };
     redraw();
@@ -119,22 +145,28 @@ export function nameInputScene(initialName: string, maxChars: number): Promise<s
     win.appendChild(nameEl);
     const gridEl = el("div", "name-grid");
     win.appendChild(gridEl);
-    win.appendChild(el("div", "win-help", "Arrows to move · OK to type · Cancel to erase"));
+    win.appendChild(el("div", "win-help", "Arrows or mouse to pick · OK to type · Cancel to erase"));
 
     function rowLen(row: number): number { return row === ctrlRowIdx ? CTRL_ROW.length : KEY_ROWS[row].length; }
+    /** A key at row `ri`, column `ci`; a click presses it. */
+    function keyEl(ri: number, ci: number, cls: string, label: string): HTMLElement {
+      const k = el("span", "name-key" + cls + (ri === r && ci === c ? " sel" : ""), label);
+      k.addEventListener("click", () => { r = ri; c = ci; activate(); });
+      return k;
+    }
     function redraw() {
       nameEl.textContent = name + "_";
       gridEl.innerHTML = "";
       KEY_ROWS.forEach((row, ri) => {
         const rEl = el("div", "name-row");
         row.forEach((ch, ci) => {
-          rEl.appendChild(el("span", "name-key" + (ri === r && ci === c ? " sel" : ""), ch === " " ? "␣" : ch));
+          rEl.appendChild(keyEl(ri, ci, "", ch === " " ? "␣" : ch));
         });
         gridEl.appendChild(rEl);
       });
       const cEl = el("div", "name-row name-ctrl");
       CTRL_ROW.forEach((k, ci) => {
-        cEl.appendChild(el("span", "name-key wide" + (r === ctrlRowIdx && ci === c ? " sel" : ""), k.l));
+        cEl.appendChild(keyEl(ctrlRowIdx, ci, " wide", k.l));
       });
       gridEl.appendChild(cEl);
     }

@@ -74,3 +74,30 @@ test("losing focus lets go of everything", () => {
   Input.poll();
   assert.equal(Input.pressed("right"), false);
 });
+
+test("tap: one press for the menu or the map, with nothing left held", () => {
+  const { Input, st } = make();
+  Input.tap("cancel");
+  assert.equal(Input.pressed("cancel"), false);
+  Input.poll();
+  assert.equal(Input.consume("cancel"), true);
+  st.menu = true;
+  Input.tap("cancel");
+  Input.poll();
+  assert.equal(Input.consume("cancel"), false);
+  assert.deepEqual(st.nav, ["cancel"]);
+  // The mouse doesn't change which device the key pictures are for.
+  assert.equal(Input.activeDevice(), "keyboard");
+});
+
+test("tap: Cancel gets out of a rebind and goes no further", () => {
+  const { Input, st } = make();
+  st.menu = true;
+  let got = "waiting";
+  Input.beginCapture("keyboard", (r) => { got = r; });
+  Input.tap("ok");
+  assert.equal(got, "waiting");
+  Input.tap("cancel");
+  assert.equal(got, null);
+  assert.deepEqual(st.nav, []);
+});

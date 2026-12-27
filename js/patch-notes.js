@@ -5,6 +5,25 @@
 export const PATCH_NOTES = [
   {
     date: "December 26, 2026",
+    title: "No wasted turns in battle, and right-click is always Cancel",
+    summary:
+      "Heroes find a new target when theirs is gone, orders can be taken back, battles can be sped up, and the browser's own menu no longer opens during a game.",
+    items: [
+      "When an enemy is beaten before a hero's turn comes, the hero turns to the next enemy. An arrow and a message show who it is. Hits left over from a combo go to the next enemy too.",
+      "A heal or potion meant for somebody who has fallen goes to whoever is hurt most. If a hero can no longer do what they were told, they attack instead of standing still.",
+      "Enemies with the same name get a letter, like Slime A and Slime B, so you can tell which one you are aiming at.",
+      "Right-click works as Cancel everywhere in a game: in every window, on the map, and on the dark bars beside the picture. The menu with Back, Refresh, Save as and Print is gone.",
+      "Made a mistake? Press Cancel while giving orders to go back to the hero before. In turn-based battles only.",
+      "Hold OK or Dash to speed up a battle, or set Battle Speed in Options to Normal, Fast or Fastest.",
+      "The battle lists remember your last skill, item and enemy. The list for healing opens on whoever is hurt most. Two heroes can no longer both be promised the last potion.",
+      "Enter a number and Enter a name can be used with the mouse. Cancel now puts the first number back instead of accepting what you dialed.",
+      "Cancel stops a walk you started by clicking on the map. Pressed in the middle of a step, it still opens the menu.",
+      "A window that opens under a mouse lying still no longer changes what you picked with the keys.",
+      "Games you exported before keep the old behavior. Export them again to get the new one.",
+    ],
+  },
+  {
+    date: "December 26, 2026",
     title: "New Skills, Equip, Status and Items menus",
     summary:
       "The menus players open during a game now fill the screen, show the whole party at once, and tell you what a choice does before you make it.",

@@ -752,6 +752,7 @@ export function playTogether(): Promise<boolean> {
     setBusy(true); status.textContent = mpText("joining");
     connectWorld(nameIn.value, url, enterWorld, (msg) => { setBusy(false); status.textContent = msg; });
   };
+  closeX.dataset.cancel = ""; // the right mouse button presses it
   closeX.onclick = (): void => { back.remove(); resolve(false); };
 
   btnRow.appendChild(createBtn); btnRow.appendChild(joinBtn);

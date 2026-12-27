@@ -172,10 +172,6 @@ export function openFrame(title: string, icon: number, className: string): Frame
     say(text) { note.textContent = text; },
     close() { removeUI(ui); },
   };
-  win.addEventListener("contextmenu", (e) => {
-    e.preventDefault();
-    frame.onKey("cancel", false);
-  });
   ctx.uiLayer.appendChild(win);
   pushUI(ui);
   return frame;
