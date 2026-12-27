@@ -26,7 +26,7 @@
 
 import * as THREE from "three";
 import { drawLayerCell } from "../shared/autotile-draw.js";
-import { buildGridOf, pieceShownAt, walkerHeight, type BuildGrid } from "../shared/blocks.js";
+import { buildGridOf, pieceShownAt, isNightHour, walkerHeight, type BuildGrid } from "../shared/blocks.js";
 import { entryArray, layerView } from "../shared/layer-view.js";
 import { buildQuads, sinkRows, tileRefKey, type TileRef } from "../shared/build-mesh.js";
 import type { MapPiece } from "../shared/schema.js";
@@ -491,6 +491,7 @@ export function createThreeRenderer(): any {
     "uniform float uSsao, uAces, uVignette, uGradeOn;\n" +
     "uniform mat3 uGradeM;\n" +
     "uniform vec3 uGradeB;\n" +
+    "uniform float uGradeKeep;\n" + // how much warm light survives the grade
     "out vec4 outColor;\n" +
     "vec3 aces(vec3 x) {\n" + // Narkowicz ACES filmic fit
     "  return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);\n" +
@@ -506,7 +507,8 @@ export function createThreeRenderer(): any {
     "  if (uSsao > 0.0) col *= mix(1.0, texture(uAO, vUV).r, uSsao);\n" +
     "  if (uBloom > 0.0) col += texture(uBlurBright, vUV).rgb * uBloom;\n" +
     "  if (uAces > 0.5) col = aces(col * 1.25);\n" + // slight exposure lift into the shoulder
-    "  if (uGradeOn > 0.5) col = clamp(uGradeM * col + uGradeB, 0.0, 1.0);\n" +
+    "  if (uGradeOn > 0.5) col = mix(clamp(uGradeM * col + uGradeB, 0.0, 1.0), col,\n" +
+    "    uGradeKeep * smoothstep(0.1, 0.32, col.r - col.b));\n" +
     "  if (uVignette > 0.0) {\n" +
     "    vec2 q = vUV - 0.5;\n" +
     "    col *= 1.0 - uVignette * smoothstep(0.15, 0.5, dot(q, q));\n" +
@@ -880,6 +882,7 @@ export function createThreeRenderer(): any {
     uGradeOn: { value: 0 },
     uGradeM: { value: new THREE.Matrix3() },
     uGradeB: { value: new Float32Array(3) },
+    uGradeKeep: { value: 0 },
   };
   const aoU = {
     uDepth: { value: null as any },
@@ -984,7 +987,7 @@ export function createThreeRenderer(): any {
   // Color-grade presets (map.hd2d.lut): a mat3 + bias applied in the
   // composite. Procedural stand-ins for image LUTs — deterministic, tiny, and
   // per-map like every other hd2d flag.
-  function gradeFor(name: any): { m: number[]; b: number[] } | null {
+  function gradeFor(name: any): { m: number[]; b: number[]; keep?: number } | null {
     const desat = (m: number[], s: number) => {
       // mix toward the luma projection by s
       const L = [0.299, 0.587, 0.114];
@@ -1003,7 +1006,8 @@ export function createThreeRenderer(): any {
       case "cool":
         return { m: diag(0.88, 1.0, 1.12), b: [0, 0.004, 0.015] };
       case "night":
-        return { m: desat(diag(0.6, 0.7, 1.08), 0.25), b: [0, 0.004, 0.02] };
+        // Moonlight is blue, but lamps, fires and lit windows stay golden.
+        return { m: desat(diag(0.6, 0.7, 1.08), 0.25), b: [0, 0.004, 0.02], keep: 0.85 };
       case "sepia":
         // classic sepia (column-major)
         return { m: [0.393, 0.349, 0.272, 0.769, 0.686, 0.534, 0.189, 0.168, 0.131], b: [0, 0, 0] };
@@ -2573,7 +2577,10 @@ export function createThreeRenderer(): any {
         fitSunCamera(lastMapArgs[2], { azimuth: dn.azimuth, elevation: dn.elevation });
       }
     }
-    U.uGlow.value = Math.min(1, Math.max(0, (0.45 - effAmbient) / 0.45));
+    // A map set at night keeps its lit windows, lava and crystals bright, even
+    // when the author left enough light to see by (the night moods are at 0.44).
+    const nightGlow = !cfg.dayNight && isNightHour(extra.timeOfDay) ? Math.min(0.8, (0.7 - effAmbient) * 4) : 0;
+    U.uGlow.value = Math.min(1, Math.max(0, nightGlow, (0.45 - effAmbient) / 0.45));
 
     for (const m of pieceMeshes) { // pieces that only exist by day or by night
       const when = m.userData.when;
@@ -2747,6 +2754,7 @@ export function createThreeRenderer(): any {
       if (cfg.grade) {
         compU.uGradeM.value.fromArray(cfg.grade.m);
         compU.uGradeB.value.set(cfg.grade.b);
+        compU.uGradeKeep.value = cfg.grade.keep || 0;
       }
       r.setRenderTarget(cfg.fxaa ? rt!.post : null);
       r.render(compScene, camera);

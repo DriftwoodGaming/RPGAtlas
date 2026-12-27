@@ -93,9 +93,10 @@ standalone or deployed game, so players cannot use it in a published build.
 
 ## Regions — numbered zone tags
 
-**Region mode** (Mode menu / Tab-cycle) paints invisible **zone numbers (1–63)** onto tiles —
+**Rules ▸ Regions** paints invisible **zone numbers (1–63)** onto tiles —
 digits set the id, `-`/`=` step it, right-click picks up the id under the cursor, the Eraser
-clears. Regions do nothing by themselves; they *drive* other systems:
+clears. The buttons above the map paint with the pen, a rectangle, a circle or a fill.
+Regions do nothing by themselves; they *drive* other systems:
 
 - **Region encounter pools** (Map Properties): give a region its own troop list — swamp monsters
   in the swamp, bats near the cave — while the rest of the map keeps the default pool.

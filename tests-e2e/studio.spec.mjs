@@ -159,6 +159,32 @@ test("a Library search looks in every group when the chosen one has no match", a
   await expect(page.locator(".lib-empty")).toBeVisible();
 });
 
+test("regions can be painted as a rectangle, filled, and erased", async ({ page }) => {
+  await openStudio(page);
+  await page.click("[data-task=rules]");
+  await page.click(".stage-rail [data-act=mode-region]");
+  // Where the painted squares are: they must fill a whole box, not a line.
+  const box = async () => {
+    await expect(page.locator("#save-ind")).toHaveText(/^✓ /, { timeout: 5000 });
+    const m = (await saved(page)).maps[0], at = m.regions.flatMap((v, i) => (v === 1 ? [[i % m.width, Math.floor(i / m.width)]] : []));
+    const span = (k) => (at.length ? Math.max(...at.map((q) => q[k])) - Math.min(...at.map((q) => q[k])) + 1 : 0);
+    return { n: at.length, w: span(0), h: span(1) };
+  };
+  await page.click(".stage-strip [data-act=tool-rect]");
+  await expect(page.locator(".stage-rail [data-act=mode-region]")).toHaveClass(/sel/); // still painting regions
+  const [x, y] = await middle(page);
+  await page.mouse.move(x - 90, y - 50); await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 4 }); await page.mouse.move(x + 60, y + 50, { steps: 4 }); await page.mouse.up();
+  await expect(page.locator("#save-ind")).toHaveText(/^● /);
+  const drawn = await box();
+  expect(drawn.w).toBeGreaterThan(1); expect(drawn.h).toBeGreaterThan(1);
+  expect(drawn.n).toBe(drawn.w * drawn.h);
+  await page.click(".stage-strip [data-act=tool-erase]");
+  await page.mouse.click(x, y);
+  await expect(page.locator("#save-ind")).toHaveText(/^● /);
+  expect((await box()).n).toBe(drawn.n - 1);
+});
+
 test("group pieces from the Outline, save them, and use them again", async ({ page }) => {
   await openStudio(page);
   await page.click("[data-task=build]");

@@ -520,7 +520,7 @@ import { drawPiecesFlat } from "../../shared/build-flat";
     }
     // hover / drag previews
     if (v.hoverCell && !v.pasteMode) {
-      if ((v.tool === "rect" || v.tool === "circle") && v.rectStart && v.painting && (v.mode === "map" || v.mode === "height")) {
+      if ((v.tool === "rect" || v.tool === "circle") && v.rectStart && v.painting && (v.mode === "map" || v.mode === "height" || v.mode === "region")) {
         const r2 = normRect(v.rectStart, v.hoverCell);
         g.strokeStyle = "#ffd86a";
         g.lineWidth = 2 / v.zoom;

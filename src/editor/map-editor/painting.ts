@@ -382,7 +382,8 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
     if (S.mode === "region") {
       pushUndo("Region edit");
       S.painting = true;
-      if (S.tool === "fill") { floodFillRegion(cell.x, cell.y, S.regionVal); touch(); renderMap(); }
+      if (S.tool === "rect" || S.tool === "circle") { S.rectStart = cell; renderMap(); }
+      else if (S.tool === "fill") { floodFillRegion(cell.x, cell.y, S.regionVal); touch(); renderMap(); }
       else paintRegion(cell, S.tool === "erase" ? 0 : S.regionVal);
       return;
     }
@@ -439,7 +440,7 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
       stroke((c) => { passOvOf(m)[c.y * m.width + c.x] = S.passVal; });
     } else if (S.mode === "height" && S.painting && S.tool !== "rect" && S.tool !== "circle" && S.tool !== "fill") {
       stroke((c) => { heightsOf(m)[c.y * m.width + c.x] = S.tool === "erase" ? 0 : S.heightVal; });
-    } else if (S.mode === "region" && S.painting && S.tool !== "fill") {
+    } else if (S.mode === "region" && S.painting && S.tool !== "rect" && S.tool !== "circle" && S.tool !== "fill") {
       stroke((c) => { regionsOf(m)[c.y * m.width + c.x] = S.tool === "erase" ? 0 : S.regionVal; });
     } else if (S.mode === "event" && S.dragEvent && (S.dragEvent.x !== cell.x || S.dragEvent.y !== cell.y)) {
       if (!eventAt(cell.x, cell.y)) {
@@ -462,7 +463,7 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
       S.selecting = false; S.selAnchor = null;
       refreshToolbar(); renderMap();
     }
-    if ((S.mode === "map" || S.mode === "height") && S.painting && (S.tool === "rect" || S.tool === "circle") && S.rectStart && S.hoverCell) {
+    if ((S.mode === "map" || S.mode === "height" || S.mode === "region") && S.painting && (S.tool === "rect" || S.tool === "circle") && S.rectStart && S.hoverCell) {
       const m = curMap();
       const r = normRect(S.rectStart, S.hoverCell);
       const cx = (r.x1 + r.x2 + 1) / 2, cy = (r.y1 + r.y2 + 1) / 2;
@@ -474,6 +475,7 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
             if (nx * nx + ny * ny > 1) continue;
           }
           if (S.mode === "height") heightsOf(m)[y * m.width + x] = S.heightVal;
+          else if (S.mode === "region") regionsOf(m)[y * m.width + x] = S.regionVal;
           else setCell(x, y, brushTile(), resolvePaintLayer(S.selectedTile, x, y));
         }
       }
