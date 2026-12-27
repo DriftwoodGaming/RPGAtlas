@@ -5,6 +5,23 @@
 export const PATCH_NOTES = [
   {
     date: "December 27, 2026",
+    version: "2.8.0",
+    title: "RPGAtlas 2.8.0, with quests, nights and RPG Maker art",
+    summary:
+      "Quests can be finished, your game can have its own day and night, and RPG Maker games bring their pictures and sound along.",
+    items: [
+      "A Quest Giver completes the quest and pays the reward when the player comes back with everything done.",
+      "Your game can have a running clock, with moonlit nights and windows that glow.",
+      "Sword fights on the map look right in 3D, and can give EXP and gold.",
+      "Import from RPG Maker brings the art, music and sounds of your MV or MZ game.",
+      "A question stays on the screen while the player picks an answer, and chests name the treasure.",
+      "Many small things that got in the way while painting maps and writing events are fixed.",
+      "The entries below tell you more about each of these.",
+      "Projects from older versions open as before. Export your games again to give them everything new. Players keep their saves as long as the game's title stays the same.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
     title: "Bring your RPG Maker game along, pictures and all",
     summary:
       "File > Import from RPG Maker now brings the art and sound of your MV or MZ game with it, so your maps look the way you made them.",
