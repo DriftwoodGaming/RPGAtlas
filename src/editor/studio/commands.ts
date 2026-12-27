@@ -20,6 +20,7 @@ import {
 } from "./pieces";
 import { fitView, in3d, panBy, setView, wake } from "./stage";
 import { ST, studioChanged, studioOn, type BuildTool } from "./studio-state";
+import { bringForward } from "./library";
 import { liveOn, setLive } from "./live";
 import { switchUi } from "./switch-ui";
 
@@ -31,11 +32,11 @@ const anything = () => building() && (ST.sel.size > 0 || ST.lamp >= 0);
 function useTool(tool: BuildTool) {
   if (!pieceMode() || (S.mode === "light" && (tool === "place" || tool === "paint"))) setMode("build");
   if (tool === "place" && !ST.armed) {
-    ST.libTab = "blocks";
+    if (ST.libTab !== "blocks") bringForward("blocks");
     flashStatus(t("Choose a block, roof or prop in the Library, then click the map."));
   }
   // After setMode's own tidying up.
-  queueMicrotask(() => { if (tool !== "place") ST.armed = null; ST.tool = tool; ST.ghost = null; if (tool === "paint") ST.libTab = "tiles"; wake(); studioChanged(); });
+  queueMicrotask(() => { if (tool !== "place") ST.armed = null; ST.tool = tool; ST.ghost = null; if (tool === "paint" && ST.libTab !== "tiles") bringForward("tiles"); wake(); studioChanged(); });
 }
 
 export function registerStudioCommands() {

@@ -148,7 +148,7 @@ body.ui-studio .chip.sel { background: var(--hover-2); color: var(--gold); }
 .lib-card > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lib-card canvas { width: 72px; height: 72px; }
 .lib-plus { display: grid; place-items: center; width: 72px; height: 72px; font-size: 26px; color: var(--text-dim); }
-.lib-empty { padding: 18px; max-width: 520px; font-size: var(--fs-small); }
+.lib-empty { grid-column: 1 / -1; padding: 18px; max-width: 520px; font-size: var(--fs-small); }
 
 /* ---------- outline ---------- */
 #panel-outline { padding: 0 8px 8px; }

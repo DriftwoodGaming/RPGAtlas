@@ -180,6 +180,14 @@ function chip(label: string, on: boolean, run: () => void) {
   return h("button", { class: "chip" + (on ? " sel" : ""), "aria-pressed": String(on), onclick: run }, t(label));
 }
 export function setLibraryTab(tab: LibraryTab) { ST.libTab = tab; body.scrollTop = 0; studioChanged(); }
+/** Open a shelf without being asked by name: an old search word would hide what
+ *  the shelf was opened to show, such as the piece that was just saved. */
+export function bringForward(tab: LibraryTab) {
+  query = "";
+  if (search) search.value = "";
+  if (body) body.scrollTop = 0;
+  ST.libTab = tab;
+}
 
 function draw() {
   if (!root || !root.offsetParent) { shownFor = ""; return; }
@@ -247,8 +255,8 @@ export function mountLibrary(): HTMLElement {
   onStudio(() => {
     if (S.mode === task) return;
     task = S.mode;
-    if (S.mode === "map" && (ST.libTab === "blocks" || ST.libTab === "props")) setLibraryTab("tiles");
-    if (S.mode === "build" && ST.libTab === "tiles" && ST.tool !== "paint") setLibraryTab("blocks");
+    if (S.mode === "map" && (ST.libTab === "blocks" || ST.libTab === "props")) { bringForward("tiles"); studioChanged(); }
+    if (S.mode === "build" && ST.libTab === "tiles" && ST.tool !== "paint") { bringForward("blocks"); studioChanged(); }
   }, true);
   return root;
 }

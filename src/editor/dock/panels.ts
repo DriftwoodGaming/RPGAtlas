@@ -14,13 +14,13 @@ import { registerCommand, refreshToolbar } from "../workspace";
 import { flashStatus } from "../map-editor/status";
 import { mountViewport, VIEWPORT_PANEL } from "../map-editor/hd-viewport";
 import { mountWorldView, WORLD_PANEL } from "../map-editor/world-view";
-import { mountLibrary } from "../studio/library";
+import { bringForward, mountLibrary } from "../studio/library";
 import { mountOutline } from "../studio/outline";
 import { mountSettings } from "../studio/settings";
 import { registerStudioCommands } from "../studio/commands";
 import { dockForUi } from "../studio/switch-ui";
 import { openAutomapDialog, openLayers } from "../studio/advanced-doors";
-import { ST, studioChanged, studioOn } from "../studio/studio-state";
+import { studioChanged, studioOn } from "../studio/studio-state";
 import { mountConsole, CONSOLE_PANEL } from "../console/console-panel";
 import { mountPlaytestInspector, INSPECTOR_PANEL } from "../tools/playtest-inspector";
 import { mountAdvanced, ADV_PANEL, captureStampCommand, toggleStampRandom, stampRandomActive } from "../advanced/adv-panel";
@@ -109,7 +109,7 @@ export function initDockWorkspace() {
   registerCommand("adv-capture-stamp", {
     label: "Save Selection as Stamp…",
     tip: "Save the current tile selection as a reusable stamp (select an area in the Map editor first)",
-    run() { captureStampCommand(); if (studioOn()) { ST.libTab = "mine"; studioChanged(); } },
+    run() { captureStampCommand(); if (studioOn()) { bringForward("mine"); studioChanged(); } },
   });
   registerCommand("adv-stamp-random", {
     label: "Random Stamp Scatter",

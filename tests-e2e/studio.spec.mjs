@@ -147,10 +147,13 @@ test("group pieces from the Outline, save them, and use them again", async ({ pa
   await page.click('.out-row[data-key="p2"]', { modifiers: ["Shift"] });
   await page.keyboard.press("Control+g");
   await expect(page.locator('.out-row[data-key^="g"]')).toHaveCount(1);
+  // A search left over from choosing a window must not hide the saved piece.
+  await page.locator("#panel-library .lib-search").fill("window");
   await page.getByRole("button", { name: "Save to My Pieces…" }).click();
   await page.locator(".modal input[type=text]").fill("Lookout");
   await page.locator(".modal button.primary").click();
-  await page.locator("#panel-library").getByRole("tab", { name: "Mine", exact: true }).click();
+  await expect(page.locator("#panel-library").getByRole("tab", { name: "Mine", exact: true })).toHaveClass(/sel/);
+  await expect(page.locator("#panel-library .lib-search")).toHaveValue("");
   await page.click('[data-item^="mine:"]');
   const [x, y] = await middle(page);
   await page.mouse.move(x, y);
