@@ -150,6 +150,10 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .msgwin.msg-top.has-name { top: 40px; } /* the name box sits above the window */
 .msgwin.msg-mid { top: 0; bottom: 0; height: fit-content; margin-top: auto; margin-bottom: auto; }
 .msgwin.msg-custom-layout { min-width: 0; max-width: none; }
+/* Words in the middle of a battle sit above the party's health, not on top of it.
+   (Only windows that fit their words; the classic tall one would hide the fighters.) */
+.battlewin ~ .msgwin.msg-fit-h:not(.msg-top):not(.msg-mid):not(.msg-custom-layout) { bottom: calc(var(--strip-h) + 22px); }
+.battlewin ~ .msgwin.msg-fit-h.msg-still:not(.msg-top):not(.msg-mid) ~ .choicewin { bottom: calc(var(--strip-h) + 154px); }
 .msgwin.msg-dim {
   background: linear-gradient(180deg, rgba(6,10,20,0.86), rgba(6,10,20,0.68)) border-box;
   border-color: transparent; box-shadow: none;

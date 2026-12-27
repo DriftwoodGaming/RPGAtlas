@@ -16,7 +16,7 @@ import { styleStage } from "../../shared/stage-style";
 import { gameTextProcessors } from "./text-codes";
 
 /** The stylesheet play.html loads (tests-unit/show-text.test.ts keeps them equal). */
-export const PLAY_CSS = "css/play.css?v=34";
+export const PLAY_CSS = "css/play.css?v=35";
 
 export interface MessageLook {
   name: string; text: string; face: string;
