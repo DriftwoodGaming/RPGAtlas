@@ -197,6 +197,7 @@ the button to edit or delete it.
 | **Control Switch** | Turn a named on/off flag ON or OFF (affects the whole game). |
 | **Control Self-Switch** | Turn this event's local A/B/C/D flag ON or OFF. |
 | **Control Variable** | Set, add, subtract, or randomize a named number. |
+| **Set Time of Day** | Move the game's clock to an hour. Pages with a **time of day** condition change at once: great for beds, inns and bells. See [a day that really passes](Building-in-3D#light-moods-and-night). |
 
 ### Party, items & money
 | Command | What it does |

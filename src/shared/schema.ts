@@ -217,6 +217,11 @@ export interface SystemData {
   /** false = rain, storms and snow are silent; absent = they are heard on maps
    *  with no background sound of their own. */
   weatherSound?: boolean;
+  /** Real minutes in one full day of the game's clock; 0/absent = the clock
+   *  stands still (src/shared/day-clock.ts). */
+  dayLength?: number;
+  /** The hour a new game starts at, 0–23; absent = noon. */
+  startHour?: number;
   types: SystemTypes;
   input: InputBindings;
   /** Allow simultaneous horizontal + vertical input to take one diagonal
@@ -1114,6 +1119,11 @@ export interface CmdFlash {
   duration: number;
   wait?: boolean;
 }
+/** Move the game's clock to an hour (0–23). */
+export interface CmdTime {
+  t: "time";
+  hour: number;
+}
 export interface CmdErase {
   t: "erase";
 }
@@ -1472,6 +1482,7 @@ export type AnyCommand =
   | CmdWeather
   | CmdFlash
   | CmdErase
+  | CmdTime
   | CmdSave
   | CmdGameover
   | CmdToTitle

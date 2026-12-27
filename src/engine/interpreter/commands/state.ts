@@ -7,6 +7,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { registerCommand, type InterpContext } from "../registry.js";
+import { hourOf } from "../../../shared/day-clock.js";
 
 export function registerStateCommands(): void {
   registerCommand("switch", (c: any, { interp, state, services }: InterpContext) => {
@@ -46,6 +47,11 @@ export function registerStateCommands(): void {
     state.vars[c.id] = c.op === "add" ? cur + v : c.op === "sub" ? cur - v : v;
     services.refreshAllPages();
     services.evaluateQuestFailures();
+  });
+
+  registerCommand("time", (c: any, { state, services }: InterpContext) => {
+    state.timeOfDay = hourOf(c.hour);
+    services.refreshAllPages();
   });
 
   registerCommand("questStart", (c: any, { services }: InterpContext) => {

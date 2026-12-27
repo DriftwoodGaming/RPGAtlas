@@ -640,9 +640,9 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
       updateTimer();
       // day/night page refresh (map.ts update())
       const band = timeBandOf(G.timeOfDay);
-      if (band !== world.lastTimeBand) {
+      if (band !== world.lastTimeBand && !ctx.blockingRun) {
         world.lastTimeBand = band;
-        if (!ctx.blockingRun) refreshAllPages();
+        refreshAllPages();
       }
       for (const rt of world.evRTs) {
         if (rt.erased || !rt.page) continue;

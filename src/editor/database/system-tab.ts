@@ -8,7 +8,7 @@
 
 import { Assets, RA, Sfx, editorState as S } from "../editor-state";
 import { characterSel, pictureSel } from "../art-picker";
-import { h, tIn, nIn, sel, chk, rangeIn, field, row, tick, ticks, tickStrip, dbOpts, DIR_OPTS, SE_OPTS, MUSIC_OPTS, ME_OPTS } from "../dom";
+import { h, tIn, nIn, sel, chk, rangeIn, field, row, tick, ticks, tickStrip, dbOpts, hourOpts, DIR_OPTS, SE_OPTS, MUSIC_OPTS, ME_OPTS } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
 import { subTabs } from "./shared";
@@ -124,6 +124,12 @@ export function systemTab() {
       tick("Party followers", chk(s, "followers"), "Party members trail behind the player."),
       tick("Minimap", chk(s, "minimap"), "A corner map with the quest tracker. The M key shows or hides it."),
       tick("Eight-direction movement", chk(s, "eightDirectionMovement"), "Hold two directions to step diagonally. Both neighboring tiles must be open, so players cannot cut through blocked corners.")));
+    p.appendChild(h("div", { class: "subhead" }, "Day and night"));
+    if (s.dayLength == null) s.dayLength = 0;
+    if (s.startHour == null) s.startHour = 12;
+    p.appendChild(row(field("A full day lasts (real minutes)", nIn(s, "dayLength", 0, 1440)),
+      field("A new game starts at", sel(s, "startHour", hourOpts()))));
+    p.appendChild(h("div", { class: "dim" }, "0 minutes: the clock stands still. Try 10 for a day that passes while you play. To see the sun move, tick “Sunlight follows the clock” on the Light tab of each outdoor map. A map with its own hour keeps it, and time waits while people talk."));
     p.appendChild(h("div", { class: "subhead" }, "Vehicles"));
     s.vehicles = s.vehicles && typeof s.vehicles === "object" ? s.vehicles : {};
     const vehicleRows = h("div");

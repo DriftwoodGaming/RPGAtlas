@@ -467,7 +467,8 @@ double-click to drop a point light and drag its gizmo into place.</li>
 <li>Finishing touches: <b>ACES filmic tone mapping</b>, <b>FXAA</b>, <b>SSAO</b>,
 <b>Vignette</b>.</li>
 <li><b>Day/night cycle</b> lets the sun follow the in-game clock, and <b>Time of day on
-entry</b> pins the hour when the player arrives (blank keeps the current time).</li>
+entry</b> pins the hour when the player arrives (blank keeps the current time). To make days pass,
+choose how long one lasts in <b>Database ▸ System ▸ Map systems</b>.</li>
 </ol>
 <div class="tut-tip">💡 A good recipe for a first HD-2D map: Enabled + tilt 50, Point lights on,
 Sun shadows on, Bloom on, everything else off. Add one effect at a time and check it in the

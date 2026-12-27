@@ -183,6 +183,7 @@ function forLight(m: any) {
   root.appendChild(pick("In the game", mapTime == null ? "" : String(mapTime),
     [["", "Keep the clock running"], ...([6, 8, 9, 10, 11, 12, 14, 15, 17.5, 18, 19, 20, 22, 23, 0] as number[]).concat(mapTime == null ? [] : [mapTime]).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b).map((v): [string, string] => [String(v), clock(v)])],
     (v) => { ST.hour = null; editLook("Time of day", (x) => { x.timeOfDay = v === "" ? null : Number(v); }); }));
+  if (mapTime == null && !(Number(S.proj.system.dayLength) > 0)) root.appendChild(note("The clock stands still for now. Choose how long a day lasts in Database, System, Map systems."));
   root.appendChild(tick("Sunlight follows the clock", !!hd.dayNight, (v) => editLook("Sunlight", (x) => { x.dayNight = v; })));
   root.appendChild(head("Light"));
   root.appendChild(slide("Brightness", hd.ambient == null ? 0.45 : Number(hd.ambient), 0.05, 1.5, 0.05, true, (v) => tweak((x) => { x.ambient = v; })));
