@@ -39,6 +39,8 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
     move?: (e: any) => boolean;
     up?: () => boolean;
     dbl?: (e: any) => boolean;
+    /** The 3D piece under the mouse, for the event menu to lead on to. */
+    menu?: (e: any) => { name: string; open: () => void } | null;
   } = {};
 
   // ============================ painting ============================
@@ -282,6 +284,8 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
     S.selectedEvent = eventAt(cell.x, cell.y);
     renderMap(); refreshToolbar();
     const ev = S.selectedEvent;
+    const piece = stageHooks.menu && stageHooks.menu(e);
+    const more = piece ? ["separator", { label: piece.name + "…", onClick: piece.open }] : [];
     if (ev) {
       showPopupMenu(e.clientX, e.clientY, [
         { label: "Edit Event", onClick: () => openEventEditor(ev) },
@@ -290,6 +294,7 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
         { label: "Delete", onClick: () => deleteSelectedEvent() },
         "separator",
         { label: "Set Start Position Here", onClick: () => setStartHere(cell) },
+        ...more,
       ]);
     } else {
       showPopupMenu(e.clientX, e.clientY, [
@@ -313,6 +318,7 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
           onClick: () => { S.pasteMode = "event"; stampPaste(cell); } },
         "separator",
         { label: "Set Start Position Here", onClick: () => setStartHere(cell) },
+        ...more,
       ]);
     }
   }

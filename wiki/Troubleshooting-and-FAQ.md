@@ -48,6 +48,11 @@ Passability comes from the topmost tile, but you can fix any cell directly: swit
 suffixes like `.pass` and `.terrain` set defaults. See
 [Maps & Tiles](Maps-and-Tiles#passability--where-the-player-can-walk).
 
+### Trees and people look squashed on my 3D map
+
+Open **Database ▸ System ▸ Screen** and set **Characters** and **Props** to **Face the screen**. See
+[Building in 3D](Building-in-3D#trees-and-people-look-squashed) for all four choices.
+
 ### There is a big sky around my map when I play
 The map is in 3D, and the camera sees past its edge. In the **Light** tab, set **Past the edge of the map**
 to **Never show it** for a view like RPG Maker's, or choose **Turn 3D off for this map** for the flat look.

@@ -6,8 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  MAX_SIDE, adopt, boundsOf, cellCorners, fitRoof, fitToWall, gripsOf, heightsFromPicture, movedTo, nudge,
-  paintPiece, pulled, stretched, touchesMap, trimPaint, turnSet, withGroups,
+  MAX_SIDE, adopt, alike, boundsOf, cellCorners, fitRoof, fitToWall, gripsOf, heightsFromPicture, landed, movedTo, nudge,
+  paintPiece, pulled, replaced, stretched, touchesMap, trimPaint, turnSet, withGroups,
 } from "../src/shared/build-edit";
 import { EAST, NORTH, SOUTH, WEST, invalidateBuild } from "../src/shared/blocks";
 import { flatOrder, pieceAtFlat } from "../src/shared/build-flat";
@@ -184,6 +184,47 @@ describe("cell corners", () => {
     const [nw, ne, se, sw] = cellCorners(m, 2, 3);
     expect(nw).toBeCloseTo(ne); expect(se).toBeCloseTo(sw);
     expect(nw).toBeGreaterThan(sw);
+  });
+});
+
+describe("move to the ground", () => {
+  it("sets a floating piece on what is under it, and says when nothing moves", () => {
+    const table = P({ id: 1, h: 2 }), vase = P({ id: 2, z: 5 }), m = mapOf([table, vase]);
+    expect(landed(m, [vase])).toBe(true);
+    expect(vase.z).toBe(2);
+    expect(landed(m, [vase])).toBe(false);
+  });
+  it("lifts a sunken piece out of a hill", () => {
+    const p = P(), m = mapOf([p]);
+    m.heights[3 * 12 + 2] = 1.5;
+    landed(m, [p]);
+    expect(p.z).toBe(1.5);
+  });
+  it("keeps a stack a stack and a group in one piece", () => {
+    const a = P({ id: 1, z: 4 }), b = P({ id: 2, z: 5 });
+    landed(mapOf([a, b]), [b, a]);
+    expect([a.z, b.z]).toEqual([0, 1]);
+    const c = P({ id: 3, z: 3, group: 1 }), d = P({ id: 4, z: 6, x: 5, group: 1 });
+    landed(mapOf([c, d]), [c, d]);
+    expect([c.z, d.z]).toEqual([0, 3]);
+  });
+});
+
+describe("replace with another piece", () => {
+  it("keeps place, group, lock and hours, and forgets the old paint", () => {
+    const old = P({ id: 7, group: 3, locked: true, when: "night", w: 4, d: 2, h: 3, paint: { "s:0,0": 9 } });
+    const now = replaced(old, P({ id: 1, top: 5, front: 6, group: 8 }));
+    expect(now).toMatchObject({ id: 7, x: 2, y: 3, w: 4, d: 2, h: 3, top: 5, front: 6, group: 3, locked: true, when: "night" });
+    expect(now.paint).toBeUndefined();
+  });
+  it("puts a differently sized prop on the same front edge", () => {
+    const small = P({ id: 7, kind: "prop", x: 5, y: 5, billboard: "same" }), big = P({ kind: "prop", w: 3, h: 4 });
+    expect(replaced(small, big)).toMatchObject({ x: 4, y: 5, w: 3, h: 4, billboard: "same" });
+  });
+  it("finds the same kind of thing", () => {
+    expect(alike(P({ w: 5 }), P({ x: 9 }))).toBe(true);
+    expect(alike(P(), P({ front: 3 }))).toBe(false);
+    expect(alike(P(), P({ kind: "prop" }))).toBe(false);
   });
 });
 

@@ -242,6 +242,52 @@ export function nudge(map: GameMap, pieces: MapPiece[], dx: number, dy: number, 
   return true;
 }
 
+/** Let pieces down (or up) onto whatever is under them. Groups stay together and
+ *  land as one; the rest land one by one, the lowest first, so a stack stays a
+ *  stack. Returns whether anything moved. */
+export function landed(map: GameMap, pieces: MapPiece[]): boolean {
+  const sets = new Map<string, MapPiece[]>();
+  for (const p of pieces) {
+    const key = p.group ? "g" + p.group : "p" + p.id;
+    sets.set(key, [...(sets.get(key) || []), p]);
+  }
+  const waiting = new Set(pieces.map((p) => p.id));
+  let moved = false;
+  for (const set of [...sets.values()].sort((a, b) => boundsOf(a).z - boundsOf(b).z)) {
+    const rest = { ...map, build: { ...map.build!, pieces: map.build!.pieces.filter((p) => !waiting.has(p.id)) } };
+    const b = boundsOf(set), z = restingHeight(rest, b.x, b.y, b.x2 - b.x, b.y2 - b.y);
+    if (Math.abs(z - b.z) > 0.01) {
+      moved = true;
+      for (const p of set) p.z = Math.min(MAX_TALL, half(p.z + z - b.z));
+    }
+    for (const p of set) waiting.delete(p.id);
+  }
+  return moved;
+}
+
+/** `p` turned into another piece on the same spot. Its place, group, lock, hours
+ *  and name-giving choices stay; a wall swapped for a wall keeps its size too. */
+export function replaced(p: MapPiece, by: MapPiece): MapPiece {
+  const next: MapPiece = { ...copy(by), id: p.id, x: p.x, y: p.y, z: p.z };
+  for (const k of ["group", "locked", "when"] as const) delete next[k];
+  if (p.group) next.group = p.group;
+  if (p.locked) next.locked = true;
+  if (p.when) next.when = p.when;
+  if (p.kind === by.kind && p.kind !== "prop") Object.assign(next, { w: p.w, d: p.d, h: p.h, dir: p.dir });
+  else { // around the same middle, with the same front edge
+    const a = pieceBox(p), b = pieceBox(next);
+    next.x = Math.round(a.x + (a.w - b.w) / 2);
+    next.y = a.y + a.d - b.d;
+  }
+  if (p.kind === "prop" && by.kind === "prop" && p.billboard) next.billboard = p.billboard;
+  return next;
+}
+
+/** The same thing somewhere else: kind and pictures match, size may differ. */
+export function alike(a: MapPiece, b: MapPiece): boolean {
+  return a.kind === b.kind && (["top", "front", "side"] as const).every((k) => (a[k] || 0) === (b[k] || 0)) && !a.light === !b.light;
+}
+
 // ------------------------------- painting -------------------------------
 
 export type PaintReach = "square" | "side" | "all";

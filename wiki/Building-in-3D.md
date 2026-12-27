@@ -19,7 +19,7 @@ players get, and heroes can walk on what you build.
 | **Flat / 3D** (top right of the map) | See the map from straight above, or in 3D. `F2` switches too. The slider tilts the view |
 | **Work light** | Shows dark or foggy maps bright and clear while you work. It never changes the game |
 | **Library** (bottom) | Everything you can place: Tiles, Blocks, Props, and Mine, for pieces you saved |
-| **Outline** (right) | A list of everything on the map. Find it, select it, hide it or lock it |
+| **Outline** (right) | A list of everything on the map. Find it, select it, hide it or lock it. Right-click a line for more |
 | **Settings** (right) | The settings of whatever you selected |
 
 **Moving around:** the wheel zooms, and dragging with the **right** or **middle** button moves the map.
@@ -45,10 +45,33 @@ Then click a piece to select it:
 | Copy it | `Ctrl+D`, or `Ctrl+C` and `Ctrl+V` |
 | Remove it | `Del` |
 | Select more | `Shift`+click |
+| See all of its settings | `Enter`, for its **Properties** |
+| Do anything else | **Right-click** it |
 
 **Roofs, stairs and ladders help you out.** Click the top of a house with a roof and it covers the whole
 house. Place one next to a wall and it turns to face the wall and grows to
 the right height.
+
+### The right-click menu
+
+Right-click a piece on the map, in 3D or in the flat view, or its line in the Outline. The menu is about
+everything you selected when the piece is part of it, and otherwise about that piece. Gray lines can't be
+used right now, for example on a locked piece.
+
+| Choose | To |
+|---|---|
+| **Properties…** | See and change everything about the piece in one window. With several pieces selected, only what you change there changes, on all of them |
+| **Show in Outline** | Find the piece in the list on the right, even in a closed group. In the Outline, **Go to it on the map** leads the other way |
+| **Cut, Copy, Paste here, Duplicate, Delete** | **Paste here** puts the copy right where you clicked |
+| **Move to the ground** | Set a floating piece down on whatever is under it |
+| **How it is shown** | Cure squashed trees. See [below](#trees-and-people-look-squashed) |
+| **Lock**, **Hide in the editor** | Keep it from being changed, or out of your way. Players still see a hidden piece |
+| **Select all like this** | Select every piece with the same shape and pictures |
+| **Replace with…** | Turn it into another prop or block on the same spot |
+| **Save to My Pieces…** | Keep it in the Library for later |
+
+In **Ground**, the menu also has **Pick up this picture**, to paint with it. A right-click beside every
+piece picks up the tile there, as always.
 
 ### What is in the Library
 
@@ -118,6 +141,30 @@ day lasts (0 keeps the clock still) and the hour a new game starts at. Then tick
 clock** on the Light tab of each outdoor map. Time waits while people talk, and a map with its own hour
 ("In the game: 20:00") keeps that hour. The **Set Time of Day** command moves the clock from an event, for
 beds, inns and bells. In online games, only the host's screen shows the sun move.
+
+---
+
+## Trees and people look squashed
+
+Trees, props and characters are flat pictures, like cardboard figures. A 3D map looks down on them, so
+near the bottom of the screen they look short and wide, and at the sides they lean. Choose another way to
+show them:
+
+| Way | What you see |
+|---|---|
+| **Stand in the world** | Like cardboard figures. This is how maps have always looked |
+| **Turn to the camera** | Also called Y-billboarding. Each picture turns around its upright axis to face the camera. Seen from above it still looks squashed near the camera, and it leans in the corners |
+| **Face the screen** | Never squashed, stretched or leaning. What is nearer still looks a little bigger. A good choice for most games |
+| **Always look the same** | Ignores where the camera is: always the same shape and the same size |
+
+- **For the whole game:** Database ▸ System ▸ Screen. Characters, the player and props each have a choice,
+  with a small picture of what it does.
+- **For one prop:** right-click it and choose **How it is shown**, or open its **Properties**.
+- **For one character:** open its event and look under **Appearance** for **On 3D maps**. Every page of the
+  event has its own choice.
+
+Feet, shadows and reflections stay in the right place in every way. Blocks, roofs and fences are solid, so
+they always stand in the world.
 
 ---
 

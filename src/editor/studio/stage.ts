@@ -24,6 +24,7 @@ import { pushUndo } from "../map-editor/history";
 import { setStatus } from "../map-editor/status";
 import { zoomHooks, zoomStep } from "../workspace";
 import { clampTilt, clampZoom, makeCam, screenToPlane, type ViewCam } from "../../shared/hd-camera";
+import { characterBillboard } from "../../shared/billboard";
 import { cellCorners } from "../../shared/build-edit";
 import { cameraProjector, flatProjector, type Projector } from "./projector";
 import { onStudio, rememberView, ST, studioChanged, studioOn } from "./studio-state";
@@ -32,7 +33,8 @@ import {
 } from "./build-tool";
 import { drawStage } from "./stage-draw";
 import { pruneSelection } from "./pieces";
-import { followLayer } from "./outline";
+import { followLayer, nameOf, showInOutline } from "./outline";
+import { menuHooks, openGroundMenu, openPieceMenu } from "./piece-menu";
 import { advState } from "../advanced/adv-state";
 import { placeStampAt } from "../advanced/adv-stamps";
 import { cancelZoneDraft, zoneBusy, zoneDouble, zoneDown, zoneMove, zoneUp } from "../advanced/adv-zone-draw";
@@ -120,7 +122,7 @@ function local(e: { clientX: number; clientY: number }): [number, number] {
   return [e.clientX - r.left, e.clientY - r.top];
 }
 function projector(): Projector {
-  if (in3d()) return cameraProjector(camNow(), TILE);
+  if (in3d()) return cameraProjector(camNow(), TILE, S.proj.system);
   const b = box.getBoundingClientRect(), c = S.mapCanvas.getBoundingClientRect();
   return flatProjector(TILE * S.zoom, c.left - b.left, c.top - b.top);
 }
@@ -139,7 +141,8 @@ function eventUnder(p: Pointer): any {
   for (const ev of list) {
     if (!onMap(ev)) continue;
     const z = cellCorners(m, ev.x, ev.y)[2];
-    const foot = p.P.to(ev.x + 0.5, ev.y + 0.9, z), head = p.P.to(ev.x + 0.5, ev.y + 0.9, z + 1.05), side = p.P.to(ev.x + 0.95, ev.y + 0.9, z);
+    const at = (dx: number, up: number) => p.P.picture(characterBillboard(S.proj.system, ev.pages[0]), ev.x + 0.5, ev.y + 0.9, z, dx, up);
+    const foot = at(0, 0), head = at(0, 1.05), side = at(0.45, 0);
     if (!foot || !head || !side) continue;
     if (p.sy <= foot[1] && p.sy >= head[1] && Math.abs(p.sx - foot[0]) <= side[0] - foot[0]) return ev;
   }
@@ -190,7 +193,11 @@ function installHooks() {
     wake();
     const p = pointer(e);
     if (pieceMode()) {
-      if (e.button === 2) buildRight(p); else if (e.button === 0) buildDown(p);
+      if (e.button === 2) {
+        const hit = buildRight(p);
+        if (hit && hit.piece) openPieceMenu(e.clientX, e.clientY, hit.piece, { hit });
+        else if (hit) openGroundMenu(e.clientX, e.clientY, hit);
+      } else if (e.button === 0) buildDown(p);
       return true;
     }
     if (S.mode === "zone") { if (e.button === 0) { const at = zonePoint(p); if (at) zoneDown(at); } return true; }
@@ -200,6 +207,12 @@ function installHooks() {
       else if (cell) { placeStampAt(curMap(), cell); renderMap(); }
       studioChanged();
       return true;
+    }
+    // A tree or a wall in the way of the tile picker: its own menu, with the
+    // picker as the first line.
+    if (S.mode === "map" && e.button === 2 && !e.shiftKey && !S.pasteMode && S.tool !== "shadow") {
+      const hit = p.P.pick(p.sx, p.sy, curMap(), touchable());
+      if (hit && hit.piece) { openPieceMenu(e.clientX, e.clientY, hit.piece, { hit }); return true; }
     }
     if (S.mode === "event" && ST.quick && e.button === 0) {
       const q = ST.quick, cell = cellFromPoint(p);
@@ -229,6 +242,10 @@ function installHooks() {
     }
     ST.hover = S.mode === "map" && in3d() && !S.painting && (S.tool === "pen" || S.tool === "erase") ? p.P.pick(p.sx, p.sy, curMap(), touchable()) : null;
     return false;
+  };
+  stageHooks.menu = (e) => {
+    const p = studioOn() ? pointer(e) : null, hit = p && p.P.pick(p.sx, p.sy, curMap(), touchable());
+    return hit && hit.piece ? { name: nameOf(hit.piece), open: () => openPieceMenu(e.clientX, e.clientY, hit.piece!, { hit }) } : null;
   };
   stageHooks.up = () => {
     if (studioOn() && zoneBusy()) { zoneUp(); wake(); return true; }
@@ -519,6 +536,7 @@ export function initStage(tools: HTMLElement) {
   $("panel-map").appendChild(box);
   claimCanvas(view3d);
   installHooks();
+  Object.assign(menuHooks, { lookAt: lookAtTile, showInOutline, wake });
   bindPointer();
   let mode = S.mode;
   onStudio(() => {

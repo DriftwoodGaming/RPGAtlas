@@ -12,6 +12,8 @@ import { h, tIn, nIn, sel, chk, rangeIn, field, row, tick, ticks, tickStrip, dbO
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
 import { subTabs } from "./shared";
+import { characterArt, treeArt, wayPicker } from "../billboard-choice";
+import { characterBillboard, playerBillboard, propBillboard } from "../../shared/billboard";
 import { openHudDesigner } from "./hud-designer";
 
 export function systemTab() {
@@ -147,6 +149,27 @@ export function systemTab() {
     return p;
   }
 
+  /** How flat pictures are shown on 3D maps, for everything without a choice of
+   *  its own (event pages and props can have one). */
+  function buildPictures3d(p: any) {
+    p.appendChild(h("div", { class: "subhead" }, "Characters and props on 3D maps"));
+    p.appendChild(h("div", { class: "dim" }, "Characters, trees and other props are flat pictures. A 3D map looks down on them, so they can look squashed near the camera. Choose how to show them."));
+    // An empty box is taken away again: a game without one looks as it always did.
+    const ways: any = { ...(s.billboard || {}) };
+    const keep = () => { if (Object.keys(ways).length) s.billboard = { ...ways }; else delete s.billboard; pickers.forEach((w) => w.refresh()); };
+    const lead = S.proj.actors.find((a: any) => a.id === (s.party || [])[0]) || S.proj.actors[0];
+    const hero = () => characterArt(lead && lead.charset);
+    const pickers = [
+      wayPicker(ways, "characters", null, () => characterBillboard({ billboard: ways }), hero, keep),
+      wayPicker(ways, "player", "Same as characters", () => playerBillboard({ billboard: ways }), hero, keep),
+      wayPicker(ways, "props", null, () => propBillboard({ billboard: ways }), treeArt, keep),
+    ];
+    const names = ["Characters", "The player and followers", "Props"];
+    p.appendChild(h("div", { class: "way-grid" }, ...pickers.map((w, i) => h("div", { class: "way-card", "data-way": ["characters", "player", "props"][i] },
+      field(names[i], w.control), w.pic, w.about))));
+    p.appendChild(h("div", { class: "dim" }, "One character can differ: open its event and see Appearance. One prop can differ: right-click it on the map and choose Properties."));
+  }
+
   function buildScreen() {
     const p = h("div");
     // The shape is not saved: it only fills in the two numbers beside it.
@@ -199,6 +222,7 @@ export function systemTab() {
     p.appendChild(fitRow);
     p.appendChild(ticks(tick("Start in full screen", chk(s, "startFullscreen"),
       "Exported games fill the screen from the player's first key press or click. F11 or Alt+Enter switches at any time, also in a playtest.")));
+    buildPictures3d(p);
     p.appendChild(h("div", { class: "subhead" }, "Room for windows and menus"));
     p.appendChild(row(field("UI area width (0 = full)", nIn(s, "uiWidth", 0, 3840)),
       field("UI area height (0 = full)", nIn(s, "uiHeight", 0, 2160))));

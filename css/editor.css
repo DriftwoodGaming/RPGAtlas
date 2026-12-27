@@ -101,6 +101,8 @@ button:focus-visible { outline: 2px solid var(--gold-edge); outline-offset: 1px;
 .menu-item .mi-key { color: var(--text-dim); font-size: var(--fs-tiny); margin-left: 18px; }
 .menu-item:hover .mi-key { color: #cdd6ee; }
 .menu-sep { height: 1px; background: var(--line-2); margin: 4px 6px; }
+/* The smallest window still shows the longest menu whole. */
+@media (max-height: 680px) { .menu-item { padding-top: 2px; padding-bottom: 2px; } }
 /* Flyout submenu (anchored to its parent menu-item) */
 .menu-item { position: relative; }
 .menu-sub { top: -5px; left: 100%; margin-left: 2px; }
@@ -2030,3 +2032,9 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 .audio-modal .audio-foot { align-items: center; gap: 14px; }
 .audio-modal .audio-foot .dim { flex: 1; min-width: 0; margin: 0; font-size: 13px; }
 .audio-modal .audio-foot button { flex: none; }
+
+/* How flat pictures are shown on 3D maps (billboard-choice.ts) */
+.way-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 8px 0; }
+.way-card .fld { margin: 0 0 6px; }
+.way-card select { width: 100%; }
+.way-pic { display: block; width: 100%; max-width: 300px; aspect-ratio: 2; border-radius: 6px; }

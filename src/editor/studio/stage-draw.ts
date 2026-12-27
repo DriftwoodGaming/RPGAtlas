@@ -13,7 +13,6 @@ import { Assets, TILE, curMap, editorState as S } from "../editor-state";
 import { effectivePass, normRect, regionColor, zoneColor } from "../map-editor/map-render";
 import { pieceBox } from "../../shared/blocks";
 import { boundsOf, cellCorners } from "../../shared/build-edit";
-import { pieceQuads } from "../../shared/build-mesh";
 import { drawPieceFlat, flatOrder } from "../../shared/build-flat";
 import type { MapPiece, ZoneShape } from "../../shared/schema";
 import { tileId } from "../../shared/tile-flags";
@@ -60,7 +59,7 @@ function boxLines(g: any, P: Projector, p: MapPiece, color: string, width: numbe
   } else {
     // Any other shape: its silhouette edges, taken from the real faces.
     const seen = new Map<string, { a: P3; b: P3; n: number[] }[]>();
-    for (const q of pieceQuads(p)) {
+    for (const q of P.shape(p)) {
       const c = [0, 1, 3, 2].map((i): P3 => [q.p[i * 3], q.p[i * 3 + 2], q.p[i * 3 + 1]]);
       const u = [c[1][0] - c[0][0], c[1][1] - c[0][1], c[1][2] - c[0][2]], v = [c[3][0] - c[0][0], c[3][1] - c[0][1], c[3][2] - c[0][2]];
       const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
@@ -247,7 +246,7 @@ function faceMark(g: any, P: Projector) {
     return;
   }
   const whole = S.mode === "build" ? ST.reach : "square";
-  for (const q of pieceQuads(hit.piece)) {
+  for (const q of P.shape(hit.piece)) {
     if (whole !== "all" && q.face !== hit.face) continue;
     if (whole === "square" && (q.u !== hit.u || q.v !== hit.v)) continue;
     const pts = [0, 1, 3, 2].map((i): P3 => [q.p[i * 3], q.p[i * 3 + 2], q.p[i * 3 + 1]]);

@@ -156,7 +156,7 @@ control over what stacks on what, or to use the Overhead layer for things the pl
 | `0`–`9` | Set the painted elevation (Height mode only) |
 | `Tab` / `Shift+Tab` | Cycle to the next / previous mode |
 | `+` / `-` | Zoom in/out · `Ctrl`+wheel zoom · `0` reset to 1:1 |
-| **Right-click** | Pick the tile under the cursor |
+| **Right-click** | Pick the tile under the cursor. On a 3D piece: [its menu](Building-in-3D#the-right-click-menu) |
 | `F1` | Open the **Database** |
 | `F2` | Show the live **HD-2D Viewport** panel |
 | `F3` | Show the **World View** map-connection graph |

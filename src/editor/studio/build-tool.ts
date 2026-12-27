@@ -19,7 +19,7 @@ import type { PickHit } from "../../shared/build-pick";
 import type { MapPiece } from "../../shared/schema";
 import type { Projector } from "./projector";
 import { ST, studioChanged } from "./studio-state";
-import { disarm, ensurePieces, movable, pieces, piecesEdited, select, selected } from "./pieces";
+import { arm, disarm, ensurePieces, movable, pieces, piecesEdited, select, selected } from "./pieces";
 
 export interface Pointer { sx: number; sy: number; shift: boolean; alt: boolean; P: Projector }
 
@@ -87,9 +87,15 @@ export function gripSpots(P: Projector): GripSpot[] {
     t: [mx, my, b.z + b.h, 0, 0, 1], up: [mx, my, b.z + b.h + (p.kind === "light" ? 1.5 : 0.9), 0, 0, 1],
   };
   const out: GripSpot[] = [];
-  for (const grip of gripsOf(p)) {
+  const turned = P.turns(p); // its picture faces the camera: so do its handles
+  const on = (grip: Grip, by: number) => {
     const [x, y, z, dx, dy, dz] = spot[grip];
-    const a = P.to(x, y, z), c = P.to(x + dx, y + dy, z + dz);
+    if (!turned) return P.to(x + dx * by, y + dy * by, z + dz * by);
+    const [fx, fy, fz] = turned.foot, lift = grip === "up" ? by : 0;
+    return P.picture(turned.as, fx, fy, fz + lift, x + dx * by - fx, z + dz * by - fz - lift);
+  };
+  for (const grip of gripsOf(p)) {
+    const a = on(grip, 0), c = on(grip, 1);
     if (!a || !c) continue;
     const axis: [number, number] = [c[0] - a[0], c[1] - a[1]];
     if (Math.hypot(axis[0], axis[1]) < 4) continue; // pointing at the viewer
@@ -166,6 +172,16 @@ function placeGhost() {
   ST.lamp = -1;
   ST.ghost = null;
   piecesEdited();
+}
+
+/** Put the copied pieces down where the mouse is, at once. */
+export function pasteHere(hit: PickHit) {
+  if (!ST.clip) return;
+  arm(ST.clip[0].name || t("Copied pieces"), ST.clip);
+  ST.turned = true; // as they were copied: no fitting to the nearest wall
+  ST.ghost = ghostFor(hit, null);
+  placeGhost();
+  disarm();
 }
 
 // ------------------------------- pointer -------------------------------
@@ -315,10 +331,18 @@ export function buildDouble(ptr: Pointer) {
   const hit = pickAt(ptr);
   if (ST.tool === "select" && hit && hit.piece) select([hit.piece.id], { alone: true });
 }
-/** Right-click: pick up the picture (Paint), or put the armed piece away. */
-export function buildRight(ptr: Pointer) {
-  if (ST.armed && ST.tool === "place") { disarm(); return; }
+/** Right-click: put the armed piece away, pick up the picture (Paint), or open
+ *  the menu of what is there: that is what comes back, when a menu is wanted. */
+export function buildRight(ptr: Pointer): PickHit | null {
+  if (ST.armed && ST.tool === "place") { disarm(); return null; }
+  const lamp = ST.tool === "paint" ? null : lampAt(ptr);
   const hit = pickAt(ptr);
+  if (ST.tool !== "paint") return lamp && lamp.piece && hit ? { ...hit, piece: lamp.piece } : hit;
+  takePicture(hit);
+  return null;
+}
+/** Paint with the picture on this side of a piece from now on. */
+export function takePicture(hit: PickHit | null) {
   if (!hit || !hit.piece) return;
   const over = hit.piece.paint && hit.piece.paint[hit.face + ":" + hit.u + "," + hit.v];
   const p = hit.piece;

@@ -9,7 +9,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { PATCH_NOTES } from "../../js/patch-notes.js?v=114";
+import { PATCH_NOTES } from "../../js/patch-notes.js?v=115";
 import { editorI18n } from "./editor-state";
 import { $, h, field } from "./dom";
 import { modal } from "./modals";
@@ -105,7 +105,8 @@ export function openHelp() {
 <h3>Atlas Studio</h3>
 <ul>
 <li>The tabs along the top are the five jobs: <b>Ground</b>, <b>Build</b>, <b>Events</b>, <b>Light</b> and <b>Rules</b>. <kbd>Tab</kbd> goes to the next one.</li>
-<li><b>Build</b>: pick a block, roof or prop in the Library, then click or drag on the map. Click a piece to select it, drag to move it, pull the round handles to resize it. <kbd>R</kbd> turns, <kbd>Page Up</kbd>/<kbd>Page Down</kbd> lift and lower, <kbd>Ctrl+D</kbd> copies, <kbd>Ctrl+G</kbd> groups.</li>
+<li><b>Build</b>: pick a block, roof or prop in the Library, then click or drag on the map. Click a piece to select it, drag to move it, pull the round handles to resize it. <kbd>R</kbd> turns, <kbd>Page Up</kbd>/<kbd>Page Down</kbd> lift and lower, <kbd>Ctrl+D</kbd> copies, <kbd>Ctrl+G</kbd> groups. <b>Right-click</b> a piece, here or in the Outline, for everything else you can do with it.</li>
+<li><b>Squashed trees or people?</b> Choose how flat pictures are shown in Database, System, Screen. <b>Face the screen</b> keeps their shape.</li>
 <li><b>Moving around</b>: the wheel zooms, dragging with the right or middle button moves the map, <kbd>Home</kbd> shows all of it. <kbd>F2</kbd> switches between Flat and 3D.</li>
 <li><b>Heroes</b> walk on top of what you build. They climb slopes, stairs and ladders, and steep edges stop them.</li>
 <li><b>Light</b>: one click on a mood sets light, fog, weather and color. Lamps and pieces can show only by day or only at night.</li>

@@ -7,7 +7,9 @@
 
 import { Assets } from "../shared/deps.js";
 import { Renderer } from "../renderer/index.js";
-import { edgeClamp, FAR_LENS, fillZoom, HD_FOV, keepInView, makeCam, projectToScreen, stayOnMap } from "../shared/hd-camera.js";
+import { billboardMode, playerBillboard, seenFrom, seenPoint } from "../shared/billboard.js";
+import { clampTilt, edgeClamp, FAR_LENS, fillZoom, HD_FOV, keepInView, makeCam, projectToScreen, stayOnMap, type Vec3 } from "../shared/hd-camera.js";
+import { billboardOf } from "./billboards.js";
 import { ctx } from "./state/engine-context.js";
 import { scrollOffsetPx } from "./scenes/presentation-runtime.js";
 
@@ -65,10 +67,11 @@ export function cameraView(px: number, py: number, hdLive: boolean): CameraView 
     // Keep the player in sight (or the spot a Scroll Map command looks at).
     const lookX = Math.max(0, Math.min(px + scr.x / TILE, map.width - 1));
     const lookY = Math.max(0, Math.min(py + scr.y / TILE, map.height - 1));
+    const lens = mapLens(), reach = heroReach(lens);
     const seen = (tall: number, half: number) => keepInView(camX, camY, ctx.SCREEN_W, ctx.SCREEN_H, zoom, mapTilt(), {
       x: (lookX + 0.5) * TILE, z: feetLine(lookY, TILE),
-      ground: groundPx(lookX, lookY, TILE), tall, half,
-    }, mapLens());
+      ground: groundPx(lookX, lookY, TILE), tall: tall * reach.up, half: half * reach.out,
+    }, lens);
     const whole = seen(TILE, TILE / 2);
     if (fills) {
       // A hat may leave the picture before the camera looks past the edge. Only
@@ -83,6 +86,15 @@ export function cameraView(px: number, py: number, hdLive: boolean): CameraView 
   return { camX, camY, viewW, viewH, zoom, loopH, loopV };
 }
 
+/** A hero who faces the screen fills more of it than one who just stands there.
+ *  How much more at the back of the view, where they would leave it first. */
+function heroReach(lens: number): { up: number; out: number } {
+  const mode = billboardMode(playerBillboard(ctx.proj.system));
+  if (mode < 2) return { up: 1, out: 1 };
+  const pitch = (clampTilt(mapTilt()) * Math.PI) / 180;
+  const out = mode === 3 ? 1 / Math.max(0.2, 1 - Math.tan(lens / 2) / Math.tan(pitch)) : 1;
+  return { up: (out * Math.cos(lens / 2)) / Math.cos(pitch - lens / 2), out };
+}
 /** The current map's camera tilt in the HD-2D view. */
 export function mapTilt(): number {
   const hd2d = ctx.map && ctx.map.hd2d;
@@ -94,11 +106,11 @@ const groundPx = (rx: number, ry: number, TILE: number): number => (Renderer.gro
 
 /** Turns a point beside a character into a point on the screen; `k` is how big
  *  one map pixel looks there. */
-export type Placer = (wx: number, wy: number, who: { rx: number; ry: number }) => { x: number; y: number; k: number };
+export type Placer = (wx: number, wy: number, who: { rx: number; ry: number; page?: any; billboard?: any }) => { x: number; y: number; k: number };
 
 /** Where things drawn over the map belong: hit numbers, sword swings, name tags,
  *  balloons, map animations. (wx, wy) is a point on the flat map, in map pixels.
- *  In the HD-2D view it is part of an upright picture standing where `who` stands. */
+ *  In the HD-2D view it is part of the picture of `who`, however that is shown. */
 export function screenPlacer(camX: number, camY: number, hdLive: boolean, shakeX = 0, shakeY = 0): Placer {
   const zoom = viewZoom(hdLive);
   if (!hdLive) {
@@ -107,11 +119,13 @@ export function screenPlacer(camX: number, camY: number, hdLive: boolean, shakeX
   }
   const TILE = Assets.TILE;
   const cam = makeCam(camX + shakeX / zoom, camY + shakeY / zoom, ctx.SCREEN_W, ctx.SCREEN_H, zoom, mapTilt(), mapLens());
+  const from = seenFrom(cam);
   return (wx, wy, who) => {
-    const z = feetLine(who.ry, TILE);
-    const y = groundPx(who.rx, who.ry, TILE) + z - wy;
-    const at = projectToScreen(cam, [wx, y, z]);
+    const z = feetLine(who.ry, TILE), mode = billboardMode(billboardOf(who));
+    const foot: Vec3 = [(who.rx + 0.5) * TILE, groundPx(who.rx, who.ry, TILE), z];
+    const on = (x: number) => projectToScreen(cam, seenPoint(from, mode, foot, x - foot[0], z - wy));
+    const at = on(wx);
     if (!at.visible) return { x: -9999, y: -9999, k: zoom };
-    return { x: at.sx, y: at.sy, k: projectToScreen(cam, [wx + 1, y, z]).sx - at.sx };
+    return { x: at.sx, y: at.sy, k: on(wx + 1).sx - at.sx };
   };
 }

@@ -5,6 +5,21 @@
 export const PATCH_NOTES = [
   {
     date: "December 27, 2026",
+    title: "A right-click menu for trees and blocks, and no more squashed trees",
+    summary:
+      "Right-click any prop or block for everything you can do with it, and choose how flat pictures are shown on 3D maps.",
+    items: [
+      "Right-click a piece on the map or in the Outline: Cut, Copy, Paste here, Duplicate, Raise, Lower, Move to the ground, Group, Lock, Hide, Rename, Select all like this, Replace with, Save to My Pieces, and more.",
+      "Show in Outline finds the piece in the list on the right and lights it up. In the Outline, Go to it on the map leads the other way.",
+      "New Properties window (press Enter): everything about a piece in one place, or about many pieces at once.",
+      "Trees and people looked squashed near the bottom of a 3D map. Now you can choose: stand in the world (as before), turn to the camera (Y-billboarding), face the screen (never squashed), or always look the same, wherever the camera is.",
+      "Choose it for the whole game in Database, System, Screen: for characters, the player and props. One prop can differ in its Properties, and one event page under Appearance.",
+      "Your games look as they did until you change this. To cure squashed trees and people, choose Face the screen.",
+      "The browser's menu (Back, Refresh, Save as, Print) is gone from the app, and Ctrl+R can't reload it any more. Text boxes keep Cut, Copy and Paste.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
     title: "Your game fills the whole window",
     summary:
       "The game picture now grows with its window all the way up to full screen, stays sharp, and is never stretched.",

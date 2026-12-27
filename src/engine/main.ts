@@ -13,3 +13,9 @@
 
 // Side-effect import: boot.ts wires the engine and boots on evaluation.
 import "./boot.js";
+import { blockBrowserKeys, blockBrowserMenu } from "../platform/browser-ui.js";
+
+blockBrowserMenu();
+// The playtest window belongs to the desktop app. A game on a web page leaves
+// the browser its keys.
+if ("__TAURI__" in window) blockBrowserKeys();

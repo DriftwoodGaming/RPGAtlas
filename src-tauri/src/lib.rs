@@ -25,6 +25,8 @@ mod launch;
 // One-click Windows games: write a game into a copy of this program, and run it.
 mod game_export;
 mod game_player;
+// None of the browser's own menu and keys in our windows.
+mod browser_ui;
 
 /// The app's generated settings and embedded pages. In one place because every
 /// expansion of the macro would embed another copy of the whole editor.
@@ -573,6 +575,12 @@ pub fn run() {
         .manage(game_export::Incoming::default())
         .manage(PlaytestShape(std::sync::Mutex::new((816, 624))))
         .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            for window in app.webview_windows().values() {
+                browser_ui::quiet(window);
+            }
+            Ok(())
+        })
         .on_window_event(|window, event| {
             match (window.label(), event) {
                 // Closing the play-test window hides it rather than destroying it,

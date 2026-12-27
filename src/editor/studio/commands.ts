@@ -15,8 +15,10 @@ import { advState } from "../advanced/adv-state";
 import { flipBrushH, flipBrushV, rotateBrush } from "../advanced/adv-transform";
 import { cancelDrag, dragging } from "./build-tool";
 import { openHeightPicture } from "./height-image";
+import { showInOutline } from "./outline";
+import { propertiesOfSelection } from "./piece-menu";
 import {
-  copyPieces, deleteSelected, disarm, duplicateSelected, groupSelected, nudgeSelected, pastePieces, pickLamp, saveAsMine, select, selected, turnSelected, ungroupSelected,
+  copyPieces, deleteSelected, disarm, duplicateSelected, groupSelected, landSelected, nudgeSelected, pastePieces, pickLamp, saveAsMine, select, selected, turnSelected, ungroupSelected,
 } from "./pieces";
 import { fitView, in3d, panBy, setView, wake } from "./stage";
 import { ST, studioChanged, studioOn, type BuildTool } from "./studio-state";
@@ -55,6 +57,9 @@ export function registerStudioCommands() {
   cmd("build-lower", { label: "Lower Piece", key: "PgDn", enabled: () => building() && ST.sel.size > 0, run: () => nudgeSelected(0, 0, -0.5) });
   cmd("build-duplicate", { label: "Duplicate Piece", key: "Ctrl+D", enabled: () => building() && ST.sel.size > 0, run: duplicateSelected });
   cmd("build-delete", { label: "Delete Piece", key: "Del", enabled: anything, run: deleteSelected });
+  cmd("build-properties", { label: "Piece Properties…", key: "Enter", tip: "Everything about the selected pieces in one window", enabled: () => building() && ST.sel.size > 0, run: propertiesOfSelection });
+  cmd("build-outline", { label: "Show Piece in Outline", tip: "Find the selected piece in the list of everything on this map", enabled: () => building() && ST.sel.size > 0, run: () => { const p = selected()[0]; if (p) showInOutline(p); } });
+  cmd("build-land", { label: "Move Piece to the Ground", tip: "Set it down on whatever is under it", enabled: () => building() && ST.sel.size > 0, run: landSelected });
   cmd("build-group", { label: "Group Pieces", key: "Ctrl+G", enabled: () => building() && ST.sel.size > 1, run: groupSelected });
   cmd("build-ungroup", { label: "Ungroup Pieces", key: "Ctrl+Shift+G", enabled: () => building() && selected().some((p) => p.group), run: ungroupSelected });
   cmd("build-save", { label: "Save to My Pieces…", enabled: () => building() && ST.sel.size > 0, run: saveAsMine });
@@ -98,6 +103,8 @@ export const STUDIO_KEYS: KeyBinding[] = [
   { codes: ["KeyX"], ctrl: true, when: building, preventDefault: true, run: () => { copyPieces(true); } },
   { codes: ["KeyV"], ctrl: true, when: building, preventDefault: true, run: () => { pastePieces(); } },
   { codes: ["KeyA"], ctrl: true, when: building, preventDefault: true, run: () => { const b = curMap().build; if (b) select(b.pieces.map((p: any) => p.id)); } },
+  // A button reached with the keyboard keeps its own Enter.
+  { codes: ["Enter", "NumpadEnter"], ctrl: false, when: () => building() && ST.sel.size > 0 && !ST.armed && !(document.activeElement instanceof HTMLButtonElement), preventDefault: true, run: propertiesOfSelection },
   { codes: ["KeyV"], ctrl: false, when: building, run: () => useTool("select") },
   { codes: ["KeyB"], ctrl: false, when: building, run: () => useTool("place") },
   { codes: ["KeyN"], ctrl: false, when: building, run: () => useTool("paint") },

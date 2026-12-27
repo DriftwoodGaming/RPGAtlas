@@ -110,6 +110,7 @@ Game-wide presentation and rules. This tab is worth a careful look:
 | **Party followers** | Party members trail the leader on the map |
 | **Minimap** | Corner minimap + quest-tracker HUD in play (M / gamepad Select toggles; per-map opt-out in Map Properties) |
 | **Vehicles** | Boat / ship / airship sprites and starting docks — see [Maps & Tiles](Maps-and-Tiles#movement-upgrades) |
+| **Characters and props on 3D maps** | Under *Screen*: cure squashed trees and people. Four ways to show flat pictures, for characters, the player and props. See [Building in 3D](Building-in-3D#trees-and-people-look-squashed) |
 | **Title screen & battle background** | Under *Screen*: pick a picture for the title, and what battles look like. *Automatic* matches the ground the party stands on |
 | **Start transparent** | Begin with the player sprite hidden (great for intro cutscenes) |
 | **Party, gold, currency name** | Starting party, starting money, and what you call money |

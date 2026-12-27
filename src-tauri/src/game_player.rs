@@ -64,6 +64,7 @@ fn open_window(app: &tauri::App, info: &GameInfo) -> tauri::Result<()> {
         .use_https_scheme(true)
         .initialization_script(PAGE_SETUP)
         .build()?;
+    crate::browser_ui::quiet(&window);
     // A game made for a bigger screen than this one still has to fit on it.
     if let Ok(Some(monitor)) = window.current_monitor() {
         let screen = monitor.size().to_logical::<f64>(monitor.scale_factor());

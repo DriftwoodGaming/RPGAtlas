@@ -10,5 +10,9 @@
    js/patch-notes.js helpers, which stay in place this phase.
    GPL-3.0-or-later (see LICENSE). */
 
+import { blockBrowserKeys, blockBrowserMenu } from "../platform/browser-ui";
 // Side-effect import: boot.ts wires the editor and boots it on evaluation.
 import "./boot";
+
+blockBrowserMenu();
+blockBrowserKeys();

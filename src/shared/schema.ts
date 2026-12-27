@@ -208,6 +208,10 @@ export interface SystemData {
   screenFit?: "fit" | "wide" | "whole" | "limit";
   /** Biggest size when screenFit is "limit". */
   screenScale: number;
+  /** How flat pictures are shown on 3D maps (shared/billboard.ts), for everyone
+   *  without a choice of their own. Absent = they stand in the world. `player`
+   *  (with friends and other players online) falls back to `characters`. */
+  billboard?: { props?: Billboard; characters?: Billboard; player?: Billboard };
   /** Players start in full screen, from their first key press or click. */
   startFullscreen?: boolean;
   fontText: string;
@@ -1630,6 +1634,9 @@ export interface EventPage {
   maxDistance?: number;
   trigger?: "action" | "touch" | "auto" | "parallel" | string;
   priority?: "below" | "same" | "above" | string;
+  /** How the picture is shown in 3D. Absent = as the game does it
+   *  (system.billboard.characters). */
+  billboard?: Billboard;
   through?: boolean;
   combat?: ActionCombat;
   commands: AnyCommand[];
@@ -1814,6 +1821,11 @@ export interface Hd2dConfig {
   edge?: "black" | "fill";
 }
 
+/** How a flat picture is shown in the 3D view (src/shared/billboard.ts): standing
+ *  in the world, turned to face the camera, squarely facing the screen, or that
+ *  and always the same size. */
+export type Billboard = "stand" | "turn" | "screen" | "same";
+
 /** What a 3D map piece is (Atlas Studio). */
 export type PieceKind =
   | "block" | "slope" | "stairs" | "roof" | "column"
@@ -1853,6 +1865,9 @@ export interface MapPiece {
   when?: "day" | "night";
   /** Shines in the dark. */
   glow?: boolean;
+  /** Props: how the picture is shown in 3D. Absent = as the game does it
+   *  (system.billboard.props). */
+  billboard?: Billboard;
   /** Carries a light source. */
   light?: { color: string; radius: number };
   /** Pieces sharing a group select and move together. */

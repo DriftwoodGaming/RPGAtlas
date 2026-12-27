@@ -40,6 +40,8 @@ import { updateZonePresence, seedZonePresence, zoneEncounterPool, mapHasZones } 
 import { cameraView, hdIsLive, mapLens, mapTilt } from "../camera.js";
 import { makeCam, pickTile } from "../../shared/hd-camera.js";
 import { buildGridOf, coverAt } from "../../shared/blocks.js";
+import { billboardMode, propBillboard, seenFrom, seenQuads } from "../../shared/billboard.js";
+import { buildQuads } from "../../shared/build-mesh.js";
 import { pickMap, screenRay } from "../../shared/build-pick.js";
 import { updatePresentation, tickTimer, resetScroll } from "./presentation-runtime.js";
 import { fadeTo } from "../message.js";
@@ -825,7 +827,8 @@ function tileAtScreen(sx: number, sy: number): { x: number; y: number } | null {
   if (hd) {
     const cam = makeCam(camX, camY, ctx.SCREEN_W, ctx.SCREEN_H, zoom, mapTilt(), mapLens());
     if (buildGridOf(m)) { // 3D pieces: whatever solid the tap really landed on
-      const hit = pickMap(m, screenRay(cam, sx, sy, TILE));
+      const shapes = seenQuads(buildQuads(m.build.pieces), seenFrom(cam, TILE), (q) => billboardMode(propBillboard(ctx.proj.system, q)));
+      const hit = pickMap(m, screenRay(cam, sx, sy, TILE), shapes);
       return hit && { x: hit.x, y: hit.y };
     }
     const heightAt = (x: number, y: number) =>

@@ -31,6 +31,7 @@ import { bushAt } from "./scenes/tile-behavior.js";
 import { updateHud } from "./hud.js";
 import { drawPresentation } from "./scenes/presentation-runtime.js";
 import { hdDetail } from "./screen.js";
+import { billboardOf } from "./billboards.js";
 import { cameraView, hdIsLive, mapLens, mapTilt, screenPlacer, type Placer } from "./camera.js";
 import { buildLights } from "../shared/blocks.js";
 import { flatPieces } from "./flat-pieces.js";
@@ -162,6 +163,7 @@ export async function render(): Promise<void> {
         })(),
         rx: ip(d.prx, d.rx), ry: ip(d.pry, d.ry),
         pr: pri === "below" ? 0 : pri === "above" ? 2 : 1,
+        billboard: billboardOf(d),
       });
     }
     const lights = [];

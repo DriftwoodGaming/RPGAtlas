@@ -13,7 +13,7 @@ import { renderMap } from "../map-editor/map-render";
 import { editingPieces } from "../map-editor/hd-viewport";
 import { flashStatus } from "../map-editor/status";
 import { ensureBuild, invalidateBuild } from "../../shared/blocks";
-import { adopt, boundsOf, movedTo, nextGroup, nudge, turnSet, withGroups } from "../../shared/build-edit";
+import { adopt, alike, boundsOf, landed, movedTo, nextGroup, nudge, replaced, turnSet, withGroups } from "../../shared/build-edit";
 import type { MapBuild, MapPiece } from "../../shared/schema";
 import { dropShapes } from "./projector";
 import { ST, studioChanged } from "./studio-state";
@@ -134,6 +134,42 @@ export function pastePieces(): boolean {
   if (!ST.clip) return false;
   arm(ST.clip[0].name || t("Copied pieces"), ST.clip);
   return true;
+}
+
+/** Set the selected pieces down on whatever is under them. */
+export function landSelected() {
+  const list = movable();
+  if (!list.length) return;
+  editPieces("Move to the ground", (_b, m) => { landed(m, list); });
+}
+export function lockSelected(on: boolean) {
+  editPieces(on ? "Lock pieces" : "Unlock pieces", () => { for (const p of selected()) if (on) p.locked = true; else delete p.locked; });
+}
+export function renameSelected() {
+  const list = movable();
+  if (!list.length) return;
+  const input = h("input", { type: "text", value: list[0].name || "", placeholder: t("Name"), style: "width:100%", spellcheck: "false" }) as HTMLInputElement;
+  modal({
+    title: "Rename", content: input, draft: true, dialogKeys: true,
+    buttons: [
+      { label: "OK", primary: true, onClick(close: any) {
+        const name = input.value.trim();
+        close();
+        editPieces("Rename piece", () => { for (const p of movable()) if (name) p.name = name; else delete p.name; });
+      } },
+      { label: "Cancel" },
+    ],
+  });
+  setTimeout(() => { input.focus(); input.select(); }, 0);
+}
+/** Turn each selected piece into another one, where it stands. */
+export function replaceSelected(by: MapPiece) {
+  const gone = new Set(movable().map((p) => p.id));
+  if (!gone.size) return;
+  editPieces("Replace pieces", (b) => { b.pieces = b.pieces.map((p) => (gone.has(p.id) ? replaced(p, by) : p)); });
+}
+export function selectAlike(p: MapPiece) {
+  select(pieces().filter((q) => alike(p, q) && !ST.hidden.has("p" + q.id)).map((q) => q.id), { alone: true });
 }
 
 /** Get a piece (or set) ready to place with the next click. */

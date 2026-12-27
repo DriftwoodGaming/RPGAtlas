@@ -26,10 +26,12 @@
 
 import * as THREE from "three";
 import { drawLayerCell } from "../shared/autotile-draw.js";
+import { LEAST_LEAN, billboardMode, propFoot, seenPoint, seenScale, type SeenFrom } from "../shared/billboard.js";
 import { buildGridOf, pieceShownAt, isNightHour, walkerHeight, type BuildGrid } from "../shared/blocks.js";
 import { entryArray, layerView } from "../shared/layer-view.js";
 import { buildQuads, sinkRows, tileRefKey, type TileRef } from "../shared/build-mesh.js";
-import type { MapPiece } from "../shared/schema.js";
+import type { Vec3 } from "../shared/hd-camera.js";
+import type { Billboard, MapPiece } from "../shared/schema.js";
 
 // Raw display-space pipeline: the prerendered canvases are authored in display
 // space and the classic renderer never color-converted anything.
@@ -100,15 +102,55 @@ export function createThreeRenderer(): any {
   // ---------------------------- shaders ----------------------------
   // Verbatim from js/renderer.js (see header) — do not "modernize" these while
   // the parity goldens gate the port.
+  // Characters and props that do not simply stand in the world (shared/billboard.ts,
+  // whose seenPoint does the same sums: change both together). Compiled ONLY
+  // under FACING. aPos is always the plain upright picture; `solid` is where it
+  // stands (light and shadow go by that) and `seen` is where it is drawn.
+  const FACING =
+    "#ifdef FACING\n" +
+    "layout(location=3) in vec3 aFoot;\n" + // the middle of the picture's bottom edge
+    "uniform int uFace;\n" + // 1 turned to the camera, 2 facing the screen, 3 and always one size
+    "uniform vec4 uFaceEye;\n" + // the camera, and 1 / the distance things are drawn life-size at
+    "uniform vec3 uFaceUp;\n" +
+    "uniform vec3 uFaceFwd;\n" +
+    "uniform float uFaceB;\n" + // what the projection makes of distance (its entry 14)
+    // The scene and the hero's outline must agree on every pixel's depth.
+    "invariant gl_Position;\n" +
+    "vec3 solid(vec3 p) {\n" +
+    "  vec3 d = p - aFoot;\n" +
+    "  if (uFace == 1) {\n" +
+    "    vec2 to = normalize(uFaceEye.xz - aFoot.xz);\n" +
+    "    return aFoot + vec3(d.x * to.y, d.y, -d.x * to.x);\n" +
+    "  }\n" +
+    "  return uFace == 3 ? aFoot + d * dot(aFoot - uFaceEye.xyz, uFaceFwd) * uFaceEye.w : p;\n" +
+    "}\n" +
+    "vec4 seen(mat4 mvp, vec3 p) {\n" +
+    "  vec3 d = solid(p) - aFoot;\n" +
+    "  if (uFace < 2) return mvp * vec4(aFoot + d, 1.0);\n" +
+    "  vec4 c = mvp * vec4(aFoot + vec3(d.x, 0.0, 0.0) + uFaceUp * d.y, 1.0);\n" +
+    // As near as an upright picture would be there, so the wall it stands
+    // against never cuts off its head.
+    "  float d0 = dot(aFoot - uFaceEye.xyz, uFaceFwd);\n" +
+    "  float k = max(0.02, 1.0 - d.y * uFaceUp.z / max(uFaceEye.z - aFoot.z, " + LEAST_LEAN.toFixed(3) + " * d0));\n" +
+    "  c.z = max(c.z + uFaceB * (k - 1.0), -c.w);\n" +
+    "  return c;\n" +
+    "}\n" +
+    "#endif\n";
   const SCENE_VS =
     "layout(location=0) in vec3 aPos;\n" +
     "layout(location=1) in vec2 aUV;\n" +
     "layout(location=2) in float aTint;\n" +
     "uniform mat4 uMVP;\n" +
     "out vec2 vUV; out float vTint; out vec3 vWorld;\n" +
+    FACING +
     "void main() {\n" +
+    "#ifdef FACING\n" +
+    "  gl_Position = seen(uMVP, aPos);\n" +
+    "  vUV = aUV; vTint = aTint; vWorld = solid(aPos);\n" +
+    "#else\n" +
     "  gl_Position = uMVP * vec4(aPos, 1.0);\n" +
     "  vUV = aUV; vTint = aTint; vWorld = aPos;\n" +
+    "#endif\n" +
     "}";
   // Pixels fainter than CUT are left out. Overhead tiles that may be see-through
   // are drawn in two goes, split at SOLID (shapeOverhead).
@@ -292,8 +334,15 @@ export function createThreeRenderer(): any {
     "layout(location=1) in vec2 aUV;\n" +
     "uniform mat4 uDepthMVP;\n" +
     "out vec2 vUV;\n" +
+    FACING +
     "void main() {\n" +
+    "#if defined(FACING) && defined(OUTLINE)\n" + // the camera's view, not a light's
+    "  gl_Position = seen(uDepthMVP, aPos);\n" +
+    "#elif defined(FACING)\n" +
+    "  gl_Position = uDepthMVP * vec4(solid(aPos), 1.0);\n" +
+    "#else\n" +
     "  gl_Position = uDepthMVP * vec4(aPos, 1.0);\n" +
+    "#endif\n" +
     "  vUV = aUV;\n" +
     "}";
   const DEPTH_FS =
@@ -670,6 +719,11 @@ export function createThreeRenderer(): any {
     uTime: { value: 0 },
     uSunDir: { value: new Float32Array([0.33, 0.82, -0.47]) }, // az 35°, el 55°
     uGlow: { value: 0 }, // emissive engagement, rises as ambient falls
+    // The camera, for pictures that turn to it (FACING programs only).
+    uFaceEye: { value: new Float32Array(4) },
+    uFaceUp: { value: new Float32Array(3) },
+    uFaceFwd: { value: new Float32Array(3) },
+    uFaceB: { value: 0 },
   };
 
   // The depth-pass materials' shared view-projection — the sun pass copies
@@ -693,6 +747,7 @@ export function createThreeRenderer(): any {
   function sceneMaterial(
     tex: THREE.Texture,
     aux?: { mat: THREE.Texture; emis: THREE.Texture } | null,
+    face?: { value: number },
   ): THREE.RawShaderMaterial {
     const m = new THREE.RawShaderMaterial({
       vertexShader: SCENE_VS,
@@ -706,6 +761,10 @@ export function createThreeRenderer(): any {
     if (cfg.water > 0) m.defines.CLIPY = 1;
     if (cfg.dayNight) m.defines.DAYNIGHT = 1;
     if (aux) m.defines.MATERIALS = 1;
+    if (face) {
+      m.defines.FACING = 1;
+      m.uniforms.uFace = face;
+    }
     m.glslVersion = THREE.GLSL3; // three emits #version first (its defines precede raw sources)
     m.blending = THREE.CustomBlending;
     m.blendEquation = THREE.AddEquation;
@@ -793,9 +852,10 @@ export function createThreeRenderer(): any {
     verts: number[],
     tex: THREE.Texture,
     aux?: { mat: THREE.Texture; emis: THREE.Texture } | null,
+    face?: { value: number },
   ): THREE.Mesh {
     const { geo } = batchGeometry(verts);
-    const mesh = new THREE.Mesh(geo, sceneMaterial(tex, aux));
+    const mesh = new THREE.Mesh(geo, sceneMaterial(tex, aux, face));
     mesh.frustumCulled = false;
     mesh.matrixAutoUpdate = false;
     return mesh;
@@ -1528,7 +1588,7 @@ export function createThreeRenderer(): any {
     // Toggle the shadow compile variants on the long-lived sprite-pool
     // materials (terrain/overhead materials are rebuilt below and pick the
     // defines up in sceneMaterial()).
-    for (const p of spritePool) {
+    for (const m of spritePool.flatMap((p) => (p.face ? [p.mat, p.face.mat] : [p.mat]))) {
       let dirty = false;
       for (const [def, on] of [
         ["SHADOWS", cfg.shadows > 0],
@@ -1536,11 +1596,11 @@ export function createThreeRenderer(): any {
         ["CLIPY", cfg.water > 0],
         ["DAYNIGHT", !!cfg.dayNight],
       ] as const) {
-        const has = !!p.mat.defines[def];
-        if (on && !has) { p.mat.defines[def] = 1; dirty = true; }
-        else if (!on && has) { delete p.mat.defines[def]; dirty = true; }
+        const has = !!m.defines[def];
+        if (on && !has) { m.defines[def] = 1; dirty = true; }
+        else if (!on && has) { delete m.defines[def]; dirty = true; }
       }
-      if (dirty) p.mat.needsUpdate = true;
+      if (dirty) m.needsUpdate = true;
     }
     if (cfg.shadows > 0) fitSunCamera(map, c.sun);
 
@@ -1727,6 +1787,11 @@ export function createThreeRenderer(): any {
   const SLOT = TILE + 2; // one pixel of bleed guard around every picture
   const PAGE_COLS = Math.floor(2048 / SLOT);
   const PIECE_CHUNK = 12; // tiles per batch side, for view and lamp culling
+  /** How props without a choice of their own are shown; next setMap/updatePieces. */
+  let propsShown: Billboard = "stand";
+  function setPropBillboard(b: Billboard): void {
+    propsShown = b;
+  }
 
   const tileGlows = (id: number) => EMIS_TILES.has(TID(id)) || !!matOf(TID(id))?.glow;
 
@@ -1811,7 +1876,7 @@ export function createThreeRenderer(): any {
   function dropPieces(): void {
     for (const m of pieceMeshes) {
       terrainGroup.remove(m);
-      (m.userData.depthMat as THREE.Material | undefined)?.dispose();
+      ((m.userData.depthMat || m.userData.depthFace) as THREE.Material | undefined)?.dispose();
     }
     for (const d of pieceDisposables) d.dispose();
     pieceMeshes = [];
@@ -1875,16 +1940,18 @@ export function createThreeRenderer(): any {
       return s;
     };
 
-    type Batch = { page: number; glows: boolean; when: string; lamp: boolean; verts: number[]; rect: any };
+    // `face`: how its pictures are shown (billboard.ts); `feet` only matters then.
+    type Batch = { page: number; glows: boolean; when: string; lamp: boolean; face: number; verts: number[]; feet: number[]; rect: any };
     const batches = new Map<string, Batch>();
     for (const q of quads) {
       const s = slotOf(q.ref, !!q.piece.glow);
       const cx = Math.floor(q.p[0] / PIECE_CHUNK), cz = Math.floor(q.p[2] / PIECE_CHUNK);
       const when = q.piece.when || "", lamp = !!q.piece.light;
-      const key = [s.page, s.glows, when, lamp, cx, cz].join("|");
+      const face = q.piece.kind === "prop" ? billboardMode(q.piece.billboard || propsShown) : 0;
+      const key = [s.page, s.glows, when, lamp, cx, cz, face].join("|");
       let b = batches.get(key);
       if (!b) {
-        b = { page: s.page, glows: s.glows, when, lamp, verts: [], rect: { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity } };
+        b = { page: s.page, glows: s.glows, when, lamp, face, verts: [], feet: [], rect: { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity } };
         batches.set(key, b);
       }
       const cv = pages[s.page].canvas;
@@ -1894,6 +1961,10 @@ export function createThreeRenderer(): any {
       quad(b.verts,
         P(0, 0), P(0, 1), P(0, 2), U_(0), V_(0), P(1, 0), P(1, 1), P(1, 2), U_(1), V_(1),
         P(2, 0), P(2, 1), P(2, 2), U_(2), V_(2), P(3, 0), P(3, 1), P(3, 2), U_(3), V_(3), q.tint);
+      if (face) {
+        const foot = propFoot(q).map((v) => v * TILE);
+        for (let i = 0; i < 6; i++) b.feet.push(...foot);
+      }
       for (let i = 0; i < 4; i++) {
         b.rect.x0 = Math.min(b.rect.x0, P(i, 0)); b.rect.x1 = Math.max(b.rect.x1, P(i, 0));
         b.rect.z0 = Math.min(b.rect.z0, P(i, 2)); b.rect.z1 = Math.max(b.rect.z1, P(i, 2));
@@ -1905,7 +1976,8 @@ export function createThreeRenderer(): any {
     for (const t of texes) pieceDisposables.push(t);
     for (const a of auxes) if (a) pieceDisposables.push(a.mat, a.emis);
     for (const b of batches.values()) {
-      const mesh = batchMesh(b.verts, texes[b.page], b.glows ? auxes[b.page] : null);
+      const mesh = batchMesh(b.verts, texes[b.page], b.glows ? auxes[b.page] : null, b.face ? { value: b.face } : undefined);
+      if (b.face) mesh.geometry.setAttribute("aFoot", new THREE.BufferAttribute(new Float32Array(b.feet), 3));
       mesh.userData.rect = b.rect;
       mesh.userData.when = b.when;
       mesh.userData.lamp = b.lamp;
@@ -1954,42 +2026,56 @@ export function createThreeRenderer(): any {
   const outlineGroup = new THREE.Group();
   outlineGroup.matrixAutoUpdate = false;
   scene.add(outlineGroup);
-  let outline: { mesh: THREE.Mesh; buf: THREE.InterleavedBuffer; mat: THREE.RawShaderMaterial } | null = null;
-  function showOutline(from: ArrayLike<number> | null, tex: THREE.Texture | null): void {
-    if (!from) {
+  let outline: { mesh: THREE.Mesh; buf: THREE.InterleavedBuffer; feet: THREE.BufferAttribute; mats: THREE.RawShaderMaterial[] } | null = null;
+  function showOutline(hero: Pooled | null): void {
+    if (!hero) {
       if (outline) outline.mesh.visible = false;
       return;
     }
     if (!outline) {
       const { geo, buf } = batchGeometry(new Array(36).fill(0), true);
-      const mat = new THREE.RawShaderMaterial({
+      const feet = new THREE.BufferAttribute(new Float32Array(18), 3).setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute("aFoot", feet);
+      const outlineMat = () => new THREE.RawShaderMaterial({
         vertexShader: DEPTH_VS,
         fragmentShader:
           "precision mediump float;\n" +
           "in vec2 vUV;\nuniform sampler2D uTex;\nout vec4 outColor;\n" +
           "void main() {\n  if (texture(uTex, vUV).a < 0.25) discard;\n" +
           "  outColor = vec4(0.62, 0.78, 1.0, 1.0) * 0.42;\n}",
-        uniforms: { uDepthMVP: U.uMVP, uTex: { value: null } },
+        uniforms: { ...U, uDepthMVP: U.uMVP, uTex: { value: null }, uFace: { value: 0 } },
       });
-      mat.glslVersion = THREE.GLSL3;
-      mat.blending = THREE.CustomBlending;
-      mat.blendEquation = THREE.AddEquation;
-      mat.blendSrc = THREE.OneFactor;
-      mat.blendDst = THREE.OneMinusSrcAlphaFactor;
-      mat.depthTest = true;
-      mat.depthWrite = false;
-      mat.depthFunc = THREE.GreaterDepth;
-      mat.transparent = false;
-      mat.side = THREE.DoubleSide;
-      const mesh = new THREE.Mesh(geo, mat);
+      const mats = [outlineMat(), outlineMat()]; // standing, and turned to the camera
+      Object.assign(mats[1].defines, { FACING: 1, OUTLINE: 1 });
+      for (const mat of mats) {
+        mat.glslVersion = THREE.GLSL3;
+        mat.blending = THREE.CustomBlending;
+        mat.blendEquation = THREE.AddEquation;
+        mat.blendSrc = THREE.OneFactor;
+        mat.blendDst = THREE.OneMinusSrcAlphaFactor;
+        mat.depthTest = true;
+        mat.depthWrite = false;
+        mat.depthFunc = THREE.GreaterDepth;
+        mat.transparent = false;
+        mat.side = THREE.DoubleSide;
+      }
+      const mesh = new THREE.Mesh(geo, mats[0]);
       mesh.frustumCulled = false;
       mesh.matrixAutoUpdate = false;
       outlineGroup.add(mesh);
-      outline = { mesh, buf, mat };
+      outline = { mesh, buf, feet, mats };
     }
-    (outline.buf.array as Float32Array).set(from);
+    (outline.buf.array as Float32Array).set(hero.buf.array);
     outline.buf.needsUpdate = true;
-    outline.mat.uniforms.uTex.value = tex;
+    const mode = hero.mode;
+    if (mode) {
+      (outline.feet.array as Float32Array).set(hero.face!.feet.array);
+      outline.feet.needsUpdate = true;
+    }
+    const mat = outline.mats[mode ? 1 : 0];
+    mat.uniforms.uFace.value = mode;
+    mat.uniforms.uTex.value = hero.mat.uniforms.uTex.value;
+    outline.mesh.material = mat;
     outline.mesh.visible = true;
   }
 
@@ -2065,13 +2151,19 @@ export function createThreeRenderer(): any {
   // Depth-pass material mirroring a scene material's texture (same uniform
   // OBJECT, so per-frame sprite texture swaps propagate automatically).
   function depthMatFor(mesh: THREE.Mesh): THREE.RawShaderMaterial {
-    let dm = mesh.userData.depthMat as THREE.RawShaderMaterial | undefined;
+    const face = (mesh.material as THREE.RawShaderMaterial).uniforms.uFace;
+    const kept = face ? "depthFace" : "depthMat"; // a character may have one of each
+    let dm = mesh.userData[kept] as THREE.RawShaderMaterial | undefined;
     if (!dm) {
       dm = new THREE.RawShaderMaterial({
         vertexShader: DEPTH_VS,
         fragmentShader: DEPTH_FS,
         uniforms: { uDepthMVP: depthMVP, uTex: (mesh.material as any).uniforms.uTex },
       });
+      if (face) {
+        dm.defines.FACING = 1;
+        Object.assign(dm.uniforms, { uFace: face, uFaceEye: U.uFaceEye, uFaceUp: U.uFaceUp, uFaceFwd: U.uFaceFwd, uFaceB: U.uFaceB });
+      }
       const cut = (mesh.material as THREE.RawShaderMaterial).defines.CUT;
       if (cut) dm.defines.CUT = cut;
       dm.glslVersion = THREE.GLSL3;
@@ -2079,7 +2171,7 @@ export function createThreeRenderer(): any {
       dm.depthTest = true;
       dm.depthWrite = true;
       dm.side = THREE.DoubleSide;
-      mesh.userData.depthMat = dm;
+      mesh.userData[kept] = dm;
     }
     return dm;
   }
@@ -2263,10 +2355,17 @@ export function createThreeRenderer(): any {
     U.uClipY.value[0] = 1;
     U.uClipY.value[1] = WATER_Y + 0.5;
     U.uMVP.value.fromArray(mul(mvp, MIRROR_Y));
+    const mirrorFacing = () => { // the camera under the water, and back again
+      U.uFaceEye.value[1] = 2 * WATER_Y - U.uFaceEye.value[1];
+      U.uFaceFwd.value[1] *= -1;
+      U.uFaceUp.value[2] *= -1;
+    };
+    mirrorFacing();
     r.setRenderTarget(reflectRT);
     r.setClearColor(new THREE.Color(clear[0], clear[1], clear[2]), 1);
     r.clear(true, true, false);
     r.render(scene, camera);
+    mirrorFacing();
     U.uMVP.value.fromArray(mvp);
     U.uClipY.value[0] = 0;
     waterGroup.visible = true;
@@ -2452,14 +2551,24 @@ export function createThreeRenderer(): any {
   function cullSprites(mvp: ArrayLike<number>, count: number, on: boolean): void {
     if (cfg.water > 0) return;
     for (let i = 0; i < count; i++) {
-      spritePool[i].mesh.visible = !on || quadInView(mvp, spritePool[i].buf.array);
+      const p = spritePool[i];
+      p.mesh.visible = !on || quadInView(mvp, p.mode ? p.face!.seen : p.buf.array);
       if (cfg.dropShadows) dropPool[i].mesh.visible = !on || quadInView(mvp, dropPool[i].buf.array);
     }
   }
 
   // Reusable pool of one-quad meshes; pool index = draw order, so the sorted
   // sprite list renders far-to-near exactly like the classic per-sprite draws.
-  const spritePool: Array<{ mesh: THREE.Mesh; buf: THREE.InterleavedBuffer; mat: THREE.RawShaderMaterial }> = [];
+  interface Pooled {
+    mesh: THREE.Mesh;
+    buf: THREE.InterleavedBuffer;
+    mat: THREE.RawShaderMaterial;
+    /** How the picture is shown (billboard.ts), and what that takes: made the
+     *  first time this one does not simply stand in the world. */
+    mode: number;
+    face: { mat: THREE.RawShaderMaterial; feet: THREE.BufferAttribute; seen: Float32Array } | null;
+  }
+  const spritePool: Pooled[] = [];
   function poolSprite(i: number) {
     while (spritePool.length <= i) {
       const { geo, buf } = batchGeometry(new Array(36).fill(0), true);
@@ -2468,15 +2577,36 @@ export function createThreeRenderer(): any {
       mesh.frustumCulled = false;
       mesh.matrixAutoUpdate = false;
       spriteGroup.add(mesh);
-      spritePool.push({ mesh, buf, mat });
+      spritePool.push({ mesh, buf, mat, mode: 0, face: null });
     }
     return spritePool[i];
+  }
+  /** Show a pooled character standing (0) or facing the camera in some way. */
+  function facePooled(p: Pooled, mode: number, foot: Vec3, from: SeenFrom): void {
+    p.mode = mode;
+    if (mode && !p.face) {
+      const mat = sceneMaterial(null as any, null, { value: 0 });
+      mat.uniforms.uTex = p.mat.uniforms.uTex; // one picture between the two
+      const feet = new THREE.BufferAttribute(new Float32Array(18), 3).setUsage(THREE.DynamicDrawUsage);
+      p.mesh.geometry.setAttribute("aFoot", feet);
+      p.face = { mat, feet, seen: new Float32Array(18) };
+    }
+    p.mesh.material = mode ? p.face!.mat : p.mat;
+    if (!mode) return;
+    const { mat, feet, seen } = p.face!;
+    mat.uniforms.uFace.value = mode;
+    for (let v = 0; v < 6; v++) {
+      (feet.array as Float32Array).set(foot, v * 3);
+      seen.set(seenPoint(from, mode, foot, p.buf.array[v * 6] - foot[0], p.buf.array[v * 6 + 1] - foot[1]), v * 3);
+    }
+    feet.needsUpdate = true;
   }
 
   // ---------------------------- frame ----------------------------
   // Render one frame. camX/camY are the engine's clamped 2D camera origin; the
   // look-at target reuses them so the 3D camera tracks like the 2D one.
   // sprites: [{canvas, rx, ry, pr}] in tile coords; pr 0|1|2 = below/same/above.
+  // `billboard` (optional) is how one is shown (shared/billboard.ts).
   /** `extra.look` is for the editor only: "sharp" leaves out the blur, "plain"
    *  also leaves out fog, vignette and colour, so a dark map can be worked on.
    *  `extra.detail` draws that many pixels per game pixel each way (1 = as ever),
@@ -2526,11 +2656,19 @@ export function createThreeRenderer(): any {
     const tX = camX + w / zoom / 2 + shX,
       tZ = camY + h / zoom / 2 + shZ;
     const eye = [tX, dist * Math.sin(pitch), tZ + dist * Math.cos(pitch)];
-    const mvp = mul(perspective(lens, w / h, near, far), lookAt(eye[0], eye[1], eye[2], tX, 0, tZ));
+    const proj = perspective(lens, w / h, near, far);
+    const mvp = mul(proj, lookAt(eye[0], eye[1], eye[2], tX, 0, tZ));
     U.uMVP.value.fromArray(mvp); // both column-major — direct copy
     U.uEye.value[0] = eye[0];
     U.uEye.value[1] = eye[1];
     U.uEye.value[2] = eye[2];
+    const from: SeenFrom = {
+      eye: eye as Vec3, up: [0, Math.cos(pitch), -Math.sin(pitch)], fwd: [0, -Math.sin(pitch), -Math.cos(pitch)], dist,
+    };
+    U.uFaceEye.value.set([...eye, 1 / dist]);
+    U.uFaceUp.value.set(from.up);
+    U.uFaceFwd.value.set(from.fwd);
+    U.uFaceB.value = proj[14];
 
     if (cfg.fog) {
       U.uFog.value.set([cfg.fog.color[0], cfg.fog.color[1], cfg.fog.color[2], 1]);
@@ -2634,12 +2772,16 @@ export function createThreeRenderer(): any {
       ]);
       p.buf.needsUpdate = true;
       p.mat.uniforms.uTex.value = texFor(s.canvas);
-      p.mesh.userData.bound = [x0 + sw / 2, z, Math.max(sw, sh)]; // XZ cull circle
+      const mode = billboardMode(s.billboard);
+      const foot: Vec3 = [x0 + sw / 2, base, z];
+      facePooled(p, mode, foot, from);
+      const size = seenScale(from, mode, foot);
+      p.mesh.userData.bound = [x0 + sw / 2, z, Math.max(sw, sh) * size]; // XZ cull circle
       p.mesh.visible = true;
       if (cfg.dropShadows) { // soft blob under the feet
         const d = poolDrop(i);
-        const dw = sw * 0.72,
-          dh = sw * 0.42;
+        const dw = sw * 0.72 * size,
+          dh = sw * 0.42 * size;
         const cx = x0 + sw / 2,
           cz2 = z - 4,
           dy = base + 1.5;
@@ -2654,11 +2796,8 @@ export function createThreeRenderer(): any {
     for (let i = sprites.length; i < spritePool.length; i++) spritePool[i].mesh.visible = false;
     if (pieceGrid) {
       const hero = sprites.findIndex((s) => s.id === "player");
-      showOutline(
-        hero >= 0 ? spritePool[hero].buf.array : null,
-        hero >= 0 ? (spritePool[hero].mat.uniforms.uTex.value as THREE.Texture) : null,
-      );
-    } else showOutline(null, null);
+      showOutline(hero >= 0 ? spritePool[hero] : null);
+    } else showOutline(null);
     for (let i = cfg.dropShadows ? sprites.length : 0; i < dropPool.length; i++) {
       dropPool[i].mesh.visible = false;
     }
@@ -2822,5 +2961,5 @@ export function createThreeRenderer(): any {
     };
   }
 
-  return { available, setMap, updateLowerCells, updateTiles, updatePieces, renderFrame, releaseSprite, isLost, stats, groundHeight: sampleH };
+  return { available, setMap, updateLowerCells, updateTiles, updatePieces, setPropBillboard, renderFrame, releaseSprite, isLost, stats, groundHeight: sampleH };
 }
