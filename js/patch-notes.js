@@ -4,6 +4,18 @@
 
 export const PATCH_NOTES = [
   {
+    date: "December 27, 2026",
+    title: "An easier start for new game makers",
+    summary:
+      "Commands you add to an event stay in the order you add them, pick lists show plain names, and an empty game is really empty.",
+    items: [
+      "In the event editor, + Add puts the new command right below the selected one. Add Show Text and then Show Choices, and the choices come after the text.",
+      "To put a command in an exact spot, click an \"Add command…\" line first, as before. Move Up in the right-click menu moves a command higher.",
+      "Pick lists for items, skills, weapons and more say \"1: Potion\" instead of \"1: Icon 24 · Potion\".",
+      "A new game made with \"Empty map\" no longer starts with two switches named after the sample game's story.",
+    ],
+  },
+  {
     date: "December 26, 2026",
     version: "2.7.0",
     title: "RPGAtlas 2.7.0, with all-new battles and menus",

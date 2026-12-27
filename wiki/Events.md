@@ -169,7 +169,8 @@ Use **Play Dialogue** in an event list or Atlas Graph to run the asset. See the 
 ## Command reference
 
 Add commands with **+** inside a page. Each picker page holds up to 24 command buttons; use the
-numbered page tabs across the top to jump directly between pages. Commands run top to bottom.
+numbered page tabs across the top to jump directly between pages. Commands run top to bottom, and a
+new command goes right below the selected one.
 
 The final picker page includes **+Add New**. It creates a named, project-saved JavaScript button for
 tasks you reuse across many events. Clicking a saved button inserts its script command; right-click

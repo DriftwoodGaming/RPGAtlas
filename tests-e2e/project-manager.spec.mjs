@@ -121,6 +121,24 @@ test.describe("Project Manager — New Project flow (H2·B)", () => {
     expect(state.recents[0]).toMatchObject({ name: "Bug Quest", path: "/Games/Bug Quest" });
   });
 
+  for (const [template, names] of [["Empty map", []], ["Starter", ["Crystal Found", "Wolf Hunt Lost"]]])
+    test(`a new "${template}" game has ${names.length || "no"} named switches`, async ({ page }) => {
+      await gotoManagerWithSeed(page);
+      await page.evaluate(() => window.__ATLAS_TEST_HOST__.setNextDirectory("/Games"));
+      await page.locator(".pm-bigbtn", { hasText: "New Project" }).click();
+      await page.locator(".pm-form .pm-input").fill("Switch Quest");
+      await page.locator(".pm-template", { hasText: template }).click();
+      await page.locator(".pm-btn", { hasText: "Choose folder…" }).click();
+      await page.locator(".pm-btn", { hasText: "Make my game" }).click();
+      await expect(page.locator("#save-ind")).toBeVisible();
+      const switches = await page.evaluate(() => {
+        const doc = JSON.parse(localStorage.getItem("atlas.fakehost.docs"))["/Games/Switch Quest"];
+        return (typeof doc === "string" ? JSON.parse(doc) : doc).system.switches;
+      });
+      expect(switches).toHaveLength(50); // the slots stay, ready to name
+      expect(switches.filter(Boolean)).toEqual(names);
+    });
+
   test("a name that collides shows the kid-friendly 'already have a game' error", async ({ page }) => {
     // Seed a folder already taken, so project_create reports FOLDER_EXISTS.
     await gotoManagerWithSeed(page, { docs: { "/Games/Taken": "{}" } });
