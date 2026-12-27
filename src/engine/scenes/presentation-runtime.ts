@@ -411,7 +411,7 @@ function drawPictures(g: any): void {
     g.save();
     g.globalAlpha = clamp(pic.opacity / 255, 0, 1);
     g.globalCompositeOperation = BLEND_OP[pic.blend] || "source-over";
-    g.translate(pic.x, pic.y);
+    g.translate(pic.x + (ctx.wideShift || 0), pic.y);
     if (pic.angle) g.rotate((pic.angle * Math.PI) / 180);
     g.scale(pic.sx, pic.sy);
     if (pic.origin === 1) g.drawImage(src, -iw / 2, -ih / 2);

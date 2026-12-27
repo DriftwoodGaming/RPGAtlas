@@ -5,6 +5,23 @@
 export const PATCH_NOTES = [
   {
     date: "December 27, 2026",
+    title: "Your game fills the whole window",
+    summary:
+      "The game picture now grows with its window all the way up to full screen, stays sharp, and is never stretched.",
+    items: [
+      "It used to stop growing at 1.6 times its size. Now it follows the window, in playtests and in exported games. If you had set your own Screen scale, that limit is kept.",
+      "New in Database, System, Screen: In a bigger window. Fill the window, fill it and show more of the map at the sides (no bars on a widescreen monitor), whole steps for the sharpest pixels, or stop at a set size.",
+      "New Screen shape list there too, with two widescreen sizes to pick from.",
+      "3D maps are drawn in the full detail of the screen, so a big picture is a sharp one. A slow computer lowers the detail by itself.",
+      "F11 or Alt+Enter fills the screen, now in playtests and web games too. The mouse pointer hides when it rests.",
+      "Esc still works as the game's own key in full screen. Hold it down to leave.",
+      "Start in full screen is a new tick box for exported games, and a game remembers if the player had it full screen.",
+      "Players find Picture Size and 3D Detail in the game's Options.",
+      "The playtest window opens in the shape of your game.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
     title: "No more sky around your map",
     summary:
       "A 3D map can now fill the whole screen when you play, like in RPG Maker, instead of floating in the sky.",

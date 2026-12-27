@@ -27,6 +27,7 @@ interface WidgetNode {
   value?: any;
   shown?: string; // last text written, so an unchanged value never touches the DOM
   dockedFor?: any; // the open window the quest log was last placed around
+  dockedAt?: number; // how wide the screen was then
 }
 
 let root: any = null;
@@ -224,8 +225,11 @@ function placeTracker(node: WidgetNode): void {
     applyRect(node.el, node.widget, builtDesign.widgets);
     return;
   }
-  if (node.dockedFor === open) return;
+  const width = ctx.SCREEN_W; // a "wide" game changes shape with its window
+  if (node.dockedFor === open && node.dockedAt === width) return;
+  if (node.dockedAt !== width) node.el.classList.remove("docked");
   node.dockedFor = open;
+  node.dockedAt = width;
   const ui = ctx.uiLayer;
   const area = { x: ui.offsetLeft, y: ui.offsetTop, w: ui.offsetWidth, h: ui.offsetHeight };
   const stage = { w: root.clientWidth, h: root.clientHeight };

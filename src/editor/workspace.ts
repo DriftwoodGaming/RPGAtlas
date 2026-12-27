@@ -152,7 +152,8 @@ act("play", { label: "Playtest", icon: "play", key: "F5", tip: "Save and run the
   saveNow();
   liveStart(); // from here on, map edits follow into the running game
   if (host.isTauri) {
-    host.openPlaytest().catch((e: any) => alert("Could not open play-test window: " + ((e && e.message) || e)));
+    const sys = S.proj.system, size = (v: any, usual: number) => Math.max(0, Math.floor(Number(v))) || usual;
+    host.openPlaytest(size(sys.screenWidth, 816), size(sys.screenHeight, 624)).catch((e: any) => alert("Could not open play-test window: " + ((e && e.message) || e)));
   } else {
     window.open(playtestUrl(), "rpgatlas_play");
   }

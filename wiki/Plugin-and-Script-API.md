@@ -20,7 +20,7 @@ pre-rebrand plugins. The Script event command receives `atlas` and `game` as glo
 | `atlas.map` | The currently loaded map (its tiles, events, `hd2d` settings, lights) |
 | `atlas.player` | The player entity — position (`x`,`y`), facing (`dir`), movement state |
 | `atlas.scene` | `"title"`, `"map"`, `"battle"`, or `"gameover"` |
-| `atlas.SCREEN_W` / `atlas.SCREEN_H` | Game resolution in pixels (from Database ▸ System) |
+| `atlas.SCREEN_W` / `atlas.SCREEN_H` | Game resolution in pixels (from Database ▸ System). In a game that shows more at the sides, `SCREEN_W` changes with the window: read it when you draw, don't store it |
 | `atlas.TILE` | Tile size in pixels (48) |
 | `atlas.stage` / `atlas.uiLayer` / `atlas.fader` | The stage DOM element, the UI overlay layer, and the fade-to-black element |
 

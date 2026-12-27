@@ -1018,6 +1018,10 @@ const RA = {
     p.dialogues = Array.isArray(p.dialogues)
       ? p.dialogues.map((dialogue, index) => RA.normalizeDialogue(dialogue, index))
       : [];
+    // Up to 2.8 every game stopped growing at screenScale, 1.6 unless changed. Only
+    // a number somebody picked is still a limit; the rest now fill their window.
+    if (p.system && !p.system.screenFit)
+      p.system.screenFit = p.system.screenScale && Number(p.system.screenScale) !== 1.6 ? "limit" : "fit";
     // Optional eight-direction grid movement. Normalize at every load boundary
     // because already-current v2 projects skip the version-gated migrations.
     p.system = p.system && typeof p.system === "object" ? p.system : {};
@@ -1509,7 +1513,7 @@ const DataDefaults = (() => {
         battleView: "side",
         screenWidth: 816, screenHeight: 624,
         uiWidth: 0, uiHeight: 0,
-        screenScale: 1.6,
+        screenFit: "fit", screenScale: 1.6,
         fontText: RA.FONTS[0].v, fontMenu: RA.FONTS[0].v,
         fontSize: 15, windowOpacity: 93, windowColor: RA.DEFAULT_WINDOW_COLOR,
         sounds: RA.defaultSounds(),

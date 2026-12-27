@@ -204,7 +204,12 @@ export interface SystemData {
   screenHeight: number;
   uiWidth: number;
   uiHeight: number;
+  /** How the game fills a window bigger than itself (shared/screen-fit.ts). */
+  screenFit?: "fit" | "wide" | "whole" | "limit";
+  /** Biggest size when screenFit is "limit". */
   screenScale: number;
+  /** Players start in full screen, from their first key press or click. */
+  startFullscreen?: boolean;
   fontText: string;
   fontMenu: string;
   fontSize: number;

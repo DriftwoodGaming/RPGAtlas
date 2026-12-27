@@ -30,8 +30,11 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   /* --ui-scale: the player's Text Size option (Phase 7) over the author size */
   font-size: calc(var(--font-size) * var(--ui-scale, 1));
 }
-#glcanvas { position: absolute; inset: 0; z-index: 0; image-rendering: pixelated; }
-#gamecanvas { position: absolute; inset: 0; z-index: 1; image-rendering: pixelated; }
+/* 100%: a canvas may hold more pixels than the game's own size (engine/screen.ts). */
+#glcanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; image-rendering: pixelated; }
+#gamecanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; image-rendering: pixelated; }
+.stage-small > canvas { image-rendering: auto !important; }
+.mouse-idle, .mouse-idle * { cursor: none !important; }
 /* map-side battle-animation layer (Phase 5 playAnim): over the canvas, under the UI */
 .map-fx { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
 .uilayer { position: absolute; inset: 0; pointer-events: none; }

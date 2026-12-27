@@ -149,9 +149,57 @@ export function systemTab() {
 
   function buildScreen() {
     const p = h("div");
-    p.appendChild(row(field("Game width (px)", nIn(s, "screenWidth", 384, 3840)),
-      field("Game height (px)", nIn(s, "screenHeight", 288, 2160)),
-      field("Screen scale (max zoom)", nIn(s, "screenScale", 0.5, 4, 0.1))));
+    // The shape is not saved: it only fills in the two numbers beside it.
+    const SHAPES = [
+      { v: "816x624", l: "Classic (816 × 624)" },
+      { v: "1152x648", l: "Widescreen (1152 × 648)" },
+      { v: "1280x720", l: "Large widescreen (1280 × 720)" },
+      { v: "own", l: "My own size" },
+    ];
+    const sizeRow = h("div");
+    const drawSize = () => {
+      const now = s.screenWidth + "x" + s.screenHeight;
+      const pick = { v: SHAPES.some((o) => o.v === now) ? now : "own" };
+      const shape = sel(pick, "v", SHAPES, () => {
+        if (pick.v === "own") return;
+        [s.screenWidth, s.screenHeight] = pick.v.split("x").map(Number);
+        touch();
+        drawSize();
+      });
+      const retell = () => { shape.value = SHAPES.some((o) => o.v === s.screenWidth + "x" + s.screenHeight) ? s.screenWidth + "x" + s.screenHeight : "own"; };
+      const wide = nIn(s, "screenWidth", 384, 3840), tall = nIn(s, "screenHeight", 288, 2160);
+      wide.addEventListener("input", retell);
+      tall.addEventListener("input", retell);
+      sizeRow.replaceChildren(row(field("Screen shape", shape), field("Game width (px)", wide), field("Game height (px)", tall)));
+    };
+    drawSize();
+    p.appendChild(sizeRow);
+    p.appendChild(h("div", { class: "dim" }, "Most monitors are widescreen. A wider game shows more of the map and leaves smaller bars at the sides."));
+    p.appendChild(h("div", { class: "subhead" }, "Bigger windows and full screen"));
+    const HINTS: Record<string, string> = {
+      fit: "The picture grows with the window and is never stretched. Where the shapes differ, there are dark bars.",
+      wide: "No bars at the sides: a wider window shows more of the map there. Players may see things you placed just off the screen. Pictures from events stay in the middle.",
+      whole: "The picture grows in whole steps (2×, 3×), so every pixel is a perfect square. Expect bars between the steps.",
+      limit: "The picture stops growing at the size you set here, with bars around it.",
+    };
+    const fitRow = h("div");
+    const drawFit = () => {
+      const f = HINTS[s.screenFit] ? s.screenFit : (s.screenFit = "fit");
+      const how = field("In a bigger window", sel(s, "screenFit", [
+        { v: "fit", l: "Fill the window" },
+        { v: "wide", l: "Fill it and show more at the sides" },
+        { v: "whole", l: "Whole steps (sharpest pixels)" },
+        { v: "limit", l: "Stop at a set size" },
+      ], drawFit));
+      fitRow.replaceChildren(
+        f === "limit" ? row(how, field("Biggest size (×)", nIn(s, "screenScale", 0.5, 8, 0.1))) : row(how),
+        h("div", { class: "dim" }, HINTS[f]));
+    };
+    drawFit();
+    p.appendChild(fitRow);
+    p.appendChild(ticks(tick("Start in full screen", chk(s, "startFullscreen"),
+      "Exported games fill the screen from the player's first key press or click. F11 or Alt+Enter switches at any time, also in a playtest.")));
+    p.appendChild(h("div", { class: "subhead" }, "Room for windows and menus"));
     p.appendChild(row(field("UI area width (0 = full)", nIn(s, "uiWidth", 0, 3840)),
       field("UI area height (0 = full)", nIn(s, "uiHeight", 0, 2160))));
     p.appendChild(h("div", { class: "dim" }, "The UI area centres message windows and menus inside the game screen — useful on very wide screens. Changes apply on the next playtest."));

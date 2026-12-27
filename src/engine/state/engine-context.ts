@@ -25,6 +25,9 @@ export const ctx: any = {
   // screen size (overridden at boot from system.screenWidth/Height)
   SCREEN_W: 0,
   SCREEN_H: 0,
+  // How far a game shown wider than its own size (screen.ts) starts to the left
+  // of it, in game pixels. Pictures an author placed by hand move over by this.
+  wideShift: 0,
   // scene flags
   scene: "boot", // boot | title | map | battle | gameover
   menuOpen: false,

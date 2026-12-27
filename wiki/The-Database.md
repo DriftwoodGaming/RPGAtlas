@@ -97,8 +97,10 @@ Game-wide presentation and rules. This tab is worth a careful look:
 | Setting | Effect |
 |---|---|
 | **Game Title** | Shown to players; used as the export filename |
-| **Screen width / height** | The game's resolution |
-| **UI area size & screen scale** | How big the playfield and interface are |
+| **Screen shape, game width / height** | The game's resolution. Pick a classic or widescreen shape, or type your own size |
+| **In a bigger window** | **Fill the window** (never stretched, bars where the shapes differ), **Fill it and show more at the sides** (a wider window shows more of the map instead of bars), **Whole steps** (2×, 3×: every pixel a perfect square), or **Stop at a set size** |
+| **Start in full screen** | Exported games fill the screen from the player's first key press or click |
+| **UI area size** | Keeps message windows and menus inside a smaller area in the middle of the screen |
 | **Message & menu fonts, font size** | Typography for all windows |
 | **Window color & opacity** | The shared color and transparency of Show Text boxes and menus |
 | **System sounds & music themes** | Remappable cursor/confirm/cancel sounds and default music |

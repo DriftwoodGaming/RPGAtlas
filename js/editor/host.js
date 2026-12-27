@@ -29,9 +29,9 @@ export async function gameExportWrite(bytes) {
   return invoke("game_export_write");
 }
 
-/** Open (or focus) the native play-test window. */
-export function openPlaytest() {
-  return invoke("open_playtest");
+/** Open (or focus) the native play-test window, in the shape of the game. */
+export function openPlaytest(width, height) {
+  return invoke("open_playtest", { width, height });
 }
 
 /**

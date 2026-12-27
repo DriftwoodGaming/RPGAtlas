@@ -41,6 +41,7 @@ import {
 import { getFormula, mzDamageValue, mzHitRoll } from "../../shared/formula.js";
 import { useItemOn, iconEntryHtml, bar } from "./menus.js";
 import { gaugeColors, motionReduced } from "../state/player-options.js";
+import { STAGE_RESIZED } from "../screen.js";
 import { inputPromptGlyph } from "../input.js";
 import { createBattleFx } from "./battle-fx.js";
 import { skillSound, weaponSound } from "../../shared/sound-picks.js";
@@ -2686,6 +2687,7 @@ export const Battle: any = {
     try {
       refreshStates(); // fills the party strip, so the ground's edge is known
       placeFighters();
+      window.addEventListener(STAGE_RESIZED, placeFighters);
       await say("Enemies appear!", 700);
       // M3·C: first-strike / surprise announcements (mzBattleFlow only).
       if (preemptive) await say("You caught them off guard!", 700);
@@ -2942,6 +2944,7 @@ export const Battle: any = {
         // M3·B: buffs are battle-scoped (MZ removes all buffs at battle end).
         delete a.buffs;
       }
+      window.removeEventListener(STAGE_RESIZED, placeFighters);
       win.remove();
       ctx.scene = prevScene;
       if (result !== "lose") {

@@ -462,10 +462,14 @@ export function createThreeRenderer(): any {
     "}";
   const BRIGHT_FS =
     "precision mediump float;\n" +
-    "in vec2 vUV; uniform sampler2D uTex; uniform float uThreshold;\n" +
+    "in vec2 vUV; uniform sampler2D uTex; uniform float uThreshold; uniform vec2 uSpread;\n" +
     "out vec4 outColor;\n" +
     "void main() {\n" +
     "  vec3 c = texture(uTex, vUV).rgb;\n" +
+    // A detailed picture has more pixels than one look takes in: average four,
+    // or bright specks flicker in and out as the camera moves.
+    "  if (uSpread.x > 0.0) c = 0.25 * (texture(uTex, vUV + uSpread).rgb + texture(uTex, vUV - uSpread).rgb\n" +
+    "    + texture(uTex, vUV + vec2(uSpread.x, -uSpread.y)).rgb + texture(uTex, vUV + vec2(-uSpread.x, uSpread.y)).rgb);\n" +
     "  outColor = vec4(max(c - uThreshold, 0.0) / (1.0 - min(uThreshold, 0.99)), 1.0);\n" +
     "}";
   const BLUR_FS =
@@ -841,11 +845,14 @@ export function createThreeRenderer(): any {
     rt = null;
   }
 
-  function ensureTargets(w: number, h: number, fxaa = false) {
-    if (rt && rt.w === w && rt.h === h && rt.fx === fxaa) return;
+  /** `w` x `h` is the size of the picture in pixels, `gw` x `gh` in game pixels.
+   *  Blur, bloom and shading work at half the game's size however detailed the
+   *  picture is, so they look the same in every window. */
+  function ensureTargets(w: number, h: number, gw: number, gh: number, fxaa = false) {
+    const hw = Math.max(1, gw >> 1),
+      hh = Math.max(1, gh >> 1);
+    if (rt && rt.w === w && rt.h === h && rt.hw === hw && rt.hh === hh && rt.fx === fxaa) return;
     freeTargets();
-    const hw = Math.max(1, w >> 1),
-      hh = Math.max(1, h >> 1);
     rt = {
       w, h, hw, hh, fx: fxaa,
       scene: makeTarget(w, h, true),
@@ -866,7 +873,7 @@ export function createThreeRenderer(): any {
   postGeo.setAttribute("position", postPos); // vertex count (see batchGeometry)
   postGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
 
-  const brightU = { uTex: { value: null as any }, uThreshold: { value: 0 } };
+  const brightU = { uTex: { value: null as any }, uThreshold: { value: 0 }, uSpread: { value: new Float32Array(2) } };
   const blurU = { uTex: { value: null as any }, uDir: { value: new Float32Array(2) } };
   const compU = {
     uScene: { value: null as any },
@@ -936,7 +943,7 @@ export function createThreeRenderer(): any {
         if (!gameCanvas || !gameCanvas.parentNode) return (ok = false);
         cv = document.createElement("canvas");
         cv.id = "glcanvas";
-        cv.style.cssText = "position:absolute;inset:0;z-index:0;image-rendering:pixelated";
+        cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;z-index:0;image-rendering:pixelated";
         gameCanvas.parentNode.insertBefore(cv, gameCanvas);
       }
       renderer = new THREE.WebGLRenderer({
@@ -2471,7 +2478,9 @@ export function createThreeRenderer(): any {
   // look-at target reuses them so the 3D camera tracks like the 2D one.
   // sprites: [{canvas, rx, ry, pr}] in tile coords; pr 0|1|2 = below/same/above.
   /** `extra.look` is for the editor only: "sharp" leaves out the blur, "plain"
-   *  also leaves out fog, vignette and colour, so a dark map can be worked on. */
+   *  also leaves out fog, vignette and colour, so a dark map can be worked on.
+   *  `extra.detail` draws that many pixels per game pixel each way (1 = as ever),
+   *  for a game shown bigger than its own size. The view itself stays the same. */
   function renderFrame(w: number, h: number, camX: number, camY: number, sprites: any[], extra: any) {
     if (!extra || !extra.look) return drawFrame(w, h, camX, camY, sprites, extra);
     const own = cfg;
@@ -2487,10 +2496,13 @@ export function createThreeRenderer(): any {
     if (!ok || !renderer || !gl || gl.isContextLost()) return null;
     extra = extra || {};
     const r = renderer;
-    if (sizedW !== w || sizedH !== h) {
-      r.setSize(w, h, false); // sets canvas width/height; CSS stays the host's
-      sizedW = w;
-      sizedH = h;
+    const detail = Math.max(1, Math.min(4, Number(extra.detail) || 1));
+    const pw = Math.round(w * detail),
+      ph = Math.round(h * detail);
+    if (sizedW !== pw || sizedH !== ph) {
+      r.setSize(pw, ph, false); // sets canvas width/height; CSS stays the host's
+      sizedW = pw;
+      sizedH = ph;
     }
 
     const tiltDeg = Math.min(89, Math.max(25, extra.tilt != null ? Number(extra.tilt) : cfg.tilt));
@@ -2563,8 +2575,8 @@ export function createThreeRenderer(): any {
     // emissive glow engagement (full at pitch black, zero at default ambient),
     // and the water shader's screen size for its reflection lookup.
     U.uTime.value = (Number(extra.t) || 0) / 60;
-    U.uScreen.value[0] = w;
-    U.uScreen.value[1] = h;
+    U.uScreen.value[0] = pw;
+    U.uScreen.value[1] = ph;
     // Stage D: day/night — the hour drives the sun's position, a tinted &
     // scaled ambient (folded into uAmbTint), sun-shadow strength, and the
     // emissive glow below. Everything derives from extra.timeOfDay, which the
@@ -2700,7 +2712,9 @@ export function createThreeRenderer(): any {
       cfg.bloom > 0 || cfg.dof > 0 || cfg.ssao > 0 || cfg.aces || cfg.vignette > 0 ||
       !!cfg.grade || cfg.fxaa;
     if (post) {
-      ensureTargets(w, h, cfg.fxaa);
+      ensureTargets(pw, ph, w, h, cfg.fxaa);
+      brightU.uSpread.value[0] = detail > 1 ? 0.5 / w : 0;
+      brightU.uSpread.value[1] = detail > 1 ? 0.5 / h : 0;
       r.setRenderTarget(rt!.scene);
     } else {
       r.setRenderTarget(null);
@@ -2777,8 +2791,8 @@ export function createThreeRenderer(): any {
       r.render(compScene, camera);
       if (cfg.fxaa) { // final edge-blended resolve to the canvas
         fxaaU.uTex.value = rt!.post!.texture;
-        fxaaU.uInvSize.value[0] = 1 / w;
-        fxaaU.uInvSize.value[1] = 1 / h;
+        fxaaU.uInvSize.value[0] = 1 / pw;
+        fxaaU.uInvSize.value[1] = 1 / ph;
         r.setRenderTarget(null);
         r.render(fxaaScene, camera);
       }

@@ -38,7 +38,7 @@ import {
   sanitizeEquipment,
 } from "./state/game-state.js";
 import { applyWindowTone } from "./state/window-tone.js";
-import { styleStage } from "../shared/stage-style.js";
+import { applyScreenSettings, initScreen } from "./screen.js";
 import {
   applyColorAssist,
   applyMotionClass,
@@ -220,23 +220,6 @@ function loadProject(): any {
   return DataDefaults.newProject();
 }
 
-function fitStage(): void {
-  const sw = window.innerWidth / ctx.SCREEN_W,
-    sh = window.innerHeight / ctx.SCREEN_H;
-  const maxScale = (ctx.proj && Number(ctx.proj.system.screenScale)) || 1.6;
-  const sc = Math.min(sw, sh, maxScale);
-  ctx.stage.style.transform = "translate(-50%,-50%) scale(" + sc + ")";
-}
-
-// Apply System-tab presentation settings: screen size, UI area, fonts,
-// base font size, window opacity, and window color (via CSS variables play.css reads).
-function applyScreenSettings(): void {
-  const { width, height } = styleStage(ctx.stage, ctx.uiLayer, ctx.proj.system);
-  ctx.SCREEN_W = ctx.canvas.width = width;
-  ctx.SCREEN_H = ctx.canvas.height = height;
-  ctx.g2d.imageSmoothingEnabled = false;
-}
-
 async function boot(): Promise<void> {
   ctx.stage = document.getElementById("stage");
   ctx.canvas = document.getElementById("gamecanvas");
@@ -302,12 +285,11 @@ async function boot(): Promise<void> {
   applyMotionClass();
   applyColorAssist();
   watchMotionPreference();
-  window.addEventListener("resize", fitStage);
   // touch/click-to-move (Phase 5): taps on the map canvas path the player
   ctx.canvas.addEventListener("pointerdown", (ev: any) => {
     if (ev.button === 0) handleMapTap(ev.clientX, ev.clientY);
   });
-  fitStage();
+  initScreen();
   initTouchControls();
   Assets.registerCustomChars(ctx.proj.customChars);
   // Device asset library (Phase 6): the playtest player resolves the same

@@ -39,6 +39,7 @@ import { equipScene } from "./menu-equip.js";
 import { statusScene } from "./menu-status.js";
 import { actionLabel } from "../input.js";
 import { refreshTouchControls } from "../touch-controls.js";
+import { canFullscreen, fitStage, isFullscreen, setFullscreen } from "../screen.js";
 import {
   audioVol,
   setOptAudio,
@@ -318,12 +319,13 @@ export async function optionsMenu(): Promise<void> {
       choiceRow("Touch Buttons", [["Auto", "auto"], ["On", "on"], ["Off", "off"]],
         () => ctx.playerOptions.touchControls || "auto",
         (v: any) => { setOpt("touchControls", v); refreshTouchControls(); }),
-      choiceRow("Fullscreen", [["Off", false], ["On", true]],
-        () => !!document.fullscreenElement,
-        (v: any) => {
-          if (v) document.documentElement.requestFullscreen().catch(() => {});
-          else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-        }),
+      ...(canFullscreen() ? [choiceRow("Fullscreen", [["Off", false], ["On", true]], isFullscreen, setFullscreen)] : []),
+      choiceRow("Picture Size", [["Automatic", "auto"], ["Fill Screen", "fit"], ["Sharp Pixels", "whole"], ["Original", "original"]],
+        () => ctx.playerOptions.pictureSize || "auto",
+        (v: any) => { setOpt("pictureSize", v); fitStage(); }),
+      choiceRow("3D Detail", [["Automatic", "auto"], ["High", "high"], ["Low", "low"]],
+        () => ctx.playerOptions.pictureDetail || "auto",
+        (v: any) => setOpt("pictureDetail", v)),
       { label: "Controls", nav: true },
       { label: "Back", nav: true },
     ];

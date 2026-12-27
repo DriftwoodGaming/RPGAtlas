@@ -24,7 +24,8 @@ about 10 MB bigger than the web page, because it brings its own window program a
 
 - They **don't install anything**. The Windows game opens in its own window; the web versions need a
   modern browser.
-- In the Windows game, **F11** or **Alt+Enter** fills the screen.
+- **F11** or **Alt+Enter** fills the screen, and the game remembers it for next time. To start every
+  player that way, tick **Start in full screen** in Database ▸ System ▸ Screen.
 - **Save slots** (the game has three) stay on the **player's own computer**. The Windows game has its own
   place for them; the web versions use the player's browser.
 - **Keep your game's title** once people are playing. Saves are found by title, so a renamed game starts

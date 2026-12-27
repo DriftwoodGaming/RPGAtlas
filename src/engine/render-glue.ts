@@ -30,6 +30,7 @@ import {
 import { bushAt } from "./scenes/tile-behavior.js";
 import { updateHud } from "./hud.js";
 import { drawPresentation } from "./scenes/presentation-runtime.js";
+import { hdDetail } from "./screen.js";
 import { cameraView, hdIsLive, mapLens, mapTilt, screenPlacer, type Placer } from "./camera.js";
 import { buildLights } from "../shared/blocks.js";
 import { flatPieces } from "./flat-pieces.js";
@@ -47,6 +48,12 @@ export async function render(): Promise<void> {
   if (!ctx.g2d) return;
   updateHud(); // minimap + quest tracker (Phase 5; hides itself off-map)
   if (ctx.scene === "title" || ctx.scene === "gameover") return; // backdrop persists
+  // The title picture is drawn finer than the game's own pixels (title.ts).
+  if (ctx.canvas.width !== ctx.SCREEN_W) {
+    ctx.canvas.width = ctx.SCREEN_W;
+    ctx.canvas.height = ctx.SCREEN_H;
+    ctx.g2d.imageSmoothingEnabled = false;
+  }
   // hdActive is cached per map-load; if the GL context is lost mid-map, fall
   // back to the Canvas 2D path for as long as the loss lasts instead of
   // freezing on the last GL frame (Renderer recovers hdActive's underlying
@@ -180,6 +187,7 @@ export async function render(): Promise<void> {
       lights,
       zoom,
       lens: mapLens(),
+      detail: hdDetail(),
       shakeX,
       shakeY,
       ambient,

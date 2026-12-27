@@ -132,11 +132,41 @@ fn playtest_boot_target(current: tauri::Url) -> Option<tauri::Url> {
     }
 }
 
+/// The size (in logical pixels) for a playtest window showing a `width` x `height`
+/// game: the game's own, or smaller in the same shape when the screen is smaller.
+fn playtest_size(width: f64, height: f64, screen: (f64, f64)) -> (f64, f64) {
+    // Leave room for the title bar and the taskbar.
+    let fit = (screen.0 * 0.95 / width).min(screen.1 * 0.88 / height).min(1.0);
+    ((width * fit).floor(), (height * fit).floor())
+}
+
+/// The game size the playtest window was last opened for (it is built at 816 x 624).
+struct PlaytestShape(std::sync::Mutex<(u32, u32)>);
+
+/// Give the playtest window the shape of the game, when that is not the shape it
+/// had last time: a window the user has resized stays the way they like it.
+fn shape_playtest(app: &tauri::AppHandle, window: &tauri::WebviewWindow, width: u32, height: u32) {
+    let shape = app.state::<PlaytestShape>();
+    let Ok(mut last) = shape.0.lock() else { return };
+    if *last == (width, height) || width < 100 || height < 100 {
+        return;
+    }
+    *last = (width, height);
+    if window.is_maximized().unwrap_or(false) || window.is_fullscreen().unwrap_or(false) {
+        return;
+    }
+    let Ok(Some(monitor)) = window.current_monitor() else { return };
+    let screen = monitor.size().to_logical::<f64>(monitor.scale_factor());
+    let (w, h) = playtest_size(f64::from(width), f64::from(height), (screen.width, screen.height));
+    let _ = window.set_size(tauri::LogicalSize::new(w, h));
+    let _ = window.center();
+}
+
 /// Open (or focus) the play-test window, pointed at the bundled play.html.
 /// localStorage is shared across windows of the same origin, so the player
 /// reads the project the editor just autosaved.
 #[tauri::command]
-fn open_playtest(app: tauri::AppHandle) -> Result<(), String> {
+fn open_playtest(app: tauri::AppHandle, width: Option<u32>, height: Option<u32>) -> Result<(), String> {
     // The play-test window is declared in tauri.conf.json and created at startup
     // (hidden), parked on the script-free idle page so no game boots — and no
     // music plays — until asked. Building a window on demand from inside a
@@ -155,6 +185,7 @@ fn open_playtest(app: tauri::AppHandle) -> Result<(), String> {
         Some(play) => playtest.navigate(play).map_err(|e| e.to_string())?,
         None => playtest.reload().map_err(|e| e.to_string())?,
     }
+    shape_playtest(&app, &playtest, width.unwrap_or(816), height.unwrap_or(624));
     playtest.show().map_err(|e| e.to_string())?;
     playtest.set_focus().map_err(|e| e.to_string())?;
     Ok(())
@@ -540,6 +571,7 @@ pub fn run() {
         }))
         .manage(launch::LaunchState::new(initial_launch))
         .manage(game_export::Incoming::default())
+        .manage(PlaytestShape(std::sync::Mutex::new((816, 624))))
         .plugin(tauri_plugin_dialog::init())
         .on_window_event(|window, event| {
             match (window.label(), event) {
@@ -617,6 +649,14 @@ pub fn run() {
 
 #[cfg(test)]
 mod playtest_nav_tests {
+    #[test]
+    fn the_window_takes_the_shape_of_the_game_and_fits_the_screen() {
+        assert_eq!(super::playtest_size(816.0, 624.0, (1920.0, 1080.0)), (816.0, 624.0));
+        let (w, h) = super::playtest_size(2560.0, 1440.0, (1920.0, 1080.0));
+        assert!(w <= 1920.0 * 0.95 && h <= 1080.0 * 0.88);
+        assert!((w / h - 16.0 / 9.0).abs() < 0.01);
+    }
+
     use super::*;
 
     fn url(s: &str) -> tauri::Url {
