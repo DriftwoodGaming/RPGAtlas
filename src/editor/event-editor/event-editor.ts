@@ -357,6 +357,7 @@ import { poseOf } from "../../shared/event-page";
         h("div", { class: "prop-rows" },
           tick("Enabled", chk(pg.combat, "enabled"), "The player can fight this event right on the map."),
           propRow("Enemy", sel(pg.combat, "enemyId", dbOpts(S.proj.enemies, "(none)"))),
+          tick("Rewards", chk(pg.combat, "rewards"), "Beating it gives the enemy's EXP, gold and drops, just like a battle."),
           h("div", { class: "subhead" }, "Enemy AI"),
           propRow("AI", sel(pg.combat, "ai", RA.ACTION_COMBAT_AI || [{ v: "none", l: "None" }])),
           propRow("HP override", nIn(pg.combat, "hp", 0, 9999)),

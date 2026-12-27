@@ -30,7 +30,7 @@ import {
 import { bushAt } from "./scenes/tile-behavior.js";
 import { updateHud } from "./hud.js";
 import { drawPresentation } from "./scenes/presentation-runtime.js";
-import { cameraView, hdIsLive } from "./camera.js";
+import { cameraView, hdIsLive, mapTilt, screenPlacer, type Placer } from "./camera.js";
 import { buildLights } from "../shared/blocks.js";
 import { flatPieces } from "./flat-pieces.js";
 import { VariantCache } from "../shared/variant-cache.js";
@@ -149,6 +149,7 @@ export async function render(): Promise<void> {
           const base = bushy
             ? bushFadedFrame(idx, d.dir, frame)
             : Assets.charFrameCanvas(idx, d.dir, frame);
+          if (struck(d)) return hitFrame(base);
           const alpha = entityAlpha(d);
           return alpha < 1 ? fadedFrame(base, alpha) : base;
         })(),
@@ -174,8 +175,6 @@ export async function render(): Promise<void> {
     }
     const ambient =
       ctx.map.hd2d && ctx.map.hd2d.ambient != null ? Number(ctx.map.hd2d.ambient) : 0.45;
-    const tilt =
-      ctx.map.hd2d && ctx.map.hd2d.tilt != null ? Number(ctx.map.hd2d.tilt) : 50;
     await Renderer.renderFrame(ctx.SCREEN_W, ctx.SCREEN_H, camX, camY, sprites, {
       focus: { rx: pix, ry: piy },
       lights,
@@ -183,7 +182,7 @@ export async function render(): Promise<void> {
       shakeX,
       shakeY,
       ambient,
-      tilt,
+      tilt: mapTilt(),
       tilePassable,
       t: ctx.globalT, // renderer animations (water waves etc.) key off the engine tick
       timeOfDay: G.timeOfDay == null ? 12 : G.timeOfDay,
@@ -228,6 +227,10 @@ export async function render(): Promise<void> {
         for (const sx of charXs(Math.round(ip(d.prx, d.rx) * TILE - camX))) {
           if (bushy) drawCharBush(g, idx, d.dir, frame, sx, sy);
           else Assets.drawChar(g, idx, d.dir, frame, sx, sy);
+          if (struck(d) && idx >= 0) {
+            const hit = hitFrame(Assets.charFrameCanvas(idx, d.dir, frame));
+            g.drawImage(hit, sx, sy + TILE - hit.height);
+          }
         }
       }
       if (alpha < 1) g.restore();
@@ -236,15 +239,18 @@ export async function render(): Promise<void> {
     drawBuf(ctx.upperBuf);
     g.restore();
   }
-  drawMapCombatOverlay(ctx.g2d, camX, camY, shakeX, shakeY, alpha, pix, piy);
+  // Everything painted over the map finds its place through this, so it stays on
+  // its character in the tilted HD-2D view too.
+  const place = screenPlacer(camX, camY, hdLive, shakeX, shakeY);
+  drawMapCombatOverlay(ctx.g2d, place, pix, piy);
   // MP4·A: name tags + social bubbles float above remote players (both render
   // paths, since they paint on the 2D overlay). No-op in solo (no remotes).
   if (ctx.scene === "map" && remotePlayers.length)
-    drawRemotePresence(ctx.g2d, remotePlayers, camX, camY, ctx.cameraZoom, shakeX, shakeY, alpha);
+    drawRemotePresence(ctx.g2d, remotePlayers, place, alpha);
   // Presentation layer (Project Compass M2·A): pictures, screen tint, balloons,
   // timer HUD — painted onto the 2D canvas over the map (works in HD + 2D),
   // below the screen flash. Map scene only.
-  if (ctx.scene === "map") drawPresentation(ctx.g2d, camX, camY, TILE);
+  if (ctx.scene === "map") drawPresentation(ctx.g2d, place, TILE);
   if (ctx.flashTimer > 0) {
     const decay = ctx.flashTimer / (ctx.flashDuration || 15);
     ctx.g2d.save();
@@ -276,19 +282,23 @@ const PRESENCE_BUBBLE_TICKS = 150;
  *  always-on social layer (D4). Called only when at least one remote player
  *  stands on this map — never in solo. */
 function drawRemotePresence(
-  g: any, remotes: any[], camX: any, camY: any, zoom: any, shakeX: any, shakeY: any, alpha: any,
+  g: any, remotes: any[], place: Placer, alpha: any,
 ): void {
   const ipc = (pv: any, cv: any) => (pv == null ? cv : pv + (cv - pv) * alpha);
   const now = ctx.globalT;
+  const zoom = ctx.cameraZoom;
   g.save();
-  g.translate(Math.round(shakeX), Math.round(shakeY));
-  g.scale(zoom, zoom);
-  g.translate(-camX, -camY);
   g.textAlign = "center";
   g.textBaseline = "alphabetic";
   for (const rp of remotes) {
-    const cx = (ipc(rp.prx, rp.rx) + 0.5) * TILE;
-    const headY = ipc(rp.pry, rp.ry) * TILE - 6; // just above the sprite's head
+    const who = { rx: ipc(rp.prx, rp.rx), ry: ipc(rp.pry, rp.ry) };
+    const cx = (who.rx + 0.5) * TILE;
+    const headY = who.ry * TILE - 6; // just above the sprite's head
+    const at = place(cx, headY, who);
+    g.save();
+    g.translate(at.x, at.y);
+    g.scale(zoom, zoom);
+    g.translate(-cx, -headY);
     // Social bubble (emote / say). MP9·A: a muted player's chatter is not drawn
     // on THIS device (mute is instant + client-local, D4); a preset-say resolves
     // to its authored phrase. A fresh bubble wins; free text over an emote token.
@@ -305,6 +315,7 @@ function drawRemotePresence(
       g.fillStyle = "#ffffff";
       g.fillText(rp.name, cx, headY - 1);
     }
+    g.restore();
   }
   g.restore();
   g.globalAlpha = 1;
@@ -408,6 +419,19 @@ function entityAlpha(d: any): number {
  *  per sprite, so the fade is baked in the way bushFadedFrame bakes its own. */
 function fadedFrame(src: any, alpha: number): any {
   return fadedFrames.get(src, "a" + Math.round(alpha * 255), () => makeFadedFrame(src, alpha));
+}
+/** Did the player's sword just hit this one? */
+const struck = (d: any): boolean => !!(d.combat && d.combat.hurtFlash > 0);
+/** The same frame lit up nearly white, for the moment a sword lands. */
+function hitFrame(src: any): any {
+  return fadedFrames.get(src, "hit", () => {
+    const c = makeFadedFrame(src, 1);
+    const g = c.getContext("2d")!;
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle = "rgba(255,255,255,0.7)";
+    g.fillRect(0, 0, c.width, c.height);
+    return c;
+  });
 }
 function makeFadedFrame(src: any, alpha: number): any {
   const c = document.createElement("canvas");

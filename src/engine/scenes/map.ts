@@ -37,7 +37,7 @@ import { UIStack } from "../ui-stack.js";
 import { Interp } from "../interpreter/interp.js";
 import { Plugins } from "../plugin-runtime.js";
 import { updateZonePresence, seedZonePresence, zoneEncounterPool, mapHasZones } from "./zone-runtime.js";
-import { cameraView, hdIsLive } from "../camera.js";
+import { cameraView, hdIsLive, mapTilt } from "../camera.js";
 import { makeCam, pickTile } from "../../shared/hd-camera.js";
 import { buildGridOf, coverAt } from "../../shared/blocks.js";
 import { pickMap, screenRay } from "../../shared/build-pick.js";
@@ -823,8 +823,7 @@ function tileAtScreen(sx: number, sy: number): { x: number; y: number } | null {
   const { camX, camY, loopH, loopV } = cameraView(p.rx, p.ry, hd);
   let tile: { x: number; y: number } | null;
   if (hd) {
-    const tilt = m.hd2d && m.hd2d.tilt != null ? Number(m.hd2d.tilt) : 50;
-    const cam = makeCam(camX, camY, ctx.SCREEN_W, ctx.SCREEN_H, ctx.cameraZoom, tilt);
+    const cam = makeCam(camX, camY, ctx.SCREEN_W, ctx.SCREEN_H, ctx.cameraZoom, mapTilt());
     if (buildGridOf(m)) { // 3D pieces: whatever solid the tap really landed on
       const hit = pickMap(m, screenRay(cam, sx, sy, TILE));
       return hit && { x: hit.x, y: hit.y };

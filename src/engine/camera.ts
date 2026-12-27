@@ -7,7 +7,7 @@
 
 import { Assets } from "../shared/deps.js";
 import { Renderer } from "../renderer/index.js";
-import { edgeClamp } from "../shared/hd-camera.js";
+import { edgeClamp, keepInView, makeCam, projectToScreen } from "../shared/hd-camera.js";
 import { ctx } from "./state/engine-context.js";
 import { scrollOffsetPx } from "./scenes/presentation-runtime.js";
 
@@ -43,9 +43,49 @@ export function cameraView(px: number, py: number, hdLive: boolean): CameraView 
   const loopV = !hdLive && !!(map.loop && map.loop.v);
   const rawCamX = px * TILE + TILE / 2 - viewW / 2 + scr.x;
   const rawCamY = py * TILE + TILE / 2 - viewH / 2 + scr.y;
-  return {
-    camX: loopH ? rawCamX : edgeClamp(rawCamX, map.width * TILE, viewW),
-    camY: loopV ? rawCamY : edgeClamp(rawCamY, map.height * TILE, viewH),
-    viewW, viewH, loopH, loopV,
+  let camX = loopH ? rawCamX : edgeClamp(rawCamX, map.width * TILE, viewW);
+  let camY = loopV ? rawCamY : edgeClamp(rawCamY, map.height * TILE, viewH);
+  if (hdLive) {
+    // Keep the player in sight (or the spot a Scroll Map command looks at).
+    const lookX = Math.max(0, Math.min(px + scr.x / TILE, map.width - 1));
+    const lookY = Math.max(0, Math.min(py + scr.y / TILE, map.height - 1));
+    ({ camX, camY } = keepInView(camX, camY, ctx.SCREEN_W, ctx.SCREEN_H, ctx.cameraZoom, mapTilt(), {
+      x: (lookX + 0.5) * TILE, z: feetLine(lookY, TILE),
+      ground: groundPx(lookX, lookY, TILE), tall: TILE, half: TILE / 2,
+    }));
+  }
+  return { camX, camY, viewW, viewH, loopH, loopV };
+}
+
+/** The current map's camera tilt in the HD-2D view. */
+export function mapTilt(): number {
+  const hd2d = ctx.map && ctx.map.hd2d;
+  return hd2d && hd2d.tilt != null ? Number(hd2d.tilt) : 50;
+}
+/** Where a character's feet are, 8px above the bottom of their tile. */
+const feetLine = (ry: number, TILE: number): number => (ry + 1) * TILE - 8;
+const groundPx = (rx: number, ry: number, TILE: number): number => (Renderer.groundHeight ? Renderer.groundHeight(rx, ry) * TILE : 0);
+
+/** Turns a point beside a character into a point on the screen; `k` is how big
+ *  one map pixel looks there. */
+export type Placer = (wx: number, wy: number, who: { rx: number; ry: number }) => { x: number; y: number; k: number };
+
+/** Where things drawn over the map belong: hit numbers, sword swings, name tags,
+ *  balloons, map animations. (wx, wy) is a point on the flat map, in map pixels.
+ *  In the HD-2D view it is part of an upright picture standing where `who` stands. */
+export function screenPlacer(camX: number, camY: number, hdLive: boolean, shakeX = 0, shakeY = 0): Placer {
+  const zoom = ctx.cameraZoom || 1;
+  if (!hdLive) {
+    const sx = Math.round(shakeX), sy = Math.round(shakeY);
+    return (wx, wy) => ({ x: (wx - camX) * zoom + sx, y: (wy - camY) * zoom + sy, k: zoom });
+  }
+  const TILE = Assets.TILE;
+  const cam = makeCam(camX + shakeX / zoom, camY + shakeY / zoom, ctx.SCREEN_W, ctx.SCREEN_H, zoom, mapTilt());
+  return (wx, wy, who) => {
+    const z = feetLine(who.ry, TILE);
+    const y = groundPx(who.rx, who.ry, TILE) + z - wy;
+    const at = projectToScreen(cam, [wx, y, z]);
+    if (!at.visible) return { x: -9999, y: -9999, k: zoom };
+    return { x: at.sx, y: at.sy, k: projectToScreen(cam, [wx + 1, y, z]).sx - at.sx };
   };
 }

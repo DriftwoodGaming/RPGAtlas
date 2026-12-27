@@ -117,6 +117,7 @@ Event pages can also act as real-time map enemies. In the page's **Action Combat
 
 - Turn **Enabled** on.
 - Pick an **Enemy** from the Database. HP 0 uses that enemy's database HP.
+- Tick **Rewards** to pay the enemy's EXP, gold and drops when it is beaten, just like a battle.
 - Pick an **AI** behavior. **None** keeps the normal event movement; **Chase player** makes the
   enemy close distance when the player is nearby.
 - Set optional **Touch damage**, **Knockback**, and **Invuln frames**.

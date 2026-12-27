@@ -1569,6 +1569,8 @@ export interface ActionCombat {
   knockbackTiles: number;
   invulnFrames: number;
   defeatSelfSwitch: "" | "A" | "B" | "C" | "D" | string;
+  /** Beating it pays the enemy's EXP, gold and drops. Absent = pays nothing. */
+  rewards?: boolean;
 }
 
 // ---- Atlas Graph (Phase 4): node-based visual scripting IR ----

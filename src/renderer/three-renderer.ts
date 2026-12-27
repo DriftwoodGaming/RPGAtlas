@@ -2799,5 +2799,5 @@ export function createThreeRenderer(): any {
     };
   }
 
-  return { available, setMap, updateLowerCells, updateTiles, updatePieces, renderFrame, releaseSprite, isLost, stats };
+  return { available, setMap, updateLowerCells, updateTiles, updatePieces, renderFrame, releaseSprite, isLost, stats, groundHeight: sampleH };
 }

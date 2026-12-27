@@ -128,6 +128,33 @@ export function screenToPlane(
   return { wx: cam.eye[0] + dir[0] * t, wz: cam.eye[2] + dir[2] * t };
 }
 
+/** Nudge a camera so that someone standing at (x, z) stays in the picture. In a
+ *  tilted view the front of the map is wider than the screen, so a camera that
+ *  stops at the map's edges would let them walk out of sight in the corners.
+ *  All in map pixels: `ground` is the height they stand at, `tall` and `half`
+ *  their height and half their width. */
+export function keepInView(
+  camX: number, camY: number, w: number, h: number, zoom: number, tiltDeg: number,
+  who: { x: number; z: number; ground: number; tall: number; half: number },
+): { camX: number; camY: number } {
+  let cam = makeCam(camX, camY, w, h, zoom, tiltDeg);
+  const head = who.ground + who.tall;
+  const feetLow = screenToPlane(cam, w / 2, h - 2, who.ground), headLow = screenToPlane(cam, w / 2, h - 2, head);
+  const low = Math.min(feetLow ? feetLow.wz : Infinity, headLow ? headLow.wz : Infinity);
+  const top = screenToPlane(cam, w / 2, 0, head);
+  if (who.z > low) camY += who.z - low;
+  else if (top && top.wz < low && who.z < top.wz) camY += who.z - top.wz;
+  cam = makeCam(camX, camY, w, h, zoom, tiltDeg);
+  // Their head is nearer to the camera than their feet, so it leaves first.
+  const at = projectToScreen(cam, [who.x, head, who.z]);
+  const k = (projectToScreen(cam, [who.x + 1, head, who.z]).sx - at.sx) || 1;
+  const side = who.half * k + 4;
+  if (!at.visible || side * 2 > w) return { camX, camY };
+  if (at.sx < side) camX -= (side - at.sx) / k;
+  else if (at.sx > w - side) camX += (at.sx - (w - side)) / k;
+  return { camX, camY };
+}
+
 /** Where the camera stops along one axis: never past the map's edge. A map
  *  smaller than the screen, such as a little room, sits in the middle. */
 export function edgeClamp(raw: number, mapPx: number, viewPx: number): number {
