@@ -96,6 +96,7 @@ describe("characters", () => {
       const layout = characterLayout(picture(w, h, [[4, 2, w - 8, h - 4]]));
       expect(layout.characters[0].frames).toHaveLength(12);
       expect(layout.characters[0].frames[0]).toEqual({ x: 0, y: 0, w, h });
+      expect(layout.characters[0].waddle).toBe(true); // or it would slide along
     }
   });
   it("splits a sheet of eight faces but not a single face", () => {
