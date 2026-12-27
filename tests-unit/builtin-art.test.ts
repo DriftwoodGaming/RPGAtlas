@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { pieceQuads } from "../src/shared/build-mesh";
+import { pieceQuads, sinkRows } from "../src/shared/build-mesh";
 import { PROP_THEMES, SHELF_GROUPS, propFromTile, shelfItems, standsUp } from "../src/shared/piece-library";
 import { BUILTIN_TILE_KEYS } from "../src/shared/sim/builtin-tile-pass";
 
@@ -44,6 +44,21 @@ describe("built-in tile pictures", () => {
   });
   it("all paint something", () => {
     expect(all.filter((k) => seen(k) < 60)).toEqual([]);
+  });
+  it("stand on the ground in 3D, unless they are drawn hanging or hovering", () => {
+    const rows = (key: string) => {
+      const data = Art.tileCanvas(key, 0).data as Uint8ClampedArray;
+      const alpha = (x: number, y: number) => data[(y * 48 + x) * 4 + 3];
+      let gap = 0;
+      while (gap < 48 && ![...Array(48).keys()].some((x) => alpha(x, 47 - gap) >= 128)) gap++;
+      return { gap, sink: sinkRows(alpha, 48) };
+    };
+    for (const key of ["bush_flower", "anchor", "barrel", "crate", "chest", "oak", "log", "pumpkin", "tent", "lamp_post", "rock_small"]) {
+      const { gap, sink } = rows(key);
+      expect(gap, key).toBeGreaterThan(0);
+      expect(sink, key).toBe(gap);
+    }
+    for (const key of ["icicles", "bunting", "wisp", "lantern_string"]) expect(rows(key).sink, key).toBe(0);
   });
   it("ground pictures cover their whole square", () => {
     expect(all.filter((k) => Art.isGround(k) && seen(k) < 48 * 48)).toEqual([]);

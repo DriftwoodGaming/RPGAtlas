@@ -14,9 +14,11 @@ import { touch } from "../persistence";
 import { listFormTab, nameRefresher } from "./shared";
 import { createBattleFx } from "../../shared/battle-fx";
 import { playAnimation, animDurationTicks } from "../../shared/anim-player";
+import { EFFECTS } from "../../shared/battle-effects";
 import { libraryMetas, resolvePlaybackSheet } from "../../shared/asset-library";
 
 const ITEM_TYPES = [
+  { v: "effect", l: "Painted effect" },
   { v: "particles", l: "Particles" },
   { v: "flash", l: "Flash" },
   { v: "shake", l: "Shake" },
@@ -25,6 +27,7 @@ const ITEM_TYPES = [
   { v: "flipbook", l: "Flipbook" },
 ];
 const TYPE_COLORS: any = {
+  effect: "#ff9a70",
   particles: "#e8a940", flash: "#f0f0b0", shake: "#d87070",
   sound: "#70c8e8", projectile: "#b088e8", flipbook: "#78d890",
 };
@@ -37,6 +40,7 @@ const ANCHOR_OPTS = [
 
 function defaultItem(type: string): any {
   switch (type) {
+    case "effect": return { at: 0, type, effect: "slash" };
     case "flash": return { at: 0, type, color: "#ffffff", opacity: 0.6, duration: 300 };
     case "shake": return { at: 0, type, power: 5, speed: 5, duration: 20 };
     case "sound": return { at: 0, type, se: "hit" };
@@ -48,6 +52,7 @@ function defaultItem(type: string): any {
 
 function itemLabel(item: any): string {
   switch (item.type) {
+    case "effect": return (EFFECTS[item.effect] || { name: "Effect" }).name;
     case "particles": return "Particles" + (item.kind ? " · " + item.kind : "") + (item.shape && item.shape !== "burst" ? " · " + item.shape : "");
     case "flash": return "Flash" + ((item.anchor || "") === "screen" ? " · screen" : "");
     case "shake": return "Shake " + (item.power || 5);
@@ -62,7 +67,7 @@ export const animationsTab = () => listFormTab({
   kind: "animations",
   list: () => (S.proj.animations = S.proj.animations || []),
   allowEmpty: true,
-  blank: () => ({ id: 0, name: "Animation", target: "target", items: [defaultItem("particles")] }),
+  blank: () => ({ id: 0, name: "Animation", target: "target", items: [defaultItem("effect")] }),
   form(e: any, box: any, redrawList: any) {
     if (!Array.isArray(e.items)) e.items = [];
     if (!e.target) e.target = "target";
@@ -165,7 +170,28 @@ export const animationsTab = () => listFormTab({
       params.appendChild(row(
         field("At (ticks, 60/s)", nIn(item, "at", 0, 600)),
         field("Type", sel(item, "type", ITEM_TYPES, onType))));
-      if (item.type === "particles") {
+      if (item.type === "effect") {
+        const names: any = Object.keys(EFFECTS).map((v) => ({ v, l: EFFECTS[v].name }));
+        names.stringValues = true;
+        const made: any = [["magic", "Magic"], ["fire", "Fire"], ["ice", "Ice"], ["dark", "Darkness"], ["arrow", "An arrow"]].map(([v, l]) => ({ v, l }));
+        made.stringValues = true;
+        const flying = item.effect === "bolt";
+        // Each effect has its own length and colour until you set one.
+        const own = EFFECTS[item.effect] || EFFECTS.slash;
+        const shown = { scale: item.scale || 1, duration: item.duration || own.ms, color: item.color || own.color };
+        const keep = (key: "scale" | "duration" | "color", plain: any) => (w: any) => {
+          w.addEventListener("input", () => { if (shown[key] === plain) delete item[key]; else item[key] = shown[key]; });
+          return w;
+        };
+        params.appendChild(row(
+          field("Effect", sel(item, "effect", names, () => { delete item.duration; delete item.color; delete item.of; if (item.effect === "cast") item.anchor = "source"; else delete item.anchor; redrawAll(); })),
+          flying ? field("Made of", sel(item, "of", made)) : field("Anchor", sel(item, "anchor", withDefaultAnchor())),
+          keep("color", own.color)(colorField(shown))));
+        params.appendChild(row(
+          field("Size (1 = normal)", keep("scale", 1)(nIn(shown, "scale", 0.3, 3, 0.1))),
+          field("Duration (ms)", keep("duration", own.ms)(nIn(shown, "duration", 100, 6000)))));
+        params.appendChild(h("div", { class: "dim" }, flying ? "Flies from the source battler to each target." : "Damage numbers appear when the effect lands."));
+      } else if (item.type === "particles") {
         params.appendChild(row(
           field("Anchor", sel(item, "anchor", withDefaultAnchor())),
           field("Palette", sel(item, "kind", kindOpts())),

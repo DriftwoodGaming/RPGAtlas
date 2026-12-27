@@ -40,11 +40,12 @@ import {
 } from "../state/game-state.js";
 import { getFormula, mzDamageValue, mzHitRoll } from "../../shared/formula.js";
 import { useItemOn, iconEntryHtml, bar } from "./menus.js";
-import { gaugeColors } from "../state/player-options.js";
+import { gaugeColors, motionReduced } from "../state/player-options.js";
 import { inputPromptGlyph } from "../input.js";
 import { createBattleFx } from "./battle-fx.js";
 import { skillSound, weaponSound } from "../../shared/sound-picks.js";
-import { playAnimation } from "../../shared/anim-player.js";
+import { animHitMs, playAnimation } from "../../shared/anim-player.js";
+import { EFFECTS, effectForSkill, effectForWeapon, flies, hitMs, isMelee } from "../../shared/battle-effects.js";
 import { playMe } from "../../shared/audio-deck.js";
 import { resolvePlaybackSheet } from "../../shared/asset-library.js";
 import { Interp } from "../interpreter/interp.js";
@@ -284,23 +285,28 @@ export const Battle: any = {
     // Battle effects (particle pool, bursts, float text, projectiles) live in
     // ./battle-fx.ts — the factory closes over the same win/fxLayer nodes the
     // monolith's inner functions closed over.
-    const fx = createBattleFx(win, fxLayer);
-    const { burst, floatText, skillKind, travel, castFx } = fx;
+    const fx = createBattleFx(win, fxLayer, { pace: () => paceNow(), calm: motionReduced });
+    const { burst, floatText, skillKind } = fx;
     // ---- authored battle animations (Phase 5) ----
     // A skill/weapon with animationId plays its timeline INSTEAD of the legacy
-    // castFx/travel/burst-Sfx effects; absent = the legacy path, verbatim.
+    // painted effects its element or weapon would get (showBlow/showSpell).
     const animById = (id: any) => RA.byId(proj.animations || [], Number(id) || 0);
     function attackAnim(a: any) {
       const weapon = RA.byId(proj.weapons || [], Number(a.weaponId) || 0);
       return weapon ? animById(weapon.animationId) : null;
     }
+    /** How built-in monsters strike when they simply attack. */
+    const ENEMY_BLOWS: Record<string, string> = {
+      wolf: "claw", bat: "claw", imp: "claw", ghost: "claw", serpent: "claw", dragon: "claw", rat: "claw", demon: "claw",
+      wasp: "stab", spider: "stab", crab: "stab", goblin: "slash", skeleton: "slash", darkknight: "slash", mimic: "claw",
+    };
     function battleShake() {
       win.classList.remove("shake");
       void win.offsetWidth;
       win.classList.add("shake");
     }
-    function playBattleAnim(anim: any, sourceEl: any, targetEls: any[]) {
-      return playAnimation(anim, {
+    async function playBattleAnim(anim: any, sourceEl: any, targetEls: any[]): Promise<void> {
+      const played = playAnimation(anim, {
         fx,
         source: sourceEl,
         targets: targetEls,
@@ -317,6 +323,7 @@ export const Battle: any = {
           return c2;
         },
       });
+      await Promise.race([played, pause(animHitMs(anim))]);
     }
     function actorElement(a: any) {
       const i = G.party.indexOf(a);
@@ -404,15 +411,19 @@ export const Battle: any = {
       if (coop) coopLog(coop, String(text));
       await pause(ms == null ? 650 : ms);
     }
-    /** Wait out a battle message at the player's Battle Speed, faster still
-     *  while they hold OK or Run. A shared battle keeps one speed for everyone. */
+    /** How fast the battle runs: the player's Battle Speed, faster still while
+     *  they hold OK or Run. A shared battle keeps one speed for everyone. */
+    function paceNow(): number {
+      if (coop) return 1;
+      return battlePace(ctx.playerOptions.battleSpeed, ctx.Input.pressed("ok") || ctx.Input.pressed("dash"));
+    }
+    /** Wait out a battle message or an effect at that speed. */
     async function pause(ms: number): Promise<void> {
       if (coop) return sleep(ms);
       let left = ms;
       while (left > 0) {
-        const held = ctx.Input.pressed("ok") || ctx.Input.pressed("dash");
-        const pace = battlePace(ctx.playerOptions.battleSpeed, held);
-        win.classList.toggle("hurried", held);
+        const pace = paceNow();
+        win.classList.toggle("hurried", ctx.Input.pressed("ok") || ctx.Input.pressed("dash"));
         const from = performance.now();
         await sleep(Math.min(left / pace, 60));
         left -= Math.max(1, performance.now() - from) * pace;
@@ -930,7 +941,8 @@ export const Battle: any = {
       if (wasAlive && !en.alive) {
         onEnemyKilled(en.d.id);
         sysSe("enemydown");
-        burst(target, "death", { count: 22, radius: 62, duration: 650 });
+        burst(target, "death", { count: 22, radius: 62, duration: 900 });
+        fx.effect("vanish", target);
         floatText(target, "DEFEATED", "death");
       }
     }
@@ -1085,6 +1097,7 @@ export const Battle: any = {
               Math.floor((maxHpOf(b) * Math.abs(d.hpTurn)) / 100),
             );
             if (d.hpTurn < 0) {
+              if (d.id === 1) fx.effect("poison", battlerElement(b), { scale: 0.75, duration: 1000 });
               if (isEnemy(b))
                 await dealToEnemy(b, amt, b.i, d.id === 1 ? "poison" : "hit");
               else {
@@ -1181,23 +1194,94 @@ export const Battle: any = {
       void w.offsetWidth;
       w.classList.add("hurt");
     }
-    function actorStep(a: any) {
-      const w = actorSprs[G.party.indexOf(a)];
+    /** Step out to act, or with `to` run up close to that fighter, then go back. */
+    const stepping = new WeakMap<any, any>();
+    function stepUp(w: any, ms: number, to?: any): void {
       if (!w) return;
+      let x = w.classList.contains("actor-spr") ? -26 : sideView ? 26 : 0, y = sideView ? 0 : 14;
+      if (to && sideView) {
+        const gap = to.offsetLeft + to.offsetWidth / 2 - (w.offsetLeft + w.offsetWidth / 2);
+        const run = Math.max(26, Math.min(460, Math.abs(gap) - (to.offsetWidth + w.offsetWidth) * 0.42));
+        x = Math.sign(gap) * run;
+        // Their feet follow the ground towards the other's depth.
+        y = (to.offsetTop + to.offsetHeight - w.offsetTop - w.offsetHeight) * Math.min(1, run / Math.max(1, Math.abs(gap)));
+      }
+      w.style.setProperty("--step-x", Math.round(x) + "px");
+      w.style.setProperty("--step-y", Math.round(y) + "px");
       w.classList.add("acting");
-      burst(w, "dust", { count: 5, radius: 20, size: 5, duration: 330 });
-      setTimeout(() => w.classList.remove("acting"), 380);
+      burst(w, "dust", { count: 6, radius: 24, size: 5, duration: 420 });
+      clearTimeout(stepping.get(w));
+      stepping.set(w, setTimeout(() => w.classList.remove("acting"), ms / paceNow()));
     }
-    function enemyStep(en: any) {
-      if (!sideView || !sprs[en.i]) return;
-      sprs[en.i].classList.add("acting");
-      burst(sprs[en.i], "dust", {
-        count: 5,
-        radius: 20,
-        size: 5,
-        duration: 330,
-      });
-      setTimeout(() => sprs[en.i].classList.remove("acting"), 380);
+    const actorStep = (a: any) => stepUp(actorSprs[G.party.indexOf(a)], 480);
+    const enemyStep = (en: any) => stepUp(sprs[en.i], 480);
+    /** Spells are cast, everything else is used. */
+    const verb = (skill: any): string => (skill.type === "phys" ? " uses " : " casts ");
+    /** Say who is doing what while it plays out; the result replaces it. */
+    function announce(b: any, skill: any): void {
+      log.textContent = nameOf(b) + (skill ? verb(skill) + skill.name + "!" : " attacks!");
+    }
+    /** The hero's weapon, swung in their hand. */
+    function swingWeapon(b: any, key: string): void {
+      const w = b && !b.d && actorSprs[G.party.indexOf(b)];
+      const weapon = w && RA.byId(proj.weapons || [], Number(b.weaponId) || 0);
+      if (!weapon || weapon.icon == null || motionReduced()) return;
+      const src = Assets.iconCanvas(weapon.icon), c = document.createElement("canvas");
+      c.width = src.width;
+      c.height = src.height;
+      c.getContext("2d")!.drawImage(src, 0, 0);
+      c.className = "battle-weapon " + (key === "arrow" ? "aim" : key === "stab" ? "thrust" : "swing");
+      c.style.animationDuration = 420 / paceNow() + "ms";
+      c.addEventListener("animationend", () => c.remove());
+      w.appendChild(c);
+    }
+    /** One blow by hand: run up (or loose an arrow), strike, and return at the
+     *  moment it lands. The rest of the effect plays on behind the numbers. */
+    async function showBlow(by: any, on: any, skill: any, critical: boolean): Promise<void> {
+      const from = battlerElement(by), to = battlerElement(on);
+      const weapon = by.d ? null : RA.byId(proj.weapons || [], by.weaponId);
+      // A skill whose name says nothing about the blow is struck with the weapon.
+      let key = skill ? effectForSkill(skill) : effectForWeapon(weapon);
+      if (skill && key === "blunt" && weapon && skillSound(skill) === "hit") key = effectForWeapon(weapon);
+      if (!skill && by.d) key = ENEMY_BLOWS[by.d.sprite] || key;
+      const color = skill && skill.color;
+      if (key === "arrow") {
+        swingWeapon(by, key);
+        await pause(160);
+        fx.effect("bolt", from, { to, of: "arrow", color });
+        await pause(EFFECTS.bolt.ms * 0.88);
+      } else if (isMelee(key)) {
+        stepUp(actorSprs.includes(from) || by.d ? from : null, 620, to);
+        await pause(210);
+        swingWeapon(by, key);
+      }
+      Sfx.play(skill ? skillSound(skill, critical) : weaponSound(weapon, critical));
+      fx.effect(key, to, { color, to: from });
+      const element = skill && skill.element && effectForSkill({ type: "magic", element: skill.element });
+      if (element && element !== "magic") fx.effect(element, to, { scale: 0.85, delay: hitMs(key) * 0.6 });
+      if (critical) fx.effect("crit", to, { delay: hitMs(key) });
+      await pause(hitMs(key));
+    }
+    /** A spell: gather power, let it fly, and return at the moment it lands on
+     *  everyone. `again` leaves out the gathering, for a spell that hits twice. */
+    async function showSpell(by: any, on: any[], skill: any, again?: boolean): Promise<void> {
+      if (!on.length) return;
+      const from = battlerElement(by), key = effectForSkill(skill), color = skill.color, sound = skillSound(skill);
+      if (!again) {
+        from.classList.add("casting");
+        fx.effect("cast", from, { color: color || EFFECTS[key].color });
+        if (sound !== "magic") Sfx.play("magic");
+        await pause(EFFECTS.cast.ms * 0.9);
+        from.classList.remove("casting");
+      }
+      if (flies(key)) {
+        for (const t of on) fx.effect("bolt", from, { to: battlerElement(t), of: key, color: key === "magic" ? color : EFFECTS[key].color });
+        await pause(EFFECTS.bolt.ms * 0.88);
+      }
+      Sfx.play(sound);
+      on.forEach((t: any, i: number) => fx.effect(key, battlerElement(t), { color, delay: i * 70 }));
+      await pause(hitMs(key));
+      if (key === "meteor" || key === "earth" || key === "thunder") battleShake();
     }
 
     // ---- battle v2 shared state (Phase 5 Stage B) ----
@@ -1476,6 +1560,11 @@ export const Battle: any = {
     // round loop (outer continue/break became return) so turn, ATB, and CTB
     // modes share damage math, states, FX, and animations exactly ----
     async function resolveAction(c: any): Promise<void> {
+      await carryOut(c);
+      // Let what is still burning die down before the next one acts.
+      await pause(Math.min(700, fx.remaining() * 0.7));
+    }
+    async function carryOut(c: any): Promise<void> {
           if (c.actor && c.actor.hp <= 0) return;
           if (c.enemy && !c.enemy.alive) return;
           if (c.actor) {
@@ -1520,6 +1609,7 @@ export const Battle: any = {
               if (!used) return;
               if (remote && coop)
                 queueBattleEvent(defaultWorld, [a.coopPid], { ev: "itemUsed", id: c.item.id });
+              fx.effect(revived ? "revive" : "heal", actorElement(c.target), revived ? {} : { scale: 0.85, color: "#8edfff" });
               burst(actorElement(c.target), revived ? "heal" : "item", {
                 count: revived ? 18 : 13,
               });
@@ -1582,8 +1672,15 @@ export const Battle: any = {
                 ? livingE()
                 : [await aimAgain(a, c.target)].filter(Boolean);
               const anim = skill ? animById(skill.animationId) : attackAnim(a);
-              actorStep(a);
-              if (skill && !anim) castFx(actorElement(a), skill, targets.length);
+              const spell = !!skill && skill.type !== "phys";
+              announce(a, skill);
+              if (anim || !spell) actorStep(a);
+              /** Those the spell has reached; a further strike on them is shown anew. */
+              const struck = new Set<any>();
+              if (spell && !anim) {
+                await showSpell(a, targets, skill);
+                for (const t of targets) struck.add(t);
+              }
               if (anim)
                 await playBattleAnim(
                   anim,
@@ -1600,6 +1697,7 @@ export const Battle: any = {
                 const sub = substituteFor(t, livingE());
                 if (sub) {
                   await say(foeName(sub) + " covers " + foeName(t) + "!", 550);
+                  if (struck.delete(t)) struck.add(sub);
                   t = sub;
                 }
                 // M3·B: a counterattack (physical) or magic reflection
@@ -1701,7 +1799,6 @@ export const Battle: any = {
                     });
                     if (skill.type === "phys")
                       dmg = applyRowScale(dmg, rowDealtScale(rowOf(a)));
-                    if (!anim) Sfx.play(skillSound(skill, critical));
                   } else {
                     critical =
                       (!skill || skill.type === "phys") &&
@@ -1710,8 +1807,6 @@ export const Battle: any = {
                           (1 - effSum(t, "special", "critEvade") / 100);
                     if (!skill) {
                       dmg = variance(bStat(a, "atk") * 2 - bStat(t, "def") * 1.2);
-                      if (!anim)
-                        Sfx.play(weaponSound(RA.byId(proj.weapons || [], a.weaponId), critical));
                     } else if (skill.type === "phys") {
                       dmg = variance(
                         ((Number(skill.power) || 0) +
@@ -1719,7 +1814,6 @@ export const Battle: any = {
                           bStat(t, "def") * 1.2) *
                           skillPowerRate(a, skill),
                       );
-                      if (!anim) Sfx.play(skillSound(skill, critical));
                     } else {
                       dmg = variance(
                         ((Number(skill.power) || 0) +
@@ -1727,7 +1821,6 @@ export const Battle: any = {
                           bStat(t, "mdf") * 1.5) *
                           skillPowerRate(a, skill),
                       );
-                      if (!anim) Sfx.play(skillSound(skill));
                     }
                     if (critical) dmg = Math.max(1, Math.floor(dmg * 1.5));
                     // M3·B: the enemy's element/pdr/mdr/guard rates fold into
@@ -1737,6 +1830,10 @@ export const Battle: any = {
                     if (mult !== 1) dmg = Math.max(1, Math.floor(dmg * mult));
                     if (!skill || skill.type === "phys")
                       dmg = applyRowScale(dmg, rowDealtScale(rowOf(a)));
+                  }
+                  if (!anim && !struck.delete(t)) {
+                    if (spell) await showSpell(a, [t], skill, true);
+                    else await showBlow(a, t, skill, !!critical);
                   }
                   const dtype = skill && skill.dmgType;
                   if (dtype === "mp" || dtype === "mpDrain") {
@@ -1754,7 +1851,7 @@ export const Battle: any = {
                     }
                     await say(
                       a.name +
-                        " casts " +
+                        verb(skill) +
                         skill.name +
                         " — " +
                         foeName(t) +
@@ -1769,7 +1866,6 @@ export const Battle: any = {
                   // (clamped to the HP the target actually had — MZ rule).
                   const drained =
                     dtype === "hpDrain" ? Math.min(t.hp, dmg) : 0;
-                  if (!anim) await travel(actorElement(a), sprs[t.i], skill);
                   await dealToEnemy(
                     t,
                     dmg,
@@ -1778,7 +1874,7 @@ export const Battle: any = {
                   );
                   await say(
                     a.name +
-                      (skill ? " casts " + skill.name : " attacks") +
+                      (skill ? verb(skill) + skill.name : " attacks") +
                       " — " +
                       foeName(t) +
                       " takes " +
@@ -1833,9 +1929,9 @@ export const Battle: any = {
                     : livingP()
                   : [c.target];
               const healAnim = animById(c.skill.animationId);
-              if (!healAnim) Sfx.play(skillSound(c.skill));
-              actorStep(a);
-              if (!healAnim) castFx(actorElement(a), c.skill, targets.length);
+              announce(a, c.skill);
+              if (healAnim) actorStep(a);
+              else await showSpell(a, targets, c.skill);
               if (healAnim)
                 await playBattleAnim(
                   healAnim,
@@ -1884,7 +1980,7 @@ export const Battle: any = {
                   floatText(actorElement(t), "+" + amount + " MP", "heal");
                   await say(
                     a.name +
-                      " casts " +
+                      verb(c.skill) +
                       c.skill.name +
                       " — " +
                       t.name +
@@ -1909,10 +2005,10 @@ export const Battle: any = {
                 });
                 // A spell that only helps (Levitate) has no number to show.
                 if (amount) floatText(actorElement(t), "+" + amount, "heal");
-                if (!amount) await say(a.name + " casts " + c.skill.name + " on " + t.name + "!", 550);
+                if (!amount) await say(a.name + verb(c.skill) + c.skill.name + " on " + t.name + "!", 550);
                 else await say(
                   a.name +
-                    " casts " +
+                    verb(c.skill) +
                     c.skill.name +
                     " — " +
                     t.name +
@@ -1967,7 +2063,8 @@ export const Battle: any = {
                   ally = e2;
               }
               const healAnim = animById(c.skill.animationId);
-              enemyStep(en);
+              announce(en, c.skill);
+              if (healAnim) enemyStep(en);
               // M3·A: enemy formula heals run the MZ pipeline too (flat power
               // and %-of-max stack on top, as on the party side).
               const fBase = formulaBase(c.skill, en, ally);
@@ -1997,14 +2094,13 @@ export const Battle: any = {
               if (healAnim) {
                 await playBattleAnim(healAnim, sprs[en.i], [sprs[ally.i]]);
               } else {
-                Sfx.play("heal");
-                castFx(sprs[en.i], c.skill, 1);
+                await showSpell(en, [ally], c.skill);
                 burst(sprs[ally.i], "heal", { color: c.skill.color, count: 14 });
               }
               floatText(sprs[ally.i], "+" + amount, "heal");
               await say(
                 foeName(en) +
-                  " casts " +
+                  verb(c.skill) +
                   c.skill.name +
                   " — " +
                   foeName(ally) +
@@ -2034,7 +2130,9 @@ export const Battle: any = {
               t = tSub;
             }
             const enemyAnim = c.skill ? animById(c.skill.animationId) : null;
-            enemyStep(en);
+            const spell = !!c.skill && c.skill.type !== "phys";
+            announce(en, c.skill);
+            if (enemyAnim || !spell) enemyStep(en);
             // M3·B: an actor's counterattack (physical actions) or magic
             // reflection preempts the enemy's hit — rolls gated on the trait.
             if (!c.skill || c.skill.type === "phys") {
@@ -2095,7 +2193,7 @@ export const Battle: any = {
               sysSe("miss");
               await say(
                 foeName(en) +
-                  (c.skill ? " uses " + c.skill.name : " attacks") +
+                  (c.skill ? verb(c.skill) + c.skill.name : " attacks") +
                   " — " +
                   t.name +
                   " evades!",
@@ -2113,13 +2211,14 @@ export const Battle: any = {
               floatText(actorElement(t), "EVADED", "state");
               sysSe("miss");
               await say(
-                foeName(en) + " uses " + c.skill.name + " — " + t.name + " evades!",
+                foeName(en) + verb(c.skill) + c.skill.name + " — " + t.name + " evades!",
                 550,
               );
               return;
             }
             let dmg;
             let drainedE = 0;
+            let line = "";
             if (c.skill && c.skill.type !== "heal") {
               const fBase = formulaBase(c.skill, en, t);
               if (fBase != null) {
@@ -2164,12 +2263,11 @@ export const Battle: any = {
               }
               if (c.skill.type === "phys")
                 dmg = applyRowScale(dmg, rowTakenScale(rowOf(t)));
-              if (!enemyAnim) Sfx.play(skillSound(c.skill));
               if (enemyAnim) {
                 await playBattleAnim(enemyAnim, sprs[en.i], [actorElement(t)]);
               } else {
-                castFx(sprs[en.i], c.skill, 1);
-                await travel(sprs[en.i], actorElement(t), c.skill);
+                if (spell) await showSpell(en, [t], c.skill);
+                else await showBlow(en, t, c.skill, false);
               }
               // MP damage/drain (MZ types 2/6) lands on MP and never KOs.
               const dtypeE = c.skill.dmgType;
@@ -2187,7 +2285,7 @@ export const Battle: any = {
                 refreshParty();
                 await say(
                   foeName(en) +
-                    " uses " +
+                    verb(c.skill) +
                     c.skill.name +
                     " — " +
                     t.name +
@@ -2200,17 +2298,7 @@ export const Battle: any = {
                 return;
               }
               if (dtypeE === "hpDrain") drainedE = Math.min(t.hp, dmg);
-              await say(
-                foeName(en) +
-                  " uses " +
-                  c.skill.name +
-                  " — " +
-                  t.name +
-                  " takes " +
-                  dmg +
-                  "!",
-                550,
-              );
+              line = foeName(en) + verb(c.skill) + c.skill.name + " — " + t.name + " takes " + dmg + "!";
             } else {
               dmg = variance(bStat(en, "atk") * 2 - actorDef(t) * 1.2);
               dmg = Math.max(
@@ -2223,11 +2311,8 @@ export const Battle: any = {
               const ae = elementRateVs(en, t, null);
               if (ae !== 1) dmg = Math.max(1, Math.floor(dmg * ae));
               dmg = applyRowScale(dmg, rowTakenScale(rowOf(t)));
-              Sfx.play("hit");
-              await say(
-                foeName(en) + " attacks — " + t.name + " takes " + dmg + "!",
-                550,
-              );
+              await showBlow(en, t, null, false);
+              line = foeName(en) + " attacks — " + t.name + " takes " + dmg + "!";
             }
             t.hp = Math.max(0, t.hp - dmg);
             actorFlash(t);
@@ -2245,10 +2330,9 @@ export const Battle: any = {
               floatText(actorElement(t), "FALLEN", "death");
               sysSe("allydown");
             }
-            win.classList.remove("shake");
-            void win.offsetWidth;
-            win.classList.add("shake");
+            battleShake();
             refreshParty();
+            await say(line, 550); // with the blow, not before it
             if (t.hp <= 0) await say(t.name + " falls!", 500);
             await afterHpDamage(t, dmg);
             if (drainedE > 0 && en.alive) {

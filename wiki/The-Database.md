@@ -48,14 +48,16 @@ come with the engine, and **Browse…** shows them all. See [Battles & States](B
 always references a *troop*, not a single enemy. A troop can be one slime or a whole pack.
 
 ### Animations
-**Battle animations** (Phase 5): keyframed effect timelines built from timed items —
+**Battle animations**: effect timelines built from timed items — **painted effects** (sword slashes,
+fire, ice, lightning, healing light and more, each with its own color, size and length),
 **particle bursts** (with ring / rain / spiral emitter shapes), **flashes** (over a battler or the
 whole screen), **screen shake**, **sounds**, **source→target projectiles**, and **flipbooks**
 (icon-strip or image-sheet frame playback). Item start times are in ticks (60 per second); drag the
 chips on the timeline strip to retime them, and use the **preview arena** to play the animation with
 the exact runtime the game uses. Assign animations to **skills** and **weapons** (the *Battle
 animation* picker), or show one on the map with the **Play Animation** event command. A skill
-without an animation keeps the engine's classic built-in effects.
+or weapon set to **(automatic)** picks a painted effect that fits its element, type and name. In
+battle the damage number appears when the painted effect lands, not when the whole timeline ends.
 
 ### Common Events
 Reusable event-command sequences that can be called from map events or scripts. They can also run
