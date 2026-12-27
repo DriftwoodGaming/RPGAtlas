@@ -30,7 +30,8 @@ export function buildTemplateDocument(templateId: TemplateId, displayName: strin
     doc = JSON.parse(atlasQuestRaw);
   } else if (templateId === "blank") {
     // "A tiny empty world": one fresh grass map, start position centred on it,
-    // and the sample's quests dropped so nothing points at maps that aren't here.
+    // and the sample's quests and switch names dropped so nothing points at maps
+    // or a story that aren't here.
     doc = DataDefaults.newProject();
     const map = DataDefaults.newMap(1, "My First Map", 20, 15);
     doc.maps = [map];
@@ -38,6 +39,7 @@ export function buildTemplateDocument(templateId: TemplateId, displayName: strin
     doc.system.startX = Math.floor(map.width / 2);
     doc.system.startY = Math.floor(map.height / 2);
     doc.quests = [];
+    doc.system.switches.fill("");
   } else {
     // "starter": today's first-run project (DataDefaults), unchanged.
     doc = DataDefaults.newProject();

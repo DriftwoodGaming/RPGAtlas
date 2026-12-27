@@ -97,10 +97,7 @@ export const $ = (id: any): any => document.getElementById(id);
 
   // option helpers -------------------------------------------------------
   export function dbOpts(arr: any, noneLabel?: any) {
-    const o = arr.map((e: any) => ({
-      v: e.id,
-      l: e.id + ": " + (e.icon == null ? "" : "Icon " + String(e.icon).padStart(2, "0") + " · ") + e.name,
-    }));
+    const o = arr.map((e: any) => ({ v: e.id, l: e.id + ": " + e.name }));
     if (noneLabel != null) o.unshift({ v: 0, l: noneLabel });
     return o;
   }
