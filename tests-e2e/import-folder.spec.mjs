@@ -5,19 +5,7 @@
    GPL-3.0-or-later (see LICENSE). */
 
 import { test, expect } from "@playwright/test";
-
-async function newGame(page, name) {
-  await page.goto("/index.html?fakehost");
-  await page.goto("/index.html?fakehost");
-  await page.evaluate(() => window.__ATLAS_TEST_HOST__.setNextDirectory("/Games"));
-  await page.locator(".pm-bigbtn", { hasText: "New Project" }).click();
-  await page.locator(".pm-form .pm-input").fill(name);
-  await page.locator(".pm-template", { hasText: "Empty map" }).click();
-  await page.locator(".pm-btn", { hasText: "Choose folder…" }).click();
-  await page.locator(".pm-btn", { hasText: "Make my game" }).click();
-  await expect(page.locator("#save-ind")).toBeVisible();
-  return "/Games/" + name;
-}
+import { comeBack, newGame, playtest } from "./fixtures/fake-game.mjs";
 
 /** Draw a w×h picture in the page and paste it into the game's folder. */
 const paste = (page, root, relPath, w, h, color) => page.evaluate(([root, relPath, w, h, color]) => {
@@ -33,8 +21,6 @@ const paste = (page, root, relPath, w, h, color) => page.evaluate(([root, relPat
   }
   window.__ATLAS_TEST_HOST__.seedAssetFile(root, relPath, c.toDataURL("image/png").split(",")[1]);
 }, [root, relPath, w, h, color]);
-
-const comeBack = (page) => page.evaluate(() => window.dispatchEvent(new Event("focus")));
 
 const BARMAID = "asset:characters/barmaid";
 const keys = (page, root) => page.evaluate((r) => window.__ATLAS_TEST_HOST__.readAssetIndex(r).map((m) => m.key).sort(), root);
@@ -106,19 +92,7 @@ test.describe("import-assets folder", () => {
     await expect.poll(() => keys(page, root), { timeout: 20_000 }).toEqual([BARMAID]);
     await useBarmaid(page);
 
-    // The playtest window has no editor in it: only the game's folder to read from.
-    const game = await page.context().newPage();
-    await game.addInitScript(() => {
-      const read = (what) => JSON.parse(localStorage.getItem("atlas.fakehost." + what) || "{}");
-      window.__ATLAS_TEST_HOST__ = {
-        assetIndexRead: async (r) => read("assetindex")[r] || "[]",
-        assetRead: async (r, rel, hash) => {
-          const data = rel ? ((read("assetfiles")[r] || {})[rel] || {}).data : (read("assetcache")[r] || {})[hash];
-          return data ? { data, mime: "image/png" } : null;
-        },
-      };
-    });
-    await game.goto("/play.html");
+    const game = await playtest(page);
     await expect.poll(() => game.evaluate((key) => window.Assets ? window.Assets.charsetIndex(key) : -1, BARMAID), { timeout: 20_000 }).toBeGreaterThanOrEqual(0);
     await expect.poll(() => game.evaluate((key) => {
       const c = window.Assets.charFrameCanvas(window.Assets.charsetIndex(key), 0, 1);

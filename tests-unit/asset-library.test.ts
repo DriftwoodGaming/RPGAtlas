@@ -234,7 +234,9 @@ describe("rename rewriting", () => {
     expect(proj.assets.tiles["asset:tilesets/magma"]).toBe(41);
     expect(proj.assets.tiles["asset:tilesets/lava"]).toBeUndefined();
 
+    (proj.assets as any).charSizes = { "asset:characters/hero": 1.5 };
     rewriteAssetKey(proj, "asset:characters/hero", "asset:characters/lead");
+    expect((proj.assets as any).charSizes).toEqual({ "asset:characters/lead": 1.5 });
     expect(proj.actors[0].charset).toBe("asset:characters/lead");
     expect(proj.maps[0].events[0].pages[0].commands[0].then[0].face).toBe("asset:characters/lead");
   });

@@ -2159,6 +2159,8 @@ export interface ProjectAssets {
   tiles: Record<string, any>;
   /** Project-owned 32×32 PNG data URLs appended after the 128 built-in icons. */
   icons: string[];
+  /** How big characters are drawn, by picture key. Absent = 1, one tile wide. */
+  charSizes?: Record<string, number>;
   /** File-save embedding only — see EmbeddedAsset. */
   external?: EmbeddedAsset[];
   [k: string]: any;

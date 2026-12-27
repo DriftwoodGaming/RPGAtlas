@@ -8,6 +8,7 @@ import { Assets, editorState as S } from "../editor-state";
 import { h } from "../dom";
 import { modal } from "../modals";
 import { openOnSubTab, subTabs } from "../database/shared";
+import { fitPicture } from "../picture-fit";
 import { buildArtPacks } from "./art-packs";
 import { buildMyArt } from "./my-art";
 
@@ -53,7 +54,7 @@ export function openResourceManager(start?: "mine") {
     { label: "Characters", build() {
       const grid = h("div", { class: "res-grid" });
       Assets.charsets.forEach((cs: any, i: any) => {
-        grid.appendChild(resCell(copyCanvas(Assets.charFrameCanvas(i, 0, 1), 2),
+        grid.appendChild(resCell(fitPicture(Assets.charFrameCanvas(i, 0, 1), 104, 104, { most: 2 }),
           cs.name + (cs.custom ? " ★" : ""), "char-" + cs.key, Assets.charSheetCanvas(i)));
       });
       return h("div", null,

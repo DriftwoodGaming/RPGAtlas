@@ -80,7 +80,7 @@ function drawWay(cv: HTMLCanvasElement, way: Billboard, art: HTMLCanvasElement |
 /** Pictures to show the choices with. */
 export function characterArt(charset: string | undefined, dir = 0): HTMLCanvasElement | null {
   const i = charset ? Assets.charsetIndex(charset) : -1;
-  return Assets.charFrameCanvas(i < 0 ? 0 : i, dir, 1);
+  return Assets.charFlatCanvas(i < 0 ? 0 : i, dir, 1);
 }
 export function tileArt(id: number): HTMLCanvasElement {
   const c = h("canvas", { width: String(TILE), height: String(TILE) }) as HTMLCanvasElement;

@@ -5,6 +5,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { fitPicture } from "./picture-fit";
 import { Assets } from "./editor-state";
 import { charsetOpts, h, sel } from "./dom";
 import { modal } from "./modals";
@@ -42,16 +43,7 @@ export function pictureOpts(emptyLabel: string, opts: { none?: string; current?:
   return o;
 }
 
-function fit(src: HTMLCanvasElement, w: number, h: number): HTMLCanvasElement {
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const g = c.getContext("2d")!;
-  const k = Math.min(w / src.width, h / src.height);
-  g.imageSmoothingEnabled = k < 1;
-  g.drawImage(src, Math.round((w - src.width * k) / 2), Math.round((h - src.height * k) / 2), Math.round(src.width * k), Math.round(src.height * k));
-  return c;
-}
+const fit = (src: HTMLCanvasElement, w: number, h: number) => fitPicture(src, w, h, { pad: true, loose: true });
 
 function thumb(kind: ArtKind, key: string): Node | null {
   if (kind === "enemies") return fit(Assets.enemyCanvas(key, "#5aa84f", 96), 88, 88);

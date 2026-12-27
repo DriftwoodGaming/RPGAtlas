@@ -2513,6 +2513,13 @@ export function createThreeRenderer(): any {
     let t = spriteTexCache.get(srcCanvas);
     if (!t) {
       t = makeTexture(srcCanvas);
+      // A detailed picture may cover fewer pixels than it has: blend them, or
+      // it would sparkle as it walks.
+      const shown = (srcCanvas as any).shown;
+      if (shown && srcCanvas.width > shown.w) {
+        t.generateMipmaps = true;
+        t.minFilter = THREE.LinearMipmapLinearFilter;
+      }
       spriteTexCache.set(srcCanvas, t);
     }
     return t;
@@ -2759,8 +2766,10 @@ export function createThreeRenderer(): any {
       // or pictures of different sizes would show through each other.
       const under = sprites[i - 1];
       front = under && under.ry === s.ry && Math.abs(under.rx - s.rx) < 1 ? front + 0.25 : 0;
-      const sw = s.canvas.width,
-        sh = s.canvas.height;
+      // `shown`: a picture with its own size on the map (js/assets.js).
+      const shown = s.canvas.shown;
+      const sw = shown ? shown.w : s.canvas.width,
+        sh = shown ? shown.h : s.canvas.height;
       const x0 = s.rx * TILE + (TILE - sw) / 2;
       const base = sampleH(s.rx, s.ry) * TILE;
       // feet sit where the 2D path drew them (8px above the tile's south edge);
@@ -2780,8 +2789,9 @@ export function createThreeRenderer(): any {
       p.mesh.visible = true;
       if (cfg.dropShadows) { // soft blob under the feet
         const d = poolDrop(i);
-        const dw = sw * 0.72 * size,
-          dh = sw * 0.42 * size;
+        const across = shown ? Math.min(sw * 0.72, shown.figure) : sw * 0.72;
+        const dw = across * size,
+          dh = ((across * 0.42) / 0.72) * size;
         const cx = x0 + sw / 2,
           cz2 = z - 4,
           dy = base + 1.5;

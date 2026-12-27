@@ -232,6 +232,11 @@ export function rewriteAssetKey(project: any, oldKey: string, newKey: string): n
     delete tileIds[oldKey];
     count++;
   }
+  const sizes = project.assets && project.assets.charSizes;
+  if (sizes && sizes[oldKey] != null) {
+    sizes[newKey] = sizes[oldKey];
+    delete sizes[oldKey];
+  }
   return count;
 }
 

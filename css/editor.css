@@ -1975,3 +1975,7 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 .way-card .fld { margin: 0 0 6px; }
 .way-card select { width: 100%; }
 .way-pic { display: block; width: 100%; max-width: 300px; aspect-ratio: 2; border-radius: 6px; }
+.char-size .size-pic { display: block; width: 100%; border-radius: 7px; }
+.char-size .size-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 12px 0; }
+.char-size .size-row input[type=range] { flex: 1; min-width: 200px; }
+.char-size .size-row input[type=number] { width: 84px; }

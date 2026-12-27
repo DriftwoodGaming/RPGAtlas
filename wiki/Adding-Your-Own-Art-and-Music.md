@@ -59,6 +59,17 @@ Your game keeps its own copy of everything, so you can tidy up `import-assets` w
 like. Taking a file out of the folder does not take it out of your game. To do that, use
 **Your Art**, below.
 
+## How big a character is
+
+A character you add starts out one tile wide, whatever the size of its frames. The sheet keeps all its
+detail, so nothing is lost. To make somebody bigger or smaller, press the **Size** button: beside the
+**Sprite** in **Database ▸ Actors**, beside the **Graphic** of an event, or on their card in **Tools ▸
+Resource Manager ▸ Your Art**.
+
+The window shows them next to a standard hero. Drag the slider, or press **As big as the picture
+itself**, which suits tall, slim figures and sheets made for other programs. Everyone in your game who
+uses that picture gets the size, on maps and in battles seen from the side. They still take up one tile.
+
 ## Looking after your art
 
 **Tools ▸ Resource Manager** opens on **Your Art**: everything you brought into this game. Search

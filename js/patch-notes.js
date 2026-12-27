@@ -5,6 +5,21 @@
 export const PATCH_NOTES = [
   {
     date: "December 27, 2026",
+    title: "Your own characters are sharp, and as big as you like",
+    summary:
+      "Sprite sheets you add keep all their detail in the game, and every character has a size you can set.",
+    items: [
+      "Detailed sheets used to be shrunk to one tile, 48 pixels wide, and looked blurry. Now 3D maps, battles and zoomed-in maps show every pixel you drew.",
+      "New Size button beside the Sprite in Database, Actors, beside the Graphic of an event, and on the character's card in Resource Manager, Your Art.",
+      "It shows the character next to a standard hero. Pick any size from 25% to 400%, or press As big as the picture itself.",
+      "It works for built-in characters too, so a troll can be a giant. The size counts everywhere that picture is used.",
+      "Without a face picture of their own, characters you added now get a proper portrait in menus and messages: head and shoulders.",
+      "Balloons and name tags sit above the head of tall characters.",
+      "Nobody changes size in your games until you choose it.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
     title: "Your own characters show up in playtests, and there is one way to add art",
     summary:
       "Pictures and sounds you add now work when you playtest, and the import-assets folder is the only place to put them.",

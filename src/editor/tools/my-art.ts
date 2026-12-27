@@ -9,6 +9,8 @@ import { Assets, editorState as S, editorHooks } from "../editor-state";
 import { h } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
+import { openSizeDialog } from "../char-size";
+import { fitPicture } from "../picture-fit";
 import { folderForType } from "../importers/import-rules";
 import {
   assetUrlSync, discardAssets, libraryCatalog, libraryImageEntries, libraryMetas, renameAsset, usedAssetKeys,
@@ -68,19 +70,9 @@ function pictureOf(m: AssetMeta, gone: boolean): any {
   if (gone) return h("span", { class: "res-sign" }, "⚠");
   if (m.type === "audio") return h("span", { class: "res-sign" }, "♪");
   const who = m.type === "characters" ? Assets.charsetIndex(m.key) : -1;
-  if (who >= 0) return copy(Assets.charFrameCanvas(who, 0, 1));
+  if (who >= 0) return fitPicture(Assets.charFrameCanvas(who, 0, 1), 104, 104);
   return h("img", { src: assetUrlSync(m.key) || "", alt: "", loading: "lazy" });
 }
-function copy(src: HTMLCanvasElement): HTMLCanvasElement {
-  const c = document.createElement("canvas");
-  c.width = src.width * 2;
-  c.height = src.height * 2;
-  const g = c.getContext("2d")!;
-  g.imageSmoothingEnabled = false;
-  g.drawImage(src, 0, 0, c.width, c.height);
-  return c;
-}
-
 export function buildMyArt(): HTMLElement {
   let query = "", type = "";
   const status = h("span", { class: "dim" });
@@ -123,6 +115,8 @@ export function buildMyArt(): HTMLElement {
         gone ? h("span", { class: "res-gone" }, "Its file is gone. Put it in " + folderForType(m.type) + " again.") : null,
         h("div", { class: "res-acts" },
           h("button", { type: "button", class: "mini", onclick: () => askName(m) }, "Rename"),
+          m.type === "characters" && Assets.charsetIndex(m.key) >= 0
+            ? h("button", { type: "button", class: "mini", title: "How big this character looks in your game", onclick: () => openSizeDialog(m.key) }, "Size…") : null,
           used.has(m.key)
             ? h("span", { class: "res-used", title: "Your game uses this, so it can't be removed. Choose something else there first." }, "in your game")
             : h("button", { type: "button", class: "mini danger", title: "Take this out of your game", onclick() {

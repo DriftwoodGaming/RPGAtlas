@@ -239,8 +239,7 @@ export async function render(): Promise<void> {
           if (bushy) drawCharBush(g, idx, d.dir, frame, sx, sy);
           else Assets.drawChar(g, idx, d.dir, frame, sx, sy);
           if (struck(d) && idx >= 0) {
-            const hit = hitFrame(Assets.charFrameCanvas(idx, d.dir, frame));
-            g.drawImage(hit, sx, sy + TILE - hit.height);
+            Assets.placeChar(g, hitFrame(Assets.charFrameCanvas(idx, d.dir, frame)), sx, sy);
           }
         }
       }
@@ -304,7 +303,8 @@ function drawRemotePresence(
   for (const rp of remotes) {
     const who = { rx: ipc(rp.prx, rp.rx), ry: ipc(rp.pry, rp.ry) };
     const cx = (who.rx + 0.5) * TILE;
-    const headY = who.ry * TILE - 6; // just above the sprite's head
+    const ci = rp.charset ? Assets.charsetIndex(rp.charset) : -1;
+    const headY = who.ry * TILE - 6 - Assets.charRise(ci < 0 ? G.player.charsetIdx | 0 : ci); // just above the sprite's head
     const at = place(cx, headY, who);
     g.save();
     g.translate(at.x, at.y);
@@ -382,16 +382,18 @@ const BUSH_DEPTH = 12; // px of the sprite's feet drawn translucent (MZ value)
  *  frame bottom sits at py + 8 + TILE (drawChar's -8 art offset). */
 function drawCharBush(g: any, idx: any, dir: any, frame: any, px: number, py: number): void {
   const bandTop = py + 8 + TILE - BUSH_DEPTH;
+  const { shown } = Assets.charFrameCanvas(idx, dir, frame);
+  const side = Math.max(24, shown ? (shown.w - TILE) / 2 : 0), up = Math.max(64, shown ? shown.h : 0);
   g.save();
   g.beginPath();
-  g.rect(px - 24, py - 64, TILE + 48, bandTop - (py - 64));
+  g.rect(px - side, py - up, TILE + 2 * side, bandTop - (py - up));
   g.clip();
   Assets.drawChar(g, idx, dir, frame, px, py);
   g.restore();
   g.save();
   g.globalAlpha = 0.5;
   g.beginPath();
-  g.rect(px - 24, bandTop, TILE + 48, BUSH_DEPTH + 24);
+  g.rect(px - side, bandTop, TILE + 2 * side, BUSH_DEPTH + 24);
   g.clip();
   Assets.drawChar(g, idx, dir, frame, px, py);
   g.restore();
@@ -409,14 +411,11 @@ function bushFadedFrame(idx: any, dir: any, frame: any): any {
   return fadedFrames.get(src, "bush", () => makeBushFadedFrame(src));
 }
 function makeBushFadedFrame(src: any): any {
-  const c = document.createElement("canvas");
-  c.width = src.width;
-  c.height = src.height;
-  const g = c.getContext("2d")!;
-  g.drawImage(src, 0, 0);
+  const c = makeFadedFrame(src, 1), g = c.getContext("2d")!;
+  const depth = src.shown ? (BUSH_DEPTH * src.width) / src.shown.w : BUSH_DEPTH;
   g.globalCompositeOperation = "destination-out";
   g.fillStyle = "rgba(0,0,0,0.5)";
-  g.fillRect(0, c.height - BUSH_DEPTH, c.width, BUSH_DEPTH);
+  g.fillRect(0, c.height - depth, c.width, depth);
   return c;
 }
 /** A character's move-route opacity as an alpha multiplier (255 = opaque,
@@ -448,6 +447,7 @@ function makeFadedFrame(src: any, alpha: number): any {
   const c = document.createElement("canvas");
   c.width = src.width;
   c.height = src.height;
+  (c as any).shown = src.shown; // how big it stands on the map (js/assets.js)
   const g = c.getContext("2d")!;
   g.globalAlpha = alpha;
   g.drawImage(src, 0, 0);

@@ -263,7 +263,9 @@ export const Battle: any = {
         const ci = Assets.charsetIndex(a.charset);
         if (ci >= 0) {
           const pose = Assets.charFrameCanvas(ci, 1, 1); // facing left
-          dressFighter(wrap, pose, 96 / pose.width, "person");
+          // Twice their size on the map, but a giant still fits under the message.
+          const { w, h } = pose.shown || { w: pose.width, h: pose.height };
+          dressFighter(wrap, pose, (Math.min(2, (6 * Assets.TILE) / h) * w) / pose.width, "person");
         } else {
           wrap.style.width = wrap.style.height = "96px"; // no picture chosen: keep the name's place
         }

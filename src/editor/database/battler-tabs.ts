@@ -6,6 +6,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { sizeButton } from "../char-size";
 import { Assets, RA, editorState as S } from "../editor-state";
 import { characterSel, enemySel } from "../art-picker";
 import {
@@ -31,7 +32,8 @@ export const actorsTab = () => listFormTab({
       if (ci >= 0) { preview.appendChild(Assets.faceCanvas(ci)); }
     }
     box.appendChild(row(field("Name", nameRefresher(e, redrawList)), field("Class", sel(e, "classId", dbOpts(S.proj.classes))), field("Initial level", nIn(e, "level", 1, 99))));
-    box.appendChild(row(field("Sprite", characterSel(e, "charset", rp, true)), preview));
+    const size = sizeButton(() => e.charset, rp);
+    box.appendChild(row(field("Sprite", characterSel(e, "charset", () => { rp(); size.refresh(); }, true)), field("Size", size.control), preview));
     if (e.row !== "back") e.row = "front";
     box.appendChild(row(field("Initial weapon", sel(e, "weaponId", dbOpts(S.proj.weapons, "(none)"))),
       field("Initial armor", sel(e, "armorId", dbOpts(S.proj.armors, "(none)"))),
