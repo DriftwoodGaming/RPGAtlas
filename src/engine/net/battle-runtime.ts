@@ -100,6 +100,7 @@ import {
   allyToHelp,
   letterTwins,
   foeName,
+  openingLine,
 } from "../scenes/battle-logic.js";
 import {
   activeParticipants,
@@ -1441,7 +1442,7 @@ export function createHeadlessBattle(
 
     /* ── the turn loop (scenes/battle.ts battleLoop, turn mode only) ─────── */
     let result: "win" | "lose" | "escape" | null = null;
-    log("Enemies appear!");
+    log(openingLine(enemies));
     await checkTroopPages();
     battleLoop: while (true) {
       if (abortPending) {

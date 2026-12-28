@@ -41,7 +41,8 @@ Equippable defense — same idea as weapons (defense parameters, icon, price, cl
 ### Enemies
 The monsters you fight. Each enemy has **stats**, **rewards** (EXP and gold), a **weighted action
 list** (what it tends to do each turn), and a **sprite + color tint**. 26 monsters
-come with the engine, and **Browse…** shows them all. See [Battles & States](Battles-and-States).
+come with the engine, and **Browse…** shows them all. Tick **This is a boss** for a wide health bar at the
+top of the battle and a bigger end. See [Battles & States](Battles-and-States#health-bars-and-bosses).
 
 ### Troops
 **Groups of enemies** that appear together in one battle. A fixed encounter or a random encounter
@@ -124,6 +125,8 @@ Game-wide presentation and rules. This tab is worth a careful look:
 | **System sounds & music themes** | Remappable cursor/confirm/cancel sounds and default music |
 | **Battle view** | **Side view** (animated party sprites) or classic **front view** |
 | **Battle system** | **Turn-based**, **ATB** (active-time gauges), or **CTB** (turn-order timeline) — see [Battles & States](Battles-and-States#the-three-battle-systems) |
+| **Enemy health bars** | **Always shown**, **After the first hit**, or **Never** — see [Battles & States](Battles-and-States#health-bars-and-bosses) |
+| **Call out weak and resisted hits** | Shows WEAK! or RESISTED over a hit when its element matters |
 | **Screen effects & victory screen** | How the map gives way to a battle and comes back, with a preview, and the screen that counts up the rewards — see [Battles & States](Battles-and-States#screen-effects-into-battle-and-back) |
 | **Eight-direction movement** | Optionally combine horizontal + vertical input into diagonal tile steps without allowing corner-cutting |
 | **Party followers** | Party members trail the leader on the map |

@@ -25,7 +25,49 @@ import {
   letterTwins,
   foeName,
   battlePace,
+  hitWord,
+  openingLine,
+  sameOrder,
 } from "../src/engine/scenes/battle-logic";
+
+describe("the same orders again", () => {
+  const foe = (name: string, alive = true): any => ({ d: { name }, alive });
+  const a = foe("A", false), b = foe("B"), foes = [a, b];
+  const mia = { hp: 10 }, leo = { hp: 4 };
+  const share = (m: any) => m.hp / 10;
+  const again = (last: any, can = true) => sameOrder(last, foes, () => [mia, leo], share, () => can);
+  const fire = { scope: "enemy" }, heal = { scope: "ally" }, storm = { scope: "enemies" };
+
+  it("moves on from a beaten enemy", () => {
+    expect(again({ type: "attack", target: a })).toEqual({ type: "attack", target: b });
+    expect(again({ type: "skill", skill: fire, target: a })).toEqual({ type: "skill", skill: fire, target: b });
+  });
+  it("keeps guarding, group skills and helping the same friend", () => {
+    expect(again({ type: "guard" })).toEqual({ type: "guard" });
+    expect(again({ type: "skill", skill: storm })).toEqual({ type: "skill", skill: storm });
+    expect(again({ type: "skill", skill: heal, target: mia }).target).toBe(mia);
+    expect(again({ type: "item", item: {}, target: { hp: 0 } }).target, "whoever is hurt most").toBe(leo);
+  });
+  it("attacks when the order is no longer possible or only made sense once", () => {
+    const attack = { type: "attack", target: b };
+    expect(again({ type: "skill", skill: heal, target: mia }, false)).toEqual(attack);
+    expect(again({ type: "row" })).toEqual(attack);
+    expect(again(undefined)).toEqual(attack);
+    expect(sameOrder({ type: "item", item: { revive: true }, target: mia }, foes, () => [], share, () => true)).toEqual(attack);
+  });
+});
+
+describe("what is called out", () => {
+  it("names a boss that can be seen", () => {
+    const boss: any = { d: { name: "The Gloom", boss: true } }, slime = { d: { name: "Slime" } };
+    expect(openingLine([slime, boss])).toBe("The Gloom stands in your way!");
+    expect(openingLine([slime, { ...boss, hidden: true }])).toBe("Enemies appear!");
+  });
+  it("speaks up only when an element really matters", () => {
+    expect([2, 1.1, 1.05, 1, 0.95, 0.9, 0.1, 0].map(hitWord)).toEqual(
+      ["weak", "weak", null, null, null, "resist", "resist", null]);
+  });
+});
 
 describe("rows", () => {
   it("absent row means front (pre-Phase-5 records unchanged)", () => {

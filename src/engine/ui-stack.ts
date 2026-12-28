@@ -62,6 +62,8 @@ export function removeUI(ui: any): void {
 // generic selectable list. items: [{label|html, disabled, help}]
 // opts.onSelect(i) runs whenever another row lights up. opts.bind(list) hands
 // out point(i) and pick(i), so something outside the window can drive it.
+// opts.also = { key, answer } closes the window with that answer when the key is
+// pressed, or when something marked data-also is clicked.
 export function showList(items: any[], opts?: any): Promise<number> {
   opts = opts || {};
   return new Promise((resolve) => {
@@ -162,6 +164,7 @@ export function showList(items: any[], opts?: any): Promise<number> {
     // A "go back" link inside the title does what Cancel does.
     win.addEventListener("click", (e: any) => {
       if (e.target.closest("[data-cancel]")) cancel();
+      else if (opts.also && e.target.closest("[data-also]")) also();
     });
     function refresh(scroll: boolean) {
       lis.forEach((li, i) => li.classList.toggle("sel", i === idx));
@@ -208,6 +211,10 @@ export function showList(items: any[], opts?: any): Promise<number> {
       sysSe("cancel");
       finish(-1);
     }
+    function also() {
+      sysSe("ok");
+      finish(opts.also.answer);
+    }
     function finish(v: number) {
       ui.onClose = null; // this is the real answer — don't let the seam say -1
       removeUI(ui);
@@ -238,6 +245,8 @@ export function showList(items: any[], opts?: any): Promise<number> {
           if (valueRow) { if (!blockRepeat) adjust(idx, 1); }
           else ok();
         } else if (k === "cancel") cancel();
+        // A key still held from before the window opened only repeats.
+        else if (opts.also && k === opts.also.key && !repeat) also();
       },
     };
     getUiLayer().appendChild(win);

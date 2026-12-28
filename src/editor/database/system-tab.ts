@@ -80,6 +80,15 @@ export function systemTab() {
       tick("Show TP in battle", chk(s, "displayTp"), "TP starts each battle low, charges as a battler takes damage, and pays for skills with a TP cost (set on the Skills tab). Leave this off for classic HP/MP battles."),
       // M3·C: RPG Maker battle pacing (set automatically on imported games).
       tick("RPG Maker battle pacing", chk(s, "mzBattleFlow"), "Random encounters can open with a first strike (your side acts alone on turn 1) or a surprise round (the enemies do), and escaping uses RPG Maker's agility-ratio odds, which improve after each failed try. Imported RPG Maker games turn this on automatically.")));
+    // Absent = the built-in choice, so only a change is written down.
+    const seen = {
+      get bars() { return s.enemyHp || "always"; }, set bars(v: string) { if (v === "always") delete s.enemyHp; else s.enemyHp = v; },
+      get words() { return s.hitWords !== false; }, set words(v: boolean) { if (v) delete s.hitWords; else s.hitWords = false; },
+    };
+    p.appendChild(row(field("Enemy health bars", sel(seen, "bars", [
+      { v: "always", l: "Always shown" }, { v: "hurt", l: "After the first hit" }, { v: "never", l: "Never (health stays a secret)" }]))));
+    p.appendChild(ticks(
+      tick("Call out weak and resisted hits", chk(seen, "words"), "WEAK! or RESISTED appears over a hit whose element an enemy or a hero takes badly or well (their Traits decide). Turn it off if players should find out by themselves.")));
     p.appendChild(battleCutSettings());
     // ---- post-1.1: autosave, pause-menu commands, item-menu categories ----
     p.appendChild(h("div", { class: "subhead" }, "Saving"));

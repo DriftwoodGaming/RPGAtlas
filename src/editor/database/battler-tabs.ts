@@ -10,7 +10,7 @@ import { sizeButton } from "../char-size";
 import { Assets, RA, editorState as S } from "../editor-state";
 import { characterSel, enemySel } from "../art-picker";
 import {
-  h, tIn, nIn, sel, chk, field, row, tick, dbOpts,
+  h, tIn, nIn, sel, chk, field, row, tick, ticks, dbOpts,
   elementSelOpts, skillTypeSelOpts, switchOpts, typeSelOpts,
 } from "../dom";
 import { touch } from "../persistence";
@@ -440,6 +440,7 @@ export const enemiesTab = () => listFormTab({
       field("Sprite", enemySel(e, "sprite", rp)),
       field("Color", colorIn),
       field("Category", sel(e, "categoryId", typeSelOpts("enemyCategories", "(none)"))), preview));
+    box.appendChild(ticks(tick("This is a boss", chk(e, "boss"), "Shows a wide health bar with its name at the top of the battle, opens the battle with its name, and gives it a bigger end. Its strength comes from its stats, as always.")));
     box.appendChild(subTabs("enemies", [
       { label: "Stats & rewards", build: buildStats },
       { label: "Actions (AI)", build: buildActions },

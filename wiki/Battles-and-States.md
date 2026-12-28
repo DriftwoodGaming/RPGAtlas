@@ -83,6 +83,32 @@ works too.
 
 ---
 
+## Health bars and bosses
+
+Every enemy has a **health bar** over its head. A hit empties it at once, and a pale part follows a moment
+later, so the player sees how much it took. The bar turns yellow at half health and red at a quarter. Set
+**Enemy health bars** in **Database ▸ System ▸ General ▸ Battles**:
+
+| Setting | What the player sees |
+|---|---|
+| **Always shown** | A bar over every enemy from the start |
+| **After the first hit** | The bar appears once an enemy has lost health, and while the player aims at it |
+| **Never** | No bars, and no numbers in the list of targets: health stays a secret |
+
+**Bosses:** open the enemy in **Database ▸ Enemies** and tick **This is a boss**. Its health bar is then a wide
+one at the top of the screen with its name, the battle opens with "… stands in your way!", and it goes down
+with a lot of noise. The tick does not make it stronger; its stats do that.
+
+**Words over a hit:**
+
+- **WEAK!** or **RESISTED** when the hit's element does clearly more or less than usual to that fighter. This
+  comes from the element rows in its **Traits**. Untick **Call out weak and resisted hits** to let players
+  find out by themselves.
+- **CRITICAL!** for a critical hit, and **3 HITS** with the total for a combo.
+- **ATK▲** or **DEF▼** beside a fighter for as long as a stat is raised or lowered.
+
+---
+
 ## The three battle systems
 
 Set this in **Database ▸ System ▸ Battle system** — all three share the exact same damage math,
@@ -120,6 +146,12 @@ No turn is wasted because somebody else was faster:
 
 Enemies that share a name get a letter, such as **Slime A** and **Slime B**, so everyone can tell
 which one is meant.
+
+### Doing the same again
+
+In a turn-based battle, **Same again** stands beside the first hero's name from the second round on. Press
+**Dash** (Shift on the keyboard) or click it, and everyone does what they did last round. A hero who can't,
+because the MP or the last potion is gone, attacks instead. **Cancel** still takes back orders given one by one.
 
 ### Speeding a battle up
 
@@ -375,6 +407,8 @@ A few special traits act for the whole team or on their own:
 
 Troops (Database ▸ Troops) are where set-piece fights come together:
 
+- **A boss's health bar** — tick **This is a boss** on the enemy itself, see
+  [Health bars and bosses](#health-bars-and-bosses).
 - **Hidden members** — check *hidden at start* on a slot and that enemy waits invisibly until a
   battle event runs **Enemy Appear** (“the boss summons minions!”).
 - **Battle-event pages** run commands mid-fight when their condition holds (a turn count, an

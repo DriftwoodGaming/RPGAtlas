@@ -101,6 +101,38 @@ export function foeName(en: any): string {
   return String(en.d.name || "") + (en.letter ? " " + en.letter : "");
 }
 
+/** The first words of a battle. A boss is named. */
+export function openingLine(foes: any[]): string {
+  const boss = foes.find((en) => en.d.boss && !en.hidden);
+  return boss ? foeName(boss) + " stands in your way!" : "Enemies appear!";
+}
+
+/** What to call out when a hit is much stronger or weaker than usual because of
+ *  what it is made of (`rate`: 1 = as usual). Nothing gets through at 0, and the
+ *  number says that itself. */
+export function hitWord(rate: number): "weak" | "resist" | null {
+  return rate >= 1.1 ? "weak" : rate > 0 && rate <= 0.9 ? "resist" : null;
+}
+
+// ---- giving the same orders again ----
+
+/** A hero's order from the last round, as it can be given now. An order that is
+ *  no longer possible, and one that only made sense once (changing rows),
+ *  becomes an attack. `can` says whether they have the MP or the item. */
+export function sameOrder(last: any, foes: any[], pool: (revive: boolean) => any[], hpShare: (b: any) => number, can: (c: any) => boolean): any {
+  const attack = () => ({ type: "attack", target: foeToHit(foes, last ? last.target : null) });
+  if (!last || !can(last)) return attack();
+  if (last.type === "guard") return { type: "guard" };
+  const what = last.skill || last.item;
+  if (!what) return attack();
+  if (last.type === "skill" && what.scope === "enemy") return { ...last, target: foeToHit(foes, last.target) };
+  if (last.type === "item" || what.scope === "ally") {
+    const target = allyToHelp(pool(!!what.revive), last.target, hpShare);
+    return target ? { ...last, target } : attack();
+  }
+  return { ...last };
+}
+
 // ---- battle speed ----
 
 /** How many times faster battle messages go by: the player's Battle Speed

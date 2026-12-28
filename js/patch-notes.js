@@ -5,6 +5,25 @@
 export const PATCH_NOTES = [
   {
     date: "December 27, 2026",
+    title: "Health bars over enemies, bosses, and clearer battles",
+    summary:
+      "Every enemy now has a health bar over its head, words and numbers no longer cover each other, and a boss gets a big bar and a big end.",
+    items: [
+      "New: a health bar over every enemy. It drops at once and a pale part follows, so you see how much a hit took. It turns yellow at half and red when the enemy is nearly beaten.",
+      "Choose when enemies show their health in Database, System, General, under Battles: always, after the first hit, or never.",
+      "DEFEATED now stands above the damage number instead of on top of it. The same goes for all other words over a fighter, and they are easier to read.",
+      "New: tick This is a boss for an enemy (Database, Enemies). It gets a wide health bar with its name at the top, the battle opens with its name, and the ground shakes when it falls. The Stone Guardian and The Gloom in Atlas Quest are bosses now.",
+      "New: WEAK! and RESISTED show when a hit's element makes it stronger or weaker, and CRITICAL! shows over critical hits. You can turn off the words about elements under Battles.",
+      "Combos are counted as they land: 3 HITS and the total damage.",
+      "New: Same again. From the second round on, press Dash (Shift) at the first hero's commands, or click Same again, and everyone does what they did last round. This is for turn-based battles.",
+      "The list of targets shows health bars too, also in battles with friends online.",
+      "Raised and lowered stats stay visible, such as ATK with an arrow up, and a shield shows who is guarding.",
+      "Enemies are knocked back when they are hit. In the party window the bars slide, a hero's line flashes when they are hurt, and a hero who is nearly beaten is short of breath.",
+      "State names and the arrow over an enemy now sit close to its head, whatever its size.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
     title: "Screen effects into battle, and a victory screen",
     summary:
       "The map now shatters, burns or swirls away when a battle starts, puts itself back together afterwards, and a won battle ends on a screen that counts up your rewards.",

@@ -283,6 +283,11 @@ export interface SystemData {
   battleTransition?: { start?: string; end?: string; speed?: "fast" | "normal" | "slow"; sound?: boolean };
   /** false = victories are told line by line; absent = the victory screen. */
   victoryScreen?: boolean;
+  /** When enemies show a health bar: absent = always, "hurt" = once they lost
+   *  some (and while aimed at), "never" = not at all, not even as a number. */
+  enemyHp?: "always" | "hurt" | "never";
+  /** false = nothing calls out a hit that an enemy is weak against or resists. */
+  hitWords?: boolean;
   // ---- post-1.1 (MZ System options that finally have an Atlas home) ----
   /** Autosave (MZ optAutosave): the game writes the dedicated Autosave slot
    *  after map transfers and won random battles. Absent/false = off. */
@@ -681,6 +686,9 @@ export interface Enemy {
    *  ability doubles only the classic `gold` field, never these rows.
    *  Absent/empty = the exact pre-wallet rewards. */
   currencyRewards?: CurrencyReward[];
+  /** A boss: a wide health bar at the top, a first line with its name, and a
+   *  bigger end. Changes nothing about how strong it is. */
+  boss?: boolean;
 }
 
 /** A troop battle-event page condition (Phase 5). An empty cond never fires. */

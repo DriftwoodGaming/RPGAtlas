@@ -14,10 +14,12 @@
      flashes, flipbooks) share the same fixed pool instead of allocating.
    - effect() plays the painted effects of battle-effects.ts on one canvas under
      the particles; it is there only while something is playing.
+   - floatText() keeps texts over one fighter apart (float-lanes.ts).
    - `opts.pace` speeds everything up (Battle Speed, holding OK).
    GPL-3.0-or-later (see LICENSE). */
 
 import { EFFECTS, drawEffect, effectForSkill, type EffectShot, type FxSpot } from "./battle-effects.js";
+import { FLOAT_MS, FLOAT_RISE, liftFor } from "./float-lanes.js";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -208,34 +210,40 @@ export function createBattleFx(win: any, fxLayer: any, opts: BattleFxOptions = {
         .catch(() => releaseParticle(p));
     }
   }
+  // ---- words and numbers ----
+  const TALL: Record<string, number> = { damage: 25, crit: 34, heal: 25, state: 20, death: 22, weak: 20, resist: 20, combo: 22 };
+  const showing: Array<{ x: number; y: number; lift: number; tall: number; anim: any }> = [];
   function floatText(target: any, text: any, kind: any): void {
     const p = takeParticle(
       "fx-number " + (kind ? "fx-number-" + kind : ""),
     );
-    const pt = fxPoint(target);
+    const pt = fxPoint(target), tall = TALL[kind] || 25;
+    // Whatever still rises from the same fighter keeps its place; this goes above.
+    const lift = liftFor(
+      showing
+        .filter((o) => Math.abs(o.x - pt.x) < 50 && Math.abs(o.y - pt.y) < 60)
+        .map((o) => ({ lift: o.lift + o.y * -1 + pt.y, tall: o.tall, age: Math.min(1, (Number(o.anim.currentTime) || 0) / FLOAT_MS) })),
+      tall,
+    );
     p.textContent = text;
     p.style.left = pt.x + "px";
-    p.style.top = pt.y - 12 + "px";
+    p.style.top = pt.y - 12 - lift + "px";
+    const looks = [
+      { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.18 }, { opacity: 1, scale: 1 }, { opacity: 0, scale: 0.92 },
+    ];
     const anim = move(p,
-      [
-        { opacity: 0, transform: "translate(-50%,0) scale(.65)" },
-        {
-          opacity: 1,
-          transform: "translate(-50%,-12px) scale(1.12)",
-          offset: 0.14,
-        },
-        {
-          opacity: 1,
-          transform: "translate(-50%,-28px) scale(1)",
-          offset: 0.72,
-        },
-        { opacity: 0, transform: "translate(-50%,-48px) scale(.9)" },
-      ],
-      { duration: 1050, easing: "ease-out" },
+      FLOAT_RISE.map(([offset, up], i) => ({
+        offset, opacity: looks[i].opacity, transform: "translate(-50%,-" + up + "px) scale(" + looks[i].scale + ")",
+      })),
+      { duration: FLOAT_MS },
     );
-    anim.finished
-      .then(() => releaseParticle(p))
-      .catch(() => releaseParticle(p));
+    const entry = { x: pt.x, y: pt.y, lift, tall, anim };
+    showing.push(entry);
+    const over = () => {
+      showing.splice(showing.indexOf(entry), 1);
+      releaseParticle(p);
+    };
+    anim.finished.then(over).catch(over);
   }
   /** The colours of the sparks when a skill lands. */
   function skillKind(skill: any): string {
