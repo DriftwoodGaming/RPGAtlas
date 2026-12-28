@@ -516,7 +516,8 @@ one with an opening animation).</li>
 </ol>
 <div class="tut-tip">💡 The Quick Event menu has a whole cast waiting: <b>Villager</b>,
 <b>Shopkeeper</b>, <b>Innkeeper</b>, <b>Locked Door</b>, <b>Save Point</b>, <b>Healing
-Crystal</b>, <b>Monster</b> (a battle you walk up to — these work in online co-op too!),
+Crystal</b>, <b>Monster</b> (a battle you walk up to, or one that chases you — these work in online co-op
+too!), <b>Boss</b>,
 <b>Gift NPC</b>, and <b>Quest Giver</b>.</div>
 
 <h3>Part 4 — Peek inside a real event</h3>

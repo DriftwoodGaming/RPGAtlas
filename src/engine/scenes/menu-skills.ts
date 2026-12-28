@@ -20,7 +20,7 @@ import {
 import { elementName, skillTypeName, stateEffectText, statName } from "./trait-text.js";
 
 const AIMS_AT: Record<string, string> = {
-  enemy: "One enemy", enemies: "All enemies", ally: "One ally", allies: "The whole party",
+  enemy: "One enemy", enemies: "All enemies", ally: "One ally", allies: "The whole party", self: "The one who uses it",
 };
 
 function facts(s: any): string {
@@ -194,6 +194,7 @@ export async function skillsScene(): Promise<void> {
     sysSe("ok");
     caster = a;
     frame.say("");
+    if (s.scope === "self") return cast(G.party.indexOf(a));
     setFocus("targets");
     // Start on whoever needs it most.
     let needy = 0, least = 2;
@@ -207,9 +208,8 @@ export async function skillsScene(): Promise<void> {
     // A click on a face while the skill list is active chooses that hero too.
     startCast(owners()[people.at]);
   }
-  function cast(): void {
+  function cast(at = people.at): void {
     const s = skill();
-    const at = people.at;
     const reasons = G.party.map((t: any) => wasteReason(spellEffect(caster, s, t), t));
     const targets = toAll() ? G.party.filter((_t: any, i: number) => !reasons[i]) : reasons[at] ? [] : [G.party[at]];
     if (!targets.length) {

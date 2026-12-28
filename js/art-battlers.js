@@ -12,21 +12,23 @@
   const INK = "#1c1226";
 
   // Everything below is drawn on a 132-unit stage; this maps it to real pixels.
-  function stage(size) {
-    const k = size / 132, P = A.pen(size, size);
-    const up = (s) => ({ f: (x, y) => s.f(x / k, y / k) * k, bb: s.bb.map((v) => v * k) });
+  // `fit` below 1 shrinks the picture around its feet, for one with wide wings.
+  function stage(size, fit) {
+    const n = size / 132, k = n * (fit || 1), P = A.pen(size, size), ox = 66 * (n - k), oy = 122 * (n - k);
+    const U = (x) => (x - ox) / k, V = (y) => (y - oy) / k;
+    const up = (s) => ({ f: (x, y) => s.f(U(x), V(y)) * k, bb: s.bb.map((v, i) => v * k + (i % 2 ? oy : ox)) });
     const Z = {
       P, k,
       fill(s, c, o) {
         o = Object.assign({}, o); o.r = (o.r || 12) * k;
         const { tex, clip } = o;
-        if (tex) o.tex = (x, y) => tex(x / k, y / k);
-        if (clip) o.clip = (x, y) => clip(x / k, y / k);
+        if (tex) o.tex = (x, y) => tex(U(x), V(y));
+        if (clip) o.clip = (x, y) => clip(U(x), V(y));
         P.fill(up(s), c, o); return Z;
       },
       flat(s, c, o) { return Z.fill(s, c, Object.assign({ flat: true, e: 0 }, o)); },
-      shadow(x, y, rx, ry, a) { P.shadow(x * k, y * k, rx * k, ry * k, a); return Z; },
-      glow(x, y, r, c, a) { P.glow(x * k, y * k, r * k, c, a); return Z; },
+      shadow(x, y, rx, ry, a) { P.shadow(x * k + ox, y * k + oy, rx * k, ry * k, a); return Z; },
+      glow(x, y, r, c, a) { P.glow(x * k + ox, y * k + oy, r * k, c, a); return Z; },
       outline(a) { P.outline(a == null ? 0.82 : a); return Z; },
     };
     // Mirrored pairs: fn(side, x => mirrored x)
@@ -296,8 +298,11 @@
   const MORE = ["rat", "spider", "goblin", "plant", "mimic", "eye", "treant", "darkknight", "sorcerer", "elemental", "demon", "dragon", "crab", "mummy"];
   const LABELS = { shroom: "Mushroom", crystal: "Living Crystal", plant: "Man-eater Plant", eye: "Watcher Eye", darkknight: "Dark Knight", sorcerer: "Cultist Sorcerer", elemental: "Flame Elemental" };
   const label = (k) => LABELS[k] || k[0].toUpperCase() + k.slice(1);
+  const FIT = {};
+  // How much more room than others a monster gets in battle.
+  const SIZES = { dragon: 1.25, demon: 1.25, treant: 1.25 };
   function monster(kind, color, size) {
-    const Z = stage(size);
+    const Z = stage(size, FIT[kind]);
     (MON[kind] || MON.slime)(Z, color);
     return Z.P;
   }
@@ -423,5 +428,8 @@
   function sceneFor(art) { for (const [re, k] of BY_GROUND) if (re.test(art || "")) return k; return "grassland"; }
   function backdrop(key) { const s = SCENES[key]; if (!s) return null; const P = A.pen(W, H); s[1](P); return cropped(P, TOP, H - TOP); }
 
-  A.battlers = { KINDS, MORE, label, monster, SCENES, backdrop, sceneFor, title, W, H };
+  // js/art-monsters.js paints with the same brushes and adds its own monsters.
+  const brush = { skinTex, fur, bands, eye, glowEye, teeth, claw, blend, INK };
+  function add(painters, names) { Object.assign(MON, painters); Object.assign(LABELS, names); MORE.push(...Object.keys(painters)); }
+  A.battlers = { KINDS, MORE, label, monster, add, brush, FIT, SIZES, SCENES, backdrop, sceneFor, title, W, H };
 })();

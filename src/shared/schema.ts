@@ -388,7 +388,7 @@ export interface ClassDef {
   learnings?: Learning[];
 }
 
-export type SkillScope = "enemy" | "enemies" | "ally" | "allies" | string;
+export type SkillScope = "enemy" | "enemies" | "ally" | "allies" | "self" | string;
 
 export interface Skill {
   id: number;
@@ -629,7 +629,8 @@ export interface Armor {
 export interface EnemyActionCond {
   kind:
     | "always" | "turn" | "hpBelow" | "hpAbove" | "random" | "stateSelf"
-    | "mpBelow" | "partyLevel" | "switch" | string;
+    | "mpBelow" | "partyLevel" | "switch"
+    | "friendHurt" | "heroHurt" | "alone" | "notAlone" | string;
   /** turn: fires on turn a + b·x (b=0: exactly turn a).
    *  partyLevel: valid while the highest party level ≥ a (M3·C). */
   a?: number;
@@ -646,6 +647,18 @@ export interface EnemyAction {
   skillId: number;
   weight: number;
   cond?: EnemyActionCond;
+  /** Something other than a skill or a plain attack; "call" brings `enemyId` in. */
+  act?: "guard" | "wait" | "flee" | "call";
+  enemyId?: number;
+  /** At most this often in one battle. Absent/0 = as often as it likes. */
+  times?: number;
+  /** Whom it picks: the hero with the least HP, the most HP, the most Magic, or one
+   *  without the skill's state. Absent = by chance. */
+  aim?: "weak" | "strong" | "magic" | "fresh";
+  /** Spends a turn getting ready, so players can see it coming. */
+  ready?: boolean | number;
+  /** Said first; {name} is the enemy's name. */
+  say?: string;
 }
 
 /** One victory-loot row (MZ dropItems, Project Compass M3·C): a 1-in-
@@ -1690,7 +1703,9 @@ export interface EventPage {
   /** Which of the three pictures to hold while standing still (a pulled lever,
    *  an open door). Absent/"" = the usual: people stand, objects keep moving. */
   pose?: 0 | 1 | 2 | "";
-  moveType?: "fixed" | "random" | string;
+  moveType?: "fixed" | "random" | "chase" | string;
+  /** Movement "chase": from how many tiles away it notices the player (absent = 5). */
+  chaseRange?: number;
   /** Wander leash (post-2.0): how many tiles this event may stray from the
    *  spot it was placed on, in any direction. Bounds both the random walk and
    *  a chasing Action-Combat enemy, so a guard stays at its post instead of

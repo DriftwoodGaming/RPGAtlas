@@ -11,6 +11,7 @@ import { h, tIn, sel, nIn, field, dbOpts, elementSelOpts } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
 import { flashStatus } from "../map-editor/status";
+import { lazyPicture } from "../lazy-picture";
 import { addProjectIcons } from "../icon-import";
 import { openEventSearcher, usedNote } from "../tools/event-searcher";
 import { REF_LISTS, type RefKind } from "../../shared/project-refs";
@@ -63,6 +64,7 @@ function traitKeyOptions(t: any) {
     const opts: any = elementSelOpts();
     const base = opts.slice();
     for (const e of base) opts.push({ v: "attack:" + e.v, l: "Attack element: " + e.l });
+    for (const e of base) opts.push({ v: "absorb:" + e.v, l: "Healed by: " + e.l });
     opts.stringValues = true;
     return opts;
   }
@@ -71,6 +73,8 @@ function traitKeyOptions(t: any) {
     const opts: any = base.map((s: any) => ({ ...s, group: "Chance to catch it" }));
     for (const s of base) opts.push({ v: "resist:" + s.v, l: "Resist: " + s.l, group: "Never catches it" });
     for (const s of base) opts.push({ v: "attack:" + s.v, l: "Inflict on attack: " + s.l, group: "Its attacks can cause it" });
+    for (const s of base) opts.push({ v: "touch:" + s.v, l: "Hitting it can cause: " + s.l, group: "Hitting it up close can cause it" });
+    for (const s of base) opts.push({ v: "start:" + s.v, l: "Starts battles with: " + s.l, group: "Has it in every battle" });
     opts.stringValues = true;
     return opts;
   }
@@ -104,9 +108,11 @@ function traitKeyOptions(t: any) {
 function traitValueLabel(t: any) {
   const key = String(t.key || "");
   if (t.type === "param") return key.startsWith("debuff:") ? "Debuff chance %" : "Stat rate %";
-  if (t.type === "element") return key.startsWith("attack:") ? "(always on)" : "Damage taken %";
+  if (t.type === "element") return key.startsWith("attack:") ? "(always on)" : key.startsWith("absorb:") ? "% of the damage heals" : "Damage taken %";
   if (t.type === "state") {
     if (key.startsWith("resist:")) return "(immune)";
+    if (key.startsWith("start:")) return "(always on)";
+    if (key.startsWith("touch:")) return "Chance %";
     if (key.startsWith("attack:")) return "Inflict chance %";
     return "Infliction chance %";
   }
@@ -147,8 +153,8 @@ export function traitsEditor(e: any, emptyNote: string) {
       if (t.type === "equip" && !key.includes(":")) {
         const db = t.key === "armor" ? S.proj.armors : S.proj.weapons;
         valueControl = field("Allowed item", sel(t, "value", dbOpts(db, "(none)")));
-      } else if (t.type === "special" && t.key === "attackSkill") {
-        // Attack-skill trait: the value is a skill id, not a percent.
+      } else if (t.type === "special" && (t.key === "attackSkill" || t.key === "fallSkill")) {
+        // The value of these is a skill id, not a percent.
         valueControl = field("Skill", sel(t, "value", dbOpts(S.proj.skills)));
       } else if (traitValueLabel(t).startsWith("(")) {
         // Presence-only rows (grants, seals, locks, resists): keep value 100.
@@ -233,7 +239,8 @@ const REF_KIND_OF = Object.fromEntries(
 
 export function listFormTab(spec: any) {
   // spec: {list(), blank(), form(e, box), kind?, reorderable?, allowEmpty?,
-  //        groupOf?(e): its heading, for a "show only" list; extra?(show): more buttons}
+  //        groupOf?(e): its heading, for a "show only" list; extra?(show): more buttons;
+  //        pictureOf?(e): {key, paint()}, a small picture painted when its row is seen}
   // Stage E upgrades: a search box filters the list; per-row checkboxes drive
   // multi-select bulk actions (Bulk Edit / Duplicate / Copy / Delete); Copy/
   // Paste use a cross-project clipboard keyed by `spec.kind`.
@@ -279,10 +286,11 @@ export function listFormTab(spec: any) {
     put(r.name, String(e.name || "—"));
     r.li.className = e === cur ? "sel" : "";
     r.box.checked = checked.has(e);
-    const iconAt = e.icon == null ? null : e.icon + "/" + Assets.ICON_COUNT;
+    const pic = spec.pictureOf ? spec.pictureOf(e) : null;
+    const iconAt = pic ? pic.key : e.icon == null ? null : e.icon + "/" + Assets.ICON_COUNT;
     if (iconAt !== r.iconAt) {
       if (r.icon) r.icon.remove();
-      r.icon = e.icon == null ? null : Assets.iconSpan(e.icon, "db-entry-icon");
+      r.icon = pic ? lazyPicture("db-entry-pic", pic.paint) : e.icon == null ? null : Assets.iconSpan(e.icon, "db-entry-icon");
       if (r.icon) r.li.insertBefore(r.icon, r.name);
       r.iconAt = iconAt;
     }

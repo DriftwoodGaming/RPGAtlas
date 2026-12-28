@@ -535,8 +535,9 @@ const Assets = (() => {
 
   const charsets = [];
   Folk.PEOPLE.forEach(([key, name, p]) => charsets.push({ key, name, kind: "human", params: p }));
-  // Animals and monsters turn and walk like people do; objects never turn.
-  Folk.CREATURES.forEach(([key, name, draw]) => charsets.push({ key, name, kind: "human", creature: true, draw }));
+  // Animals and monsters turn and walk like people do; objects never turn. A big
+  // monster is painted on a canvas `tiles` wide.
+  Folk.CREATURES.forEach(([key, name, draw, tiles]) => charsets.push({ key, name, kind: "human", creature: true, draw, tiles: tiles || 1 }));
   Folk.OBJECTS.forEach(([key, name, draw]) => charsets.push({ key, name, kind: "object", draw }));
 
   // Draw part of a picture at any size and keep its pixels even: blow it up by
@@ -636,9 +637,10 @@ const Assets = (() => {
     if (!charCache[k]) {
       if (cs.external) charCache[k] = externalFrameCanvas(cs, dir, frame);
       else if (cs.draw) {
-        const P = AtlasArt.pen(TILE, TILE);
+        const across = Math.round(TILE * (cs.tiles || 1)), P = AtlasArt.pen(across, across);
         if (cs.kind === "object") cs.draw(P, frame); else cs.draw(P, dir, frame);
         charCache[k] = AtlasArt.canvasOf(P);
+        if (across !== TILE) charCache[k].shown = { w: across, h: across, figure: across * 0.75 };
       } else charCache[k] = humanPreviewCanvas(cs.params, dir, frame);
       const f = cs.external ? figureOf(cs) : { left: 0, right: 0.75 };
       sizedFrame(charCache[k], charSize(cs.key), TILE * (f.right - f.left));
@@ -802,7 +804,7 @@ const Assets = (() => {
     return enemyCache[k];
   }
 
-  /** How big to draw an enemy in battle: `base`, except that giants and large
+  /** How big to draw an enemy in battle: `base`, except that giants, tiny ones and large
    *  imported art get more room instead of being squeezed. */
   function enemySize(type, base) {
     const custom = externalByKey.get(type);
@@ -810,7 +812,7 @@ const Assets = (() => {
       const native = Math.max(custom.image.width, custom.image.height);
       return Math.round(Math.max(base, Math.min(native, base * 1.7)));
     }
-    return ["dragon", "demon", "treant"].includes(type) ? Math.round(base * 1.25) : base;
+    return Math.round(base * (Battlers.SIZES[type] || 1));
   }
 
   // ---------- scenery (battle backgrounds, parallax skies, the title) ----------

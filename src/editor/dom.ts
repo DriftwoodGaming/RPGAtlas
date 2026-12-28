@@ -115,11 +115,17 @@ export const $ = (id: any): any => document.getElementById(id);
   export function cmpOpts() {
     return [{ v: ">=", l: "≥" }, { v: "==", l: "=" }, { v: "<=", l: "≤" }, {v: "<", l: "<"}, {v: ">", l: ">"}, {v: "!=", l: "≠"}];
   }
+  /** Which heading a walking picture belongs under. */
+  export function charsetGroup(c: any): string {
+    if (c.external) return "My art";
+    if (c.custom) return "Made with the Character Generator";
+    return c.creature ? "Animals and monsters" : c.kind === "object" ? "Things" : "People";
+  }
   export function charsetOpts(humansOnly?: any) {
     const o: any = [{ v: "", l: "(none)" }];
     Assets.charsets.forEach((c: any) => {
       if (humansOnly && c.kind !== "human") return;
-      o.push({ v: c.key, l: c.name });
+      o.push({ v: c.key, l: c.name, group: charsetGroup(c) });
     });
     o.stringValues = true;
     return o;

@@ -38,7 +38,7 @@ const lib = await import("data:text/javascript;base64," + Buffer.from(bundled.ou
 const sandbox = { console, Math, performance, document: { createElement: () => ({ getContext: () => null }) } };
 sandbox.window = sandbox.self = sandbox;
 vm.createContext(sandbox);
-for (const f of ["art-core", "art-tiles", "art-tiles-land", "art-tiles-things", "art-people", "art-battlers", "assets"]) {
+for (const f of ["art-core", "art-tiles", "art-tiles-land", "art-tiles-things", "art-people", "art-battlers", "art-monsters", "assets"]) {
   vm.runInContext(read(`js/${f}.js`), sandbox, { filename: f });
 }
 // A fresh project numbers the newer tiles in list order, straight after the first 58.

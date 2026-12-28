@@ -3,7 +3,7 @@
    All art here is code, so this is the way to see a change before it ships.
 
      npm run art:sheet                    everything
-     npm run art:sheet -- effects         one sheet: pictures, effects, animations, monsters
+     npm run art:sheet -- effects         one sheet: pictures, effects, animations, monsters, walkers
      npm run art:sheet -- effects frost   only those whose name has "frost" in it, bigger
 
    The sheets land in art-sheets/ (not in git). A problem (an empty picture, one cut
@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const folder = join(root, "art-sheets");
 const [only, find = ""] = process.argv.slice(2);
-const SHEETS = ["pictures", "effects", "animations", "monsters"];
+const SHEETS = ["pictures", "effects", "animations", "monsters", "walkers"];
 if (only && !SHEETS.includes(only)) {
   console.error("There is no sheet called " + only + ". Choose one of: " + SHEETS.join(", "));
   process.exit(1);
@@ -40,7 +40,7 @@ async function easel() {
   const page = await (await browser.newContext()).newPage();
   page.on("pageerror", (e) => { console.error(e); process.exitCode = 1; });
   await page.setContent("<body></body>");
-  for (const file of ["art-core", "art-battlers", "data"]) {
+  for (const file of ["art-core", "art-tiles", "art-people", "art-battlers", "art-monsters", "data"]) {
     if (file === "data") await page.addScriptTag({ content: "window.Assets = window.Assets || { T: {}, TILE: 48 };" });
     await page.addScriptTag({ content: readFileSync(join(root, "js", file + ".js"), "utf8") + (file === "data" ? "\n;window.RA = RA;" : "") });
   }
@@ -75,9 +75,36 @@ async function paint({ sheet, find, part, parts }) {
       cells.push([key + " " + Math.round(ms) + "ms", (g) => g.drawImage(c, 8, 4, 134, 134)]);
     }
   } else if (sheet === "monsters") {
-    for (const name of AtlasArt.battlers.KINDS.concat(AtlasArt.battlers.MORE)) {
-      const key = name.key || name;
-      if (has(key, "")) cells.push([key, (g) => g.drawImage(AtlasArt.canvasOf(AtlasArt.battlers.monster(key, name.color || "#5aa84f", 134)), 8, 4)]);
+    const B = AtlasArt.battlers, size = find ? 264 : 134;
+    if (find) { cw = 290; ch = 300; cols = 5; }
+    for (const key of B.KINDS.concat(B.MORE)) {
+      if (!has(key, B.label(key))) continue;
+      const t = performance.now(), c = AtlasArt.canvasOf(B.monster(key, B.COLORS[key] || "#5aa84f", size)), ms = performance.now() - t;
+      const seen = look(c.getContext("2d"), size, size);
+      if (seen.edge > size * 0.12 && !["golem", "plant", "treant", "demon", "crab"].includes(key)) wrong.push(key + ": cut off at its edge (" + seen.edge + " pixels)");
+      if (ms > (find ? 500 : 160)) wrong.push(key + ": slow to paint, " + Math.round(ms) + " ms");
+      if (!B.COLORS[key]) wrong.push(key + ": has no colour of its own in COLORS");
+      cells.push([B.label(key), (g) => g.drawImage(c, 8, 4)]);
+    }
+  } else if (sheet === "walkers") {
+    // Every walking animal and monster: front, left, right and back, three steps each.
+    cw = find ? 620 : 310; ch = find ? 430 : 230; cols = find ? 2 : 5;
+    const k = find ? 2 : 1;
+    for (const [key, name, draw, size = 1] of AtlasArt.people.CREATURES) {
+      if (!has(key, name)) continue;
+      const frames = [], N = Math.round(48 * size), t = performance.now();
+      for (let dir = 0; dir < 4; dir++) for (let f = 0; f < 3; f++) {
+        const P = AtlasArt.pen(N, N); draw(P, dir, f);
+        const c = AtlasArt.canvasOf(P), seen = look(c.getContext("2d"), N, N);
+        if (seen.n < 120) wrong.push(key + ": almost nothing is painted facing " + dir);
+        if (seen.edge > 9) wrong.push(key + ": cut off at its edge facing " + dir + " (" + seen.edge + " pixels)");
+        frames.push(c);
+      }
+      if (performance.now() - t > 600) wrong.push(key + ": slow to paint, " + Math.round(performance.now() - t) + " ms for its twelve frames");
+      cells.push([name, (g) => {
+        g.imageSmoothingEnabled = false; g.fillStyle = "#6a8a58"; g.fillRect(4, 4, cw - 8, ch - 28);
+        frames.forEach((c, i) => { const d = Math.floor(i / 3), f = i % 3; g.drawImage(c, 8 + (d % 2) * 150 * k + f * 48 * k, 6 + (d >> 1) * 102 * k, 48 * k, 48 * k); });
+      }]);
     }
   } else {
     // Effects over time, one row each; animations likewise, from their timelines.
@@ -122,7 +149,7 @@ async function paint({ sheet, find, part, parts }) {
     cells.slice(start * cols, (start + n) * cols).forEach(([label, draw], i) => {
       const x = (i % cols) * cw, y = Math.floor(i / cols) * ch;
       g.save(); g.translate(x, y); draw(g); g.restore();
-      g.fillStyle = "#c8c4dc"; g.font = "11px sans-serif"; g.textAlign = "center"; if (sheet === "pictures" || sheet === "monsters") g.fillText(label, x + cw / 2, y + ch - 8); g.textAlign = "left";
+      g.fillStyle = "#c8c4dc"; g.font = "11px sans-serif"; g.textAlign = "center"; if (sheet !== "effects" && sheet !== "animations") g.fillText(label, x + cw / 2, y + ch - 8); g.textAlign = "left";
     });
     pages.push(c.toDataURL("image/png"));
   }

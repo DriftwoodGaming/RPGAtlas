@@ -27,6 +27,7 @@ import { graphEditorWidget } from "./graph-editor";
 import { compileGraph, decompileCommands } from "../../shared/event-graph";
 import { poseOf } from "../../shared/event-page";
 import { characterBillboard } from "../../shared/billboard";
+import { CHASE_RANGE } from "../../shared/chase";
 import { characterArt, followGame, wayPicker } from "../billboard-choice";
 import { sizeButton } from "../char-size";
 import { fitPicture } from "../picture-fit";
@@ -340,12 +341,18 @@ import { fitPicture } from "../picture-fit";
             propRow("On 3D maps", way.control), way.about),
           preview),
       ]);
+      // Only a chaser needs to know how far it sees; 5 tiles goes without saying.
+      const range = { get v() { return pg.chaseRange || CHASE_RANGE; }, set v(n: number) { if (n > 0 && n !== CHASE_RANGE) pg.chaseRange = n; else delete pg.chaseRange; } };
+      const sees = propRow("Sees this far", nIn(range, "v", 1, 30));
+      sees.title = "How many tiles away it notices the player. Give it the Player touch trigger, and catching the player runs its commands.";
+      sees.hidden = pg.moveType !== "chase";
       const behSection = section("Behaviour", [
         h("div", { class: "prop-rows" },
           propRow("Trigger", sel(pg, "trigger", [
             { v: "action", l: "Action button" }, { v: "touch", l: "Player touch" },
             { v: "auto", l: "Autorun" }, { v: "parallel", l: "Parallel" }])),
-          propRow("Movement", sel(pg, "moveType", [{ v: "fixed", l: "Fixed" }, { v: "random", l: "Random" }])),
+          propRow("Movement", sel(pg, "moveType", [{ v: "fixed", l: "Fixed" }, { v: "random", l: "Random" }, { v: "chase", l: "Chase the player" }], () => { sees.hidden = pg.moveType !== "chase"; })),
+          sees,
           // Wander leash (post-2.0). 0 keeps the old "wander anywhere"
           // behaviour, so every existing page reads exactly as it did.
           propRow("Max wander", nIn(pg, "maxDistance", 0, 99)),

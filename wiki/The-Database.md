@@ -40,13 +40,22 @@ Equippable defense — same idea as weapons (defense parameters, icon, price, cl
 
 ### Enemies
 The monsters you fight. Each enemy has **stats**, **rewards** (EXP and gold), a **weighted action
-list** (what it tends to do each turn), and a **sprite + color tint**. 26 monsters
-come with the engine, and **Browse…** shows them all. Tick **This is a boss** for a wide health bar at the
+list** (what it tends to do each turn), **traits**, and a **sprite + color tint**. The summary at the top says
+in plain words what the enemy does, and at about which level it is a fair fight for your heroes.
+
+**Built-in enemies.** New games start with 74 enemies in 60 shapes. **Built-in…** opens a gallery of them:
+search by name or by what they do ("poison", "heals"), click one to read about it, and press **Add to my game**.
+It brings its skills and states along, and a troop to meet it in. **Add all that are missing** fills up a game
+from before there were so many. Nothing you made or changed is touched.
+
+Tick **This is a boss** for a wide health bar at the
 top of the battle and a bigger end. See [Battles & States](Battles-and-States#health-bars-and-bosses).
 
 ### Troops
 **Groups of enemies** that appear together in one battle. A fixed encounter or a random encounter
 always references a *troop*, not a single enemy. A troop can be one slime or a whole pack.
+The tab shows the group side by side, what it pays, and at about which level it is a fair fight. **Browse…**
+on a slot picks a member by its picture, and **Built-in…** has 62 ready groups, 13 of them boss fights.
 A troop can also have its own **screen effect** for the start of its battle, which is great for bosses.
 
 ### Animations

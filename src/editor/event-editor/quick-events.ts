@@ -1,7 +1,7 @@
 /* RPGAtlas — src/editor/event-editor/quick-events.ts
    Quick-event builders: place a ready-made event (Sign / Transfer / Chest /
    Villager / Shopkeeper / Innkeeper / Locked Door / Door / Save Point /
-   Healing Crystal / Monster / Gift NPC / Quest Giver) from a single small
+   Healing Crystal / Monster / Boss / Gift NPC / Quest Giver) from a single small
    dialog without opening the full event editor. Each template generates
    ordinary pages and commands, so beginners can open the result afterwards and
    see exactly how it works.
@@ -25,6 +25,7 @@ import { eventAt } from "../map-editor/painting";
 import { flashStatus } from "../map-editor/status";
 import { editCommand } from "./command-defs";
 import { openLocationPicker } from "./location-picker";
+import { isBossTroop, monsterDefaults, monsterForm, monsterPages } from "./quick-monster";
 import { NEW_TEXT } from "../../shared/show-text";
 
   // ---- quick-event builders ----
@@ -374,48 +375,25 @@ import { NEW_TEXT } from "../../shared/show-text";
       dialogKeys: true,
     });
   }
-  export function quickMonster(cell: any) {
+  /** A monster to meet on the map, or (`boss`) one that guards something. */
+  export function quickMonster(cell: any, boss = false) {
     if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
-    const w = { charset: "guard", troopId: S.proj.troops[0] ? S.proj.troops[0].id : 1,
-      reward: 0, text: "The way is clear at last." };
-    const content = h("div", null,
-      charsetField(w, "charset", "Looks like"),
-      row(field("Enemy troop", sel(w, "troopId", dbOpts(S.proj.troops))),
-        field("Gold reward (0 = none)", nIn(w, "reward", 0, 999999))),
-      field("Says after you win", tIn(w, "text")),
-      h("div", { class: "dim" },
-        "Blocks the way. The fight starts when the player walks up and presses Enter, and there is no escape. Beaten, it hands over the reward and vanishes for good (self-switch A). Lose and it's Game Over."));
+    const troops = S.proj.troops, w = monsterDefaults((boss && troops.find(isBossTroop)) || troops[0]);
     modal({
-      title: "New Monster",
-      class: "roomy cmd-modal",
-      content,
+      title: boss ? "New Boss" : "New Monster",
+      class: "roomy cmd-modal quick-monster",
+      content: monsterForm(w),
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
           close();
-          const cur = S.proj.system.currency;
-          const win: any[] = [];
-          if (w.reward > 0) {
-            win.push({ t: "gold", op: "add", val: w.reward });
-            win.push({ ...NEW_TEXT, name: "", text: "You found " + w.reward + " " + cur + "!" });
-          }
-          if (w.text) win.push({ ...NEW_TEXT, name: "", text: w.text });
-          win.push({ t: "selfsw", key: "A", val: true });
-          placeQuickEvent(cell, "Monster", [
-            // Page 1 blocks (default priority "same") and fights on action.
-            mkPage({ charset: w.charset, trigger: "action" }, [
-              { t: "se", name: "encounter" },
-              { t: "battle", troopId: w.troopId, escape: false, lose: false },
-              ...win,
-            ]),
-            // Page 2 (after self-switch A): defeated — invisible and walk-through.
-            mkPage({ cond: { selfSw: "A" }, charset: "", priority: "below", through: true }, []),
-          ]);
+          placeQuickEvent(cell, boss ? "Boss" : "Monster", monsterPages(w, mkPage));
         } },
         { label: "Cancel" },
       ],
       dialogKeys: true,
     });
   }
+  export const quickBoss = (cell: any) => quickMonster(cell, true);
   export function quickGift(cell: any) {
     if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
     const w: any = { charset: "villager_m", kind: "item",

@@ -5,6 +5,26 @@
 export const PATCH_NOTES = [
   {
     date: "December 27, 2026",
+    title: "A world of monsters",
+    summary:
+      "There are now 60 kinds of monster in 74 ready enemies and 62 troops, each with tricks of its own, a sprite that walks on the map, and a gallery to choose them from.",
+    items: [
+      "New: 34 monster pictures, from Sewer Rat, Living Bomb and Mimic to Vampire, Kraken and Red Dragon. All 60 kinds also have a walking sprite for the map, and the giants really are big there.",
+      "New projects start with 74 enemies, 62 troops and 69 new skills, such as Dive Attack, Stone Gaze, Frost Breath and Feeding Frenzy. 13 of the troops are boss fights.",
+      "New: Built-in… in Database, Enemies and Troops opens a gallery of monsters with what they do in plain words. Games you already started stay as they are until you add some there, one by one or with Add all that are missing.",
+      "Enemies can do more on their turn (Database, Enemies, Actions): guard, wait, run away, call for help, warn one turn before a big attack, aim at the weakest hero, say something, and do a thing only a few times in a battle.",
+      "New moments to act: when a friend is hurt, when a hero is hurt, when it is alone, or while it has company.",
+      "New traits: gets up once after falling, splits in two when hit, uses a last skill as it falls, is healed by an element, starts the battle with a state, and gives a state to whoever touches it.",
+      "The Enemies tab shows the monster in battle and on the map, says what it does in plain words, and names the level at which it is a fair fight. The Troops tab shows the whole group and its rewards.",
+      "The ready-made Monster event lets you choose the troop by picture and takes its look from it. It can stand, wander or chase the player, be gone for good or come back, and leave gold or an item. The party can run away from it if you allow it.",
+      "New: a ready-made Boss event, who speaks before the fight.",
+      "New: Movement can be Chase the player in every event, with how far it sees.",
+      "New skill scope: Only the user.",
+      "Changed: an enemy skill for all heroes now really hits all of them. Until now it hit only one. If a fight in your game got too hard, lower the skill's power or how often it is used.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
     title: "Health bars over enemies, bosses, and clearer battles",
     summary:
       "Every enemy now has a health bar over its head, words and numbers no longer cover each other, and a boss gets a big bar and a big end.",

@@ -80,6 +80,7 @@ import { createHeadlessBattle } from "./battle-runtime.js";
 import { clearTickTimers, pumpTickTimers, waitTicks, tickTweenTicks } from "../../shared/sim/timers.js";
 import { DIR_OFFSET, isPassable, stepLevel, type MapCollision } from "../../shared/sim/collision.js";
 import { advanceRoute, eventMayStep, type RouteOps } from "../../shared/move-route.js";
+import { CHASE_REST, chaseStep, chases } from "../../shared/chase.js";
 import type { Directive, DirectiveReplyValue, JsonValue, PlayerId } from "../../shared/net/protocol.js";
 import type { World } from "../../shared/sim/world.js";
 import { blocksWay } from "../../shared/event-page.js";
@@ -351,6 +352,30 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
     advanceRoute(ent, ZONE_ROUTE_OPS);
   }
 
+  /** Movement "Chase" (shared/chase.ts): after whoever is nearest. */
+  function chaseHere(rt: any): boolean {
+    if (rt.locked || ctx.blockingRun) return false;
+    if (rt.chaseRest > 0) { rt.chaseRest--; return true; }
+    let pid: PlayerId | null = null, near: any = null, best = Infinity;
+    for (const [id, p] of world.roster.players) {
+      const d = Math.abs(p.x - rt.x) + Math.abs(p.y - rt.y);
+      if (d < best) { best = d; pid = id; near = p; }
+    }
+    const go = chaseStep(rt, near, (x, y) => canEntityPass(rt, x, y) && eventMayStep(rt, x, y));
+    if (!go) return false;
+    if (!go.caught) {
+      startMove(rt, go.dir);
+      rt.moveT = 40;
+      return true;
+    }
+    rt.dir = go.dir;
+    if (rt.page.trigger === "touch" && rt.page.commands.length) {
+      currentActorPid = pid;
+      void runEventBlocking(rt, { playerId: pid as PlayerId }, near).finally(() => { currentActorPid = null; });
+    }
+    return true;
+  }
+
   function refreshAllPages(): void {
     for (const rt of world.evRTs) if (!rt.erased) refreshPage(mapId, rt);
   }
@@ -374,6 +399,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
         await new ServerInterp(rt, undefined, undefined, origin).runList(rt.page.commands);
       } finally {
         rt.locked = false;
+        if (chases(rt.page)) rt.chaseRest = CHASE_REST;
         if (rt.dir === facedDir) rt.dir = (rt.page && rt.page.dir) || 0;
         refreshAllPages();
       }
@@ -650,7 +676,9 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
         if (!rt.moving && rt.route) {
           updateRoute(rt);
         } else if (!rt.moving) {
-          if (rt.page.moveType === "random" && !rt.locked && !ctx.blockingRun) {
+          if (chases(rt.page) && chaseHere(rt)) {
+            // it has seen somebody and is after them
+          } else if ((rt.page.moveType === "random" || chases(rt.page)) && !rt.locked && !ctx.blockingRun) {
             if (--rt.moveT <= 0) {
               rt.moveT = 40 + world.rnd(100);
               const d = world.rnd(4);

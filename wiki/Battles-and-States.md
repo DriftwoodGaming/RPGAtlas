@@ -275,15 +275,46 @@ Each enemy (Database ▸ Enemies) defines:
 - **Stats** — HP, MP, attack, defense, agility, etc.
 - **Rewards** — EXP and gold granted on defeat.
 - **A weighted action list** — what the enemy tends to do each turn (attack, cast, etc.), with some
-  actions more likely than others. Each row can also carry a **condition** — a turn pattern, own HP
-  above/below a percentage, a random chance, or a state on itself — and rows whose condition fails
-  drop out of that turn's pick. A dragon that breathes fire every third turn and heals under 30% HP
-  is three rows.
-- **A sprite and color tint** — one of **26 monsters**, each with a
-  distinct silhouette and idle motion, or your own art. Re-tint and re-stat them to create many distinct
+  actions more likely than others. See [below](#what-enemies-can-do).
+- **Traits** — what makes it special: weaknesses, immunities, and tricks such as splitting in two.
+- **A sprite and color tint** — one of **60 monsters**, each with a
+  distinct silhouette, idle motion and a walking sprite for the map, or your own art. Re-tint and re-stat them to create many distinct
   foes from the same family.
 
 Group enemies into **troops** to use them in battle.
+
+### What enemies can do
+
+Each row of **Actions (AI)** is one thing the enemy can do. Every turn it picks one of the rows that are
+allowed just then. The number under **How often** makes a row come up more, and the percentage beside it shows
+how much more.
+
+| Setting | What it means |
+|---|---|
+| **What it does** | Attack, use a skill, **Guard**, **Wait**, **Call for help** (another enemy joins the fight) or **Run away** |
+| **When** | Any time, or only on certain turns, when its own HP or MP is low, when **a friend is hurt**, when **a hero is hurt**, when it is **alone** or **has company**, by chance, from a party level, or while a switch is ON |
+| **At most … times a battle** | For things that should stay rare. 0 means as often as it likes |
+| **Aims at** | Anyone, the weakest hero, the healthiest one, the best magic user, or someone without the skill's state |
+| **Warns one turn before** | It spends a turn getting ready and players are told, so they can guard |
+| **Says** | A line it says first. Write `{name}` where its name should be |
+
+A dragon that breathes fire every third turn and heals once under 30% HP is three rows.
+
+### Traits that make a monster special
+
+| Trait | What it does |
+|---|---|
+| **Gets up once after falling** | Comes back once in the battle, with that much of its HP |
+| **Splits in two when hit** | The chance that a second one jumps out of it. They share the HP that is left |
+| **Uses a skill as it falls** | One last skill, such as Self-Destruct |
+| **Is healed by an element** | Fire makes a Magma Slime feel better |
+| **Starts the battle with a state** | It is invisible, asleep or protected from the first turn |
+| **Gives a state to whoever touches it** | The chance that hitting it by hand causes a state, such as Poison |
+
+They work on classes and states too, except for splitting and the last skill, which only enemies have.
+
+**The fair level** shown in the Database is a guide. It weighs the enemy's attacks and skills against your
+own heroes without counting healing and luck, so play a fight before you trust it.
 
 The same enemy database entries can also power real-time **Action Combat** events on maps. See
 [Events](Events#action-combat-events) for sword-swing enemies, touch damage, knockback, and defeat

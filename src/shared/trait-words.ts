@@ -51,9 +51,12 @@ export function traitWords(proj: any, t: any): string {
   }
   if (t.type === "element") {
     if (key.startsWith("attack:")) return "Attacks carry " + elementName(proj, after);
+    if (key.startsWith("absorb:")) return value > 0 ? "Is healed by " + elementName(proj, after) + (value === 100 ? "" : " (" + value + "%)") : "";
     return change ? damageTaken(value, elementName(proj, key) + " ") : "";
   }
   if (t.type === "state") {
+    if (key.startsWith("start:")) return "Starts every battle with " + stateName(proj, after);
+    if (key.startsWith("touch:")) return "Hitting it up close can cause " + stateName(proj, after) + " (" + value + "%)";
     if (key.startsWith("resist:") || (value <= 0 && !key.startsWith("attack:")))
       return "Immune to " + stateName(proj, key.startsWith("resist:") ? after : key);
     if (key.startsWith("attack:")) return "Attacks can cause " + stateName(proj, after) + " (" + value + "%)";
@@ -81,6 +84,9 @@ export function traitWords(proj: any, t: any): string {
     case "damageTaken": return change ? damageTaken(value, "") : "";
     case "physDamage": return change ? damageTaken(value, "physical ") : "";
     case "magicDamage": return change ? damageTaken(value, "magic ") : "";
+    case "fallSkill": return "Uses " + nameIn(proj.skills, value, "Skill") + " as it falls";
+    case "riseAgain": return value > 0 ? "Gets up again once, with " + value + "% HP" : "";
+    case "splitChance": return value > 0 ? "May split in two when hurt (" + value + "%)" : "";
     case "attackSkill": return "Attacks with " + nameIn(proj.skills, value, "Skill");
     case "hitChance": return value ? (value < 0 ? "Misses " + -value + "% more often" : "Hits " + value + "% of the time") : "";
     case "hpRegen": return value ? (value > 0 ? "Recovers " : "Loses ") + Math.abs(value) + "% HP each turn" : "";

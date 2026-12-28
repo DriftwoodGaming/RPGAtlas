@@ -24,6 +24,7 @@ import { DEFAULT_WORLD_LIMITS } from "../server/src/core/config";
 import { decodeServerMessage, type ClientMessage } from "../src/shared/net/protocol";
 import { evaluateQuestFailures, Quests, skillBlocked } from "../src/engine/state/game-state";
 import { MAX_RUN_FAILURES } from "../src/engine/net/server-interp";
+import { CHASE_REST } from "../src/shared/chase";
 import { RA } from "../src/shared/deps";
 
 /* ── project + event builders ────────────────────────────────────────────── */
@@ -175,6 +176,27 @@ describe("per-zone engine event runtime (D-8-0)", () => {
     z.frame(4, input({ k: "act" }));
     await flush();
     expect(cap.transfers).toContainEqual({ pid: 4, mapId: 7, x: 2, y: 2, dir: 0 });
+  });
+
+  it("a chaser walks up to the nearest player, runs its event once, and then rests", async () => {
+    const { zone: z, cap } = mkZone(makeProject([
+      ev(3, 9, 5, [page({ trigger: "touch", moveType: "chase", commands: [{ t: "var", id: 4, op: "add", val: 1 }] })]),
+    ]));
+    z.admit(9, "Ada", "", 5, 5, 0, false);
+    // setTimeout is slow on Windows, and this takes hundreds of ticks.
+    const go = async (n: number) => { for (let k = 0; k < n; k++) { z.tick(); await new Promise((r) => setImmediate(r)); } };
+    const caught = () => cap.shared.filter(([key]) => key.includes("4")).length;
+    await go(30);
+    expect(caught()).toBe(0); // it has to walk there first
+    await go(170);
+    const rt = (engineDefaultWorld as any).evRTs.find((r: any) => r.ev.id === 3);
+    expect([rt.x, rt.y]).toEqual([6, 5]);
+    expect((engineDefaultWorld as any).g.vars[4]).toBe(1);
+    expect(caught()).toBe(1);
+    // Still beside the player, so it tries again, but never sooner than its rest allows.
+    await go(300);
+    expect((engineDefaultWorld as any).g.vars[4]).toBeGreaterThan(1);
+    expect((engineDefaultWorld as any).g.vars[4]).toBeLessThanOrEqual(1 + Math.ceil(500 / CHASE_REST));
   });
 
   it("stepping onto a touch tile sets a PER-PLAYER switch → recordPatch", async () => {

@@ -153,14 +153,22 @@ export function createBattleStates(host: StateHost) {
    *  tell() says afterwards what became of them. Answers with the damage that got
    *  through the barriers. */
   const untold = new Map<any, string[]>();
+  const risen = new Set<any>();
   function lose(b: any, dmg: number): number {
     const list = statesOf(b);
-    const out = takeLoss(list, stateDef, b.hp, host.stat(b, "mhp"), dmg);
+    const had = b.hp, out = takeLoss(list, stateDef, b.hp, host.stat(b, "mhp"), dmg);
     b.hp = out.hp;
     const lines = untold.get(b) || [];
     if (out.soaked && !out.broken.length) lines.push(name(b) + "'s barrier soaks up " + out.soaked + "!");
     for (const d of out.broken) lines.push(d.msgEnd ? stateLine(d, "end", name(b)) : name(b) + "'s " + d.name + " breaks!");
     if (out.saved) lines.push(out.saved.msgHeld ? stateLine(out.saved, "held", name(b)) : name(b) + " refuses to fall!");
+    // The "gets back up once" trait: like a last chance, but the fighter's own.
+    const rise = had > 0 && b.hp <= 0 && !risen.has(b) ? sum(b, "special", "riseAgain") : 0;
+    if (rise > 0) {
+      risen.add(b);
+      b.hp = Math.max(1, Math.floor((host.stat(b, "mhp") * Math.min(100, rise)) / 100));
+      lines.push(name(b) + " gets back up!");
+    }
     if (lines.length) untold.set(b, lines);
     return Math.max(0, dmg) - out.soaked;
   }
@@ -182,7 +190,20 @@ export function createBattleStates(host: StateHost) {
       if (melts || (d.removeByDamage && rnd(100) < d.removeByDamage)) await removeStateFrom(b, st.id);
     }
   }
-  /** Life stealing and thorns, after a physical blow that took `dmg` HP. */
+  /** Damage of an element this fighter feeds on (trait `element`/`absorb:fire`)
+   *  heals it instead. Answers whether that happened. */
+  async function drinksIn(b: any, dmg: number, elements: string[]): Promise<boolean> {
+    let share = 0;
+    for (const e of elements) share = Math.max(share, sum(b, "element", "absorb:" + e));
+    if (share <= 0 || dmg <= 0) return false;
+    const amt = Math.min(host.stat(b, "mhp") - b.hp, Math.max(1, Math.floor((dmg * share) / 100)));
+    if (amt > 0) host.heal(b, amt);
+    else if (host.note) host.note(b, "ABSORBED");
+    await say(name(b) + (amt > 0 ? " drinks it in and recovers " + amt + " HP!" : " drinks it all in!"), 600);
+    return true;
+  }
+  /** Life stealing, thorns and states caught by touching, after a physical blow
+   *  that took `dmg` HP. */
   async function afterBlow(attacker: any, target: any, dmg: number): Promise<void> {
     if (dmg <= 0) return;
     const steal = alive(attacker) ? sum(attacker, "special", "lifeSteal") : 0;
@@ -199,6 +220,12 @@ export function createBattleStates(host: StateHost) {
       if (amt > 0) await say(name(attacker) + " is pricked for " + amt + "!", 450);
       await tell(attacker);
       await fell(attacker);
+    }
+    for (const row of RA.traitsOf(host.carrier(target), "state", null)) {
+      if (!String(row.key).startsWith("touch:") || !alive(attacker)) continue;
+      const id = Number(String(row.key).slice(6)) || 0;
+      if (!id || statesOf(attacker).some((st: any) => st.id === id)) continue;
+      if (rnd(100) < (Number(row.value) || 0) * rate(attacker, "state", String(id))) await addStateTo(attacker, id);
     }
   }
   async function fell(b: any): Promise<void> {
@@ -222,6 +249,10 @@ export function createBattleStates(host: StateHost) {
     // Enemies take it by element only where the state names one, as they always did.
     const r = isEnemy(b) ? (d.element ? rate(b, "element", el) * rate(b, "special", "damageTaken") : 1) : actorIncomingRate(b, el, false);
     if (r <= 0) return;
+    if (sum(b, "element", "absorb:" + el) > 0) {
+      await drinksIn(b, amt, [el]);
+      return;
+    }
     if (host.ticked) host.ticked(b, d);
     if (r !== 1) amt = Math.max(1, Math.floor(amt * r));
     amt = await host.hurt(b, amt, { kind: el === "poison" ? "poison" : "hit", color: d.color });
@@ -267,7 +298,7 @@ export function createBattleStates(host: StateHost) {
             if (o === b || statesOf(o).some((s: any) => s.id === d.id)) continue;
             if (rnd(100) < d.spread * rate(o, "state", String(d.id))) caught.push([o, d]);
           }
-        if (!d.forever) st.turns--;
+        if (!d.forever && !st.stays) st.turns--;
         if (st.turns > 0) continue;
         const at = list.indexOf(st);
         if (at < 0) continue;
@@ -312,12 +343,12 @@ export function createBattleStates(host: StateHost) {
 
   /** The battle is over: what ends with it goes, and HP fits its limit again. */
   function afterBattle(b: any): void {
-    if (b.states) b.states = b.states.filter((st: any) => { const d = stateDef(st && st.id); return d && !d.removeAtEnd; });
+    if (b.states) b.states = b.states.filter((st: any) => { const d = stateDef(st && st.id); return d && !d.removeAtEnd && !st.stays; });
     delete b.buffs;
   }
 
   return {
     stateDef, statesOf, defsOf, heldBy, cannotAct, holdNow, addStateTo, removeStateFrom, applySkillState,
-    applyAttackStates, lose, tell, afterHit, afterBlow, hitPct, tickStates, afterBattle,
+    applyAttackStates, lose, tell, afterHit, afterBlow, drinksIn, hitPct, tickStates, afterBattle,
   };
 }

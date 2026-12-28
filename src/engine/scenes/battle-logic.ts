@@ -235,6 +235,8 @@ export interface EnemyAiView {
   mpPct?: number;    // this enemy's MP percentage 0..100 (M3·C)
   partyLevel?: number; // highest party level (M3·C)
   switches?: Record<number, boolean> | boolean[]; // game switches (M3·C)
+  friendPcts?: number[]; // HP percentages of the other enemies still standing
+  heroPcts?: number[];   // and of the heroes
 }
 
 /** Does one action row's condition hold? Absent cond = always (pre-Phase-5
@@ -264,6 +266,14 @@ export function enemyActionValid(action: any, view: EnemyAiView): boolean {
       return view.partyLevel == null || view.partyLevel >= (Number(cond.a) || 0);
     case "switch":
       return !view.switches || !!(view.switches as any)[Number(cond.switchId) || 0];
+    case "friendHurt":
+      return !view.friendPcts || view.friendPcts.some((p) => p <= (Number(cond.pct) || 0));
+    case "heroHurt":
+      return !view.heroPcts || view.heroPcts.some((p) => p <= (Number(cond.pct) || 0));
+    case "alone":
+      return !view.friendPcts || !view.friendPcts.length;
+    case "notAlone":
+      return !view.friendPcts || view.friendPcts.length > 0;
     default:
       return true;
   }
@@ -273,6 +283,27 @@ export function enemyActionValid(action: any, view: EnemyAiView): boolean {
  *  result = the caller falls back to a basic attack. */
 export function validEnemyActions(actions: any[], view: EnemyAiView): any[] {
   return (actions || []).filter((a) => enemyActionValid(a, view));
+}
+
+/** Whom an enemy picks when it does not pick at random. `power` is a hero's magic,
+ *  `has` says who already has the state the skill gives. Nobody rolls any dice. */
+export function aimAt(pool: any[], aim: string, power: (b: any) => number, has: (b: any) => boolean): any {
+  const best = (list: any[], of: (b: any) => number) => list.reduce((top, b) => (of(b) > of(top) ? b : top), list[0]);
+  if (aim === "strong") return best(pool, (b) => b.hp);
+  if (aim === "magic") return best(pool, power);
+  if (aim === "fresh") {
+    const without = pool.filter((b) => !has(b));
+    return best(without.length ? without : pool, (b) => b.hp);
+  }
+  return best(pool, (b) => -b.hp); // "weak"
+}
+
+/** Is this skill for somebody on the side of whoever uses it? */
+export const ownSide = (skill: any): boolean => ["ally", "allies", "self"].includes(skill.scope);
+
+/** A helpful skill that gives back no HP: its formula says 0 (Levitate). */
+export function isPureHelp(skill: any): boolean {
+  return String((skill && skill.formula) || "").trim() === "0" && !Number(skill.power) && !Number(skill.powerPct);
 }
 
 // ---- troop battle-event pages ----

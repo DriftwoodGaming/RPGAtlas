@@ -734,8 +734,9 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .battler-states { white-space: nowrap; }
 .battler-states:empty { display: none; }
 .floating { --hover: 18px; }
-.enemy-bat, .enemy-wasp, .enemy-imp { --hover: 23px; }
-.enemy-ghost, .enemy-crystal, .enemy-eye { --hover: 20px; }
+.enemy-bat, .enemy-wasp, .enemy-imp, .enemy-hawk, .enemy-harpy, .enemy-phoenix { --hover: 23px; }
+.enemy-ghost, .enemy-crystal, .enemy-eye, .enemy-jellyfish, .enemy-piranha, .enemy-tome, .enemy-blade, .enemy-wisp { --hover: 20px; }
+.enemy-reaper { --hover: 9px; }
 .look-big { --grow: 1.32; }
 .look-small { --grow: 0.58; }
 .actor-spr.dead { --grow: 0.45; }
@@ -810,11 +811,11 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .held:not(.flash) canvas { animation-play-state: paused !important; }
 
 .enemy-spr canvas { animation: enemy-breathe 2.6s ease-in-out infinite; }
-.enemy-slime canvas, .enemy-shroom canvas { animation-name: enemy-squish; animation-duration: 1.65s; }
-.enemy-wolf canvas, .enemy-serpent canvas { animation-name: enemy-prowl; animation-duration: 1.8s; }
+.enemy-slime canvas, .enemy-shroom canvas, .enemy-kingslime canvas, .enemy-toad canvas, .enemy-bomb canvas, .enemy-snail canvas { animation-name: enemy-squish; animation-duration: 1.65s; }
+.enemy-wolf canvas, .enemy-serpent canvas, .enemy-boar canvas, .enemy-scorpion canvas, .enemy-lizardman canvas { animation-name: enemy-prowl; animation-duration: 1.8s; }
 /* Winged and ghostly enemies hover; their shadow stays on the ground. */
-.enemy-bat canvas, .enemy-wasp canvas, .enemy-imp canvas { animation-name: enemy-hover; animation-duration: 1.25s; }
-.enemy-ghost canvas, .enemy-crystal canvas, .enemy-eye canvas { animation-name: enemy-float; animation-duration: 2.4s; }
+.enemy-bat canvas, .enemy-wasp canvas, .enemy-imp canvas, .enemy-hawk canvas, .enemy-harpy canvas, .enemy-phoenix canvas { animation-name: enemy-hover; animation-duration: 1.25s; }
+.enemy-ghost canvas, .enemy-crystal canvas, .enemy-eye canvas, .enemy-jellyfish canvas, .enemy-piranha canvas, .enemy-tome canvas, .enemy-blade canvas, .enemy-wisp canvas, .enemy-reaper canvas { animation-name: enemy-float; animation-duration: 2.4s; }
 @keyframes enemy-breathe { 50% { transform: scale(.99, 1.025); } }
 @keyframes enemy-squish {
   0%, 100% { transform: scale(1.02,.96); }
@@ -847,6 +848,14 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 /* Project Compass M3·C: hidden troop members (appear mid-battle) & escapees */
 .enemy-spr.hiddenmem { display: none; }
 .enemy-spr.fled { opacity: 0.12; filter: grayscale(1); }
+/* Getting ready for a big attack, and stepping onto the field in mid battle. */
+.enemy-spr.readying::before {
+  content: ""; position: absolute; left: 50%; bottom: 0; width: 92%; height: 70%; translate: -50% 8%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255,176,64,.55), rgba(255,96,32,.2) 60%, transparent); animation: gather 0.7s ease-in-out infinite;
+}
+@keyframes gather { 50% { scale: 1.18; opacity: 0.55; } }
+.enemy-spr.joining { animation: joining 0.45s ease-out; }
+@keyframes joining { from { opacity: 0; translate: 0 -26px; } }
 .enemy-spr.flash canvas { animation: eflash 0.35s; }
 /* Knocked back by a hit: away from the heroes, or into the picture. */
 .enemy-spr.flash { animation: knocked 0.3s ease-out; }
@@ -1148,7 +1157,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   .look-sway .battler-body, .look-shiver .battler-body { animation: none; }
   .floating .battler-body { animation: none; transform: translateY(-15px); }
   .battler-top::before, .brow.low .bar { animation: none !important; }
-  .enemy-spr.flash { animation: none; }
+  .enemy-spr.flash, .enemy-spr.joining, .enemy-spr.readying::before { animation: none; }
   .battlewin.shake, .victorywin, .vic-hero.up .vic-up { animation: none; }
   .actor-spr.acting, .enemy-spr.acting { transform: none; }
   .quest-hud.flash { animation: none; }
@@ -1160,7 +1169,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 #stage.reduced-motion .look-sway .battler-body, #stage.reduced-motion .look-shiver .battler-body { animation: none; }
 #stage.reduced-motion .floating .battler-body { animation: none; transform: translateY(-15px); }
 #stage.reduced-motion .battler-top::before, #stage.reduced-motion .brow.low .bar { animation: none !important; }
-#stage.reduced-motion .enemy-spr.flash { animation: none; }
+#stage.reduced-motion .enemy-spr.flash, #stage.reduced-motion .enemy-spr.joining, #stage.reduced-motion .enemy-spr.readying::before { animation: none; }
 #stage.reduced-motion .battlewin.shake, #stage.reduced-motion .victorywin, #stage.reduced-motion .vic-hero.up .vic-up { animation: none; }
 #stage.reduced-motion .actor-spr.acting, #stage.reduced-motion .enemy-spr.acting { transform: none; }
 #stage.reduced-motion .quest-hud.flash { animation: none; }

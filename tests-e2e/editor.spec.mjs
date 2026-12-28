@@ -349,7 +349,7 @@ test.describe("rarity & category tags", () => {
     // Enemies: same flow for the Category tag in the identity row.
     await page.locator(".dbtabs-vert button", { hasText: "Enemies" }).click();
     const category = page.locator(".db-modal label.fld", { hasText: "Category" }).locator("select");
-    await expect(category).toHaveValue("0");
+    await expect(category.locator("option:checked")).toHaveText(/Slime/);
     await category.selectOption({ label: "Undead" });
 
     // Both tags autosave onto the first entries as numeric ids.

@@ -7,7 +7,7 @@
 
 import { fitPicture } from "./picture-fit";
 import { Assets } from "./editor-state";
-import { charsetOpts, h, sel } from "./dom";
+import { charsetGroup, charsetOpts, h, sel } from "./dom";
 import { modal } from "./modals";
 import { touch } from "./persistence";
 import { assetUrlSync, libraryMetas } from "../shared/asset-library";
@@ -19,6 +19,9 @@ interface Choice { v: string; l: string }
 type Choices = Choice[] & { stringValues?: boolean };
 
 const FOLDER: Record<ArtKind, string> = { characters: "actors", faces: "faces", enemies: "enemies", pictures: "pictures" };
+
+/** What colour a built-in monster has when nobody chose one. */
+export const enemyColor = (key: string): string => (window as any).AtlasArt.battlers.COLORS[key] || "#5aa84f";
 
 export function enemyOpts(): Choices {
   const o: Choices = Assets.ENEMY_TYPES.map((key: string) => ({ v: key, l: Assets.assetLabel(key) }));
@@ -46,7 +49,7 @@ export function pictureOpts(emptyLabel: string, opts: { none?: string; current?:
 const fit = (src: HTMLCanvasElement, w: number, h: number) => fitPicture(src, w, h, { pad: true, loose: true });
 
 function thumb(kind: ArtKind, key: string): Node | null {
-  if (kind === "enemies") return fit(Assets.enemyCanvas(key, "#5aa84f", 96), 88, 88);
+  if (kind === "enemies") return fit(Assets.enemyCanvas(key, enemyColor(key), 96), 88, 88);
   if (kind === "pictures") {
     if (key.startsWith("atlas:scene/")) return fit(Assets.sceneCanvas(key), 144, 108);
     const src = key.startsWith("asset:") ? assetUrlSync(key) : key === "atlas:none" ? null : key;
@@ -64,9 +67,7 @@ function groupOf(kind: ArtKind, key: string): string {
   if (kind === "enemies" || kind === "pictures") return "Built in";
   const c = Assets.charsets[Assets.charsetIndex(key)];
   if (!c) return "";
-  if (c.external) return "My art";
-  if (c.custom) return "Made with the Character Generator";
-  return c.kind === "human" ? "People" : c.kind === "object" ? "Things" : "Creatures";
+  return charsetGroup(c);
 }
 
 /** The wall of thumbnails. `choices` is asked again when new art arrives. */

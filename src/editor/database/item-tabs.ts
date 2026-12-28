@@ -12,6 +12,9 @@ import { h, tIn, nIn, sel, chk, field, row, tick, ticks, dbOpts, switchOpts, typ
 import { touch } from "../persistence";
 import { animationPicker } from "./animation-gallery";
 import { cutOpts } from "./battle-cut-preview";
+import { fairWords } from "../../shared/fair-level";
+import { openMonsterGallery } from "./monster-gallery";
+import { enemyThumb, membersOf, troopPicture } from "./monster-words";
 import { stateOps, statePicker } from "./state-gallery";
 import { cmdListWidget } from "../event-editor/command-list";
 import { PARAM_KEYS, listFormTab, nameRefresher, iconPickerField, subTabs } from "./shared";
@@ -106,12 +109,29 @@ export const armorsTab = () => listFormTab({
 export const troopsTab = () => listFormTab({
   kind: "troops",
   list: () => S.proj.troops,
+  pictureOf(t: any) {
+    const members = membersOf(S.proj, t), first = members.find((m: any) => m.boss) || members[0];
+    return { key: first ? first.sprite + first.color : "", paint: () => (first ? enemyThumb(first, 26) : null) };
+  },
+  extra: (show: any) => [h("button", { class: "mini", title: "See the built-in groups of monsters and add them to this game",
+    onclick: () => openMonsterGallery({ what: "troop", mode: "library", onPick: (id) => show(S.proj.troops.find((t: any) => t.id === id)) }) }, "Built-in…")],
   blank: () => ({ id: 0, name: "Troop", enemies: [], pages: [] }),
   form(e: any, box: any, redrawList: any) {
     // Post-1.0 UX: name stays on top; members and battle-event pages live on
     // sub-tabs. curPage sits at form scope so switching sub-tabs (or back)
     // keeps the selected battle-event page.
     box.appendChild(field("Name", nameRefresher(e, redrawList)));
+    // How it will look, and about how hard it will be.
+    const stage = h("div", { class: "troop-stage" }), hard = h("div", { class: "troop-fair" });
+    function lineUp() {
+      const members = membersOf(S.proj, e);
+      stage.replaceChildren(members.length ? troopPicture(members, 560, 170) : h("div", { class: "dim" }, "Nobody is in this troop yet. Choose its members below."));
+      hard.textContent = members.length ? fairWords(S.proj, members) + " · " + members.reduce((s: number, m: any) => s + (Number(m.exp) || 0), 0) + " EXP · " +
+        members.reduce((s: number, m: any) => s + (Number(m.gold) || 0), 0) + " " + (S.proj.system.currency || "gold") : "";
+    }
+    lineUp();
+    box.appendChild(stage);
+    box.appendChild(hard);
     e.pages = Array.isArray(e.pages) ? e.pages : [];
     let curPage = e.pages[0] || null;
     box.appendChild(subTabs("troops", [
@@ -156,7 +176,18 @@ export const troopsTab = () => listFormTab({
             syncHidden();
             touch();
             redrawM();
+            lineUp();
+            redrawList();
           })));
+          const member = RA.byId(S.proj.enemies, e.enemies[i]);
+          slotBox.appendChild(h("div", { class: "troop-slot-row" },
+            h("span", { class: "troop-slot-pic" }, member ? enemyThumb(member, 64) : null),
+            h("button", { type: "button", class: "mini", title: "Choose by looking at pictures", onclick() {
+              openMonsterGallery({ what: "enemy", mode: "pick", current: e.enemies[i], onPick(id) {
+                if (i < e.enemies.length) e.enemies[i] = id; else e.enemies.push(id);
+                touch(); redrawM(); lineUp(); redrawList();
+              } });
+            } }, "Browse…")));
           // An empty slot can't be hidden — the flag would be thrown away by
           // syncHidden while the box still looked ticked.
           const empty = i >= e.enemies.length;

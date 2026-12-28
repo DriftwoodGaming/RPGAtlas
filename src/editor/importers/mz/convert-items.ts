@@ -77,13 +77,7 @@ function mapScope(mz: number | undefined, report: ImportReport): { scope?: Skill
     case 10:
       return { scope: "allies", revive: true };
     case 11:
-      report.bump("scope-user", () => ({
-        area: "Skills",
-        kind: "partial",
-        what: "self-target skills",
-        detail: "a 'user only' skill now targets an ally",
-      }));
-      return { scope: "ally" };
+      return { scope: "self" };
     default:
       return {};
   }

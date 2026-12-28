@@ -14,6 +14,7 @@ import { Assets, RA } from "../../shared/deps.js";
 import { clamp, rnd, rndf, sysSe } from "../util.js";
 import { findPath } from "../../shared/pathfind.js";
 import { eventMayStep } from "../../shared/move-route.js";
+import { CHASE_REST, chaseStep, chases } from "../../shared/chase.js";
 import { clockStep, hourOf } from "../../shared/day-clock.js";
 import { ctx, fns } from "../state/engine-context.js";
 import { G, actorEffCarrier, param } from "../state/game-state.js";
@@ -135,11 +136,30 @@ export async function runEventBlocking(rt: any, origin: InterpOrigin = PLAYER_CT
   } finally {
     if (ctx.runEpoch === epoch) {
       rt.locked = false;
+      if (chases(rt.page)) rt.chaseRest = CHASE_REST;
       if (rt.kind === "human" && rt.dir === facedDir) rt.dir = rt.page.dir || 0;
       refreshAllPages();
       endBlocking(defaultWorld, participants);
     }
   }
+}
+
+/** A page that chases the player ("Movement: Chase"). Answers whether it is busy with
+ *  that; if not, it wanders like any other. */
+function chaseOnMap(rt: any): boolean {
+  if (rt.locked || ctx.blockingRun || combatStaggered(rt)) return false;
+  if (rt.chaseRest > 0) { rt.chaseRest--; return true; }
+  if (G.vehicle || !G.player) return false;
+  const go = chaseStep(rt, G.player, (x, y) => canEntityPass(rt, x, y) && eventMayStep(rt, x, y));
+  if (!go) return false;
+  if (!go.caught) {
+    startMove(rt, go.dir);
+    rt.moveT = 40;
+    return true;
+  }
+  rt.dir = go.dir;
+  if (rt.page.trigger === "touch" && rt.page.commands.length) void runEventBlocking(rt, PLAYER_CTX);
+  return true;
 }
 
 async function runCommonEventBlocking(commonEvent: any, origin: InterpOrigin = PLAYER_CTX): Promise<void> {
@@ -360,7 +380,9 @@ export function update(): void {
       if (chaseDir >= 0) {
         startMove(rt, chaseDir);
         rt.moveT = 20 + rnd(40);
-      } else if (rt.page.moveType === "random" && !rt.locked && !ctx.blockingRun && !combatStaggered(rt)) {
+      } else if (chases(rt.page) && chaseOnMap(rt)) {
+        // it has seen the player and is after them
+      } else if ((rt.page.moveType === "random" || chases(rt.page)) && !rt.locked && !ctx.blockingRun && !combatStaggered(rt)) {
         if (--rt.moveT <= 0) {
           rt.moveT = 40 + rnd(100);
           const d = rnd(4);
