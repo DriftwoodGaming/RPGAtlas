@@ -4,6 +4,24 @@
 
 export const PATCH_NOTES = [
   {
+    date: "December 28, 2026",
+    version: "2.9.0",
+    title: "RPGAtlas 2.9.0, with a world of monsters and battles that show off",
+    summary:
+      "60 kinds of monster, 154 battle animations, 128 states, boss fights and a victory screen, and your game now fills the whole window.",
+    items: [
+      "New projects start with 74 enemies and 62 troops. Every monster also walks on the map, and can chase the player.",
+      "Big galleries of ready-made monsters, animations and states, with moving pictures and plain words.",
+      "Battles open with a screen effect, show health bars over enemies, and end on a victory screen. Bosses get a big bar of their own.",
+      "The game picture fills its window up to full screen and stays sharp, and a 3D map no longer has to float in the sky.",
+      "Right-click any prop or block for everything you can do with it, and cure squashed trees and people with one setting.",
+      "There is one way to add your own art, the import-assets folder. Your characters keep every pixel, can have any size, and show up in playtests.",
+      "Changed: an enemy skill for all heroes now hits all of them, where it used to hit only one. Check such fights in games you already made.",
+      "The entries below tell you more about each of these.",
+      "Projects from older versions open as before. Export your games again to give them everything new. Players keep their saves as long as the game's title stays the same.",
+    ],
+  },
+  {
     date: "December 27, 2026",
     title: "A world of monsters",
     summary:
