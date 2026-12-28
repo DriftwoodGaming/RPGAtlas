@@ -14,6 +14,7 @@ import { touch } from "../persistence";
 import { subTabs } from "./shared";
 import { characterArt, treeArt, wayPicker } from "../billboard-choice";
 import { characterBillboard, playerBillboard, propBillboard } from "../../shared/billboard";
+import { battleCutSettings } from "./battle-cut-preview";
 import { openHudDesigner } from "./hud-designer";
 
 export function systemTab() {
@@ -79,6 +80,7 @@ export function systemTab() {
       tick("Show TP in battle", chk(s, "displayTp"), "TP starts each battle low, charges as a battler takes damage, and pays for skills with a TP cost (set on the Skills tab). Leave this off for classic HP/MP battles."),
       // M3·C: RPG Maker battle pacing (set automatically on imported games).
       tick("RPG Maker battle pacing", chk(s, "mzBattleFlow"), "Random encounters can open with a first strike (your side acts alone on turn 1) or a surprise round (the enemies do), and escaping uses RPG Maker's agility-ratio odds, which improve after each failed try. Imported RPG Maker games turn this on automatically.")));
+    p.appendChild(battleCutSettings());
     // ---- post-1.1: autosave, pause-menu commands, item-menu categories ----
     p.appendChild(h("div", { class: "subhead" }, "Saving"));
     p.appendChild(ticks(tick("Autosave", chk(s, "autosave"), "The game saves itself after map moves and won battles. Players load it from the Load menu's “Autosave” slot. The three manual save slots are untouched.")));

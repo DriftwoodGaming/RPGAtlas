@@ -35,6 +35,7 @@ import {
   onEnemyKilled,
   noteBattleFailure,
   currencyRewardTotals,
+  currencyBalance,
   addCurrency,
   currencyName,
 } from "../state/game-state.js";
@@ -44,7 +45,10 @@ import { gaugeColors, motionReduced } from "../state/player-options.js";
 import { STAGE_RESIZED } from "../screen.js";
 import { inputPromptGlyph } from "../input.js";
 import { createBattleFx } from "./battle-fx.js";
+import { battleCrossing } from "./battle-cut.js";
 import { createBattleStates } from "./battle-states.js";
+import { heroBefore, victoryScreen, type VictoryReport } from "./victory.js";
+import { tally } from "./victory-sums.js";
 import { stateText } from "./trait-text.js";
 import { STATE_LOOKS, stateLine, wildTarget } from "../../shared/state-rules.js";
 import { skillSound, weaponSound } from "../../shared/sound-picks.js";
@@ -144,6 +148,8 @@ export const Battle: any = {
     const prevScene = ctx.scene,
       prevMusic = Music.current,
       prevMusicAt = Music.position ? Music.position() : null;
+    // The screen effects on the way in and out (./battle-cut.ts).
+    const crossing = battleCrossing(prevScene === "map", troop.transition);
     ctx.scene = "battle";
     Music.play(sysBgm("battle"));
 
@@ -410,6 +416,10 @@ export const Battle: any = {
         sprs[i].classList.toggle("hiddenmem", !!en.hidden);
         sprs[i].classList.toggle("fled", !!en.escaped);
       });
+    }
+    /** A line for friends in a shared battle, when this player sees it elsewhere. */
+    async function note(text: string): Promise<void> {
+      if (coop) coopLog(coop, text);
     }
     async function say(text: any, ms?: any) {
       log.textContent = text;
@@ -2553,6 +2563,8 @@ export const Battle: any = {
       refreshStates(); // fills the party strip, so the ground's edge is known
       placeFighters();
       window.addEventListener(STAGE_RESIZED, placeFighters);
+      log.textContent = "Enemies appear!";
+      await crossing.enter(win);
       await say("Enemies appear!", 700);
       // M3·C: first-strike / surprise announcements (mzBattleFlow only).
       if (preemptive) await say("You caught them off guard!", 700);
@@ -2747,7 +2759,18 @@ export const Battle: any = {
         if (victoryJingle) void playMe(victoryJingle);
         else if (victoryJingle == null) sysSe("victory");
         const lines: any[] = [];
-        await say(
+        // The victory screen shows all of this itself; without it, it is told
+        // line by line. The rewards and every roll are the same either way.
+        const screen = proj.system.victoryScreen !== false;
+        const tell: (text: any, ms?: any) => Promise<void> = screen ? note : say;
+        const report: VictoryReport = {
+          heroes: G.party.map(heroBefore),
+          money: [...new Set([1, ...currencyRewards.map((r) => r.currencyId)])]
+            .map((id) => ({ id, name: currencyName(id), from: currencyBalance(id), to: 0 })),
+          items: [],
+        };
+        const found: { kind: string; id: number }[] = [];
+        await tell(
           "Victory!  +" + exp + " EXP, +" + gold + " " + proj.system.currency +
             currencyRewards
               .map((r: any) => ", +" + r.amount + " " + currencyName(r.currencyId))
@@ -2760,9 +2783,10 @@ export const Battle: any = {
         for (const a of livingP())
           gainExp(a, Math.floor(exp * effRate(a, "special", "expRate", 1)), (m: any) =>
             lines.push(m),
+            screen,
           );
         refreshParty();
-        for (const m of lines) await say(m, 800);
+        for (const m of lines) await tell(m, 800);
         // M3·C: victory drops (MZ makeDropItems) — one gated rndf draw per
         // authored drop row; enemies without rows roll nothing.
         const dropRate = partyAbility("dropDouble") ? 2 : 1;
@@ -2771,7 +2795,8 @@ export const Battle: any = {
             const rec = RA.byId(dbFor(loot.kind), loot.id);
             if (!rec) continue;
             addInv(loot.kind, loot.id, 1);
-            await say("Found " + rec.name + "!", 700);
+            found.push(loot);
+            await tell("Found " + rec.name + "!", 700);
           }
         }
         // MP6·A (A-8): the co-op participants' reward draws — AFTER the
@@ -2780,6 +2805,17 @@ export const Battle: any = {
         // never reaches this line.
         if (coop)
           coopVictoryRewards(coop, defeated, exp, gold, currencyRewards, dropRate, rndf);
+        if (screen) {
+          for (const m of report.money) m.to = currencyBalance(m.id);
+          report.money = report.money.filter((m) => m.to > m.from);
+          report.items = tally(found).map((l) => ({
+            rec: RA.byId(dbFor(l.kind), l.id), count: l.count, have: invCount(l.kind, l.id),
+          }));
+          log.textContent = "Victory!";
+          await pause(450); // the last blow lands first
+          win.classList.add("over");
+          await victoryScreen(report, coop ? 2500 : 0);
+        }
       } else if (result === "lose") {
         noteBattleFailure(troopId, troop.enemies.map((id: any) => Number(id) || 0));
         // Defeat jingle (M4·B): imported/overridden ME only — there was never
@@ -2792,6 +2828,11 @@ export const Battle: any = {
         // flow is suppressed at the callsites via Battle.lastShared. Solo
         // defeat is untouched (the classic flow below).
         if (coop) for (const b of party) if (b.hp <= 0 && !b.coopGone) b.hp = 1;
+      }
+      // A defeat that ends the game has no map to go back to.
+      if (result !== "lose" || coop || !(opts && opts.fatal)) {
+        win.classList.add("over");
+        await crossing.leave();
       }
     } finally {
       delete fns.battleAddEnemyTp;
@@ -2809,6 +2850,7 @@ export const Battle: any = {
       window.removeEventListener(STAGE_RESIZED, placeFighters);
       win.remove();
       ctx.scene = prevScene;
+      crossing.done();
       if (result !== "lose") {
         // The map's song picks up where the battle cut in, instead of its opening
         // bars after every fight. (Same song all along: nothing to pick up.)

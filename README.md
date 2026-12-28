@@ -213,6 +213,8 @@ Return to Title · Script (JS)
 - Turn-based battles in **side view** (animated party sprites) or classic front view:
   Attack / Skills / Items / Guard / Escape, agility turn order, multi-target spells,
   **states** (poison, stun, regen…), EXP/levels/skill learning, gold drops, random encounters
+- 17 screen effects between map and battle (shattering glass, sword slash, burning away…) that run backwards
+  on the way out, and a victory screen that counts up EXP, level-ups, money and items
 - 735 map tiles, more than 300 ready-made 3D blocks and buildings, 48 people, 14 walking creatures, 26 battle monsters and 19 painted battle/title scenes built in
 - Pooled combat particles for movement, impacts, skills, magic, healing, guarding, states, and defeats
 - Configurable class traits for stats, resistances, skill bonuses, equipment, and combat rules

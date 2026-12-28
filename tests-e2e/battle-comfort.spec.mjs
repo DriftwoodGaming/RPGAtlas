@@ -19,6 +19,7 @@ async function startGame(page, setup = () => {}) {
     transformProject(p) {
       p.system.battleSystem = "turn";
       p.system.battleView = "side";
+      p.system.victoryScreen = false; // these tests read the log to its last line
       p.system.party = [1, 2, 3];
       p.maps.forEach((m) => { m.encounters = []; m.events = []; });
       p.commonEvents = [];

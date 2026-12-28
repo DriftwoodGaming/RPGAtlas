@@ -1867,7 +1867,14 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 .roomy .minilist { gap: 7px; align-items: flex-start; }
 .roomy .minirow { flex-wrap: wrap; }
 .roomy .dbsubtabs { position: sticky; top: 0; z-index: 3; gap: 4px; padding: 6px 0 9px; margin-bottom: 14px; background: var(--modal-bg); }
-:is(.map-props, .resource-modal, .audio-modal) .dbsubtabs { padding-top: 14px; } /* no gap above for scrolled things to show in */
+:is(.map-props, .resource-modal, .audio-modal, .db-modal) .dbsubtabs { padding-top: 14px; } /* no gap above for scrolled things to show in */
+/* ---- Database > System: screen effects around a battle ---- */
+.cut-set { display: flex; flex-wrap: wrap; gap: 10px 26px; align-items: flex-start; }
+.cut-choices { flex: 1 1 340px; min-width: 0; }
+.cut-about { min-height: 1.5em; }
+.cut-view { flex: 0 1 380px; min-width: 240px; display: grid; gap: 8px; justify-items: center; }
+.cut-screen { display: block; width: 100%; border: 1px solid var(--line-2); border-radius: 6px; background: #101018; }
+.db-modal .dbsubtabs { top: -14px; } /* over the page's own padding */
 .roomy .dbsubtabs button { padding: 6px 14px; }
 .roomy .artsel select { max-width: 270px; }
 .roomy .cmdlist { max-height: 46vh; }

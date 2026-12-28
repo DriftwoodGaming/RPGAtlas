@@ -13,7 +13,7 @@ import { registerCommand, type InterpContext } from "../registry.js";
 
 export function registerCombatCommands(): void {
   registerCommand("battle", async (c: any, { interp, services }: InterpContext) => {
-    const result = await services.Battle.run(c.troopId, c.escape !== false);
+    const result = await services.Battle.run(c.troopId, c.escape !== false, c.lose ? undefined : { fatal: true });
     // M3·C battle branches (RM 601/602/603). The lose branch only exists
     // with `lose:true` (RM's Can Lose) — otherwise a loss still game-overs.
     // Beacon MP6·A (A-7): a SHARED battle's defeat revived everyone at 1 HP

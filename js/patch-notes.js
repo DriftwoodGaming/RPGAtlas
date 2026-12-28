@@ -5,6 +5,23 @@
 export const PATCH_NOTES = [
   {
     date: "December 27, 2026",
+    title: "Screen effects into battle, and a victory screen",
+    summary:
+      "The map now shatters, burns or swirls away when a battle starts, puts itself back together afterwards, and a won battle ends on a screen that counts up your rewards.",
+    items: [
+      "New: 17 screen effects for the start of a battle, such as Shattering glass, Sword slash, Burning paper, Big doors, Closing star or a soft fade. There is also Surprise me, and No effect.",
+      "When the battle is over, the same effect runs backwards and the map comes back together. You can choose a different one for the way back.",
+      "Choose them in Database, System, General, under Battles. A small screen beside the lists plays the effect over your own start map. You can also set the speed and turn the sound off.",
+      "A troop can have an effect of its own (Database, Troops), so a boss fight can start like no other.",
+      "New victory screen: every hero's EXP bar fills from where it was before the fight, level-ups show which stats went up and which skills were learned, the money counts up, and the items found come in one by one.",
+      "On the victory screen, press OK once to skip the counting and once more to go on. A click works too.",
+      "Untick Victory screen under Battles to have the battle tell its rewards line by line, as before.",
+      "Players who ask for less motion get a soft fade, and the Battle Speed option speeds up the effects and the counting.",
+      "Games you already started use Shattering glass and the victory screen from now on. Games that come from RPG Maker start with Rush in, which looks like RPG Maker's own.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
     title: "128 built-in states, and many new things a state can do",
     summary:
       "Every game now has a big library of ready-made states: freeze, charm, silence, shield, haste, fighting styles, doom and many more.",

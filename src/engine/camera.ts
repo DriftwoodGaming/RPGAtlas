@@ -10,7 +10,7 @@ import { Renderer } from "../renderer/index.js";
 import { billboardMode, playerBillboard, seenFrom, seenPoint } from "../shared/billboard.js";
 import { clampTilt, edgeClamp, FAR_LENS, fillZoom, HD_FOV, keepInView, makeCam, projectToScreen, stayOnMap, type Vec3 } from "../shared/hd-camera.js";
 import { billboardOf } from "./billboards.js";
-import { ctx } from "./state/engine-context.js";
+import { ctx, seenScene } from "./state/engine-context.js";
 import { scrollOffsetPx } from "./scenes/presentation-runtime.js";
 
 export interface CameraView {
@@ -52,7 +52,7 @@ export function cameraView(px: number, py: number, hdLive: boolean): CameraView 
   const viewW = ctx.SCREEN_W / zoom, viewH = ctx.SCREEN_H / zoom;
   // Map-scene camera offset from a Scroll Map command (Project Compass M2·A);
   // added to the follow-camera before edge-clamping so it can't leave the map.
-  const scr = ctx.scene === "map" ? scrollOffsetPx() : { x: 0, y: 0 };
+  const scr = seenScene() === "map" ? scrollOffsetPx() : { x: 0, y: 0 };
   // Looping maps (Project Compass M4·A, Canvas-2D path only): the camera stays
   // centered on the player along a looping axis — the buffers draw wrapped.
   // Bounded maps (and the HD path) keep the exact edge clamp.

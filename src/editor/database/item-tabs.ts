@@ -11,6 +11,7 @@ import { RA, editorState as S } from "../editor-state";
 import { h, tIn, nIn, sel, chk, field, row, tick, ticks, dbOpts, switchOpts, typeSelOpts } from "../dom";
 import { touch } from "../persistence";
 import { animationPicker } from "./animation-gallery";
+import { cutOpts } from "./battle-cut-preview";
 import { stateOps, statePicker } from "./state-gallery";
 import { cmdListWidget } from "../event-editor/command-list";
 import { PARAM_KEYS, listFormTab, nameRefresher, iconPickerField, subTabs } from "./shared";
@@ -177,6 +178,10 @@ export const troopsTab = () => listFormTab({
       p.appendChild(h("div", { class: "subhead", style: "margin-top:0" }, "Members (up to 4)"));
       p.appendChild(mbox);
       p.appendChild(h("div", { class: "dim" }, "A hidden member joins the fight when a battle event runs “Enemy Appear” on its slot."));
+      p.appendChild(h("div", { class: "subhead" }, "Into battle"));
+      const own = { get v() { return e.transition || ""; }, set v(id: string) { if (id) e.transition = id; else delete e.transition; } };
+      p.appendChild(field("Screen effect when this battle starts", sel(own, "v", cutOpts({ v: "", l: "Same as other battles" }))));
+      p.appendChild(h("div", { class: "dim" }, "Give a boss an entrance of its own. The effects can be watched on the System tab, under “Battles”."));
       return p;
     }
 

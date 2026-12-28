@@ -14,7 +14,7 @@
 import { Assets } from "../shared/deps.js";
 import { Renderer } from "../renderer/index.js";
 import { clamp } from "./util.js";
-import { ctx } from "./state/engine-context.js";
+import { ctx, seenScene } from "./state/engine-context.js";
 import { G } from "./state/game-state.js";
 import { defaultWorld } from "./state/default-world.js";
 import { playersOnMap } from "../shared/sim/players.js";
@@ -48,7 +48,8 @@ const TILE = Assets.TILE;
 export async function render(): Promise<void> {
   if (!ctx.g2d) return;
   updateHud(); // minimap + quest tracker (Phase 5; hides itself off-map)
-  if (ctx.scene === "title" || ctx.scene === "gameover") return; // backdrop persists
+  const scene = seenScene();
+  if (scene === "title" || scene === "gameover") return; // backdrop persists
   // The title picture is drawn finer than the game's own pixels (title.ts).
   if (ctx.canvas.width !== ctx.SCREEN_W) {
     ctx.canvas.width = ctx.SCREEN_W;
@@ -61,11 +62,11 @@ export async function render(): Promise<void> {
   // resources on webglcontextrestored, so this is just a live override).
   const hdLive = hdIsLive();
   ctx.g2d.clearRect(0, 0, ctx.SCREEN_W, ctx.SCREEN_H);
-  if (!hdLive || ctx.scene !== "map") {
+  if (!hdLive || scene !== "map") {
     ctx.g2d.fillStyle = "#101018";
     ctx.g2d.fillRect(0, 0, ctx.SCREEN_W, ctx.SCREEN_H);
   }
-  if (ctx.scene !== "map" && ctx.scene !== "battle") return;
+  if (scene !== "map" && scene !== "battle") return;
   if (!ctx.map || !G.player) return;
   const p = G.player;
   // Accessibility (Phase 7): one resolve per frame — stills the camera shake
@@ -99,7 +100,7 @@ export async function render(): Promise<void> {
     drawables.push(rt);
   }
   // Phase 5: parked vehicles + party followers (followers hide while riding)
-  if (ctx.scene === "map") {
+  if (scene === "map") {
     for (const v of vehicleDrawables()) drawables.push(v);
     if (ctx.proj.system.followers && !G.vehicle && !G.followersHidden) {
       for (const f of G.followers || []) {
@@ -112,7 +113,7 @@ export async function render(): Promise<void> {
   // followers. Their charset key resolves to a spritesheet index client-side;
   // an unknown key falls back to the local player's sprite. Solo renders none
   // (empty roster → `remotePlayers` empty → byte-identical goldens).
-  const remotePlayers = ctx.scene === "map" ? playersOnMap(defaultWorld, G.mapId) : EMPTY_REMOTES;
+  const remotePlayers = scene === "map" ? playersOnMap(defaultWorld, G.mapId) : EMPTY_REMOTES;
   for (const rp of remotePlayers) {
     let ci = rp.charset ? Assets.charsetIndex(rp.charset) : -1;
     if (ci < 0) ci = p.charsetIdx | 0;
@@ -141,7 +142,7 @@ export async function render(): Promise<void> {
       const pri = d.page ? d.page.priority : "same";
       const frame = walkFrame(d);
       // Bush tiles (M4·A): fade the sprite's feet (best-effort in HD).
-      const bushy = !d.jumping && ctx.scene === "map" && bushAt(d.x, d.y);
+      const bushy = !d.jumping && scene === "map" && bushAt(d.x, d.y);
       sprites.push({
         id:
           d === p
@@ -229,7 +230,7 @@ export async function render(): Promise<void> {
       const frame = walkFrame(d);
       // Bush tiles (M4·A): the character's feet fade to half alpha (MZ bush
       // depth 12px). bushAt short-circuits on maps without bush tiles.
-      const bushy = !d.jumping && ctx.scene === "map" && bushAt(d.x, d.y);
+      const bushy = !d.jumping && scene === "map" && bushAt(d.x, d.y);
       // Move-route opacity. 1 for every character until a route changes it, so
       // the save/restore below is the only difference on the classic path.
       const alpha = entityAlpha(d);
@@ -255,12 +256,12 @@ export async function render(): Promise<void> {
   drawMapCombatOverlay(ctx.g2d, place, pix, piy);
   // MP4·A: name tags + social bubbles float above remote players (both render
   // paths, since they paint on the 2D overlay). No-op in solo (no remotes).
-  if (ctx.scene === "map" && remotePlayers.length)
+  if (scene === "map" && remotePlayers.length)
     drawRemotePresence(ctx.g2d, remotePlayers, place, alpha);
   // Presentation layer (Project Compass M2·A): pictures, screen tint, balloons,
   // timer HUD — painted onto the 2D canvas over the map (works in HD + 2D),
   // below the screen flash. Map scene only.
-  if (ctx.scene === "map") drawPresentation(ctx.g2d, place, TILE);
+  if (scene === "map") drawPresentation(ctx.g2d, place, TILE);
   if (ctx.flashTimer > 0) {
     const decay = ctx.flashTimer / (ctx.flashDuration || 15);
     ctx.g2d.save();
@@ -271,7 +272,7 @@ export async function render(): Promise<void> {
     ctx.g2d.fillRect(0, 0, ctx.SCREEN_W, ctx.SCREEN_H);
     ctx.g2d.restore();
   }
-  if (ctx.scene === "map") Plugins.fireRender(ctx.g2d, {
+  if (scene === "map") Plugins.fireRender(ctx.g2d, {
     w: ctx.SCREEN_W, h: ctx.SCREEN_H, t: ctx.globalT, map: ctx.map,
     camX: camX, camY: camY, cameraZoom: zoom,
     playerX: pix, playerY: piy, alpha: alpha, // interpolated player pos + blend factor

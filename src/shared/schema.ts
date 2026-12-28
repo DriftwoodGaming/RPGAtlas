@@ -278,6 +278,11 @@ export interface SystemData {
   /** Title screen picture: an asset key, a built-in "atlas:scene/…" or a URL.
    *  Absent = the built-in sunrise valley. */
   titlePicture?: string;
+  /** The screen effects between the map and a battle
+   *  (shared/battle-transitions.ts). Whatever is absent takes its default. */
+  battleTransition?: { start?: string; end?: string; speed?: "fast" | "normal" | "slow"; sound?: boolean };
+  /** false = victories are told line by line; absent = the victory screen. */
+  victoryScreen?: boolean;
   // ---- post-1.1 (MZ System options that finally have an Atlas home) ----
   /** Autosave (MZ optAutosave): the game writes the dedicated Autosave slot
    *  after map transfers and won random battles. Absent/false = off. */
@@ -709,6 +714,8 @@ export interface Troop {
   /** 0-based member slots hidden at battle start (MZ `hidden`, M3·C) —
    *  revealed by the Enemy Appear command. Absent = everyone starts visible. */
   hiddenSlots?: number[];
+  /** Its own screen effect when the battle starts; absent = the System tab's. */
+  transition?: string;
 }
 
 // ============================================================================

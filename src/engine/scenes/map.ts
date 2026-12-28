@@ -727,7 +727,7 @@ function onPlayerStep(): void {
         opts = { preemptive, surprise };
       }
       (async () => {
-        const result = await fns.Battle.run(troopId, true, opts);
+        const result = await fns.Battle.run(troopId, true, { ...opts, fatal: true });
         // Beacon MP6·A (A-7): a shared battle's defeat revived everyone at
         // 1 HP — no game-over in co-op. Solo keeps the classic flow.
         if (result === "lose" && !fns.Battle.lastShared) fns.requestGameOver();

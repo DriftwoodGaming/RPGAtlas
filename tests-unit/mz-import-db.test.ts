@@ -322,6 +322,7 @@ describe("Enemies (§2/§8)", () => {
   it("imports RPG Maker battle pacing (M3·C — both formats)", () => {
     expect(mz.db.system.mzBattleFlow).toBe(true);
     expect(mv.db.system.mzBattleFlow).toBe(true);
+    expect(mz.db.system.battleTransition).toEqual({ start: "rush" });
   });
 });
 

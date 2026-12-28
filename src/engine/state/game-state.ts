@@ -213,14 +213,15 @@ export function makeActor(actorId: any): any {
   a.mp = param(a, "mmp");
   return a;
 }
-export function gainExp(a: any, amount: any, log: any): void {
+/** `quiet` leaves out the level-up sound: the victory screen plays its own. */
+export function gainExp(a: any, amount: any, log: any, quiet = false): void {
   a.exp += amount;
   while (a.exp >= expForLevel(a.level + 1)) {
     const before = learnedSkills(a).map((s: any) => s.id);
     a.level++;
     a.hp = Math.min(a.hp + 10, param(a, "mhp"));
     if (log) log(a.name + " reached level " + a.level + "!");
-    sysSe("levelup");
+    if (!quiet) sysSe("levelup");
     for (const s of learnedSkills(a)) {
       if (!before.includes(s.id) && log)
         log(a.name + " learned " + s.name + "!");

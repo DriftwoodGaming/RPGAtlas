@@ -46,6 +46,7 @@ come with the engine, and **Browse…** shows them all. See [Battles & States](B
 ### Troops
 **Groups of enemies** that appear together in one battle. A fixed encounter or a random encounter
 always references a *troop*, not a single enemy. A troop can be one slime or a whole pack.
+A troop can also have its own **screen effect** for the start of its battle, which is great for bosses.
 
 ### Animations
 Every game starts with **154 built-in battle animations**: blows and weapons, fire, ice and water, thunder
@@ -123,6 +124,7 @@ Game-wide presentation and rules. This tab is worth a careful look:
 | **System sounds & music themes** | Remappable cursor/confirm/cancel sounds and default music |
 | **Battle view** | **Side view** (animated party sprites) or classic **front view** |
 | **Battle system** | **Turn-based**, **ATB** (active-time gauges), or **CTB** (turn-order timeline) — see [Battles & States](Battles-and-States#the-three-battle-systems) |
+| **Screen effects & victory screen** | How the map gives way to a battle and comes back, with a preview, and the screen that counts up the rewards — see [Battles & States](Battles-and-States#screen-effects-into-battle-and-back) |
 | **Eight-direction movement** | Optionally combine horizontal + vertical input into diagonal tile steps without allowing corner-cutting |
 | **Party followers** | Party members trail the leader on the map |
 | **Minimap** | Corner minimap + quest-tracker HUD in play (M / gamepad Select toggles; per-map opt-out in Map Properties) |

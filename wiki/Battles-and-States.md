@@ -15,8 +15,54 @@ A battle always pits the party against a **troop** (a group of enemies defined i
 - **Random encounters:** turn them on in **Map Properties** with a list of troops and a rate. See
   [Maps & Tiles](Maps-and-Tiles#random-encounters).
 
-When the player wins they gain **EXP, levels, learned skills, and gold drops**. You decide per-battle
+When the player wins they gain **EXP, levels, learned skills, gold and item drops**, shown on the
+[victory screen](#the-victory-screen). You decide per-battle
 whether the party **can escape** and whether **losing** ends the game or lets the story continue.
+
+---
+
+## Screen effects: into battle and back
+
+When a battle starts, the map does not just disappear: it breaks like glass, is cut in two by a sword,
+burns away, or simply fades. When the battle is over the same effect runs **backwards**, and the map puts
+itself back together. Set this in **Database ▸ System ▸ General ▸ Battles**:
+
+| Setting | What it does |
+|---|---|
+| **Screen effect when a battle starts** | One of 17 effects, **No effect**, or **Surprise me** (a different one each time) |
+| **When it ends, back to the map** | **The same effect, backwards**, or any other one |
+| **Speed** | Quick, Normal or Slow |
+| **Sound with the effect** | Glass breaks, a sword swings, wind rushes: whatever suits the effect |
+
+The effects are:
+
+- **Breaks to pieces:** Shattering glass, Sword slash, Spinning tiles, Spiral, Rushing strips, Melting, Burning paper.
+- **Moves:** Rush in, Whirlpool, Big doors, Blinds, Big pixels.
+- **Quiet:** Fade through black, White flash, Closing circle, Closing star, Dream waves.
+
+The small screen beside the lists plays your choice over your own start map. Press **▶ Watch it** to see it
+again.
+
+**A boss with an entrance of its own:** open the troop in **Database ▸ Troops** and choose a **Screen effect
+when this battle starts**. It is used for that battle only.
+
+Players who turned on **Reduced motion** get a soft fade instead. A lost battle that ends the game goes
+straight to the Game Over screen, because there is no map to go back to.
+
+## The victory screen
+
+After a won battle the player sees what it was worth:
+
+- Every hero's **EXP bar** fills up from where it was before the fight. Heroes who had fallen get nothing.
+- A hero who **levels up** lights up, with the stats that got better and the skills just learned.
+- The **money** counts up to the new amount.
+- The **items found** come in one by one, with how many the party has now.
+
+Pressing **OK** (or clicking) skips the counting, and pressing it again goes back to the map. In an online
+battle the screen closes by itself after a moment, so nobody keeps their friends waiting.
+
+Untick **Victory screen** in **Database ▸ System ▸ General ▸ Battles** to have the battle tell its rewards
+line by line instead.
 
 ---
 

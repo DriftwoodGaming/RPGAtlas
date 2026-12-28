@@ -694,6 +694,12 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .battle-hurry .input-glyph, .cmd-back .input-glyph { height: 20px; margin: 0; }
 .battlewin.asking .battle-hurry { visibility: hidden; }
 .battlewin.hurried .battle-hurry { color: #ffd86a; }
+/* The effect between the map and a battle (battle-cut.ts), over everything but
+   the fader. */
+.battle-cut { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 80; pointer-events: none; }
+/* The fight is over: messages and health make room for the rewards. */
+.battle-top, .battle-strip { transition: opacity 0.25s; }
+.battlewin.over .battle-top, .battlewin.over .battle-strip { opacity: 0; }
 .battlewin.shake { animation: shake 0.3s; }
 @keyframes shake {
   20% { transform: translateX(-6px); } 40% { transform: translateX(5px); }
@@ -857,6 +863,66 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .battledock .menu-list li { min-height: 34px; padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; }
 .battledock .win-help { white-space: normal; }
 
+/* ---------- after a won battle (scenes/victory.ts) ---------- */
+.victorywin {
+  inset: 0; margin: auto; width: min(94%, 50em); height: fit-content; max-height: calc(100% - 20px);
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 10px; line-height: 1.35;
+  container-type: inline-size; animation: vic-open 0.3s ease-out;
+}
+@keyframes vic-open { from { opacity: 0; translate: 0 18px; } }
+.vic-title {
+  flex: none; text-align: center; font-size: 1.9em; font-weight: 800; letter-spacing: 0.04em; line-height: 1.2;
+  color: var(--ui-accent, #ffd86a); text-shadow: 0 2px 0 rgba(0,0,0,0.45), 0 0 18px rgba(255,200,80,0.35);
+}
+.vic-body { flex: 0 1 auto; min-height: 0; overflow: hidden auto; display: grid; gap: 12px; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; }
+.vic-heroes, .vic-items { display: grid; gap: 7px; align-content: start; }
+.vic-hero, .vic-loot { padding: 8px 10px; border-radius: 8px; background: rgba(5,8,20,0.42); border: 1px solid rgba(170,190,240,0.16); }
+.vic-hero { display: flex; gap: 11px; align-items: flex-start; transition: border-color 0.3s, background 0.3s; }
+.vic-hero.up { border-color: var(--ui-accent, #ffd86a); background: rgba(255,200,80,0.1); }
+.vic-hero.fallen .vic-main { opacity: 0.6; }
+.vic-hero .aface { width: 52px; height: 52px; }
+.vic-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.vic-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 1px 8px; }
+.vic-top b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vic-gain { margin-left: auto; color: var(--up); font-weight: 700; white-space: nowrap; }
+.vic-hero.fallen .vic-gain { color: #ff8f7a; }
+.vic-up { display: none; padding: 0 8px; border-radius: 9px; font-size: 0.82em; font-weight: 800; color: #2a1c00; background: var(--ui-accent, #ffd86a); }
+.vic-hero.up .vic-up { display: inline-block; animation: vic-pop 0.4s ease-out; }
+@keyframes vic-pop { 0% { scale: 0.4; } 60% { scale: 1.18; } }
+.vic-bar { height: 11px; border-radius: 6px; overflow: hidden; background: rgba(0,0,0,0.5); border: 1px solid rgba(170,190,240,0.3); }
+.vic-bar i { display: block; height: 100%; background: linear-gradient(#ffe89a, #e9a93a); }
+.vic-next, .vic-have { font-size: 0.86em; color: #b8c2dc; font-variant-numeric: tabular-nums; }
+.vic-better { opacity: 0; transition: opacity 0.35s; display: flex; flex-wrap: wrap; gap: 1px 11px; font-size: 0.9em; color: #d5def5; }
+.vic-hero.grown .vic-better { opacity: 1; }
+.vic-better b { color: var(--up); }
+.vic-skill { flex-basis: 100%; color: var(--ui-muted, #9adcff); }
+.vic-loot { min-width: 0; }
+.vic-loot > .mn-heading { margin-top: 0; }
+.vic-money { display: flex; align-items: baseline; gap: 5px; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.vic-sum { font-size: 1.3em; font-weight: 700; color: var(--ui-accent, #ffd86a); }
+.vic-item { display: flex; align-items: center; flex-wrap: wrap; gap: 0 5px; opacity: 0; translate: -14px 0; transition: opacity 0.22s, translate 0.22s ease-out; }
+.vic-item.in { opacity: 1; translate: 0 0; }
+.vic-have { margin-left: auto; }
+.vic-foot { flex: none; display: flex; justify-content: center; min-height: 26px; color: #c9d3ec; }
+.vic-foot { gap: 26px; }
+.vic-more { display: none; align-items: center; gap: 6px; }
+.victorywin.long .vic-more { display: flex; }
+.vic-more .input-glyph { height: 1.6em; margin: 0; }
+.vic-go { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.vic-go .input-glyph { height: 1.6em; margin: 0; }
+.victorywin.counted .vic-go { color: var(--ui-accent, #ffd86a); }
+.vic-hero.idle .vic-gain { color: #b8c2dc; font-weight: 400; }
+/* Four heroes stand two by two, with the rewards below them. */
+.victorywin.many .vic-body { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.victorywin.many .vic-heroes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.victorywin.many .vic-hero { padding: 6px 9px; gap: 9px; }
+.victorywin.many .vic-hero .aface { width: 42px; height: 42px; }
+.victorywin.many .vic-loot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 24px; align-items: start; }
+.victorywin.many .vic-loot > .mn-heading { grid-column: 1 / -1; }
+.victorywin.many .vic-money { grid-column: 1; }
+.victorywin.many .vic-items { grid-column: 2; grid-row: 2 / span 9; grid-template-columns: repeat(auto-fill, minmax(14em, 1fr)); gap: 3px 22px; }
+@container (max-width: 33em) { .vic-body { grid-template-columns: minmax(0, 1fr); } }
+
 /* states (poison / stun / regen) */
 .state-tag {
   display: inline-block; margin-left: 6px; padding: 0 6px;
@@ -1016,7 +1082,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   .look-sway .battler-body, .look-shiver .battler-body { animation: none; }
   .floating .battler-body { animation: none; transform: translateY(-15px); }
   .targeted::after, .actor-spr.choosing::after { animation: none; }
-  .battlewin.shake { animation: none; }
+  .battlewin.shake, .victorywin, .vic-hero.up .vic-up { animation: none; }
   .actor-spr.acting, .enemy-spr.acting { transform: none; }
   .quest-hud.flash { animation: none; }
 }
@@ -1027,7 +1093,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 #stage.reduced-motion .look-sway .battler-body, #stage.reduced-motion .look-shiver .battler-body { animation: none; }
 #stage.reduced-motion .floating .battler-body { animation: none; transform: translateY(-15px); }
 #stage.reduced-motion .targeted::after, #stage.reduced-motion .actor-spr.choosing::after { animation: none; }
-#stage.reduced-motion .battlewin.shake { animation: none; }
+#stage.reduced-motion .battlewin.shake, #stage.reduced-motion .victorywin, #stage.reduced-motion .vic-hero.up .vic-up { animation: none; }
 #stage.reduced-motion .actor-spr.acting, #stage.reduced-motion .enemy-spr.acting { transform: none; }
 #stage.reduced-motion .quest-hud.flash { animation: none; }
 
