@@ -1,6 +1,6 @@
 /* RPGAtlas — src/editor/database/battler-tabs.ts
    The stat-driven Database tabs: Actors, Classes (with traits & learnings),
-   Skills, Enemies, and States. All built on the shared listFormTab scaffold.
+   Skills, and Enemies. All built on the shared listFormTab scaffold.
    Verbatim move from the editor monolith (Phase 1 Stage C, Package 3):
    logic unchanged, closure vars routed through editor-state.ts.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
@@ -10,11 +10,12 @@ import { sizeButton } from "../char-size";
 import { Assets, RA, editorState as S } from "../editor-state";
 import { characterSel, enemySel } from "../art-picker";
 import {
-  h, tIn, nIn, sel, chk, field, row, tick, ticks, dbOpts,
+  h, tIn, nIn, sel, chk, field, row, tick, dbOpts,
   elementSelOpts, skillTypeSelOpts, switchOpts, typeSelOpts,
 } from "../dom";
 import { touch } from "../persistence";
 import { animationPicker } from "./animation-gallery";
+import { stateOps, stateOpts, statePicker } from "./state-gallery";
 import { getFormula, parseFormula } from "../../shared/formula";
 import {
   STAT_KEYS, listFormTab, nameRefresher, iconPickerField,
@@ -185,8 +186,11 @@ export const skillsTab = () => listFormTab({
       if (!e.stateOp) e.stateOp = "add";
       if (e.stateChance == null) e.stateChance = 100;
       p.appendChild(h("div", { class: "subhead", style: "margin-top:0" }, "State effect (optional)"));
-      p.appendChild(row(field("Effect", sel(e, "stateOp", [{ v: "add", l: "Add state" }, { v: "remove", l: "Remove state" }])),
-        field("State", sel(e, "stateId", dbOpts(S.proj.states, "(none)"))),
+      const stateField = field("State", statePicker(e, "stateId", "(none)"));
+      const whichState = () => { stateField.hidden = e.stateOp === "cure" || e.stateOp === "dispel"; };
+      whichState();
+      p.appendChild(row(field("Effect", sel(e, "stateOp", stateOps("Add state", "Remove state"), () => whichState())),
+        stateField,
         field("Chance %", nIn(e, "stateChance", 0, 100))));
       p.appendChild(h("div", { class: "dim" }, "Damage: physical = power + 2·ATK − 1.2·DEF · magical = power + 2·MAT − 1.5·MDF · heal = power + 1.2·MAT. The state effect rolls per target hit (see the States tab)."));
       // Damage preview (Stage E "formula fields"): plug in a reference attacker
@@ -544,7 +548,7 @@ export const enemiesTab = () => listFormTab({
           wrap.appendChild(h("span", null, "a")); wrap.appendChild(nIn(cond, "a", 0, 999));
           wrap.appendChild(h("span", null, "+ b·x")); wrap.appendChild(nIn(cond, "b", 0, 999));
         } else if (cond.kind === "stateSelf") {
-          wrap.appendChild(sel(cond, "stateId", dbOpts(S.proj.states)));
+          wrap.appendChild(sel(cond, "stateId", stateOpts()));
         } else if (cond.kind === "partyLevel") {
           wrap.appendChild(nIn(cond, "a", 1, 99));
         } else if (cond.kind === "switch") {
@@ -583,52 +587,6 @@ export const enemiesTab = () => listFormTab({
       redrawA();
       p.appendChild(h("div", { class: "dim" }, "Each turn the enemy picks one action by weight among the rows whose condition holds."));
       p.appendChild(abox);
-      return p;
-    }
-  },
-});
-
-export const statesTab = () => listFormTab({
-  kind: "states",
-  list: () => S.proj.states,
-  blank: () => ({ id: 0, name: "State", icon: 12, color: "#a050d8", restrict: "none", hpTurn: 0, minTurns: 2, maxTurns: 4, removeAtEnd: true }),
-  form(e: any, box: any, redrawList: any) {
-    const colorIn = h("input", { type: "color", value: e.color || "#a050d8", oninput(ev2: any) { e.color = ev2.target.value; touch(); } });
-    box.appendChild(row(field("Name", nameRefresher(e, redrawList)), iconPickerField(e, redrawList), field("Color", colorIn)));
-    box.appendChild(subTabs("states", [
-      { label: "General", build: buildGeneral },
-      { label: "Removal", build: buildRemoval },
-      // M3·B: states can carry traits while active (Silence/Blind-style).
-      { label: "Traits", build: () => traitsEditor(e, "No traits. This state only does what General says.") },
-    ]));
-
-    function buildGeneral() {
-      const p = h("div");
-      p.appendChild(row(field("Restriction", sel(e, "restrict", [{ v: "none", l: "None" }, { v: "act", l: "Cannot act" }])),
-        field("HP per turn %", nIn(e, "hpTurn", -100, 100)),
-        field("Min turns", nIn(e, "minTurns", 1, 99)), field("Max turns", nIn(e, "maxTurns", 1, 99))));
-      // "Floats" is looks only: absent on every state that keeps its feet down.
-      const motion = {
-        get floats() { return e.motion === "float"; },
-        set floats(on: boolean) { if (on) e.motion = "float"; else delete e.motion; },
-      };
-      p.appendChild(ticks(tick("Floats in battle", chk(motion, "floats"), "The fighter hovers above the ground while the state lasts. Everyone else stands and breathes.")));
-      p.appendChild(h("div", { class: "dim" }, "Negative HP per turn deals damage each round (poison); positive restores (regen). “Cannot act” makes the battler skip its turns (stun). States are inflicted or cured by skills and items — set that on their tabs. Full recovery cures all states."));
-      return p;
-    }
-
-    function buildRemoval() {
-      // M3·B: the MZ state-timing set — battle end, walking, damage, restriction.
-      const p = h("div");
-      if (e.stepsToRemove == null) e.stepsToRemove = 0;
-      if (e.removeByDamage == null) e.removeByDamage = 0;
-      p.appendChild(ticks(
-        tick("Removed after battle", chk(e, "removeAtEnd"), "The state ends when the battle does."),
-        tick("Removed when stunned", chk(e, "removeByRestriction"), "Sheds the state the moment a cannot-act state lands.")));
-      p.appendChild(row(
-        field("Steps to walk it off (0 = never)", nIn(e, "stepsToRemove", 0, 9999)),
-        field("Chance % removed when hit (0 = never)", nIn(e, "removeByDamage", 0, 100))));
-      p.appendChild(h("div", { class: "dim" }, "“Steps to walk it off” cures the state after that many map steps. “Removed when hit” rolls each time the battler takes HP damage."));
       return p;
     }
   },

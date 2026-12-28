@@ -1324,7 +1324,39 @@ button.danger:hover { background: #6a3636; }
 .anim-gallery-stage { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .anim-gallery-stage .anim-arena { width: 100%; }
 .anim-chosen { font-size: 17px; color: var(--heading); }
+/* The state gallery, and the States tab */
+.fld[hidden] { display: none; }
+.state-cards { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.state-card { display: grid; grid-template-columns: 34px 1fr; column-gap: 8px; align-content: start; padding: 8px 9px; }
+.state-card > .icon-sprite { grid-row: 1 / span 3; }
+.state-card-fact { color: var(--text-dim); font-size: 13px; line-height: 1.3; }
+.state-about ul, .state-summary ul { margin: 4px 0 0; padding-left: 20px; line-height: 1.5; }
+.state-summary { margin: 4px 0 12px; padding: 9px 13px; background: var(--raise-2); border: 1px solid var(--line-2); border-left: 3px solid var(--gold-edge); border-radius: 6px; }
+.state-chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-bottom: 8px; }
+.state-look { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 420px); gap: 18px; align-items: start; }
+.state-look .anim-arena { isolation: isolate; overflow: hidden; }
+.state-look > div:first-child { display: grid; gap: 10px; justify-items: start; }
+.state-look .fld { width: 100%; }
+/* How a fighter looks with a state on it: as in css/play.css */
+.anim-battler.tgt canvas { filter: var(--look, none); transform-origin: 50% 100%; }
+.look-float.anim-battler canvas { animation: state-float 1.7s ease-in-out infinite; }
+@keyframes state-float { 0%, 100% { translate: 0 -14px; } 50% { translate: 0 -22px; } }
+.look-small.anim-battler canvas { scale: 0.55; }
+.look-big.anim-battler canvas { scale: 1.3; }
+.look-ghost.anim-battler { --look: brightness(1.2) opacity(0.42); }
+.look-ice.anim-battler { --look: grayscale(0.7) brightness(1.15) sepia(1) hue-rotate(155deg) saturate(2.6); }
+.look-stone.anim-battler { --look: grayscale(1) contrast(0.82) brightness(0.9); }
+.look-glow.anim-battler { --look: drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 9px var(--glow)); }
+.look-sway.anim-battler canvas { animation: state-sway 1.8s ease-in-out infinite; }
+@keyframes state-sway { 0%, 100% { rotate: -5deg; } 50% { rotate: 5deg; } }
+.look-shiver.anim-battler canvas { animation: state-shiver 0.16s linear infinite; }
+@keyframes state-shiver { 0%, 100% { translate: -1.5px 0; } 50% { translate: 1.5px 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .look-sway.anim-battler canvas, .look-shiver.anim-battler canvas, .look-float.anim-battler canvas { animation: none; }
+  .look-float.anim-battler canvas { translate: 0 -15px; }
+}
 @media (max-width: 900px) {
+  .state-look { grid-template-columns: 1fr; }
   .anim-gallery-body { grid-template-columns: 1fr; height: auto; }
   .anim-cards { max-height: 40vh; }
 }

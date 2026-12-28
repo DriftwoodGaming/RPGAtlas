@@ -271,7 +271,7 @@ export function collectRefs(p: any): ProjectRef[] {
     }
   for (const w of arr(p.weapons)) { place = dbPlace("weapon", w); add("animation", w.animationId, "Animation"); traits(w.traits); }
   for (const a of arr(p.armors)) { place = dbPlace("armor", a); traits(a.traits); }
-  for (const s of arr(p.states)) { place = dbPlace("state", s); traits(s.traits); }
+  for (const s of arr(p.states)) { place = dbPlace("state", s); traits(s.traits); add("state", s.becomes, "Turns into"); for (const id of arr(s.replaces)) add("state", id, "Replaces"); }
   for (const e of arr(p.enemies)) {
     place = dbPlace("enemy", e);
     for (const a of arr(e.actions)) {

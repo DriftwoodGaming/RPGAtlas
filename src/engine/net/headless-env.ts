@@ -26,7 +26,7 @@
 // gating + clone + a no-op migrateProject, since a project is already migrated
 // by the time it is handed to a zone).
 //
-// Left out on purpose: TRAIT_SPECIALS. Only scenes/trait-text.ts reads
+// Left out on purpose: TRAIT_SPECIALS. Only shared/trait-words.ts reads
 // it, for the Status menu, and no server code calls that.
 const RA: any = {
   byId(arr: any, id: any) {

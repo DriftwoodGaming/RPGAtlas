@@ -718,6 +718,8 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .battler-states { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; }
 .floating .battler-states { bottom: calc(100% + 16px); }
 
+.look-big .battler-states { bottom: calc(130% + 2px); }
+
 /* Standing people breathe from the chest: it swells a little, the head rides on
    it, and the legs stay still. The three parts always move together. */
 .part-chest { animation: breathe-chest 3s ease-in-out infinite; }
@@ -725,7 +727,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 @keyframes breathe-chest { 50% { transform: scale(1.03, 1.05); } }
 @keyframes breathe-head { 50% { transform: translateY(var(--rise, -1px)); } }
 
-/* The Float state (or any state with "Floats in battle" ticked). */
+/* The Float state (or any state that looks like it: "Floats"). */
 .floating .battler-body { animation: battler-float 1.7s ease-in-out infinite; }
 .floating .battler-shadow { transform: scale(0.72); opacity: 0.65; }
 @keyframes battler-float {
@@ -733,8 +735,24 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   50% { transform: translateY(-18px); }
 }
 
+/* Looks a state can give a fighter. They use scale, rotate and translate, so they
+   add to whatever the body is doing already; --look is their tint. */
+.battler-body { filter: var(--look, none); transform-origin: 50% 100%; }
+.look-small .battler-body, .look-small .battler-shadow { scale: 0.55; }
+.look-big .battler-body { scale: 1.3; }
+.look-big .battler-shadow { scale: 1.25; }
+.look-ghost { --look: brightness(1.2); }
+.look-ghost .battler-body { opacity: 0.42; }
+.look-ice { --look: grayscale(0.7) brightness(1.15) sepia(1) hue-rotate(155deg) saturate(2.6); }
+.look-stone { --look: grayscale(1) contrast(0.82) brightness(0.9); }
+.look-glow { --look: drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 9px var(--glow)); }
+.look-sway .battler-body { animation: look-sway 1.8s ease-in-out infinite; }
+@keyframes look-sway { 0%, 100% { rotate: -5deg; } 50% { rotate: 5deg; } }
+.look-shiver .battler-body { animation: look-shiver 0.16s linear infinite; }
+@keyframes look-shiver { 0%, 100% { translate: -1.5px 0; } 50% { translate: 1.5px 0; } }
+
 /* Fighters that cannot act (Stun, Sleep, Frozen) hold perfectly still. */
-.held .battler-body { filter: drop-shadow(0 0 3px var(--held)) drop-shadow(0 0 7px var(--held)); }
+.held .battler-body { filter: var(--look, brightness(1)) drop-shadow(0 0 3px var(--held)) drop-shadow(0 0 7px var(--held)); }
 .held:not(.flash) canvas { animation-play-state: paused !important; }
 
 .enemy-spr canvas { animation: enemy-breathe 2.6s ease-in-out infinite; }
@@ -769,8 +787,9 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 /* Leave the names of any states readable below the arrow. */
 .targeted:has(.battler-states > *)::after, .choosing:has(.battler-states > *)::after { bottom: calc(100% + 22px); }
 .floating:has(.battler-states > *)::after { bottom: calc(100% + 38px); }
+.look-big.targeted::after, .look-big.choosing::after { bottom: calc(130% + 24px); }
 .targeted { cursor: pointer; }
-.targeted .battler-body { filter: brightness(1.25); }
+.targeted .battler-body { filter: var(--look, brightness(1)) brightness(1.25); }
 @keyframes aim-bob { 50% { transform: translateY(5px); } }
 
 .enemy-spr.dead { opacity: 0; transform: translateY(20px); }
@@ -810,6 +829,10 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   border: 1px solid; border-radius: 5px; background: rgba(0,0,0,0.4); font-size: 11px;
 }
 .state-chip .icon-sprite { transform: scale(0.6); margin: -6px; }
+/* Turns left, on states that count down for all to see (Doom). */
+.state-turns { margin-left: 3px; font-style: normal; font-weight: 700; color: #fff; }
+.state-chip { position: relative; }
+.state-chip .state-turns { position: absolute; right: 1px; bottom: -1px; margin: 0; font-size: 12px; line-height: 13px; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 2px #000; }
 .brow.choosing { background: rgba(90,130,220,0.32); }
 .brow.targeted { background: rgba(255,216,106,0.24); }
 .brow.targeted::after { display: none; }
@@ -990,6 +1013,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 
 @media (prefers-reduced-motion: reduce) {
   .enemy-spr canvas, .actor-spr canvas { animation: none; }
+  .look-sway .battler-body, .look-shiver .battler-body { animation: none; }
   .floating .battler-body { animation: none; transform: translateY(-15px); }
   .targeted::after, .actor-spr.choosing::after { animation: none; }
   .battlewin.shake { animation: none; }
@@ -1000,6 +1024,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
    preference (option OR media query) onto #stage, so "On" works even when
    the OS setting is off — same rules as the media query above. */
 #stage.reduced-motion .enemy-spr canvas, #stage.reduced-motion .actor-spr canvas { animation: none; }
+#stage.reduced-motion .look-sway .battler-body, #stage.reduced-motion .look-shiver .battler-body { animation: none; }
 #stage.reduced-motion .floating .battler-body { animation: none; transform: translateY(-15px); }
 #stage.reduced-motion .targeted::after, #stage.reduced-motion .actor-spr.choosing::after { animation: none; }
 #stage.reduced-motion .battlewin.shake { animation: none; }

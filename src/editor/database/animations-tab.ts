@@ -74,7 +74,7 @@ function headingField(e: any, redrawList: any): any {
   return field("Heading", h("span", null, input, h("datalist", { id: "anim-headings" }, ...names.map((v) => h("option", { value: v })))));
 }
 /** Every painted effect, under its heading. */
-const effectOpts = (): any => {
+export const effectOpts = (): any => {
   const o: any = EFFECT_GROUPS.flatMap((group) => Object.keys(EFFECTS).filter((v) => EFFECTS[v].group === group).map((v) => ({ v, l: EFFECTS[v].name, group })));
   o.stringValues = true;
   return o;

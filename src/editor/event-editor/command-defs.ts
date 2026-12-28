@@ -17,6 +17,7 @@ import {
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
 import { animationPicker } from "../database/animation-gallery";
+import { statePicker } from "../database/state-gallery";
 import { openLocationPicker } from "./location-picker";
 import { messagePreview } from "./message-preview";
 import { textCodeBar, textCodesHelp } from "./text-codes";
@@ -981,7 +982,7 @@ import { NEW_TEXT } from "../../shared/show-text";
         const w = { enemyIndex: c.enemyIndex == null ? -1 : c.enemyIndex, op: c.op || "add", stateId: c.stateId || 1 };
         box.appendChild(row(field("Enemy", sel(w, "enemyIndex", TROOP_SLOT_OPTS())),
           field("Op", sel(w, "op", [{ v: "add", l: "Add" }, { v: "remove", l: "Remove" }])),
-          field("State", sel(w, "stateId", dbOpts(S.proj.states)))));
+          field("State", statePicker(w, "stateId"))));
         return () => Object.assign(c, w);
       } },
     { t: "enemyRecoverAll", label: "Enemy Recover All (battle)", make: () => ({ t: "enemyRecoverAll", enemyIndex: -1 }),
@@ -1663,7 +1664,7 @@ import { NEW_TEXT } from "../../shared/show-text";
         const w = { actorId: c.actorId == null ? 0 : c.actorId, op: c.op || "add", stateId: c.stateId || (S.proj.states[0] ? S.proj.states[0].id : 1) };
         box.appendChild(row(field("Hero", sel(w, "actorId", actorPartyOpts())),
           field("Op", sel(w, "op", [{ v: "add", l: "Add" }, { v: "remove", l: "Remove" }])),
-          field("State", sel(w, "stateId", dbOpts(S.proj.states)))));
+          field("State", statePicker(w, "stateId"))));
         return () => { c.actorId = Number(w.actorId); c.op = w.op; c.stateId = Number(w.stateId); };
       } },
     // --- TP (Project Compass M3·B) ---

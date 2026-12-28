@@ -15,7 +15,7 @@ import { ctx } from "../state/engine-context.js";
 import { actorClass, expForLevel, param } from "../state/game-state.js";
 import { gaugeColors } from "../state/player-options.js";
 import { allStats, type Stats } from "./party-info.js";
-import { statName } from "./trait-text.js";
+import { statName, stateText } from "./trait-text.js";
 
 // ---------------------------------------------------------------- pictures
 
@@ -76,11 +76,15 @@ export function classLine(a: any): string {
   return (c ? esc(c.name) + " · " : "") + "Lv " + a.level;
 }
 export function stateChips(a: any): string {
-  const states = (a.states || [])
-    .map((st: any) => RA.byId(ctx.proj.states || [], st && st.id != null ? st.id : st))
-    .filter(Boolean);
+  const states = statesOn(a).map((s) => s.d);
   if (a.hp <= 0) return '<span class="state-tag" style="color:#ff8f7a">Fallen</span>';
-  return states.map((d: any) => '<span class="state-tag" style="color:' + esc(d.color || "#fff") + '">' + esc(d.name) + "</span>").join("");
+  return states.map((d: any) => '<span class="state-tag" style="color:' + esc(d.color || "#fff") + '" title="' + esc(stateText(d)).replace(/"/g, "&quot;") + '">' + esc(d.name) + "</span>").join("");
+}
+/** The states a hero has, with their database entries. */
+export function statesOn(a: any): { st: any; d: any }[] {
+  return (a.states || [])
+    .map((st: any) => ({ st, d: RA.byId(ctx.proj.states || [], st && st.id != null ? st.id : st) }))
+    .filter((s: any) => s.d);
 }
 
 /** "▲ 5" or "▼ 3" in the matching color. */

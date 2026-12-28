@@ -67,10 +67,10 @@ function traitKeyOptions(t: any) {
     return opts;
   }
   if (t.type === "state") {
-    const opts: any = dbOpts(S.proj.states);
-    const base = opts.slice();
-    for (const s of base) opts.push({ v: "resist:" + s.v, l: "Resist: " + s.l });
-    for (const s of base) opts.push({ v: "attack:" + s.v, l: "Inflict on attack: " + s.l });
+    const base = dbOpts(S.proj.states);
+    const opts: any = base.map((s: any) => ({ ...s, group: "Chance to catch it" }));
+    for (const s of base) opts.push({ v: "resist:" + s.v, l: "Resist: " + s.l, group: "Never catches it" });
+    for (const s of base) opts.push({ v: "attack:" + s.v, l: "Inflict on attack: " + s.l, group: "Its attacks can cause it" });
     opts.stringValues = true;
     return opts;
   }
@@ -523,7 +523,7 @@ export function openIconPicker(current: number, onPick: (index: number) => void,
   });
   function renderGrid() {
     grid.innerHTML = "";
-    for (let i = 0; i < Assets.ICON_COUNT; i++) {
+    for (const i of Assets.iconIds()) {
       grid.appendChild(h("button", {
         class: "icon-choice" + (i === current ? " sel" : ""),
         title: "Icon " + i,

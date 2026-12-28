@@ -394,7 +394,9 @@ export interface Skill {
   element?: string;
   stateId?: number;
   stateChance?: number;
-  stateOp?: "add" | "remove" | string;
+  /** What happens to states: "add" (default) or "remove" the one in `stateId`,
+   *  "cure" every bad one, or "dispel" every good one. */
+  stateOp?: "add" | "remove" | "cure" | "dispel" | string;
   /** Battle animation played on use (Phase 5). Absent = the legacy
    *  painted effect its element or name asks for (battle-effects.ts). */
   animationId?: number;
@@ -475,7 +477,9 @@ export interface StateDef {
   name: string;
   icon?: number;
   color?: string;
-  restrict?: "none" | "act" | string;
+  /** Who decides what the fighter does: "act" = can't act at all; "foe", "any",
+   *  "ally" = attacks by itself (the other side, anyone, its own side). */
+  restrict?: "none" | "act" | "foe" | "any" | "ally" | string;
   hpTurn?: number;
   minTurns?: number;
   maxTurns?: number;
@@ -489,12 +493,53 @@ export interface StateDef {
   removeByDamage?: number;
   /** Shed when a restricting ("can't act") state lands on the battler. */
   removeByRestriction?: boolean;
-  /** How the battler moves while the state is on them. "float" lifts them off
-   *  the ground; absent = they stand and breathe as usual. Looks only. */
-  motion?: "float";
+  /** How the battler looks while the state is on them (STATE_LOOKS in
+   *  state-rules.ts): "float" lifts them off the ground, "stone" turns them grey...
+   *  Absent = they stand and breathe as usual. Looks only. */
+  motion?: string;
   /** Trait rows active while the state is on the battler (MZ state traits —
    *  how Silence/Blind work). Joined with the class/enemy traits. */
   traits?: Trait[];
+  // ---- the state library (all optional; the rules are in state-rules.ts) ----
+  /** Heading in the editor's lists (STATE_GROUPS). Organisational only. */
+  group?: string;
+  /** Good to have? Decides what "cure every bad state" and "remove every good
+   *  state" take. Absent = judged by what the state does (isGoodState). */
+  good?: boolean;
+  /** One line for the player, shown in the Status menu. */
+  desc?: string;
+  /** How often `restrict` takes hold, in % of turns. Absent = always. */
+  restrictChance?: number;
+  /** Element of the damage each turn, so resistances count. Absent = poison for
+   *  state 1, else magic (for party members only, as ever). */
+  element?: string;
+  /** Damage of these elements ends the state (fire melts Frozen). */
+  endedBy?: string[];
+  /** States that go away when this one lands (Haste ends Slow). */
+  replaces?: number[];
+  /** Turns don't count down: it lasts until cured or removed some other way. */
+  forever?: boolean;
+  /** "Cure every bad state" and "remove every good state" leave it alone. */
+  stays?: boolean;
+  /** Chance % each turn that every friend catches it too. */
+  spread?: number;
+  /** Soaks up damage worth this % of max HP, then breaks. */
+  absorb?: number;
+  /** A blow that would end the fighter leaves them this % of max HP, once. */
+  lastStand?: number;
+  /** HP change in % of max HP when the time runs out; -100 or less = they fall. */
+  endHp?: number;
+  /** State they get when this one's time runs out (Frozen after Chilled). */
+  becomes?: number;
+  /** Painted effect shown when it lands (a key of EFFECTS, battle-effects.ts). */
+  effect?: string;
+  /** Show the turns left on its icon. */
+  showTurns?: boolean;
+  /** Own lines when it lands, when it decides a turn, and when it ends; "{name}"
+   *  stands for the fighter. Absent = the standard lines (stateLine). */
+  msgAdd?: string;
+  msgHeld?: string;
+  msgEnd?: string;
 }
 
 export interface Item {
@@ -527,7 +572,7 @@ export interface Item {
    *  vocabulary as the Skill fields. */
   stateId?: number;
   stateChance?: number;
-  stateOp?: "add" | "remove" | string;
+  stateOp?: "add" | "remove" | "cure" | "dispel" | string;
   /** TP granted to the user (MZ effect 13). */
   gainTp?: number;
   /** Buff/debuff effects (MZ 31–34). */

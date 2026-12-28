@@ -374,25 +374,28 @@ test.describe("custom project icons", () => {
     await page.locator(".icon-pick-button").first().click();
 
     const picker = page.locator(".modal", { hasText: "Choose Icon" }).last();
-    await expect(picker.locator(".icon-choice")).toHaveCount(128);
+    // 128 icons, then one for each state; the sheet itself is added below.
+    const all = await page.evaluate(() => window.Assets.iconIds().length);
+    expect(all).toBeGreaterThan(200);
+    await expect(picker.locator(".icon-choice")).toHaveCount(all);
     await expect(picker.getByRole("button", { name: "Add Icons…" })).toBeVisible();
     await picker.locator('input[type="file"]').setInputFiles("img/system/icon_set.png");
 
-    await expect(picker.locator(".icon-choice")).toHaveCount(256);
+    await expect(picker.locator(".icon-choice")).toHaveCount(2 * all);
     await expect(picker.locator('.icon-choice[title="Icon 128"]')).toHaveClass(/sel/);
-    await expect(picker.locator(".icon-picker-note")).toContainText("Added 128 icons");
+    await expect(picker.locator(".icon-picker-note")).toContainText("Added " + all + " icons");
     await expect.poll(() => page.evaluate(() => {
       const saved = JSON.parse(localStorage.getItem("rpgatlas_project"));
       return saved && saved.assets && saved.assets.icons && saved.assets.icons.length;
-    })).toBe(128);
+    })).toBe(all);
     await expect(saveIndicator).toHaveText(/^✓ /, { timeout: 5000 });
 
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rpgatlas_project")));
-    expect(saved.assets.icons).toHaveLength(128);
+    expect(saved.assets.icons).toHaveLength(all);
     expect(saved.items[0].icon).toBe(128);
 
     await page.goto("/play.html");
-    await expect.poll(() => page.evaluate(() => window.Assets && window.Assets.ICON_COUNT)).toBe(256);
+    await expect.poll(() => page.evaluate(() => window.Assets && window.Assets.ICON_COUNT)).toBe(128 + all);
   });
 });
 

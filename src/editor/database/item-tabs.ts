@@ -11,6 +11,7 @@ import { RA, editorState as S } from "../editor-state";
 import { h, tIn, nIn, sel, chk, field, row, tick, ticks, dbOpts, switchOpts, typeSelOpts } from "../dom";
 import { touch } from "../persistence";
 import { animationPicker } from "./animation-gallery";
+import { stateOps, statePicker } from "./state-gallery";
 import { cmdListWidget } from "../event-editor/command-list";
 import { PARAM_KEYS, listFormTab, nameRefresher, iconPickerField, subTabs } from "./shared";
 import { damageFormulaEditor, extraEffectsEditor } from "./battler-tabs";
@@ -39,9 +40,12 @@ export const itemsTab = () => listFormTab({
     if (!e.stateOp) e.stateOp = "remove";
     if (e.stateChance == null) e.stateChance = 100;
     box.appendChild(h("div", { class: "subhead" }, "State effect (optional)"));
+    const stateField = field("State", statePicker(e, "stateId", "(none)"));
+    const whichState = () => { stateField.hidden = e.stateOp === "cure" || e.stateOp === "dispel"; };
+    whichState();
     box.appendChild(row(
-      field("Effect", sel(e, "stateOp", [{ v: "remove", l: "Cure state" }, { v: "add", l: "Add state" }])),
-      field("State", sel(e, "stateId", dbOpts(S.proj.states, "(none)"))),
+      field("Effect", sel(e, "stateOp", stateOps("Add state", "Cure state"), whichState)),
+      stateField,
       field("Chance %", nIn(e, "stateChance", 0, 100)),
       field("TP given", nIn(e, "gainTp", 0, 100))));
     // Advanced recovery: the engine has always evaluated an item's `formula`

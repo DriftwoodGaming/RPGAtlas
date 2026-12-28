@@ -147,6 +147,12 @@ export const ART: Record<string, Art> = {
     for (const s of [-1, 1]) { const X = (x: number) => 48 + s * x; Z.fill(A.ell(X(22), 34, 23, 17, s * -0.6), "#58a8f0", { r: 9 }); Z.fill(A.ell(X(17), 64, 15, 18, s * 0.5), "#8a7af0", { r: 8 }); Z.flat(A.ell(X(26), 31, 9, 6, s * -0.6), "#d8f2ff", { t: 0.1 }); Z.flat(A.circ(X(19), 67, 5), "#ffd8f4", { t: 0.1 }); Z.fill(A.curve(48, 24, X(4), 14, X(13), 8, 1.4, 1), INK, { r: 1 }); Z.flat(A.circ(X(13), 8, 2.4), GOLD); }
     Z.fill(A.cap(48, 28, 48, 74, 4.4, 2.4), "#4a3a68", { r: 4 }); Z.outline();
   } },
+  frog: { name: "Frog", group: "Beasts", draw(Z, A) { // from the front
+    for (const s of [-1, 1]) { const X = (x: number) => 48 + s * x; Z.fill(A.ell(X(30), 76, 15, 11, s * 0.3), "#4a9a34", { r: 9 }); Z.fill(A.circ(X(22), 26, 14), "#5cb83e", { r: 10 }); }
+    Z.fill(A.melt(8, A.ell(48, 48, 39, 27), A.ell(48, 68, 30, 20)), "#68c848", { r: 18 }); Z.fill(A.ell(48, 74, 22, 13), "#d8f0a0", { r: 9 });
+    for (const x of [26, 70]) { Z.fill(A.circ(x, 25, 9.4), "#fff8d8", { r: 6 }); Z.flat(A.ell(x, 26, 6, 3.4), INK, { t: -0.3 }); }
+    Z.flat(A.curve(18, 48, 48, 64, 78, 48, 1.8, 1.8), "#2c5a24", { t: -0.1 }); for (const x of [43, 53]) Z.flat(A.circ(x, 41, 1.6), "#2c5a24", { t: -0.1 }); for (const x of [17, 79]) Z.flat(A.ell(x, 55, 5, 3), "#ff9a88", { a: 0.6 }); Z.outline();
+  } },
   web: { name: "Spider web", group: "Beasts", draw(Z, A) {
     const ends = Array.from({ length: 8 }, (_, i) => [48 + Math.cos((i * Math.PI) / 4 + 0.2) * 45, 48 + Math.sin((i * Math.PI) / 4 + 0.2) * 45]), lines: any[] = ends.map(([x, y]) => A.cap(48, 48, x, y, 1.5));
     for (const k of [0.3, 0.55, 0.8]) ends.forEach(([x, y], i) => { const [u, v] = ends[(i + 1) % 8], at = (a: number, b: number) => 48 + ((a + b) / 2 - 48) * k * 0.86, e = (a: number) => 48 + (a - 48) * k; lines.push(A.cap(e(x), e(y), at(x, u), at(y, v), 1.2), A.cap(at(x, u), at(y, v), e(u), e(v), 1.2)); });

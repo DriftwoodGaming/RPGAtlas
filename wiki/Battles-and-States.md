@@ -216,27 +216,59 @@ self-switches.
 ## States
 
 **States** are status effects — the spice of any battle system. Define them in **Database ▸ States**.
-Each state controls:
+
+### 128 ready-made states
+
+Every game comes with 128 states, sorted under headings:
+
+| Heading | Some of them |
+|---|---|
+| **Hurts every turn** | Poison, Deadly Poison, Burn, Frostbite, Plague (it spreads!), Curse |
+| **Can't act** | Stun, Sleep, Paralyzed, Frozen, Turned to Stone, Webbed, Giggles |
+| **Loses control** | Confused, Charmed, Berserk, Taunted, Panicking |
+| **Can't use skills** | Silenced, Weary, Disarmed, Frog |
+| **Weaker**, **Takes more damage** | Blind, Weakened, Slowed, Shrunk, Exposed, Soaked, Covered in Oil |
+| **Heals every turn**, **Stronger** | Regen, Vampire, Strong, Haste, Double Time, Giant, Heroic |
+| **Protected** | Shielded, Barrier, Mirror, Thorn Armor, Invisible, Invincible, Fire Ward |
+| **Magic weapons**, **Fighting styles** | Flaming Weapon, Poisoned Blade, Attack Stance, Meditating |
+| **When time runs out** | Doom, Ticking Bomb, Healing Seed, Phoenix Blessing |
+| **On the road** | Well Fed, Good Mood, Gold Rush, Monster Repellent |
+
+Press **Browse…** beside any state list (on a skill, an item, or the Change State command) to see them
+all, with what each one does in plain words. Type *fire* or *healing* to find the ones that have to do
+with it. **Built-in…** on the States tab adds back a state you deleted, or a second copy to change.
+Games made with an older version are given the new states the first time you open them; the states
+they had stay exactly as they were.
+
+### Make your own
+
+The box under the name says what your state does while you change it. Each state controls:
 
 | Property | Meaning |
 |---|---|
 | **Per-turn HP change (%)** | Poison drains; regen restores |
-| **Action restriction** | Whether the afflicted can still act (e.g. stun = can't act) |
-| **Duration** | How many turns it lasts |
-| **Floats in battle** | Lifts the fighter off the ground while the state lasts; everyone else stands and breathes. This changes only how they look |
+| **Restriction** | Whether the fighter can still act. *Cannot act* skips its turns. It can also attack on its own: its enemies (Berserk), anyone (Confused), or its own side (Charmed). **How often** makes it happen only some of the time |
+| **Damage is** | The element of the damage each turn, so a fighter that resists fire burns less |
+| **Special powers** | A barrier that soaks up damage, a last chance that survives a deadly blow, or spreading to friends |
+| **Duration** | How many turns it lasts, or **Lasts until something ends it** |
+| **When its time runs out** | It can turn into another state (Chilled becomes Frozen), or hurt or heal the fighter (Doom, Healing Seed) |
+| **Ended by damage**, **States it takes away** | Fire thaws Frozen; Haste ends Slowed |
+| **Look & Messages** | How the fighter looks (floating, tiny, huge, see-through, ice, stone, shivering, swaying, glowing), the effect when it lands, and what the game says |
 | **Removed after battle** | Whether it wears off automatically when combat ends |
 | **Removal rules** | Walk it off after N map steps, a chance to shake it off when hit, or shed it the moment a stun lands |
 | **Traits** | Trait rows that apply *while the state is on* — a Silence that seals magic, a Blind that drops hit chance |
 | **Colors & icon** | How it's shown |
 
 **Skills and items inflict or cure states.** A poison dagger applies *Poison*; an antidote removes it
-(set the item's **State effect** to *Cure state*); a healing spell might also cure *Stun*. Classic
-examples to build: Poison, Stun/Paralyze, Regen, Sleep, Silence (seal the Magic type with a state
-trait), and Berserk.
+(set the item's **State effect** to *Cure state*); a healing spell might also cure *Stun*. **Cure every
+bad state** and **Remove every good state** do it for all of them at once: tick **Safe from cure-alls**
+on a state that belongs to your story.
 
-New games come with a **Float** state: it lifts a fighter off the ground and gives them a 20% chance to
-evade physical attacks. The mage learns **Levitate**, a spell that casts it, at level 2. To add Float
-to an older game, make a state, tick **Floats in battle**, and add an *Evade chance* trait.
+The mage of a new game learns **Levitate** at level 2. It gives **Float**, which lifts a fighter off the
+ground and lets them evade 20% of physical attacks.
+
+Players can read what a state does, and how long it lasts, in the Status menu, or by pointing at its
+icon in battle.
 
 ---
 

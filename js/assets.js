@@ -13,7 +13,13 @@ const Assets = (() => {
   const ICON_SIZE = 32;
   const ICON_COLS = 8;
   const BASE_ICON_COUNT = 128;
+  // The sheet goes on below those with more built-in icons (one for each state).
+  // They have numbers of their own from here up (RA.STATE_ICON_BASE), because a
+  // project's icons already count on from BASE_ICON_COUNT.
+  const ART_ICON_BASE = 90000;
   let iconCount = BASE_ICON_COUNT;
+  let artCount = 0;                // how many of them the sheet has
+  let artCell = BASE_ICON_COUNT;   // the cell of the first
   let iconSetSrc = "";
   let iconSetImage = null;
 
@@ -54,6 +60,9 @@ const Assets = (() => {
     const baseImage = await loadImage(iconSetSrc);
     const sources = Array.isArray(customIcons) ? customIcons : [];
     iconCount = BASE_ICON_COUNT + sources.length;
+    const baseHeight = (BASE_ICON_COUNT / ICON_COLS) * ICON_SIZE, artHeight = Math.max(0, (Number(baseImage.height) || 0) - baseHeight);
+    artCount = Math.floor(artHeight / ICON_SIZE) * ICON_COLS;
+    artCell = Math.ceil(iconCount / ICON_COLS) * ICON_COLS;
     if (sources.length) {
       const images = await Promise.all(sources.map(async (src, index) => {
         try {
@@ -63,10 +72,14 @@ const Assets = (() => {
           return null;
         }
       }));
-      const atlas = mkCanvas(ICON_COLS * ICON_SIZE, Math.ceil(iconCount / ICON_COLS) * ICON_SIZE);
+      const atlas = mkCanvas(ICON_COLS * ICON_SIZE, (artCell / ICON_COLS) * ICON_SIZE + artHeight);
       const g = atlas.getContext("2d");
       g.imageSmoothingEnabled = false;
-      g.drawImage(baseImage, 0, 0);
+      if (artHeight) { // the project's icons go in between
+        const w = ICON_COLS * ICON_SIZE;
+        g.drawImage(baseImage, 0, 0, w, baseHeight, 0, 0, w, baseHeight);
+        g.drawImage(baseImage, 0, baseHeight, w, artHeight, 0, (artCell / ICON_COLS) * ICON_SIZE, w, artHeight);
+      } else g.drawImage(baseImage, 0, 0);
       images.forEach((image, index) => {
         if (!image) return; // blank cell keeps every saved custom icon index stable
         const id = BASE_ICON_COUNT + index;
@@ -81,23 +94,33 @@ const Assets = (() => {
     const cssSrc = iconSetSrc.startsWith("data:") ? iconSetSrc : new URL(iconSetSrc, location.href).href;
     document.documentElement.style.setProperty("--icon-set-url", 'url("' + cssSrc + '")');
   }
+  /** Where on the sheet an icon is. */
+  function iconCell(index) {
+    const id = Number(index) || 0, art = id - ART_ICON_BASE;
+    if (art >= 0 && art < artCount) return artCell + art;
+    return art >= 0 ? 0 : Math.max(0, Math.min(iconCount - 1, id));
+  }
+  /** The number of every icon, in the order pickers show them. */
+  function iconIds() {
+    return Array.from({ length: iconCount }, (_, i) => i).concat(Array.from({ length: artCount }, (_, i) => ART_ICON_BASE + i));
+  }
   function iconSpan(index, className) {
     const span = document.createElement("span");
     span.className = "icon-sprite" + (className ? " " + className : "");
-    const id = Math.max(0, Math.min(iconCount - 1, Number(index) || 0));
+    const id = iconCell(index);
     span.style.setProperty("--icon-x", (-((id % ICON_COLS) * ICON_SIZE)) + "px");
     span.style.setProperty("--icon-y", (-(Math.floor(id / ICON_COLS) * ICON_SIZE)) + "px");
-    span.title = "Icon " + id;
+    span.title = "Icon " + (id < iconCount ? id : Number(index));
     return span;
   }
   function iconHtml(index, className) {
-    const id = Math.max(0, Math.min(iconCount - 1, Number(index) || 0));
+    const id = iconCell(index);
     return '<span class="icon-sprite' + (className ? " " + className : "") +
       '" style="--icon-x:-' + ((id % ICON_COLS) * ICON_SIZE) +
       'px;--icon-y:-' + (Math.floor(id / ICON_COLS) * ICON_SIZE) + 'px"></span>';
   }
   function iconCanvas(index) {
-    const id = Math.max(0, Math.min(iconCount - 1, Number(index) || 0));
+    const id = iconCell(index);
     const canvas = mkCanvas(ICON_SIZE, ICON_SIZE);
     if (iconSetImage) {
       const g = canvas.getContext("2d");
@@ -1029,7 +1052,7 @@ const Assets = (() => {
     humanPreviewCanvas, humanPortraitCanvas, registerHuman, removeCharset, registerCustomChars,
     ENEMY_TYPES, enemyCanvas, enemySize, SCENES, sceneCanvas, sceneUrl, sceneForTile, assetLabel, loadExternalAssets, bindExternalAssets, registerExternalAssets, forgetExternalAssets, exportUsedExternalAssets,
     get artVersion() { return artVersion; },
-    ICON_SIZE, BASE_ICON_COUNT, get ICON_COUNT() { return iconCount; }, loadIconSet, iconSpan, iconHtml, iconCanvas,
+    ICON_SIZE, BASE_ICON_COUNT, get ICON_COUNT() { return iconCount; }, loadIconSet, iconIds, iconSpan, iconHtml, iconCanvas,
     inputGlyphCanvas, inputGlyphDataUrl, inputGlyphHtml,
   };
 })();

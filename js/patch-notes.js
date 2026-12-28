@@ -5,6 +5,27 @@
 export const PATCH_NOTES = [
   {
     date: "December 27, 2026",
+    title: "128 built-in states, and many new things a state can do",
+    summary:
+      "Every game now has a big library of ready-made states: freeze, charm, silence, shield, haste, fighting styles, doom and many more.",
+    items: [
+      "There were 8 built-in states, now there are 128, each with its own icon, colors and messages. They are sorted under headings such as Can't act, Stronger or Protected.",
+      "Games you already started get the new ones too, the next time you open them. Your own states and your changes stay as they are.",
+      "New Browse button wherever you choose a state (skills, items, Change State, Change Enemy State): a gallery that says in plain words what every state does. You can search for words such as fire or healing.",
+      "New Built-in button in Database, States: bring back any built-in state you deleted, or add a second copy to change.",
+      "The States tab shows a summary of what the state does while you change it.",
+      "New: a fighter can lose control and attack its enemies, anyone, or its own side. States such as Paralyzed only take hold some of the time.",
+      "New: barriers that soak up damage, a last chance that survives a deadly blow, states that spread to friends, and states that do something when their time runs out (Doom, a bomb, Chilled turning into Frozen).",
+      "New: a kind of damage can end a state (fire thaws Frozen), a state can take others away (Haste ends Slowed), and a state can last until it is cured.",
+      "New looks in battle: tiny, huge, see-through, made of ice, made of stone, shivering, swaying or glowing. Pick any painted effect for when the state lands.",
+      "Skills and items can now Cure every bad state or Remove every good state.",
+      "New traits: Physical damage returned as HP % and Physical damage sent back to the attacker %.",
+      "The Status menu lists the states a hero has right now, what they do and how long they last. Point at a state's icon in battle to read the same.",
+      "States that come along from RPG Maker keep their messages, and confused or charmed fighters now act that way.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
     title: "154 built-in battle animations, and a gallery to choose them from",
     summary:
       "Every game now has a big library of ready-made animations: weapons, spells, healing, ailments, feelings and more.",

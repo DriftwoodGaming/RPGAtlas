@@ -132,7 +132,7 @@ plus an icon toolbar with everything one click away.
 | **Database** | Actors, Classes, Skills, Items, Weapons, Armors, Enemies, Troops, Common Events, States, Switches, Variables, System |
 | **Dialogue & Cutscenes** | Build reusable conversation trees with speakers, portraits, voice cues, conditions, player choices, localization keys, embedded event commands, and preview |
 | **System tab** | Game screen width/height, UI area size, screen scale, message & menu fonts, font size, window color and opacity, remappable system sounds & music themes, side-view or front-view battles, start-transparent player |
-| **States** | Poison / stun / regen-style battle effects with per-turn HP %, act restriction, duration and battle-end removal; skills can inflict or cure them |
+| **States** | 128 ready-made battle effects under headings, with a gallery: damage or healing each turn, losing control, barriers, looks, own messages and more; skills and items give or cure them |
 | **Plugin Manager** | Project-embedded JavaScript with boot, map-load and per-frame hooks |
 | **Audio Manager** | Listen to every built-in song, sound effect and background sound |
 | **Event Searcher** | Find message text or event names, or see everywhere a switch, variable, item, map… is used |

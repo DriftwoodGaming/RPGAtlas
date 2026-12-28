@@ -1,19 +1,23 @@
 /* RPGAtlas — scripts/build-icon-set.mjs
-   Extends img/system/icon_set.png from 64 to 128 icons (256x256 -> 256x512).
+   Paints img/system/icon_set.png, 32 x 32 icons in rows of 8.
    Rows 0-7 are the original hand-tuned sheet and are copied through untouched;
    rows 8-15 are derived from them procedurally (recolors, flips, and
    element-glyph composites) inside headless Chromium via the repo's Playwright
    dependency — the same license-clean, project-generated approach as
-   scripts/build-starter-pack.mjs. Idempotent: reruns read only the top 8 rows
+   scripts/build-starter-pack.mjs. The rows after those hold one icon for each
+   built-in state (scripts/state-icons.mjs), numbered from RA.STATE_ICON_BASE, so
+   a game's own icons can keep counting on from 128. Idempotent: reruns read only the top 8 rows
    as the base, so the derived rows are always regenerated from the originals.
 
    Run: node scripts/build-icon-set.mjs
    GPL-3.0-or-later (see LICENSE). */
 
 import { chromium } from "@playwright/test";
+import { build } from "esbuild";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { STATE_ICONS } from "./state-icons.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const sheetPath = join(root, "img", "system", "icon_set.png");
@@ -107,8 +111,21 @@ async function main() {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await page.setContent("<!DOCTYPE html><html><body></body></html>");
+  // The pen, its pictures, and the list of states.
+  const bundle = await build({
+    stdin: { contents: 'export * from "./src/shared/effect-art";', resolveDir: root, loader: "ts" },
+    bundle: true, write: false, format: "iife", globalName: "FX", logLevel: "error",
+  });
+  await page.addScriptTag({ content: readFileSync(join(root, "js", "art-core.js"), "utf8") });
+  await page.addScriptTag({ content: "window.Assets = window.Assets || { T: {}, TILE: 48 };" });
+  await page.addScriptTag({ content: readFileSync(join(root, "js", "data.js"), "utf8") + "\n;window.RA = RA;" });
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  const names = await page.evaluate(() => window.RA.defaultStates().map((s) => s.name));
+  const missing = names.filter((n) => !STATE_ICONS[n]);
+  if (missing.length) throw new Error("No icon in scripts/state-icons.mjs for: " + missing.join(", "));
+  const states = names.map((n) => STATE_ICONS[n]);
 
-  const outDataUrl = await page.evaluate(async ({ baseDataUrl, plan }) => {
+  const outDataUrl = await page.evaluate(async ({ baseDataUrl, plan, states }) => {
     const SIZE = 32, COLS = 8, BASE_ROWS = 8;
     const img = new Image();
     await new Promise((resolve, reject) => {
@@ -119,7 +136,7 @@ async function main() {
 
     const sheet = document.createElement("canvas");
     sheet.width = COLS * SIZE;
-    sheet.height = (BASE_ROWS + plan.length / COLS) * SIZE;
+    sheet.height = (BASE_ROWS + plan.length / COLS + Math.ceil(states.length / COLS)) * SIZE;
     const g = sheet.getContext("2d");
     g.imageSmoothingEnabled = false;
     // base rows only, so a rerun never re-derives from derived icons
@@ -158,12 +175,65 @@ async function main() {
         throw new Error("unknown op " + kind);
       }
     });
+
+    // ---- one icon for each built-in state ----
+    const canvas = (size) => {
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      return [c, c.getContext("2d")];
+    };
+    /** A picture on a canvas of `size`, in its color: painted at twice the size
+     *  and brought down, which keeps thin lines. */
+    function drawing(what, color, size, turn = 0, scale = 1, bright = 1) {
+      const [c, q] = canvas(size);
+      let from;
+      if (typeof what === "number") from = cell(what);
+      else {
+        const art = window.FX.ART[what];
+        if (!art) throw new Error("no picture called " + what);
+        from = window.AtlasArt.canvasOf(window.FX.paintArt(art, window.AtlasArt, size * 2));
+      }
+      q.imageSmoothingEnabled = typeof what !== "number" || size < SIZE;
+      q.imageSmoothingQuality = "high";
+      q.filter = "brightness(" + bright + ")";
+      q.translate(size / 2, size / 2);
+      q.rotate((turn * Math.PI) / 180);
+      q.scale(scale, scale);
+      q.drawImage(from, -size / 2, -size / 2, size, size);
+      if (color) {
+        const [t, p] = canvas(size);
+        p.drawImage(c, 0, 0);
+        p.globalCompositeOperation = "color";
+        p.fillStyle = color;
+        p.fillRect(0, 0, size, size);
+        p.globalCompositeOperation = "destination-in";
+        p.drawImage(c, 0, 0);
+        return t;
+      }
+      return c;
+    }
+    states.forEach(([what, color, o = {}], n) => {
+      const at = BASE_ROWS * COLS + plan.length + n;
+      const dx = (at % COLS) * SIZE, dy = Math.floor(at / COLS) * SIZE;
+      const [c, q] = canvas(SIZE);
+      const small = o.with;
+      q.drawImage(drawing(what, color, small ? 27 : 30, o.turn, o.size, o.bright), small ? 0 : 1, small ? 0 : 1);
+      if (small) {
+        const [key, tint, turn] = small, m = drawing(key, tint, 17, turn);
+        // A dark edge keeps the small picture apart from the big one.
+        q.globalCompositeOperation = "destination-out";
+        for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1]]) q.drawImage(m, 15 + x, 15 + y);
+        q.globalCompositeOperation = "source-over";
+        q.drawImage(m, 15, 15);
+      }
+      g.drawImage(c, dx, dy);
+    });
     return sheet.toDataURL("image/png");
-  }, { baseDataUrl, plan: PLAN });
+  }, { baseDataUrl, plan: PLAN, states });
 
   await browser.close();
   writeFileSync(sheetPath, Buffer.from(outDataUrl.split(",")[1], "base64"));
-  console.log("wrote " + sheetPath + " (" + (64 + PLAN.length) + " icons)");
+  console.log("wrote " + sheetPath + " (" + (64 + PLAN.length + states.length) + " icons)");
   PLAN.forEach((spec, n) => console.log("  " + (64 + n) + "  " + spec.name));
 }
 

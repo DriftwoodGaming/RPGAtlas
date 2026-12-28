@@ -45,6 +45,7 @@ import { advDirty } from "./advanced/adv-panel";
 import { liveSoon } from "./studio/live";
 import { noteEdit } from "./edit-scope";
 import { offerNewBuiltIns } from "./animation-library";
+import { offerNewStates } from "./state-library";
 
 // The editor's project store over localStorage. The migrator runs the project
 // through RA.migrateProject then the load-boundary schema guard, so both
@@ -473,6 +474,7 @@ const projectRepo = new BrowserProjectRepository(
         if (!isProjectLike(p)) throw new Error("Not an RPGAtlas project file.");
         S.proj = validateProject(RA.migrateProject(p), "import");
         offerNewBuiltIns(S.proj, RA.stockAnimations());
+        offerNewStates(S.proj, RA.defaultStates());
         // Embedded assets (Phase 6): intake into this device's library
         // (hash-deduped), strip from the document, then live-register the
         // image entries so pickers/tiles see them without a reload.

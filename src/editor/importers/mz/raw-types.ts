@@ -359,6 +359,11 @@ export interface RmState {
   overlay?: number;
   removeAtBattleEnd?: boolean;
   removeByRestriction?: boolean;
+  /** Lines when it lands (party / enemy), goes on, and ends. */
+  message1?: string;
+  message2?: string;
+  message3?: string;
+  message4?: string;
   autoRemovalTiming?: number;
   minTurns?: number;
   maxTurns?: number;

@@ -48,6 +48,8 @@ const RA = {
     { v: "expRate", l: "EXP earned %" },
     { v: "attackSpeed", l: "Attack speed bonus" },
     { v: "attackTimes", l: "Extra attack hits % (100 = +1)" },
+    { v: "lifeSteal", l: "Physical damage returned as HP %" },
+    { v: "thorns", l: "Physical damage sent back to the attacker %" },
     { v: "attackSkill", l: "Attack uses a skill" },
     { v: "actionTimes", l: "Extra action chance %" },
     { v: "autoBattle", l: "Fights automatically" },
@@ -654,18 +656,208 @@ const RA = {
     if (/(057e|pro controller|joy-?con|nintendo|switch)/.test(s)) return "switch";
     return "xbox"; // Xbox / XInput / unknown all use the Xbox positional set
   },
+  // ---- the built-in states -------------------------------------------------
+  // One row each: name, color, turns ("3-5", or "-" for no countdown), and what is
+  // special about it. The headings are STATE_GROUPS in src/shared/state-rules.ts.
+  // States name each other ("Frozen") here and get ids below. A row's place decides
+  // its id and its icon, so new states go in a list of their own AFTER the last one;
+  // scripts/build-icon-set.mjs paints an icon for each and says when one is missing.
+  STATE_ICON_BASE: 90000,
+  STATE_ROWS() {
+    const stat = (key, value) => ({ type: "param", key, value });
+    const element = (key, value) => ({ type: "element", key, value });
+    const special = (key, value) => ({ type: "special", key, value: value == null ? 100 : value });
+    const noSkills = (...types) => types.map((t) => ({ type: "skill", key: "sealType:" + t, value: 100 }));
+    const gives = (name, value) => ({ type: "state", key: "attack:" + name, value });
+    const immune = (...names) => names.map((n) => ({ type: "state", key: "resist:" + n, value: 100 }));
+    const strikes = (key) => ({ type: "element", key: "attack:" + key, value: 100 });
+    const others = (names, own) => names.filter((n) => n !== own);
+    const BLADES = ["Flaming Weapon", "Icy Weapon", "Thunder Weapon", "Poisoned Blade", "Magic Weapon"];
+    const STANCES = ["Attack Stance", "Defense Stance", "Mage Stance", "Swift Stance", "Meditating"];
+    const blade = (name, says, ...traits) => ({ replaces: others(BLADES, name), traits, msgAdd: says });
+    const stance = (name, says, ...traits) => ({ replaces: others(STANCES, name), traits, msgAdd: says, msgEnd: "{name} relaxes." });
+    const road = (steps, says, ...traits) => ({ forever: true, removeAtEnd: false, stepsToRemove: steps, traits, msgAdd: says });
+    return {
+      "Hurts every turn": [
+        ["Deadly Poison", "#6fae3a", "4-6", { hpTurn: -20, element: "poison", effect: "poison", replaces: ["Poison"], msgAdd: "{name} is badly poisoned!", msgEnd: "{name} gets over the poison." }],
+        ["Frostbite", "#8fd4f4", "3-4", { hpTurn: -9, element: "ice", endedBy: ["fire"], effect: "ice", traits: [stat("agi", 80)], msgAdd: "{name}'s fingers go numb with cold!", msgEnd: "{name} warms up again." }],
+        ["Shocked", "#f4dc4c", "2-4", { hpTurn: -8, element: "thunder", restrict: "act", restrictChance: 25, motion: "shiver", effect: "thunder", msgAdd: "{name} is crackling with electricity!", msgHeld: "{name} gets a shock and can't move!", msgEnd: "{name} stops crackling." }],
+        ["Acid", "#a8d838", "3-4", { hpTurn: -8, element: "poison", effect: "poison", traits: [stat("def", 75)], msgAdd: "Acid eats into {name}'s armor!", msgEnd: "The acid on {name} dries up." }],
+        ["Leeches", "#c87f8c", "3-5", { hpTurn: -9, element: "physical", endedBy: ["fire"], msgAdd: "Leeches cling to {name}!", msgEnd: "The leeches let go of {name}." }],
+        ["Heatstroke", "#ff9a48", "3-4", { hpTurn: -6, element: "fire", endedBy: ["ice"], effect: "drowsy", traits: [stat("atk", 80)], msgAdd: "The heat is too much for {name}!", msgEnd: "{name} cools down." }],
+        ["Plague", "#8a9a3c", "-", { hpTurn: -6, element: "poison", spread: 20, removeAtEnd: false, stepsToRemove: 200, effect: "poison", msgAdd: "{name} has caught the plague!", msgEnd: "{name} is healthy again." }],
+        ["Mana Leak", "#7790df", "3-5", { traits: [special("mpRegen", -10)], msgAdd: "Magic is leaking out of {name}!", msgEnd: "{name} stops losing magic." }],
+        ["Curse", "#b07fd3", "4-6", { hpTurn: -6, element: "magic", effect: "curse", traits: [special("recovery", 50), stat("luk", 50)], msgAdd: "{name} is cursed!", msgEnd: "The curse on {name} is lifted." }],
+        ["Haunted", "#9aa8c8", "3-5", { hpTurn: -5, element: "magic", traits: [special("hitChance", -15)], msgAdd: "A ghost is following {name}!", msgEnd: "The ghost leaves {name} alone." }],
+        ["Nightmare", "#9589c6", "2-3", { hpTurn: -10, element: "magic", restrict: "act", removeByDamage: 50, replaces: ["Sleep"], effect: "drowsy", msgAdd: "{name} falls into a nightmare!", msgHeld: "{name} is trapped in a bad dream!", msgEnd: "{name} wakes with a start!" }],
+        ["Thorny Vines", "#4fa44f", "3-4", { hpTurn: -7, element: "physical", endedBy: ["fire"], traits: [stat("agi", 70)], msgAdd: "Thorny vines wrap around {name}!", msgEnd: "{name} gets free of the vines." }],
+      ],
+      "Can't act": [
+        ["Paralyzed", "#e8c83c", "3-5", { restrict: "act", restrictChance: 50, effect: "stun", msgAdd: "{name} is paralyzed!", msgHeld: "{name} is paralyzed and can't move!", msgEnd: "{name} can move freely again." }],
+        ["Frozen", "#7ad0ff", "2-3", { restrict: "act", motion: "ice", endedBy: ["fire"], replaces: ["Burn", "Chilled", "Heatstroke"], effect: "frozen", msgAdd: "{name} is frozen solid!", msgHeld: "{name} is frozen solid!", msgEnd: "{name} thaws out!" }],
+        ["Turned to Stone", "#a8a8a0", "4-6", { restrict: "act", motion: "stone", showTurns: true, replaces: ["Turning to Stone"], effect: "petrify", traits: [special("damageTaken", 40)], msgAdd: "{name} turns to stone!", msgHeld: "{name} is a statue!", msgEnd: "{name} is made of flesh and blood again!" }],
+        ["Stopped in Time", "#c8b8f4", "1-2", { restrict: "act", showTurns: true, msgAdd: "Time stops for {name}!", msgHeld: "Time stands still for {name}!", msgEnd: "Time goes on for {name}." }],
+        ["Webbed", "#dcdce8", "2-3", { restrict: "act", restrictChance: 60, endedBy: ["fire"], effect: "webbed", traits: [stat("agi", 60)], msgAdd: "{name} is caught in a sticky web!", msgHeld: "{name} struggles in the web!", msgEnd: "{name} tears free of the web." }],
+        ["Knocked Down", "#c89868", "1-2", { restrict: "act", traits: [special("physDamage", 130)], msgAdd: "{name} is knocked off their feet!", msgHeld: "{name} is on the ground!", msgEnd: "{name} gets back up." }],
+        ["In a Bubble", "#8ad8e8", "2-3", { restrict: "act", motion: "float", removeByDamage: 100, traits: [special("magicDamage", 50)], msgAdd: "{name} is trapped in a bubble!", msgHeld: "{name} drifts about in a bubble!", msgEnd: "Pop! {name} is out of the bubble." }],
+        ["Exhausted", "#9090a5", "1-2", { restrict: "act", effect: "drowsy", msgAdd: "{name} is worn out!", msgHeld: "{name} has to catch their breath.", msgEnd: "{name} is ready to go again." }],
+        ["Drowsy", "#9aa4e0", "2", { becomes: "Sleep", showTurns: true, effect: "drowsy", traits: [stat("agi", 80)], msgAdd: "{name} is getting sleepy...", msgEnd: "{name} can't keep their eyes open!" }],
+        ["Chilled", "#b4e4f8", "2", { becomes: "Frozen", showTurns: true, motion: "shiver", endedBy: ["fire"], replaces: ["Burn"], effect: "ice", traits: [stat("agi", 70)], msgAdd: "{name} is shivering with cold!", msgEnd: "{name} stops shivering." }],
+        ["Turning to Stone", "#c0b8a0", "3", { becomes: "Turned to Stone", showTurns: true, traits: [stat("agi", 60)], msgAdd: "{name}'s feet are turning to stone!", msgEnd: "The stone has reached {name}'s head!" }],
+        ["Giggles", "#ffb0d0", "2-4", { restrict: "act", restrictChance: 40, motion: "shiver", msgAdd: "{name} gets the giggles!", msgHeld: "{name} can't stop laughing!", msgEnd: "{name} calms down." }],
+        ["Dancing", "#f08ad8", "1-2", { restrict: "act", motion: "sway", removeByDamage: 50, msgAdd: "{name} starts to dance!", msgHeld: "{name} can't stop dancing!", msgEnd: "{name} stops dancing." }],
+      ],
+      "Loses control": [
+        ["Confused", "#e8a0e0", "2-4", { restrict: "any", motion: "sway", removeByDamage: 40, effect: "confusion", msgAdd: "{name} is confused!", msgHeld: "{name} is confused!", msgEnd: "{name} can think clearly again." }],
+        ["Charmed", "#ff80b0", "2-3", { restrict: "ally", removeByDamage: 50, effect: "charm", msgAdd: "{name} has fallen in love with the enemy!", msgHeld: "{name} is under a charm!", msgEnd: "The charm on {name} is broken." }],
+        ["Berserk", "#ed6659", "3-4", { restrict: "foe", effect: "rage", traits: [stat("atk", 150), stat("def", 70)], msgAdd: "{name} goes berserk!", msgHeld: "{name} is blind with rage!", msgEnd: "{name} calms down." }],
+        ["Taunted", "#f07848", "2-3", { restrict: "foe", effect: "rage", msgAdd: "{name} takes the bait!", msgHeld: "{name} is too angry to think!", msgEnd: "{name} is no longer angry." }],
+        ["Terrified", "#988aba", "2-3", { restrict: "act", restrictChance: 60, motion: "shiver", traits: [stat("atk", 80)], msgAdd: "{name} is terrified!", msgHeld: "{name} is too scared to move!", msgEnd: "{name} feels brave again." }],
+        ["Panicking", "#f0c070", "2-3", { restrict: "any", restrictChance: 50, motion: "shiver", traits: [stat("agi", 120)], msgAdd: "{name} panics!", msgHeld: "{name} lashes out in panic!", msgEnd: "{name} takes a deep breath." }],
+        ["Hypnotized", "#a878e8", "3-4", { restrict: "ally", removeByDamage: 100, motion: "sway", effect: "confusion", msgAdd: "{name} is hypnotized!", msgHeld: "{name} obeys the enemy!", msgEnd: "{name} snaps out of it!" }],
+      ],
+      "Can't use skills": [
+        ["Silenced", "#98a8c0", "3-5", { effect: "silence", traits: noSkills("magic", "heal"), msgAdd: "{name} can't speak a word!", msgEnd: "{name} has their voice back." }],
+        ["Weary", "#b89a78", "3-4", { traits: noSkills("phys"), msgAdd: "{name}'s arms feel heavy!", msgEnd: "{name}'s arms feel strong again." }],
+        ["Forgetful", "#c8c0e0", "2-3", { effect: "confusion", traits: noSkills("phys", "magic", "heal"), msgAdd: "{name} forgets every skill they know!", msgEnd: "{name} remembers everything!" }],
+        ["Disarmed", "#c8ccd8", "2-4", { traits: [{ type: "equip", key: "seal:weapon", value: 100 }, stat("atk", 70)], msgAdd: "{name}'s weapon is knocked away!", msgEnd: "{name} picks up their weapon." }],
+        ["Chained", "#9098a8", "2-4", { effect: "chained", traits: [...noSkills("phys"), stat("agi", 60)], msgAdd: "{name} is wrapped in chains!", msgEnd: "{name} breaks the chains!" }],
+        ["Frog", "#78c850", "3-4", { motion: "small", traits: [...noSkills("phys", "magic", "heal"), stat("atk", 40), stat("def", 60), stat("agi", 120)], msgAdd: "{name} is turned into a frog! Ribbit!", msgEnd: "{name} is no longer a frog." }],
+      ],
+      "Weaker": [
+        ["Blind", "#8f8fa2", "3-4", { effect: "blind", traits: [special("hitChance", -50)], msgAdd: "{name} can't see a thing!", msgEnd: "{name} can see again." }],
+        ["Jinxed", "#aa81d7", "3-5", { traits: [special("hitChance", -15), special("critChance", -100), stat("luk", 50)], msgAdd: "{name} is out of luck!", msgEnd: "{name}'s bad luck is over." }],
+        ["No Healing", "#ce768f", "3-4", { effect: "heartbreak", traits: [special("recovery", 0)], msgAdd: "{name}'s wounds won't close!", msgEnd: "{name} can be healed again." }],
+        ["Shrunk", "#a0d0a0", "3-4", { motion: "small", replaces: ["Giant"], traits: [stat("atk", 60), stat("def", 60), special("evadeChance", 20)], msgAdd: "{name} shrinks!", msgEnd: "{name} is their old size again." }],
+        ["Weakened", "#d88070", "3-5", { effect: "statdown", replaces: ["Strong"], traits: [stat("atk", 75)], msgAdd: "{name} feels weak!", msgEnd: "{name}'s strength is back." }],
+        ["Cracked Armor", "#c0a060", "3-5", { effect: "statdown", replaces: ["Tough"], traits: [stat("def", 75)], msgAdd: "{name}'s armor cracks!", msgEnd: "{name}'s armor is fixed." }],
+        ["Foggy Mind", "#8898b8", "3-5", { effect: "statdown", replaces: ["Bright Mind"], traits: [stat("mat", 75)], msgAdd: "{name}'s head is full of fog!", msgEnd: "The fog in {name}'s head lifts." }],
+        ["Open Mind", "#b890d8", "3-5", { effect: "statdown", replaces: ["Calm Mind"], traits: [stat("mdf", 75)], msgAdd: "Nothing guards {name}'s mind!", msgEnd: "{name}'s mind is safe again." }],
+        ["Slowed", "#7e95ac", "3-5", { effect: "statdown", replaces: ["Haste", "Double Time"], traits: [stat("agi", 60)], msgAdd: "{name} slows down!", msgEnd: "{name} is back up to speed." }],
+        ["Sick", "#a0b060", "3-5", { spread: 10, traits: [stat("atk", 85), stat("def", 85), stat("mat", 85), stat("mdf", 85)], msgAdd: "{name} feels sick!", msgEnd: "{name} feels better." }],
+        ["Dizzy", "#e0c890", "2-3", { motion: "sway", effect: "stun", traits: [special("hitChance", -25), stat("agi", 80)], msgAdd: "The world is spinning around {name}!", msgEnd: "{name} stands steady again." }],
+        ["Weighed Down", "#8b92a0", "3-4", { traits: [stat("agi", 70), special("evadeChance", -20)], msgAdd: "Everything feels heavy to {name}!", msgEnd: "{name} feels light again." }],
+        ["Hungry", "#c89050", "-", { removeAtEnd: false, stepsToRemove: 400, replaces: ["Well Fed"], traits: [stat("atk", 85), stat("mat", 85)], msgAdd: "{name}'s stomach is growling!", msgEnd: "{name} isn't hungry any more." }],
+        ["Homesick", "#88a8d0", "3-5", { restrict: "act", restrictChance: 20, traits: [stat("mdf", 80)], msgAdd: "{name} misses home!", msgHeld: "{name} is thinking of home.", msgEnd: "{name} cheers up." }],
+      ],
+      "Takes more damage": [
+        ["Exposed", "#f09060", "2-4", { traits: [special("damageTaken", 125)], msgAdd: "{name}'s guard is down!", msgEnd: "{name} is on guard again." }],
+        ["Marked", "#ec6875", "3-4", { traits: [special("targetRate", 400), special("physDamage", 115)], msgAdd: "Everybody has their eye on {name}!", msgEnd: "{name} is no longer marked." }],
+        ["Fragile", "#c8e0f0", "2-4", { traits: [special("physDamage", 150)], msgAdd: "{name} becomes as fragile as glass!", msgEnd: "{name} is no longer fragile." }],
+        ["Hexed", "#bf77d2", "2-4", { effect: "curse", traits: [special("magicDamage", 150)], msgAdd: "A hex settles on {name}!", msgEnd: "The hex on {name} fades." }],
+        ["Soaked", "#4898e0", "3-4", { replaces: ["Burn", "Covered in Oil", "Heatstroke"], traits: [element("thunder", 200), element("ice", 150), element("fire", 50)], msgAdd: "{name} is dripping wet!", msgEnd: "{name} is dry again." }],
+        ["Covered in Oil", "#af8b70", "3-5", { endedBy: ["fire"], traits: [element("fire", 200), stat("agi", 85)], msgAdd: "{name} is covered in oil!", msgEnd: "The oil on {name} is gone." }],
+        ["Muddy", "#b48a58", "3-4", { traits: [element("ice", 150), element("thunder", 50), stat("agi", 85)], msgAdd: "{name} is covered in mud!", msgEnd: "The mud falls off {name}." }],
+        ["Magnetic", "#d67489", "3-4", { traits: [element("thunder", 150), special("evadeChance", -30)], msgAdd: "{name} pulls metal like a magnet!", msgEnd: "{name} is no longer magnetic." }],
+      ],
+      "Heals every turn": [
+        ["Mana Flow", "#58a0ff", "3-5", { effect: "mana", replaces: ["Mana Leak"], traits: [special("mpRegen", 8)], msgAdd: "Magic flows into {name}!", msgEnd: "The flow of magic to {name} stops." }],
+        ["Nature's Gift", "#70c060", "3-5", { hpTurn: 6, effect: "heal", replaces: ["Poison"], traits: [element("poison", 50)], msgAdd: "Nature looks after {name}!", msgEnd: "Nature's gift to {name} fades." }],
+        ["Great Regen", "#40e080", "3-4", { hpTurn: 15, effect: "heal", replaces: ["Regen"], msgAdd: "{name} begins to heal quickly!", msgEnd: "{name} stops healing." }],
+        ["Vampire", "#de6f89", "3-5", { traits: [special("lifeSteal", 30), element("fire", 125)], msgAdd: "{name} thirsts for life!", msgEnd: "{name}'s fangs are gone." }],
+        ["Second Wind", "#90e8c8", "2-3", { hpTurn: 10, effect: "heal", traits: [special("mpRegen", 5)], replaces: ["Exhausted", "Weary"], msgAdd: "{name} gets a second wind!", msgEnd: "{name}'s second wind is over." }],
+      ],
+      "Stronger": [
+        ["Strong", "#ff7048", "3-5", { effect: "statup", replaces: ["Weakened"], traits: [stat("atk", 130)], msgAdd: "{name} feels strong!", msgEnd: "{name}'s strength is back to normal." }],
+        ["Tough", "#e0a840", "3-5", { effect: "statup", replaces: ["Cracked Armor"], traits: [stat("def", 130)], msgAdd: "{name} toughens up!", msgEnd: "{name}'s defense is back to normal." }],
+        ["Bright Mind", "#60b0ff", "3-5", { effect: "statup", replaces: ["Foggy Mind"], traits: [stat("mat", 130)], msgAdd: "{name}'s mind is bright!", msgEnd: "{name}'s magic is back to normal." }],
+        ["Calm Mind", "#b8a0f8", "3-5", { effect: "statup", replaces: ["Open Mind"], traits: [stat("mdf", 130)], msgAdd: "{name}'s mind is calm!", msgEnd: "{name}'s mind is back to normal." }],
+        ["Haste", "#f8d848", "3-5", { effect: "haste", replaces: ["Slowed"], traits: [stat("agi", 150)], msgAdd: "{name} speeds up!", msgEnd: "{name} is back to normal speed." }],
+        ["Double Time", "#ffb038", "2-3", { effect: "haste", replaces: ["Slowed", "Haste"], traits: [special("actionTimes", 100)], msgAdd: "{name} moves twice as fast as everyone else!", msgEnd: "{name} is back to normal speed." }],
+        ["Sharp Eye", "#f06070", "3-5", { effect: "statup", replaces: ["Blind"], traits: [special("critChance", 25)], msgAdd: "{name} spots every weakness!", msgEnd: "{name}'s eyes get tired." }],
+        ["Lucky", "#68d068", "3-5", { effect: "sparkle", replaces: ["Jinxed"], traits: [stat("luk", 200), special("critChance", 10), special("evadeChance", 10)], msgAdd: "Luck is on {name}'s side!", msgEnd: "{name}'s luck runs out." }],
+        ["Heroic", "#ffd040", "3-4", { motion: "glow", effect: "aura", traits: [stat("atk", 115), stat("def", 115), stat("mat", 115), stat("mdf", 115)], msgAdd: "{name} feels like a hero!", msgEnd: "{name} feels ordinary again." }],
+        ["Focused", "#88c8ff", "2-3", { effect: "aura", traits: [stat("atk", 150), stat("mat", 150)], msgAdd: "{name} gathers all their power!", msgEnd: "{name} loses focus." }],
+        ["Inspired", "#f8a0f0", "3-4", { effect: "sparkle", traits: ["phys", "magic", "heal"].map((key) => ({ type: "skill", key, value: 120 })), msgAdd: "{name} is inspired!", msgEnd: "{name}'s inspiration fades." }],
+        ["Free Magic", "#7888ff", "2-3", { effect: "mana", traits: [special("mpCost", 0)], msgAdd: "{name}'s skills cost no MP!", msgEnd: "{name}'s skills cost MP again." }],
+        ["Fury", "#ec6b50", "2-3", { effect: "rage", traits: [special("attackTimes", 100), stat("def", 80)], msgAdd: "{name} attacks in a fury!", msgEnd: "{name}'s fury is spent." }],
+        ["Adrenaline", "#ff5078", "2-3", { effect: "haste", becomes: "Exhausted", showTurns: true, traits: [stat("atk", 130), stat("agi", 130)], msgAdd: "{name}'s heart is racing!", msgEnd: "{name}'s rush is over." }],
+        ["Fighting Spirit", "#ff9850", "3-5", { effect: "aura", replaces: ["Terrified", "Panicking"], traits: [stat("atk", 115), special("critChance", 15), ...immune("Terrified", "Panicking")], msgAdd: "{name} won't back down!", msgEnd: "{name}'s fighting spirit fades." }],
+        ["Giant", "#c58359", "3-4", { motion: "big", replaces: ["Shrunk"], traits: [stat("atk", 140), stat("def", 120), stat("agi", 75)], msgAdd: "{name} grows huge!", msgEnd: "{name} is their old size again." }],
+        ["Battle Song", "#f0a0c0", "3-4", { effect: "sparkle", spread: 50, traits: [stat("atk", 110), stat("agi", 110)], msgAdd: "{name} hums a catchy battle song!", msgEnd: "{name}'s song is over." }],
+      ],
+      "Protected": [
+        ["Shielded", "#6098e8", "3-5", { effect: "guard", traits: [special("physDamage", 60)], msgAdd: "A shield floats in front of {name}!", msgEnd: "{name}'s shield is gone." }],
+        ["Stone Skin", "#a89878", "2-4", { effect: "guard", traits: [special("physDamage", 30), stat("agi", 70)], msgAdd: "{name}'s skin turns hard as rock!", msgEnd: "{name}'s skin is soft again." }],
+        ["Magic Shell", "#a078f0", "3-5", { effect: "barrier", traits: [special("magicDamage", 50)], msgAdd: "A magic shell surrounds {name}!", msgEnd: "{name}'s magic shell fades." }],
+        ["Barrier", "#58c8e8", "4-6", { effect: "barrier", absorb: 25, msgAdd: "A barrier forms around {name}!", msgEnd: "{name}'s barrier is gone." }],
+        ["Force Field", "#50e8d0", "4-6", { effect: "barrier", absorb: 50, replaces: ["Barrier"], msgAdd: "A force field hums around {name}!", msgEnd: "{name}'s force field is gone." }],
+        ["Mirror", "#d8e8ff", "2-3", { effect: "barrier", traits: [special("magicReflect", 100)], msgAdd: "Magic bounces off {name}!", msgEnd: "{name}'s mirror shatters." }],
+        ["Ready to Strike Back", "#f07060", "2-3", { effect: "guard", traits: [special("counterAttack", 60)], msgAdd: "{name} is ready to strike back!", msgEnd: "{name} stops waiting." }],
+        ["Thorn Armor", "#58a058", "3-5", { traits: [special("thorns", 40)], msgAdd: "{name}'s armor grows thorns!", msgEnd: "{name}'s thorns fall off." }],
+        ["Invisible", "#c0d8e8", "2-3", { motion: "ghost", removeByDamage: 50, replaces: ["Marked"], traits: [special("targetRate", 10), special("evadeChance", 40)], msgAdd: "{name} vanishes from sight!", msgEnd: "{name} can be seen again." }],
+        ["Invincible", "#fff0a0", "2", { motion: "glow", effect: "aura", traits: [special("damageTaken", 0)], msgAdd: "Nothing can hurt {name}!", msgEnd: "{name} can be hurt again." }],
+        ["Afterimages", "#a0b8f0", "2-3", { effect: "haste", traits: [special("evadeChance", 50)], msgAdd: "There are three of {name}!", msgEnd: "There is only one {name} again." }],
+        ["Pure", "#f8f4ff", "3-5", { effect: "cleanse", replaces: ["Poison", "Deadly Poison", "Sleep", "Paralyzed", "Confused", "Silenced", "Blind", "Curse"], traits: immune("Poison", "Deadly Poison", "Sleep", "Paralyzed", "Confused", "Silenced", "Blind", "Curse"), msgAdd: "{name} is pure of heart!", msgEnd: "{name} is no longer protected." }],
+        ["Bodyguard", "#8291b6", "3-5", { effect: "guard", traits: [special("substitute"), stat("def", 120)], msgAdd: "{name} stands guard over their friends!", msgEnd: "{name} steps back." }],
+        ["Fire Ward", "#f06838", "4-6", { effect: "barrier", traits: [element("fire", 25)], replaces: ["Burn"], msgAdd: "Fire can hardly touch {name}!", msgEnd: "{name}'s fire ward fades." }],
+        ["Ice Ward", "#68c0f0", "4-6", { effect: "barrier", traits: [element("ice", 25)], replaces: ["Frostbite", "Chilled"], msgAdd: "Ice can hardly touch {name}!", msgEnd: "{name}'s ice ward fades." }],
+        ["Thunder Ward", "#e8d050", "4-6", { effect: "barrier", traits: [element("thunder", 25)], replaces: ["Shocked"], msgAdd: "Lightning can hardly touch {name}!", msgEnd: "{name}'s thunder ward fades." }],
+        ["Rainbow Shield", "#f0a8d8", "3-4", { effect: "barrier", traits: ["fire", "ice", "thunder", "poison", "magic"].map((key) => element(key, 60)), msgAdd: "A rainbow shields {name}!", msgEnd: "The rainbow around {name} fades." }],
+      ],
+      "Magic weapons": [
+        ["Flaming Weapon", "#ff7030", "4-6", { effect: "fire", ...blade("Flaming Weapon", "{name}'s weapon bursts into flames!", strikes("fire"), stat("atk", 110)) }],
+        ["Icy Weapon", "#78c8f8", "4-6", { effect: "ice", ...blade("Icy Weapon", "Frost covers {name}'s weapon!", strikes("ice"), gives("Chilled", 25)) }],
+        ["Thunder Weapon", "#f0dc50", "4-6", { effect: "thunder", ...blade("Thunder Weapon", "{name}'s weapon crackles with lightning!", strikes("thunder"), gives("Shocked", 25)) }],
+        ["Poisoned Blade", "#90c040", "4-6", { effect: "poison", ...blade("Poisoned Blade", "{name}'s weapon drips with poison!", strikes("poison"), gives("Poison", 40)) }],
+        ["Magic Weapon", "#c890ff", "4-6", { effect: "aura", ...blade("Magic Weapon", "{name}'s weapon glows with magic!", strikes("magic"), stat("atk", 110), special("critChance", 10)) }],
+      ],
+      "Fighting styles": [
+        ["Attack Stance", "#f06040", "-", stance("Attack Stance", "{name} gets ready to attack with everything!", stat("atk", 130), stat("def", 80))],
+        ["Defense Stance", "#5890e0", "-", stance("Defense Stance", "{name} holds the line!", stat("def", 130), stat("mdf", 130), stat("atk", 75), special("targetRate", 200))],
+        ["Mage Stance", "#a679f1", "-", stance("Mage Stance", "{name} opens up to the flow of magic!", stat("mat", 130), special("mpCost", 80), stat("def", 80))],
+        ["Swift Stance", "#58d0a0", "-", stance("Swift Stance", "{name} is light on their feet!", stat("agi", 130), special("evadeChance", 10), stat("atk", 90))],
+        ["Meditating", "#e0c8f8", "-", { ...stance("Meditating", "{name} meditates.", special("mpRegen", 12), stat("def", 80), stat("agi", 80)), hpTurn: 4 }],
+      ],
+      "When time runs out": [
+        ["Doom", "#a587c3", "3", { showTurns: true, endHp: -100, effect: "doom", msgAdd: "{name} is doomed!", msgEnd: "{name}'s time is up!" }],
+        ["Ticking Bomb", "#e56c5f", "3", { showTurns: true, endHp: -35, element: "fire", msgAdd: "A bomb is stuck to {name}! Tick, tock...", msgEnd: "Boom! The bomb on {name} goes off!" }],
+        ["Healing Seed", "#88d058", "3", { good: true, showTurns: true, endHp: 40, effect: "heal", msgAdd: "A healing seed is planted on {name}!", msgEnd: "The seed on {name} bursts into bloom!" }],
+        ["Never Give Up", "#ff8048", "3-5", { good: true, lastStand: 1, effect: "aura", msgAdd: "{name} refuses to give up!", msgHeld: "{name} hangs on!", msgEnd: "{name}'s courage fades." }],
+        ["Phoenix Blessing", "#ff9838", "-", { good: true, lastStand: 30, effect: "fire", msgAdd: "A phoenix watches over {name}!", msgHeld: "The phoenix lifts {name} back up!", msgEnd: "The phoenix leaves {name}." }],
+      ],
+      "On the road": [
+        ["Well Fed", "#f0b060", "-", { ...road(400, "{name} is well fed!", stat("mhp", 115), stat("atk", 105)), replaces: ["Hungry"] }],
+        ["Good Mood", "#ffd860", "-", road(500, "{name} is in a good mood!", special("expRate", 125))],
+        ["Treasure Sense", "#e8b838", "-", road(500, "{name} can smell treasure!", special("dropDouble"))],
+        ["Gold Rush", "#f8d040", "-", road(500, "{name} hears coins jingle!", special("goldDouble"))],
+        ["Quiet Steps", "#98a8d8", "-", road(500, "{name} walks without a sound!", special("encounterHalf"))],
+        ["Monster Repellent", "#90c8a0", "-", road(200, "Monsters can't stand the smell of {name}!", special("encounterNone"))],
+      ],
+    };
+  },
   defaultStates() {
-    return [
-      { id: 1, name: "Poison", icon: 12, color: "#a050d8", restrict: "none", hpTurn: -12, minTurns: 3, maxTurns: 5, removeAtEnd: true },
-      { id: 2, name: "Stun", icon: 10, color: "#e8d44f", restrict: "act", hpTurn: 0, minTurns: 1, maxTurns: 2, removeAtEnd: true },
-      { id: 3, name: "Regen", icon: 11, color: "#70e090", restrict: "none", hpTurn: 8, minTurns: 3, maxTurns: 4, removeAtEnd: true },
-      { id: 4, name: "Burn", icon: 8, color: "#ff7a30", restrict: "none", hpTurn: -10, minTurns: 2, maxTurns: 4, removeAtEnd: true },
-      { id: 5, name: "Bleed", icon: 18, color: "#d0384a", restrict: "none", hpTurn: -14, minTurns: 2, maxTurns: 3, removeAtEnd: true },
-      { id: 6, name: "Sleep", icon: 14, color: "#7a8ad8", restrict: "act", hpTurn: 0, minTurns: 2, maxTurns: 3, removeAtEnd: true },
-      { id: 7, name: "Blessing", icon: 15, color: "#f4e28a", restrict: "none", hpTurn: 12, minTurns: 3, maxTurns: 5, removeAtEnd: true },
-      { id: 8, name: "Float", icon: 15, color: "#a8dcff", restrict: "none", hpTurn: 0, minTurns: 3, maxTurns: 5, removeAtEnd: true, motion: "float",
-        traits: [{ type: "special", key: "evadeChance", value: 20 }] },
+    const own = (id, name, color, group, rest) => ({ id, name, icon: RA.STATE_ICON_BASE + id - 1, color, group, restrict: "none", hpTurn: 0, minTurns: 3, maxTurns: 5, removeAtEnd: true, ...rest });
+    // The first eight are as old as RPGAtlas itself and keep their ids.
+    const list = [
+      own(1, "Poison", "#a050d8", "Hurts every turn", { hpTurn: -12, element: "poison", msgAdd: "{name} is poisoned!", msgEnd: "The poison in {name} wears off." }),
+      own(2, "Stun", "#e8d44f", "Can't act", { restrict: "act", minTurns: 1, maxTurns: 2, msgAdd: "{name} is stunned!", msgHeld: "{name} is stunned and can't move!", msgEnd: "{name} shakes off the stun." }),
+      own(3, "Regen", "#70e090", "Heals every turn", { good: true, hpTurn: 8, maxTurns: 4 }),
+      own(4, "Burn", "#ff7a30", "Hurts every turn", { hpTurn: -10, minTurns: 2, maxTurns: 4, element: "fire", endedBy: ["ice"], msgAdd: "{name} is on fire!", msgEnd: "The flames on {name} go out." }),
+      own(5, "Bleed", "#d0384a", "Hurts every turn", { hpTurn: -14, minTurns: 2, maxTurns: 3, element: "physical", msgAdd: "{name} is bleeding!", msgEnd: "{name} stops bleeding." }),
+      own(6, "Sleep", "#7a8ad8", "Can't act", { restrict: "act", minTurns: 2, maxTurns: 3, removeByDamage: 100, effect: "drowsy", msgAdd: "{name} falls asleep!", msgHeld: "{name} is fast asleep.", msgEnd: "{name} wakes up!" }),
+      own(7, "Blessing", "#f4e28a", "Heals every turn", { good: true, hpTurn: 12 }),
+      own(8, "Float", "#a8dcff", "Protected", { good: true, motion: "float", traits: [{ type: "special", key: "evadeChance", value: 20 }] }),
     ];
+    const GOOD = ["Heals every turn", "Stronger", "Protected", "Magic weapons", "Fighting styles", "On the road"];
+    for (const [group, rows] of Object.entries(RA.STATE_ROWS()))
+      for (const [name, color, turns, rest] of rows) {
+        const [min, max] = turns === "-" ? [1, 1] : turns.split("-").map(Number);
+        list.push(own(list.length + 1, name, color, group, {
+          minTurns: min, maxTurns: max || min, ...(turns === "-" ? { forever: true } : {}), ...(GOOD.includes(group) ? { good: true } : {}), ...rest,
+        }));
+      }
+    const idOf = (name) => {
+      const found = list.find((s) => s.name === name);
+      if (!found) throw new Error("No built-in state is called " + name);
+      return found.id;
+    };
+    for (const s of list) {
+      if (s.becomes) s.becomes = idOf(s.becomes);
+      if (s.replaces) s.replaces = s.replaces.map(idOf);
+      if (s.traits) s.traits = s.traits.map((t) => (t.type !== "state" ? t : { ...t, key: t.key.replace(/:(.+)$/, (_m, name) => ":" + idOf(name)) }));
+    }
+    return list;
   },
   // --- Explicit schema versioning -------------------------------------
   // project.meta.formatVersion is an integer schema version. Projects saved
@@ -1581,7 +1773,7 @@ const DataDefaults = (() => {
   // ---------- default database ----------
   function newProject() {
     const proj = {
-      meta: { engine: "rpgatlas", version: 3, builtinsSeeded: true, animLibrary: RA.stockAnimations().length, formatVersion: RA.FORMAT_VERSION },
+      meta: { engine: "rpgatlas", version: 3, builtinsSeeded: true, animLibrary: RA.stockAnimations().length, stateLibrary: RA.defaultStates().length, formatVersion: RA.FORMAT_VERSION },
       plugins: typeof AtlasBuiltins !== "undefined" ? AtlasBuiltins.seed(1) : [],
       quests: [
         {

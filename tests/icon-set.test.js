@@ -21,6 +21,8 @@ class FakeImage {
     queueMicrotask(() => value === "broken" ? this.onerror() : this.onload());
   }
   get src() { return this._src; }
+  // The built-in sheet: 128 icons, then `artRows` rows of icons for the states.
+  get height() { return /icon_set/.test(this._src) && FakeImage.artRows ? 512 + FakeImage.artRows * 32 : undefined; }
 }
 
 function loadAssets() {
@@ -58,6 +60,25 @@ test("custom icon cells extend the atlas without shifting broken saved cells", a
   await Assets.loadIconSet([]);
   assert.equal(Assets.ICON_COUNT, 128);
   assert.match(styles.get("--icon-set-url"), /^url\("https:\/\/example\.test\/img\/system\/icon_set\.png\?v=/);
+});
+
+test("the icons of the states keep their numbers beside a project's own icons", async () => {
+  const { Assets } = loadAssets();
+  FakeImage.artRows = 2;
+  try {
+    await Assets.loadIconSet([]);
+    assert.equal(Assets.ICON_COUNT, 128);
+    assert.equal(Assets.iconIds().length, 144);
+    assert.match(Assets.iconHtml(90001), /--icon-x:-32px;--icon-y:-512px/);
+    await Assets.loadIconSet(["custom-a", "custom-b"]);
+    assert.equal(Assets.iconIds().length, 146);
+    assert.match(Assets.iconHtml(129), /--icon-x:-32px;--icon-y:-512px/);
+    assert.match(Assets.iconHtml(90001), /--icon-x:-32px;--icon-y:-544px/);
+    assert.match(Assets.iconHtml(90999), /--icon-x:-0px;--icon-y:-0px/); // no such icon
+    const sheet = Assets.iconCanvas(90001).context.operations[0][1];
+    assert.equal(sheet.height, 512 + 32 + 64);
+    assert.equal(sheet.context.operations.length, 4); // two parts of the sheet, two own icons
+  } finally { FakeImage.artRows = 0; }
 });
 
 test("new and current projects normalize their custom icon collection", () => {
@@ -105,9 +126,12 @@ function readRgbaPng(file) {
 test("no built-in icon has a faint line down its left or right edge", () => {
   const SIZE = 32;
   const { width, height, pixels } = readRgbaPng("img/system/icon_set.png");
-  assert.deepEqual([width, height], [256, 512]);
+  const context = vm.createContext({ console, Assets: { T: {} } });
+  vm.runInContext(fs.readFileSync("js/data.js", "utf8"), context, { filename: "js/data.js" });
+  const states = vm.runInContext("RA.defaultStates().filter((s) => s.icon >= RA.STATE_ICON_BASE).length", context);
+  assert.deepEqual([width, height], [256, 512 + Math.ceil(states / 8) * SIZE]);
   const lines = [];
-  for (let icon = 0; icon < 128; icon++) {
+  for (let icon = 0; icon < 128 + states; icon++) {
     const left = (icon % 8) * SIZE, top = Math.floor(icon / 8) * SIZE;
     for (const [side, x] of [["left", left], ["right", left + SIZE - 1]]) {
       const alphas = Array.from({ length: SIZE }, (_, y) => pixels[((top + y) * width + x) * 4 + 3]);

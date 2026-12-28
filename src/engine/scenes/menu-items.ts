@@ -14,7 +14,7 @@ import { change as diffMark, classLine, faceHtml, fillTabs, hpMp, openFrame, pic
 import {
   allStats, gearSlots, itemEffect, statsOf, statsWith, vitalsAfter, wasteReason,
 } from "./party-info.js";
-import { stateName, statName } from "./trait-text.js";
+import { stateEffectText, statName } from "./trait-text.js";
 
 interface Tab { key: "item" | "weapon" | "armor" | "keyItem"; label: string; icon: number }
 const TABS: Tab[] = [
@@ -29,7 +29,8 @@ function effectText(it: any): string {
   if (it.revive) out.push("Brings a fallen hero back");
   if (it.hp || it.hpPct) out.push("Restores " + [it.hp ? it.hp : "", it.hpPct ? it.hpPct + "%" : ""].filter(Boolean).join(" + ") + " HP");
   if (it.mp || it.mpPct) out.push("Restores " + [it.mp ? it.mp : "", it.mpPct ? it.mpPct + "%" : ""].filter(Boolean).join(" + ") + " MP");
-  if (it.stateId) out.push((it.stateOp === "remove" ? "Cures " : "Gives ") + stateName(it.stateId));
+  const state = stateEffectText(it);
+  if (state) out.push(state.join(" "));
   for (const g of it.grow || []) out.push(statName(g.stat) + " +" + g.amount + " for good");
   for (const id of it.learn || []) {
     const s = RA.byId(ctx.proj.skills, Number(id));

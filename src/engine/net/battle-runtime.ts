@@ -73,19 +73,22 @@ import {
   currencyRewardTotals,
 } from "../state/game-state.js";
 import { getFormula, mzDamageValue, mzHitRoll, mzApplyVariance } from "../../shared/formula.js";
+import { stateLine, takesStates, wildTarget } from "../../shared/state-rules.js";
+import { useItemStates, type ItemStates } from "../state/item-states.js";
+import { createBattleStates } from "../scenes/battle-states.js";
 import { ServerInterp } from "./server-interp.js";
 import {
   rowOf,
   rowDealtScale,
   rowTakenScale,
   applyRowScale,
+  scaleDamage,
   weightedTargetIndex,
   validEnemyActions,
   makeTroopPageRTs,
   troopPageShouldFire,
   buffRate,
   applyBuffOp,
-  tickBuffDurations,
   MAX_TP,
   tpDamageCharge,
   lukEffectRate,
@@ -331,8 +334,13 @@ export function createHeadlessBattle(
     const effSum = (b: any, type: string, key: any) => RA.traitSum(effCarrier(b), type, key, 0);
     const effHas = (b: any, type: string, key: any) => RA.traitsOf(effCarrier(b), type, key).length > 0;
     const buffsOf = (b: any) => b.buffs || (b.buffs = {});
+    /** An enemy's own stat, under the stat traits of its entry and its states. */
+    function enemyStat(en: any, stat: string): number {
+      const base = Number(en.d.stats[stat]) || 0, r = effRate(en, "param", stat, 1);
+      return r === 1 ? base : Math.max(0, Math.floor(base * r));
+    }
     function bStat(b: any, stat: string): number {
-      const base = b && b.d ? Number(b.d.stats[stat]) || 0 : param(b, stat);
+      const base = b && b.d ? enemyStat(b, stat) : param(b, stat);
       const buff = b && b.buffs && b.buffs[stat];
       return buff ? Math.max(0, Math.floor(base * buffRate(buff.level))) : base;
     }
@@ -361,11 +369,11 @@ export function createHeadlessBattle(
       let f: any;
       if (!b || !b.d) f = actorFormulaFacade(b);
       else {
-        const s = b.d.stats;
+        const s = (stat: string) => enemyStat(b, stat);
         f = {
-          atk: s.atk || 0, def: s.def || 0, mat: s.mat || 0, mdf: s.mdf || 0,
-          agi: s.agi || 0, mhp: s.mhp || 0, mmp: s.mmp || 0,
-          hp: b.hp, mp: enemyMp(b), level: 0, luk: s.luk || 0,
+          atk: s("atk"), def: s("def"), mat: s("mat"), mdf: s("mdf"),
+          agi: s("agi"), mhp: s("mhp"), mmp: s("mmp"),
+          hp: b.hp, mp: enemyMp(b), level: 0, luk: s("luk"),
         };
       }
       if (b && b.buffs) {
@@ -393,10 +401,8 @@ export function createHeadlessBattle(
       return rnd(100) < effSum(attacker, "special", "critChance") * (1 - cev / 100);
     }
     function physToHit(attacker: any, target: any): "hit" | "miss" | "evade" {
-      const aC = effCarrier(attacker);
-      const hasHit = RA.traitsOf(aC, "special", "hitChance").length > 0;
       return mzHitRoll({
-        hitPct: hasHit ? RA.traitSum(aC, "special", "hitChance", 0) : null,
+        hitPct: states.hitPct(attacker),
         evadePct: effSum(target, "special", "evadeChance"),
         rndf,
       });
@@ -422,37 +428,22 @@ export function createHeadlessBattle(
     }
     function dmgRateVs(target: any, skill: any): number {
       const phys = !skill || skill.type === "phys";
-      return effRate(target, "special", phys ? "physDamage" : "magicDamage", 1);
+      return effRate(target, "special", phys ? "physDamage" : "magicDamage", 1) * effRate(target, "special", "damageTaken", 1);
     }
     function guardFactorE(t: any): number {
       if (!isGuardingB(t)) return 1;
       return 1 / (2 * Math.max(0.01, effRate(t, "special", "guardEffect", 1)));
     }
-    async function applyAttackStates(attacker: any, target: any): Promise<void> {
-      const rows: any[] = RA.traitsOf(effCarrier(attacker), "state", null);
-      for (const row of rows) {
-        if (!String(row.key).startsWith("attack:")) continue;
-        if (!aliveB(target)) return;
-        const id = Number(String(row.key).slice(7)) || 0;
-        if (!id) continue;
-        const chance =
-          (Number(row.value) || 0) *
-          effRate(target, "state", String(id), 1) *
-          lukEffectRate(lukOf(attacker), lukOf(target));
-        if (rnd(100) < chance) await addStateTo(target, id);
-      }
+    /** What a blow is made of: the skill's element, or those of the weapon arm. */
+    function hitElements(attacker: any, skill: any): string[] {
+      if (skill && !skill.attackElement) return [skillElement(skill)];
+      const keys = attackElementKeys(attacker);
+      return keys.length ? keys : ["physical"];
     }
-    async function shedStatesOnDamage(b: any): Promise<void> {
-      for (const st of statesOf(b).slice()) {
-        const d = stateDef(st.id);
-        if (d && d.removeByDamage && rnd(100) < d.removeByDamage) await removeStateFrom(b, st.id);
-      }
-    }
-    async function afterHpDamage(b: any, dmg: number): Promise<void> {
-      if (dmg <= 0) return;
-      if (tpActive && aliveB(b))
+    async function afterHpDamage(b: any, dmg: number, elements: string[] = []): Promise<void> {
+      if (dmg > 0 && tpActive && aliveB(b))
         gainTpTo(b, tpDamageCharge(dmg, bStat(b, "mhp"), effRate(b, "special", "tpCharge", 1)));
-      await shedStatesOnDamage(b);
+      await states.afterHit(b, dmg, elements);
     }
     async function applySkillExtras(eff: any, target: any, user?: any): Promise<void> {
       if (!eff || !aliveB(target)) return;
@@ -498,157 +489,51 @@ export function createHeadlessBattle(
       if (eff.gainTp) gainTpTo(target, Number(eff.gainTp) || 0);
     }
 
-    /* ── states (scenes/battle.ts, headless) ─────────────────────────────── */
-    const stateDef = (id: any) => RA.byId(proj.states || [], id);
-    const statesOf = (b: any) => {
-      const list = b.states || (b.states = []);
-      for (let i = 0; i < list.length; i++) {
-        if (typeof list[i] === "number") {
-          const d = stateDef(list[i]);
-          list[i] = { id: list[i], turns: Math.max(1, (d && d.maxTurns) || 3) };
-        }
-      }
-      return list;
-    };
+    /* ── states (scenes/battle-states.ts, the same rules as in single player) ─ */
     const isEnemy = (b: any) => !!b.d;
     const nameOfB = (b: any) => (isEnemy(b) ? foeName(b) : b.name);
-    const maxHpOf = (b: any) => bStat(b, "mhp");
     const aliveB = (b: any) => (isEnemy(b) ? b.alive : b.hp > 0);
-    function cannotAct(b: any): boolean {
-      return statesOf(b).some((st: any) => {
-        const d = stateDef(st.id);
-        return d && d.restrict === "act";
-      });
-    }
-    async function addStateTo(b: any, stateId: any): Promise<void> {
-      const d = stateDef(stateId);
-      if (!d || !aliveB(b)) return;
-      if (effHas(b, "state", "resist:" + stateId)) {
-        log(nameOfB(b) + " resists " + d.name + "!");
-        return;
-      }
-      const min = Math.max(1, d.minTurns || 1);
-      const max = Math.max(min, d.maxTurns || min);
-      const turns = min + rnd(max - min + 1);
-      const list = statesOf(b);
-      const ex = list.find((st: any) => st.id === stateId);
-      if (ex) ex.turns = Math.max(ex.turns, turns);
-      else list.push({ id: stateId, turns });
-      log(nameOfB(b) + (d.motion === "float" ? " floats off the ground!" : " is afflicted by " + d.name + "!"));
-      if (d.restrict === "act") {
-        for (const st of list.slice()) {
-          const sd = stateDef(st.id);
-          if (sd && sd.removeByRestriction && st.id !== stateId) await removeStateFrom(b, st.id);
-        }
-      }
-    }
-    async function removeStateFrom(b: any, stateId: any): Promise<void> {
-      const d = stateDef(stateId);
-      const list = statesOf(b);
-      const i = list.findIndex((st: any) => st.id === stateId);
-      if (i < 0) return;
-      list.splice(i, 1);
-      if (d) log(nameOfB(b) + " is cured of " + d.name + ".");
-    }
-    async function applySkillState(skill: any, target: any, user?: any): Promise<void> {
-      if (!skill || !skill.stateId || !aliveB(target)) return;
-      if (skill.stateOp === "remove") {
-        await removeStateFrom(target, skill.stateId);
-        return;
-      }
-      let chance = skill.stateChance == null ? 100 : skill.stateChance;
-      chance *= effRate(target, "state", String(skill.stateId), 1);
-      if (user) chance *= lukEffectRate(lukOf(user), lukOf(target));
-      if (rnd(100) < chance) await addStateTo(target, skill.stateId);
-    }
-    async function tickStates(): Promise<void> {
-      for (const b of [...livingP(), ...livingE()]) {
-        for (const st of statesOf(b).slice()) {
-          const d = stateDef(st.id);
-          const list = statesOf(b);
-          if (!d) {
-            // Same stale-index guard as the solo battle's tickStates: nothing
-            // in THIS loop awaits today, but splice(-1, 1) deleting an
-            // unrelated state is the kind of defect nobody would look for here
-            // the day someone adds an await.
-            const gone = list.indexOf(st);
-            if (gone >= 0) list.splice(gone, 1);
-            continue;
-          }
-          if (d.hpTurn && aliveB(b)) {
-            let amt = Math.max(1, Math.floor((maxHpOf(b) * Math.abs(d.hpTurn)) / 100));
-            if (d.hpTurn < 0) {
-              if (isEnemy(b)) dealToEnemy(b, amt);
-              else {
-                const tickElement = d.id === 1 ? "poison" : "magic";
-                amt = Math.max(1, Math.floor(amt * actorIncomingRate(b, tickElement, false)));
-                b.hp = Math.max(0, b.hp - amt);
-              }
-              log(nameOfB(b) + " takes " + amt + " damage from " + d.name + "!");
-              if (isEnemy(b) && !b.alive) log(foeName(b) + " is defeated!");
-              if (!isEnemy(b) && b.hp <= 0) log(b.name + " falls!");
-            } else {
-              b.hp = Math.min(maxHpOf(b), b.hp + amt);
-              log(nameOfB(b) + " recovers " + amt + " HP from " + d.name + "!");
-            }
-          }
-          st.turns--;
-          if (st.turns <= 0) {
-            const at = list.indexOf(st);
-            if (at < 0) continue;
-            list.splice(at, 1);
-            log(nameOfB(b) + "'s " + d.name + " wore off.");
-          }
-        }
-      }
-      for (const b of [...livingP(), ...livingE()]) {
-        if (!aliveB(b)) continue;
-        const hr = effSum(b, "special", "hpRegen");
-        if (hr) {
-          const amt = Math.max(1, Math.floor((maxHpOf(b) * Math.abs(hr)) / 100));
-          if (hr > 0) {
-            b.hp = Math.min(maxHpOf(b), b.hp + amt);
-            log(nameOfB(b) + " recovers " + amt + " HP.");
-          } else {
-            b.hp = Math.max(0, b.hp - amt);
-            if (isEnemy(b) && b.hp <= 0) {
-              b.alive = false;
-              if (onEnemyKilled) onEnemyKilled(b.d.id);
-            }
-            log(nameOfB(b) + " takes " + amt + " damage.");
-          }
-        }
-        const mr = effSum(b, "special", "mpRegen");
-        if (mr) {
-          const mmp = bStat(b, "mmp");
-          const amt = Math.floor((mmp * mr) / 100);
-          if (amt) {
-            if (isEnemy(b)) b.mp = clamp(enemyMp(b) + amt, 0, mmp);
-            else b.mp = clamp(b.mp + amt, 0, mmp);
-          }
-        }
-        if (tpActive) {
-          const tr = effSum(b, "special", "tpRegen");
-          if (tr) gainTpTo(b, tr);
-        }
-        if (b.buffs) {
-          for (const stat of tickBuffDurations(b.buffs)) {
-            clampVitalsB(b);
-            log(nameOfB(b) + "'s " + stat.toUpperCase() + " returns to normal.");
-          }
-        }
-      }
+    const takes = (b: any, dmg: number) => nameOfB(b) + (dmg > 0 ? " takes " + dmg + "!" : " takes no damage!");
+    const states = createBattleStates({
+      proj, rnd, rndf, isEnemy,
+      alive: aliveB,
+      name: nameOfB,
+      everyone: () => [...livingP(), ...livingE()],
+      friends: (b) => (isEnemy(b) ? livingE() : livingP()),
+      carrier: effCarrier,
+      stat: bStat,
+      clampVitals: clampVitalsB,
+      say: async (text) => log(text),
+      hurt: async (b, amount) => (isEnemy(b) ? dealToEnemy(b, amount) : states.lose(b, amount)),
+      heal(b, amount) {
+        b.hp = Math.min(bStat(b, "mhp"), b.hp + amount);
+      },
+      addMp(b, amount) {
+        b.mp = clamp((isEnemy(b) ? enemyMp(b) : b.mp) + amount, 0, bStat(b, "mmp"));
+      },
+      addTp: gainTpTo,
+    });
+    const { stateDef, statesOf, cannotAct, addStateTo, removeStateFrom, applySkillState, applyAttackStates, tickStates } = states;
+    /** The order of a fighter who doesn't get to choose, or null when they do. */
+    function heldOrder(b: any): any {
+      const held = states.heldBy(b);
+      if (!held) return null;
+      const order: any = { type: cannotAct(b) ? "stunned" : "wild" };
+      order[isEnemy(b) ? "enemy" : "actor"] = b;
+      return order;
     }
 
     /* ── enemy damage sink (dealToEnemy, headless) ────────────────────────── */
-    function dealToEnemy(en: any, dmg: any): void {
+    /** Answers with the damage that got through its barriers. */
+    function dealToEnemy(en: any, dmg: any): number {
       const wasAlive = en.alive;
-      en.hp -= dmg;
+      const took = states.lose(en, dmg);
       if (en.hp <= 0) {
         en.hp = 0;
         en.alive = false;
       }
       if (wasAlive && !en.alive && onEnemyKilled) onEnemyKilled(en.d.id);
+      return took;
     }
     const actorDef = (a: any) => bStat(a, "def");
 
@@ -736,7 +621,7 @@ export function createHeadlessBattle(
                 skillBlocked(a, s)
               ),
             })),
-            canAct: !cannotAct(a),
+            canAct: !states.heldBy(a),
           })),
           allies: party
             .filter((b: any) => b.coopPid !== p.pid && b.hp > 0 && !b.coopGone)
@@ -759,8 +644,9 @@ export function createHeadlessBattle(
         for (let i = 0; i < theirs.length; i++) {
           const a = theirs[i];
           if (a.hp <= 0 || a.coopGone) continue;
-          if (cannotAct(a)) {
-            cmds.push({ type: "stunned", actor: a });
+          const held = heldOrder(a);
+          if (held) {
+            cmds.push(held);
             continue;
           }
           const resolved = resolveCmd(a, list[i]);
@@ -822,6 +708,8 @@ export function createHeadlessBattle(
 
     /* ── enemy AI (scenes/battle.ts enemyAction, verbatim semantics) ─────── */
     function enemyAction(en: any): any {
+      const wild = heldOrder(en);
+      if (wild && wild.type === "wild") return wild;
       const raw = en.d.actions && en.d.actions.length ? en.d.actions : [{ skillId: 0, weight: 1 }];
       const canUse = (a2: any) => {
         if (!a2.skillId) return true;
@@ -863,7 +751,7 @@ export function createHeadlessBattle(
 
     /* ── item use (menus.ts useItemOn, headless pure slice; server posture:
        never a bag decrement — the owner's client spends on itemUsed) ─────── */
-    function useItemHeadless(it: any, target: any): false | { hp: number; mp: number; stateRemoved?: string; stateAdded?: string } {
+    function useItemHeadless(it: any, target: any): false | ({ hp: number; mp: number } & ItemStates) {
       const fallen = target.hp <= 0;
       let hp = Number(it.hp) || 0;
       let mp = Number(it.mp) || 0;
@@ -893,29 +781,8 @@ export function createHeadlessBattle(
         if (hp) target.hp = clamp(target.hp + hp, 0, param(target, "mhp"));
         if (mp) target.mp = clamp(target.mp + mp, 0, param(target, "mmp"));
       }
-      const out: { hp: number; mp: number; stateRemoved?: string; stateAdded?: string } = { hp, mp };
-      if (it.stateId) {
-        const d = RA.byId(proj.states || [], Number(it.stateId));
-        const states = target.states || (target.states = []);
-        const idx = states.findIndex(
-          (st: any) => (st && st.id != null ? st.id : st) === Number(it.stateId),
-        );
-        if (it.stateOp === "remove") {
-          if (idx >= 0) {
-            states.splice(idx, 1);
-            out.stateRemoved = d ? d.name : "the ailment";
-          }
-        } else if (d && target.hp > 0) {
-          const chance =
-            (it.stateChance == null ? 100 : it.stateChance) *
-            RA.traitRate(carrier, "state", String(it.stateId), 1);
-          const resist = RA.traitsOf(carrier, "state", "resist:" + it.stateId).length > 0;
-          if (!resist && idx < 0 && rnd(100) < chance) {
-            states.push({ id: Number(it.stateId), turns: Math.max(1, d.maxTurns || 3) });
-            out.stateAdded = d.name;
-          }
-        }
-      }
+      const out: { hp: number; mp: number } & ItemStates = { hp, mp };
+      if (it.stateId || takesStates(it)) Object.assign(out, useItemStates(it, target, rnd));
       for (const be of it.buffs || []) {
         if (be.op === "debuff" && RA.traitsOf(carrier, "param", "debuff:" + be.stat).length) {
           if (rndf() >= RA.traitRate(carrier, "param", "debuff:" + be.stat, 1)) continue;
@@ -980,13 +847,48 @@ export function createHeadlessBattle(
     async function resolveAction(c: any): Promise<void> {
       if (c.actor && c.actor.hp <= 0) return;
       if (c.enemy && !c.enemy.alive) return;
+      const b = c.actor || c.enemy;
+      // A state may take this turn away, also one that landed after the order was
+      // given (scenes/battle.ts carryOut).
+      const held = c.actor && c.forced ? null : states.holdNow(b);
+      if (c.type === "stunned" || (held && held.hold === "act")) {
+        guards.delete(b);
+        log(stateLine(held && held.state, "held", nameOfB(b)));
+        return;
+      }
+      if (held && !c.forced) return goWild(b, held);
+      if (c.type === "wild") c = { ...c, type: "attack", target: c.actor ? foeToHit(enemies, null) : null };
+      await obey(c);
+    }
+    /** A fighter who doesn't choose for themselves attacks somebody. */
+    async function goWild(b: any, held: any): Promise<void> {
+      guards.delete(b);
+      const foes = isEnemy(b) ? livingP() : livingE();
+      const friends = (isEnemy(b) ? livingE() : livingP()).filter((m: any) => m !== b);
+      const on = wildTarget(held.hold, foes, friends, rndf);
+      log(stateLine(held.state, "held", nameOfB(b)));
+      if (!on) return;
+      if (friends.includes(on)) return strikeFriend(b, on);
+      await obey(isEnemy(b) ? { type: "attack", enemy: b, target: on } : { type: "attack", actor: b, target: on });
+    }
+    /** A plain blow against somebody on the same side. */
+    async function strikeFriend(by: any, on: any): Promise<void> {
+      if (physToHit(by, on) !== "hit") {
+        log(nameOfB(by) + "'s attack misses " + nameOfB(on) + "!");
+        return;
+      }
+      const rate = elementRateVs(by, on, null) *
+        (isEnemy(on) ? dmgRateVs(on, null) * guardFactorE(on) : actorIncomingRate(on, "physical", isGuardingB(on), "phys"));
+      const dmg = scaleDamage(variance(bStat(by, "atk") * 2 - bStat(on, "def") * 1.2), rate);
+      const took = isEnemy(on) ? dealToEnemy(on, dmg) : states.lose(on, dmg);
+      log(nameOfB(by) + " attacks — " + takes(on, took));
+      await afterHpDamage(on, took, hitElements(by, null));
+      if (!aliveB(on)) log(nameOfB(on) + (isEnemy(on) ? " is defeated!" : " falls!"));
+    }
+    async function obey(c: any): Promise<void> {
       if (c.actor) {
         // ---------- party side ----------
         const a = c.actor;
-        if (c.type === "stunned") {
-          log(a.name + " can't move!");
-          return;
-        }
         if (c.type === "guard") {
           log(a.name + " guards.");
           return;
@@ -1006,8 +908,7 @@ export function createHeadlessBattle(
               c.item.name +
               (revived ? " — " + c.target.name + " is revived!" : " on " + c.target.name + "!"),
           );
-          if (used.stateRemoved) log(c.target.name + " is cured of " + used.stateRemoved + ".");
-          if (used.stateAdded) log(c.target.name + " is afflicted by " + used.stateAdded + "!");
+          if (used.said) log(used.said);
           if (c.item.escapeBattle) escapePending = true;
           return;
         }
@@ -1053,6 +954,7 @@ export function createHeadlessBattle(
           if (c.type === "attack")
             hits += Math.max(0, Math.floor(effSum(a, "special", "attackTimes") / 100));
           for (let t of targets) {
+            if (a.hp <= 0) break; // a counterattack or thorns got them
             const sub = substituteFor(t, livingE());
             if (sub) {
               log(foeName(sub) + " covers " + foeName(t) + "!");
@@ -1063,13 +965,10 @@ export function createHeadlessBattle(
               if (cnt > 0 && rndf() < cnt / 100) {
                 log(foeName(t) + " counters " + a.name + "'s attack!");
                 let cdmg = variance(bStat(t, "atk") * 2 - bStat(a, "def") * 1.2);
-                cdmg = Math.max(
-                  1,
-                  Math.floor(cdmg * actorIncomingRate(a, "physical", isGuardingB(a), "phys")),
-                );
-                a.hp = Math.max(0, a.hp - cdmg);
-                log(a.name + " takes " + cdmg + "!");
-                await afterHpDamage(a, cdmg);
+                cdmg = scaleDamage(cdmg, actorIncomingRate(a, "physical", isGuardingB(a), "phys"));
+                cdmg = states.lose(a, cdmg);
+                log(takes(a, cdmg));
+                await afterHpDamage(a, cdmg, hitElements(t, null));
                 if (a.hp <= 0) log(a.name + " falls!");
                 continue;
               }
@@ -1092,16 +991,16 @@ export function createHeadlessBattle(
                     : variance(
                         (Number(skill.power) || 0) + bStat(a, "mat") * 2 - bStat(a, "mdf") * 1.5,
                       );
-                a.hp = Math.max(0, a.hp - rdmg);
-                log(a.name + " takes " + rdmg + "!");
-                await afterHpDamage(a, rdmg);
+                const took = states.lose(a, rdmg);
+                log(takes(a, took));
+                await afterHpDamage(a, took, hitElements(a, skill));
                 if (a.hp <= 0) log(a.name + " falls!");
                 continue;
               }
             }
             let landed = false;
             let left = hits;
-            while (left > 0 && foeStanding(t)) {
+            while (left > 0 && foeStanding(t) && a.hp > 0) {
               left--;
               if ((!skill || skill.type === "phys") && physToHit(a, t) !== "hit") {
                 log(
@@ -1151,7 +1050,7 @@ export function createHeadlessBattle(
                 }
                 if (critical) dmg = Math.max(1, Math.floor(dmg * 1.5));
                 const mult = elementRateVs(a, t, skill) * dmgRateVs(t, skill) * guardFactorE(t);
-                if (mult !== 1) dmg = Math.max(1, Math.floor(dmg * mult));
+                if (mult !== 1) dmg = scaleDamage(dmg, mult);
                 if (!skill || skill.type === "phys")
                   dmg = applyRowScale(dmg, rowDealtScale(rowOf(a)));
               }
@@ -1163,18 +1062,17 @@ export function createHeadlessBattle(
                 log(a.name + " casts " + skill.name + " — " + foeName(t) + " loses " + dealt + " MP!");
                 continue;
               }
-              const drained = dtype === "hpDrain" ? Math.min(t.hp, dmg) : 0;
-              dealToEnemy(t, dmg);
-              log(
-                a.name + (skill ? " casts " + skill.name : " attacks") + " — " + foeName(t) +
-                  " takes " + dmg + "!",
-              );
-              await afterHpDamage(t, dmg);
+              const had = t.hp;
+              dmg = dealToEnemy(t, dmg);
+              const drained = dtype === "hpDrain" ? Math.min(had, dmg) : 0;
+              log(a.name + (skill ? " casts " + skill.name : " attacks") + " — " + takes(t, dmg));
+              await afterHpDamage(t, dmg, hitElements(a, skill));
               if (drained > 0 && a.hp > 0) {
                 a.hp = clamp(a.hp + drained, 0, bStat(a, "mhp"));
                 log(a.name + " absorbs " + drained + " HP!");
               }
               if (!t.alive) log(foeName(t) + " is defeated!");
+              if (!skill || skill.type === "phys") await states.afterBlow(a, t, Math.min(had, dmg));
             }
             if (landed) {
               await applySkillState(skill, t, a);
@@ -1265,10 +1163,6 @@ export function createHeadlessBattle(
       } else {
         // ---------- enemy side ----------
         const en = c.enemy;
-        if (cannotAct(en)) {
-          log(foeName(en) + " can't move!");
-          return;
-        }
         if (tpActive && c.skill && !c.forced) {
           const tc = Number(c.skill.tpCost) || 0;
           if (tc) en.tp = Math.max(0, tpOf(en) - tc);
@@ -1313,7 +1207,7 @@ export function createHeadlessBattle(
         }
         const pool = livingP();
         if (!pool.length) return;
-        let t = pool[
+        let t = pool.includes(c.target) ? c.target : pool[
           weightedTargetIndex(pool, rndf(), (b: any) => effRate(b, "special", "targetRate", 1))
         ];
         const tSub = substituteFor(t, pool);
@@ -1328,12 +1222,12 @@ export function createHeadlessBattle(
             let cdmg = variance(bStat(t, "atk") * 2 - bStat(en, "def") * 1.2);
             const mult =
               elementRateVs(t, en, null) *
-              effRate(en, "special", "physDamage", 1) *
+              dmgRateVs(en, null) *
               guardFactorE(en);
-            if (mult !== 1) cdmg = Math.max(1, Math.floor(cdmg * mult));
-            dealToEnemy(en, cdmg);
-            log(foeName(en) + " takes " + cdmg + "!");
-            await afterHpDamage(en, cdmg);
+            if (mult !== 1) cdmg = scaleDamage(cdmg, mult);
+            cdmg = dealToEnemy(en, cdmg);
+            log(takes(en, cdmg));
+            await afterHpDamage(en, cdmg, hitElements(t, null));
             if (!en.alive) log(foeName(en) + " is defeated!");
             return;
           }
@@ -1360,9 +1254,9 @@ export function createHeadlessBattle(
                       (Number(c.skill.power) || 0) + bStat(en, "mat") * 2 - bStat(en, "mdf") * 1.5,
                     ),
                   );
-            dealToEnemy(en, rdmg);
-            log(foeName(en) + " takes " + rdmg + "!");
-            await afterHpDamage(en, rdmg);
+            const took = dealToEnemy(en, rdmg);
+            log(takes(en, took));
+            await afterHpDamage(en, took, hitElements(en, c.skill));
             if (!en.alive) log(foeName(en) + " is defeated!");
             return;
           }
@@ -1376,7 +1270,7 @@ export function createHeadlessBattle(
           return;
         }
         let dmg;
-        let drainedE = 0;
+        let line = "";
         if (c.skill && c.skill.type !== "heal") {
           const fBase = formulaBase(c.skill, en, t);
           if (fBase != null) {
@@ -1394,21 +1288,13 @@ export function createHeadlessBattle(
             const atkStat = c.skill.type === "phys" ? bStat(en, "atk") : bStat(en, "mat");
             const defStat = c.skill.type === "phys" ? actorDef(t) : bStat(t, "mdf") * 1.5;
             dmg = variance((Number(c.skill.power) || 0) + atkStat * 2 - defStat);
-            dmg = Math.max(
-              1,
-              Math.floor(
-                dmg *
-                  actorIncomingRate(
-                    t,
-                    skillElement(c.skill),
-                    isGuardingB(t),
-                    c.skill.type === "phys" ? "phys" : "magic",
-                  ),
-              ),
+            dmg = scaleDamage(
+              dmg,
+              actorIncomingRate(t, skillElement(c.skill), isGuardingB(t), c.skill.type === "phys" ? "phys" : "magic"),
             );
             if (c.skill.attackElement) {
               const ae = elementRateVs(en, t, c.skill);
-              if (ae !== 1) dmg = Math.max(1, Math.floor(dmg * ae));
+              if (ae !== 1 && dmg > 0) dmg = scaleDamage(dmg, ae);
             }
           }
           if (c.skill.type === "phys") dmg = applyRowScale(dmg, rowTakenScale(rowOf(t)));
@@ -1421,22 +1307,21 @@ export function createHeadlessBattle(
             await applySkillState(c.skill, t, en);
             return;
           }
-          if (dtypeE === "hpDrain") drainedE = Math.min(t.hp, dmg);
-          log(foeName(en) + " uses " + c.skill.name + " — " + t.name + " takes " + dmg + "!");
+          line = " uses " + c.skill.name;
         } else {
           dmg = variance(bStat(en, "atk") * 2 - actorDef(t) * 1.2);
-          dmg = Math.max(
-            1,
-            Math.floor(dmg * actorIncomingRate(t, "physical", isGuardingB(t), "phys")),
-          );
+          dmg = scaleDamage(dmg, actorIncomingRate(t, "physical", isGuardingB(t), "phys"));
           const ae = elementRateVs(en, t, null);
-          if (ae !== 1) dmg = Math.max(1, Math.floor(dmg * ae));
+          if (ae !== 1 && dmg > 0) dmg = scaleDamage(dmg, ae);
           dmg = applyRowScale(dmg, rowTakenScale(rowOf(t)));
-          log(foeName(en) + " attacks — " + t.name + " takes " + dmg + "!");
+          line = " attacks";
         }
-        t.hp = Math.max(0, t.hp - dmg);
+        const had = t.hp;
+        dmg = states.lose(t, dmg);
+        const drainedE = c.skill && c.skill.dmgType === "hpDrain" ? Math.min(had, dmg) : 0;
+        log(foeName(en) + line + " — " + takes(t, dmg));
         if (t.hp <= 0) log(t.name + " falls!");
-        await afterHpDamage(t, dmg);
+        await afterHpDamage(t, dmg, hitElements(en, c.skill));
         if (drainedE > 0 && en.alive) {
           en.hp = Math.min(bStat(en, "mhp"), en.hp + drainedE);
           log(foeName(en) + " absorbs " + drainedE + " HP!");
@@ -1444,6 +1329,7 @@ export function createHeadlessBattle(
         if (c.skill) await applySkillState(c.skill, t, en);
         if (!c.skill || c.skill.attackStates) await applyAttackStates(en, t);
         if (c.skill) await applySkillExtras(c.skill, t, en);
+        if (!c.skill || c.skill.type === "phys") await states.afterBlow(en, t, Math.min(had, dmg));
       }
     }
 
@@ -1466,6 +1352,7 @@ export function createHeadlessBattle(
             let dmg = -delta;
             if (!allowKo) dmg = Math.min(dmg, Math.max(0, en.hp - 1));
             if (dmg > 0) dealToEnemy(en, dmg);
+            await states.tell(en);
           } else if (delta > 0) {
             en.hp = Math.min(bStat(en, "mhp"), en.hp + delta);
           }

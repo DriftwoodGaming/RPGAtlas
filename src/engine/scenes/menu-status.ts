@@ -10,12 +10,12 @@ import { chartMax, statChartSvg } from "../../shared/stat-chart.js";
 import { el, esc, sysSe } from "../util.js";
 import { G, actorClass, learnedSkills } from "../state/game-state.js";
 import {
-  classLine, expProgress, faceHtml, fillTabs, gauge, heroTab, hpMp, openFrame, placeFaces, stateChips, statRows, type Hint,
+  classLine, expProgress, faceHtml, fillTabs, gauge, heroTab, hpMp, openFrame, placeFaces, stateChips, statesOn, statRows, type Hint,
 } from "./menu-frame.js";
 import {
   allStats, chartAxes, comparisons, fightStats, gearIn, gearSlots, nextSkillLevel, statsOf, usesTp, type Stats,
 } from "./party-info.js";
-import { traitText } from "./trait-text.js";
+import { stateText, stateTimeText, traitText } from "./trait-text.js";
 
 /** Opens on hero `start`. Answers with a hero when the player asked for their
  *  Equip menu, or -1 when they went back. */
@@ -53,6 +53,9 @@ export async function statusScene(start: number, canEquip: boolean): Promise<num
 
     const skills = learnedSkills(a);
     const traits = (actorClass(a).traits || []).map(traitText).filter(Boolean);
+    const states = statesOn(a).map(({ st, d }) =>
+      '<div class="mn-line mn-state">' + (d.icon == null ? "" : Assets.iconHtml(d.icon, "menu-icon")) + '<span class="mn-main"><b style="color:' + esc(d.color || "#fff") + '">' + esc(d.name) +
+      '</b><span class="mn-small">' + esc(stateText(d).replace(/\.$/, "") + ". " + stateTimeText(st, d)) + ".</span></span></div>");
     const scroll = right.scrollTop;
     right.innerHTML =
       '<div class="mn-versus"><button type="button" tabindex="-1" class="mn-turn" data-by="-1" title="Compare with the one before">◀</button>' +
@@ -61,6 +64,7 @@ export async function statusScene(start: number, canEquip: boolean): Promise<num
       '<div class="mn-charted"><div>' + statChartSvg(chartAxes(now, other.stats), top, true, a.name + " compared with " + other.label) +
       '<div class="mn-legend"><span class="mn-up">▲ higher</span><span class="mn-down">▼ lower</span><span class="mn-dashed">' + esc(other.label) + "</span></div></div>" +
       '<div class="mn-table">' + statRows(now, other.stats, scale, "versus") + "</div></div>" +
+      (states.length ? '<div class="mn-heading">Right now</div>' + states.join("") : "") +
       '<div class="mn-heading">Skills</div><div class="mn-chips">' +
       (skills.map((s: any) => '<span class="mn-chip">' + Assets.iconHtml(s.icon, "menu-icon") + esc(s.name) + "</span>").join("") || '<span class="mn-small">None yet</span>') + "</div>" +
       (traits.length ? '<div class="mn-heading">Good to know</div><ul class="mn-traits">' + traits.map((t: string) => "<li>" + esc(t) + "</li>").join("") + "</ul>" : "");

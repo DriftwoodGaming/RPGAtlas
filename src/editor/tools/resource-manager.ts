@@ -73,14 +73,15 @@ export function openResourceManager(start?: "mine") {
     } },
     { label: "Icons", build() {
       const grid = h("div", { class: "res-grid" });
-      for (let i = 0; i < Assets.ICON_COUNT; i++) {
+      const ids = Assets.iconIds();
+      for (const i of ids) {
         grid.appendChild(resCell(copyCanvas(Assets.iconCanvas(i), 2),
           "Icon " + i, "icon-" + String(i).padStart(2, "0"), Assets.iconCanvas(i)));
       }
       const added = Assets.ICON_COUNT - Assets.BASE_ICON_COUNT;
       return h("div", null,
         h("div", { class: "dim", style: "margin-bottom:8px" },
-          Assets.BASE_ICON_COUNT + " built-in icons" + (added ? " plus " + added + " added to this project" : "") +
+          (ids.length - added) + " built-in icons" + (added ? " plus " + added + " added to this project" : "") +
           ". Assign them anywhere the Database shows Choose Icon."),
         grid);
     } },

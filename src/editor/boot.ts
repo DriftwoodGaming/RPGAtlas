@@ -57,6 +57,7 @@ import { migrateGlobalLibraryAssets, showLegacyMigrationNotice } from "./project
 import { installProjectScanFocus, runProjectScan } from "./tools/project-scan";
 import { watchImportFolder } from "./tools/import-folder";
 import { offerNewBuiltIns } from "./animation-library";
+import { offerNewStates } from "./state-library";
 import { toast } from "./toast";
 import { openDatabase } from "./database";
 // Side effect: registers window.AtlasAudioDeck so imported audio previews
@@ -189,7 +190,7 @@ export async function bootWithProject(project: any) {
       console.warn("Legacy asset migration skipped:", e);
     }
   }
-  const newAnimations = offerNewBuiltIns(S.proj, RA.stockAnimations());
+  const newAnimations = offerNewBuiltIns(S.proj, RA.stockAnimations()), newStates = offerNewStates(S.proj, RA.defaultStates());
   Assets.registerCustomChars(S.proj.customChars);
   await Assets.loadIconSet(S.proj.assets.icons);
   // External images (shipped img/ + the device library) bind in the background
@@ -300,6 +301,13 @@ export async function bootWithProject(project: any) {
       title: newAnimations + " new battle animations",
       lines: ["They are now in this game, ready for your skills, weapons and events. Find them in Database, under Animations."],
       action: { label: "Show me", run: () => openDatabase("Animations") },
+    });
+  }
+  if (newStates && folderRoot) {
+    toast({
+      title: newStates + " new states",
+      lines: ["Freeze, confuse, shield or bless your fighters. Find them in Database, under States."],
+      action: { label: "Show me", run: () => openDatabase("States") },
     });
   }
   // Project Harbor H4·B: discover anything already sitting in assets/ (files copied in

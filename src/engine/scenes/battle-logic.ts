@@ -27,8 +27,13 @@ export function rowTakenScale(row: "front" | "back"): number {
 /** Apply a row scale without touching the value when the scale is 1 —
  *  front-row (i.e. all pre-Phase-5) damage stays byte-identical. */
 export function applyRowScale(dmg: number, scale: number): number {
-  if (scale === 1) return dmg;
+  if (scale === 1 || dmg <= 0) return dmg;
   return Math.max(1, Math.floor(dmg * scale));
+}
+
+/** Damage under a rate: at least 1, but a rate of 0% really lets nothing through. */
+export function scaleDamage(dmg: number, rate: number): number {
+  return rate <= 0 ? 0 : Math.max(1, Math.floor(dmg * rate));
 }
 
 /** Pick a target index from `pool`, weighting front-row members 3:1 over

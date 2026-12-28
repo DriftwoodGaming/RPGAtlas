@@ -618,6 +618,8 @@ function onPlayerStep(): void {
         // state off instead of this one.
         const at = a.states.indexOf(st);
         if (at >= 0) a.states.splice(at, 1);
+        a.hp = Math.min(a.hp, param(a, "mhp")); // it may have raised the limit
+        a.mp = Math.min(a.mp, param(a, "mmp"));
       }
     }
   }

@@ -138,10 +138,11 @@ export function param(a: any, stat: any): number {
   if (a.paramPlus) v += a.paramPlus[stat] || 0;
   const w = RA.byId(ctx.proj.weapons, a.weaponId),
     ar = RA.byId(ctx.proj.armors, a.armorId);
-  // Seal Equip (M3·B trait 54): a sealed slot contributes nothing. Native
-  // classes carry no seal rows, so the check never fires for them.
+  // Seal Equip (M3·B trait 54): a sealed slot contributes nothing, whether the
+  // class seals it or a state does.
+  const eff = actorEffCarrier(a);
   const sealed = (kind: string) =>
-    (c.traits || []).length && RA.traitsOf(c, "equip", "seal:" + kind).length > 0;
+    (eff.traits || []).length && RA.traitsOf(eff, "equip", "seal:" + kind).length > 0;
   if (w && w.params && !sealed("weapon")) v += w.params[stat] || 0;
   if (ar && ar.params && !sealed("armor")) v += ar.params[stat] || 0;
   // Second weapon (post-1.1 dual wield) — the field only exists on heroes
@@ -150,7 +151,7 @@ export function param(a: any, stat: any): number {
     const w2 = RA.byId(ctx.proj.weapons, a.weapon2Id);
     if (w2 && w2.params && !sealed("weapon")) v += w2.params[stat] || 0;
   }
-  v = Math.floor(v * RA.traitRate(actorEffCarrier(a), "param", stat, 1));
+  v = Math.floor(v * RA.traitRate(eff, "param", stat, 1));
   // Luck floors at 0 (a missing Luck must read as neutral 0, not 1); the
   // classic seven keep their ≥1 floor.
   return Math.max(stat === "luk" ? 0 : 1, v);

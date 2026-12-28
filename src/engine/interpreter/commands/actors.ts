@@ -12,6 +12,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { registerCommand, type InterpContext } from "../registry.js";
+import { putState } from "../../../shared/state-rules.js";
 
 /** Run `fn` over the targeted party member(s): id 0 = the whole party. */
 function forEachActor(state: any, actorId: any, fn: (a: any) => void): void {
@@ -147,11 +148,9 @@ export function registerActorCommands(): void {
     forEachActor(state, c.actorId, (a: any) => {
       const states = a.states || (a.states = []);
       const idx = states.findIndex((st: any) => (st && st.id != null ? st.id : st) === id);
-      if (c.op === "remove") {
-        if (idx >= 0) states.splice(idx, 1);
-      } else if (idx < 0) {
-        states.push({ id, turns: Math.max(1, (def && def.maxTurns) || 3) });
-      }
+      if (c.op !== "remove") putState(states, id, def);
+      else if (idx >= 0) states.splice(idx, 1);
+      clampVitals(a, services);
     });
   });
 

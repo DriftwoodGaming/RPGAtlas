@@ -85,9 +85,9 @@ For reusable conversations, branching dialogue, and command-driven cutscenes, us
 **Tools ▸ Dialogue & Cutscenes** workspace. See [Dialogue & Cutscenes](Dialogue-and-Cutscenes).
 
 ### States
-Status effects: poison, stun, regen, and the like. Each state has a **per-turn HP change (%)**, an
-**action restriction**, a **duration**, whether it's **removed after battle**, and colors/icons.
-Skills and items reference states to inflict or cure them. See
+Status effects: 128 ready-made ones, from Poison and Frozen to Haste, Barrier and Doom, under
+headings. A summary says in plain words what a state does while you change it. Skills, items and
+events give or cure states; **Browse…** beside a state list shows them all. See
 [Battles & States](Battles-and-States#states).
 
 ### Switches

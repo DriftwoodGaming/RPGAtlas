@@ -324,6 +324,40 @@ describe("headless shared-battle runner (MP9·E E1)", () => {
     expect(end.battlers[0].hp).toBe(44); // 20 + 25 potion − 1 slime hit
   });
 
+  /** One hero against an ogre that hits hard, with one skill that gives `state`. */
+  async function rounds(state: any, count: number): Promise<string[]> {
+    const project = battleProject(2, { root: {
+      states: [{ id: 1, name: "Held", restrict: "none", hpTurn: 0, minTurns: 9, maxTurns: 9, removeAtEnd: true, ...state }],
+      skills: [{ id: 5, name: "Hex", type: "magic", mp: 0, power: 0, formula: "0", scope: "enemy", stateId: 1, stateOp: "add", stateChance: 100 }],
+    } });
+    const { zone: z, cap } = mkZone(project);
+    z.admit(7, "Ada", "", 5, 6, 3, false);
+    z.frame(7, input({ k: "act" }));
+    await flush();
+    const answer = makeAnswerer(cap);
+    await answer(7, "battleJoin", joinValue);
+    for (let i = 0; i < count; i++) {
+      await answer(7, "battleCmd", (d: any) => ({ kind: "battleCmd", cmds: d.yours.map(() => ({ type: "skill", id: 5, enemy: 0 })) }));
+      await step(6);
+    }
+    const evs = battleEventsTo(cap, 7);
+    return evs.filter((e) => e.ev === "log").map((e) => e.text);
+  }
+  it("a state that holds the enemy keeps it from acting, in its own words", async () => {
+    const text = await rounds({ restrict: "act", msgHeld: "{name} is frozen solid!" }, 2);
+    expect(text.some((t) => /Ogre is frozen solid!/.test(t))).toBe(true);
+    expect(text.some((t) => /Ogre attacks/.test(t))).toBe(false);
+  });
+  it("a state that turns the enemy against its own side spares the heroes", async () => {
+    const text = await rounds({ restrict: "ally" }, 2);
+    expect(text.some((t) => /Hero takes \d+ damage/.test(t))).toBe(false);
+  });
+  it("when the time runs out, a bomb goes off", async () => {
+    const text = await rounds({ restrict: "act", minTurns: 1, maxTurns: 1, endHp: -100, msgEnd: "{name}'s time is up!" }, 1);
+    expect(text.some((t) => /Ogre's time is up!/.test(t))).toBe(true);
+    expect(text.some((t) => /Victory!/.test(t))).toBe(true);
+  });
+
   it("AFK all-guard: an unanswered battleCmd round times out into guards, the fight continues", async () => {
     const { zone: z, cap } = mkZone(battleProject(1));
     z.admit(7, "Ada", "", 5, 6, 3, false);
