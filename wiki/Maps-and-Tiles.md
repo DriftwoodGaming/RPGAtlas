@@ -158,6 +158,20 @@ height, event, ambient-light, and point-light edits as you make them. Its camera
 game: drag to pan, wheel to zoom, Shift-drag (or right-drag) to tilt. You can also **double-click** the
 viewport to drop a point light and drag its gizmo to position it. See [The Editor Interface](The-Editor-Interface).
 
+### No sky around the map
+
+In 3D the camera can look past the edge of a map, and the fog color shows there like a sky. To change that,
+open the **Light** tab and find **Past the edge of the map** (also in **Map Properties**, HD-2D section):
+
+- **Show the sky**: the fog color, as always.
+- **Plain black**: the same view, with black around the map.
+- **Never show it**: the camera looks from far away and stops at the map's edges, like in RPG Maker. A map
+  that is a little too small is shown slightly larger to fill the screen. Little rooms sit in the middle, on
+  black.
+
+For the classic flat look, choose **Turn 3D off for this map** at the bottom of the Light tab. Each map has
+its own setting, so set it on every map that needs it.
+
 ### Lights
 
 In Atlas Studio, open the **Light** tab and click **Add a lamp**. You can also place a light by creating

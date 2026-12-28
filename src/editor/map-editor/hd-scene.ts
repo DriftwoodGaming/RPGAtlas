@@ -18,13 +18,14 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { Assets, TILE } from "../editor-state";
+import { Assets, TILE, editorState as S } from "../editor-state";
 import { h } from "../dom";
 import { createGroundPicture, type Cell } from "./ground-picture";
 import { lowerEntries, type CellRect } from "../../shared/layer-composite";
 import { entryArray } from "../../shared/layer-view";
 import { anyAutotileAnimated, autotileVersion } from "../../shared/autotile-registry";
 import { frameAt, scanAnimatedCells } from "../../shared/autotile-anim";
+import { characterBillboard, propBillboard } from "../../shared/billboard";
 import { buildLights, invalidateBuild } from "../../shared/blocks";
 import { poseOf } from "../../shared/event-page";
 import type { MapPiece } from "../../shared/schema";
@@ -69,7 +70,7 @@ export function sceneDirty() { dirty = true; }
  *  (ground-picture.ts compares those) and the 3D pieces. Keep them in step. */
 const lookOf = (m: any): string => JSON.stringify([m.width, m.height, m.heights, m.hd2d]);
 const artNow = (): string => (Assets as any).artVersion + "|" + autotileVersion();
-const piecesOf = (m: any): string => JSON.stringify(m.build) || "";
+const piecesOf = (m: any): string => (JSON.stringify(m.build) || "") + propBillboard(S.proj.system);
 export function scenePieces() { piecesDirty = true; }
 /** Is there an edit the picture doesn't show yet? */
 export function sceneStale(): boolean { return dirty || piecesDirty; }
@@ -109,6 +110,7 @@ export function scenePaint(m: any, rects: CellRect[]) {
 /** Bring the renderer up to date with the map. Call once before each frame. */
 export function syncScene(m: any) {
   const now = performance.now();
+  GLRender.setPropBillboard(propBillboard(S.proj.system));
   const curFrame = anyAutotileAnimated() ? frameAt(now, 4, 60) : 0;
   const stale = builtMap !== m || (dirty && !holdFull);
   if (stale && (builtMap !== m || now - lastBuild > 200)) {
@@ -148,7 +150,7 @@ export function sceneActors(m: any, hour: number) {
       if (ci >= 0) sprites.push({
         id: "hdview_ev_" + ev.id,
         canvas: Assets.charFrameCanvas(ci, pg.dir || 0, poseOf(pg) ?? 1),
-        rx: ev.x, ry: ev.y, pr: 1,
+        rx: ev.x, ry: ev.y, pr: 1, billboard: characterBillboard(S.proj.system, pg),
       });
     }
   }

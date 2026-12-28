@@ -27,8 +27,13 @@ export function rowTakenScale(row: "front" | "back"): number {
 /** Apply a row scale without touching the value when the scale is 1 —
  *  front-row (i.e. all pre-Phase-5) damage stays byte-identical. */
 export function applyRowScale(dmg: number, scale: number): number {
-  if (scale === 1) return dmg;
+  if (scale === 1 || dmg <= 0) return dmg;
   return Math.max(1, Math.floor(dmg * scale));
+}
+
+/** Damage under a rate: at least 1, but a rate of 0% really lets nothing through. */
+export function scaleDamage(dmg: number, rate: number): number {
+  return rate <= 0 ? 0 : Math.max(1, Math.floor(dmg * rate));
 }
 
 /** Pick a target index from `pool`, weighting front-row members 3:1 over
@@ -94,6 +99,38 @@ export function letterTwins(foes: any[]): void {
 }
 export function foeName(en: any): string {
   return String(en.d.name || "") + (en.letter ? " " + en.letter : "");
+}
+
+/** The first words of a battle. A boss is named. */
+export function openingLine(foes: any[]): string {
+  const boss = foes.find((en) => en.d.boss && !en.hidden);
+  return boss ? foeName(boss) + " stands in your way!" : "Enemies appear!";
+}
+
+/** What to call out when a hit is much stronger or weaker than usual because of
+ *  what it is made of (`rate`: 1 = as usual). Nothing gets through at 0, and the
+ *  number says that itself. */
+export function hitWord(rate: number): "weak" | "resist" | null {
+  return rate >= 1.1 ? "weak" : rate > 0 && rate <= 0.9 ? "resist" : null;
+}
+
+// ---- giving the same orders again ----
+
+/** A hero's order from the last round, as it can be given now. An order that is
+ *  no longer possible, and one that only made sense once (changing rows),
+ *  becomes an attack. `can` says whether they have the MP or the item. */
+export function sameOrder(last: any, foes: any[], pool: (revive: boolean) => any[], hpShare: (b: any) => number, can: (c: any) => boolean): any {
+  const attack = () => ({ type: "attack", target: foeToHit(foes, last ? last.target : null) });
+  if (!last || !can(last)) return attack();
+  if (last.type === "guard") return { type: "guard" };
+  const what = last.skill || last.item;
+  if (!what) return attack();
+  if (last.type === "skill" && what.scope === "enemy") return { ...last, target: foeToHit(foes, last.target) };
+  if (last.type === "item" || what.scope === "ally") {
+    const target = allyToHelp(pool(!!what.revive), last.target, hpShare);
+    return target ? { ...last, target } : attack();
+  }
+  return { ...last };
 }
 
 // ---- battle speed ----
@@ -198,6 +235,8 @@ export interface EnemyAiView {
   mpPct?: number;    // this enemy's MP percentage 0..100 (M3·C)
   partyLevel?: number; // highest party level (M3·C)
   switches?: Record<number, boolean> | boolean[]; // game switches (M3·C)
+  friendPcts?: number[]; // HP percentages of the other enemies still standing
+  heroPcts?: number[];   // and of the heroes
 }
 
 /** Does one action row's condition hold? Absent cond = always (pre-Phase-5
@@ -227,6 +266,14 @@ export function enemyActionValid(action: any, view: EnemyAiView): boolean {
       return view.partyLevel == null || view.partyLevel >= (Number(cond.a) || 0);
     case "switch":
       return !view.switches || !!(view.switches as any)[Number(cond.switchId) || 0];
+    case "friendHurt":
+      return !view.friendPcts || view.friendPcts.some((p) => p <= (Number(cond.pct) || 0));
+    case "heroHurt":
+      return !view.heroPcts || view.heroPcts.some((p) => p <= (Number(cond.pct) || 0));
+    case "alone":
+      return !view.friendPcts || !view.friendPcts.length;
+    case "notAlone":
+      return !view.friendPcts || view.friendPcts.length > 0;
     default:
       return true;
   }
@@ -236,6 +283,27 @@ export function enemyActionValid(action: any, view: EnemyAiView): boolean {
  *  result = the caller falls back to a basic attack. */
 export function validEnemyActions(actions: any[], view: EnemyAiView): any[] {
   return (actions || []).filter((a) => enemyActionValid(a, view));
+}
+
+/** Whom an enemy picks when it does not pick at random. `power` is a hero's magic,
+ *  `has` says who already has the state the skill gives. Nobody rolls any dice. */
+export function aimAt(pool: any[], aim: string, power: (b: any) => number, has: (b: any) => boolean): any {
+  const best = (list: any[], of: (b: any) => number) => list.reduce((top, b) => (of(b) > of(top) ? b : top), list[0]);
+  if (aim === "strong") return best(pool, (b) => b.hp);
+  if (aim === "magic") return best(pool, power);
+  if (aim === "fresh") {
+    const without = pool.filter((b) => !has(b));
+    return best(without.length ? without : pool, (b) => b.hp);
+  }
+  return best(pool, (b) => -b.hp); // "weak"
+}
+
+/** Is this skill for somebody on the side of whoever uses it? */
+export const ownSide = (skill: any): boolean => ["ally", "allies", "self"].includes(skill.scope);
+
+/** A helpful skill that gives back no HP: its formula says 0 (Levitate). */
+export function isPureHelp(skill: any): boolean {
+  return String((skill && skill.formula) || "").trim() === "0" && !Number(skill.power) && !Number(skill.powerPct);
 }
 
 // ---- troop battle-event pages ----

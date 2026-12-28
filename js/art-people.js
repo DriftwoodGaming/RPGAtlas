@@ -506,8 +506,15 @@
   ];
 
   // ---------- animals & monsters that walk the map ----------
+  // They are drawn facing left; facing right is the same picture mirrored.
+  const turning = (draw) => (P, dir, frame) => {
+    if (dir !== 2) return draw(P, dir, frame);
+    const left = A.pen(S, S);
+    draw(left, 1, frame);
+    P.stamp(left, 0, 0, { flip: true });
+  };
   function beast(o) {
-    return (P, dir, frame) => {
+    return turning((P, dir, frame) => {
       const step = frame === 1 ? 0 : frame === 0 ? -1 : 1, lift = step ? -0.6 : 0, u = o.u || 1, base = 44, cy = base - (o.leg + o.fat) * u + lift, c = o.color;
       const tex = o.tex || null, legs = (x, y, s) => { P.fill(cap(x, cy + 2 * u, x + s, y, 1.9 * u, 1.5 * u), o.legColor || c, { r: 2.2 * u, t: -0.1 }); P.fill(ell(x + s - 0.4, y, 2 * u, 1.2 * u), o.hoof || o.legColor || c, { r: 1.6 * u, t: -0.05 }); };
       const headAt = (hx, hy, view) => {
@@ -544,7 +551,7 @@
         if (!back) { if (o.neck) P.fill(cap(24, cy, 24, hy, 4.2 * u, 3.4 * u), c, { r: 4 * u }); headAt(24, hy, "front"); if (o.mane) P.fill(curve(24, hy - 6 * u, 25, hy - 5 * u, 24, hy - 1.6 * u, 1.8 * u, 0.8 * u), o.mane, { r: 2 * u }); }
       }
       P.outline(0.8);
-    };
+    });
   }
   const patches = (seed, k) => (x, y) => (A.cells(x + seed * 7, y + seed * 3, 8, seed, 0.9).id > 0.58 ? k : 0);
   const CREATURES = [
@@ -557,13 +564,13 @@
     ["cow", "Cow", beast({ color: "#f0ece8", leg: 6.4, fat: 8.4, len: 12.4, head: 5.8, snout: 2.8, horns: true, tail: "down", tailEnd: 1.4, muzzle: "#f0b8b0", hoof: "#4a3a3a", tex: patches(5, -0.52) })],
     ["pig", "Pig", beast({ color: "#f0a8a8", leg: 4.4, fat: 7.4, len: 10.4, head: 5.6, snout: 2.2, ears: "up", muzzle: "#f8c0bc" })],
     ["horse", "Horse", beast({ color: "#a86a3c", leg: 9.6, fat: 7, len: 12, head: 5, snout: 4, neck: 9, ears: "up", tail: "down", tailEnd: 2, mane: "#4a3024", muzzle: "#c8905c", hoof: "#3a2a28", u: 1.05 })],
-    ["chicken", "Chicken", (P, dir, frame) => {
+    ["chicken", "Chicken", turning((P, dir, frame) => {
       const step = frame === 1 ? 0 : frame === 0 ? -1 : 1, y = 34 - (step ? 0.8 : 0); P.shadow(24, 44, 8, 2.4, 0.34);
       for (const s of [-1, 1]) { const x = 24 + s * 2.6, q = step * s * (dir === 1 || dir === 2 ? 2.4 : 0); P.fill(cap(x, y + 5, x + q, 43 - (step === s ? 1.4 : 0), 0.9), "#e8a030", { r: 1 }); P.fill(cap(x + q - 2, 43.4, x + q + 1.4, 43.4, 0.7), "#e8a030", { r: 1 }); }
       if (dir === 1 || dir === 2) { P.fill(curve(29, y, 35, y - 1, 36, y - 8, 3.4, 1.4), "#f4f0e8", { r: 3 }); P.fill(ell(25, y, 8, 6.6), "#f8f5ee", { r: 6, ao: 0.14 }); P.fill(cap(20, y - 2, 18.6, y - 8, 3.6, 3.2), "#f8f5ee", { r: 3.4 }); P.fill(ell(27, y + 0.4, 4.4, 3.2, 0.3), "#e4dccc", { r: 3 }); P.fill(poly([[15.6, y - 9], [11.4, y - 7.6], [15.6, y - 6.4]]), "#f0a830", { r: 2 }); P.fill(uni(circ(18, y - 12, 1.6), circ(20.4, y - 11.6, 1.5)), "#dc3a38", { r: 2 }); P.fill(ell(16, y - 5, 1.1, 1.7), "#dc3a38", { r: 1.6 }); P.bar(17, y - 10, 1, 2, INK); } else { P.fill(ell(24, y, 7.4, 7), "#f8f5ee", { r: 6, ao: 0.14 }); if (dir === 3) P.fill(poly([[19, y + 1], [21, y - 8], [24, y - 5], [27, y - 8], [29, y + 1]], 1), "#ece6da", { r: 3 }); P.fill(ell(24, y - 7, 4, 4.4), "#f8f5ee", { r: 4 }); P.fill(cap(24, y - 12.4, 24, y - 11, 1.6), "#dc3a38", { r: 2 }); if (dir !== 3) { P.fill(poly([[22, y - 7], [26, y - 7], [24, y - 4]]), "#f0a830", { r: 2 }); P.fill(ell(24, y - 2.8, 1, 1.5), "#dc3a38", { r: 1.6 }); P.bar(21, y - 9, 1, 2, INK); P.bar(26, y - 9, 1, 2, INK); } }
       P.outline(0.8);
-    }],
-    ["bird", "Bluebird", (P, dir, frame) => { const y = 34 - (frame === 1 ? 0 : 3), f = frame === 1 ? 1 : -4; P.shadow(24, 44, 6, 2, 0.3); P.fill(curve(27, y + 1, 32, y + 1, 35, y + 3, 2.4, 1.2), "#3a78c8", { r: 2 }); P.fill(ell(24, y, 6, 5), "#4a90e0", { r: 5 }); P.fill(ell(22, y + 2, 4, 3), "#f4c890", { r: 3, e: 0 }); if (dir === 3) P.fill(ell(24, y + 1, 5, 4), "#4a90e0", { r: 4 }); P.fill(circ(20, y - 4, 4), "#4a90e0", { r: 4 }); P.fill(poly([[16.6, y - 4.6], [13, y - 3], [16.6, y - 2]]), "#f0a830", { r: 1.6 }); P.bar(18, y - 5, 1, 2, INK); P.fill(ell(26, y - 1 + f * 0.4, 4.4, 2.4, f * 0.16), "#2f66b0", { r: 2.4 }); P.outline(0.8); }],
+    })],
+    ["bird", "Bluebird", turning((P, dir, frame) => { const y = 34 - (frame === 1 ? 0 : 3), f = frame === 1 ? 1 : -4; P.shadow(24, 44, 6, 2, 0.3); P.fill(curve(27, y + 1, 32, y + 1, 35, y + 3, 2.4, 1.2), "#3a78c8", { r: 2 }); P.fill(ell(24, y, 6, 5), "#4a90e0", { r: 5 }); P.fill(ell(22, y + 2, 4, 3), "#f4c890", { r: 3, e: 0 }); if (dir === 3) P.fill(ell(24, y + 1, 5, 4), "#4a90e0", { r: 4 }); P.fill(circ(20, y - 4, 4), "#4a90e0", { r: 4 }); P.fill(poly([[16.6, y - 4.6], [13, y - 3], [16.6, y - 2]]), "#f0a830", { r: 1.6 }); P.bar(18, y - 5, 1, 2, INK); P.fill(ell(26, y - 1 + f * 0.4, 4.4, 2.4, f * 0.16), "#2f66b0", { r: 2.4 }); P.outline(0.8); })],
     ["slime_blob", "Slime", (P, dir, frame) => { const q = frame === 1 ? 0 : frame === 0 ? 1.6 : -1.6; P.shadow(24, 44, 14, 3, 0.36); P.fill(melt(5, ell(24, 36 + q * 0.5, 14 + q, 8.6 - q * 0.6), ell(24, 28 + q * 1.2, 8.4 - q * 0.4, 8)), "#58b84a", { r: 10, k: 0.95 }); P.fill(ell(18.6, 26 + q, 2.6, 3.6, 0.5), "#e8ffd8", { flat: true, t: 0.2, e: 0 }); if (dir !== 3) { const k = dir === 1 ? -4 : dir === 2 ? 4 : 0; for (const s of [-1, 1]) { P.fill(ell(24 + k + s * 4.4, 33 + q, 1.9, 2.8), "#1c2a1c", { flat: true, t: -0.3, e: 0 }); P.put(23 + k + s * 4.4, 31 + q, [255, 255, 255]); } P.fill(curve(21.6 + k, 38 + q, 24 + k, 40 + q, 26.4 + k, 38 + q, 0.6, 0.6), "#1c3a1c", { flat: true, t: -0.2, e: 0 }); } P.outline(0.78); }],
     ["bat_flying", "Bat", (P, dir, frame) => { const f = frame === 1 ? 0 : frame === 0 ? -5 : 4; P.shadow(24, 44, 8, 2.2, 0.26); for (const s of [-1, 1]) P.fill(poly([[24 + s * 3, 22], [24 + s * 11, 14 + f], [24 + s * 21, 17 + f * 1.4], [24 + s * 17, 24 + f * 0.6], [24 + s * 13, 22 + f * 0.4], [24 + s * 9, 28], [24 + s * 4, 27]], 0.5), "#6a4a8a", { r: 3 }); for (const s of [-1, 1]) P.fill(poly([[24 + s * 1.4, 18], [24 + s * 5, 10], [24 + s * 6, 19]], 0.4), "#7a5a9c", { r: 2 }); P.fill(ell(24, 23, 6.4, 7), "#7a5a9c", { r: 6 }); if (dir !== 3) { for (const s of [-1, 1]) { P.fill(circ(24 + s * 2.6, 21, 1.5), "#ffd84a", { flat: true, t: 0.1, e: 0.3 }); P.put(24 + s * 2.6 - 0.5, 21, INK); } for (const s of [-1, 1]) P.fill(poly([[24 + s * 2.4, 25], [24 + s * 0.8, 25], [24 + s * 1.6, 28]]), "#ffffff", { flat: true, t: 0.2, e: 0 }); } P.outline(0.8); }],
     ["ghost_floating", "Ghost", (P, dir, frame) => { const f = frame === 1 ? 0 : frame === 0 ? -1.5 : 1.5; P.shadow(24, 44, 9, 2.2, 0.24); P.fill(melt(3, circ(24, 20 + f, 10), poly([[14, 20 + f], [34, 20 + f], [35, 37 + f], [31, 34 + f], [27.6, 39 + f], [24, 35 + f], [20.4, 39 + f], [17, 34 + f], [13, 37 + f]], 0.5)), "#dce6f8", { r: 9 }); if (dir !== 3) { const k = dir === 1 ? -3 : dir === 2 ? 3 : 0; for (const s of [-1, 1]) P.fill(ell(24 + k + s * 4, 19 + f, 1.9, 3), "#2a2a4a", { flat: true, t: -0.25, e: 0 }); P.fill(ell(24 + k, 26 + f, 2, 2.6), "#2a2a4a", { flat: true, t: -0.25, e: 0 }); } P.outline(0.6); P.glow(24, 24, 20, "#b8d0ff", 0.16); }],
@@ -594,5 +601,5 @@
   ];
 
   const HAIR = ["spiky", "long", "short", "bob", "ponytail", "mohawk", "hat", "hood", "bald", "swept", "pixie", "curly", "afro", "braids", "bun", "twintails", "wizard", "straw", "helmet", "bandana"];
-  A.people = { PEOPLE, CREATURES, OBJECTS, HAIR, OUTFITS, ACCESSORIES, FACE, sprite, person, portrait };
+  A.people = { PEOPLE, CREATURES, OBJECTS, HAIR, OUTFITS, ACCESSORIES, FACE, beast, sprite, person, portrait };
 })();

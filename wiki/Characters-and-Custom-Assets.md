@@ -1,6 +1,6 @@
 # Characters & Custom Assets
 
-RPGAtlas comes with 735 map tiles, 48 people, 14 creatures that walk around, 26 battle monsters and
+RPGAtlas comes with 735 map tiles, 48 people, 64 animals and monsters that walk around, 60 battle monsters and
 19 painted scenes, so you can build a whole game without drawing a single pixel. You can also make it
 yours: design characters in the Character Generator, or paste in your own art.
 
@@ -38,8 +38,9 @@ and your exports. No external files to manage.
 
 ## The Resource Manager
 
-**Tools ▸ Resource Manager** lets you browse **every** generated tile, character, and battler in the
-engine, and **export them as PNGs** (including full sprite sheets). Handy for previews, promo images,
+**Tools ▸ Resource Manager** opens on **Your Art**, where you look after what you brought in, and
+**Art Packs**, which adds ready-made sets. The other tabs show **every** built-in tile, character, and
+battler, and **save them as PNGs** (including full sprite sheets). Handy for previews, promo images,
 or editing a sprite in an external tool and bringing it back as a custom asset.
 
 ---

@@ -142,9 +142,9 @@ that down instead of relying on being "close enough":
    of depending on whatever real GPU/driver happens to be present.
 4. **Exact 1x viewport.** The test viewport is fixed at 816x624 — the sample
    project's configured screen resolution
-   (`system.screenWidth`/`screenHeight`). `js/engine.js` `fitStage()` scales
-   the stage by `min(window.innerWidth/SCREEN_W, ..., maxScale)`, so at
-   exactly this viewport size the scale is `1` — no sub-pixel canvas scaling
+   (`system.screenWidth`/`screenHeight`). `fitStage()` in `src/engine/screen.ts`
+   scales the stage to fill the window, so at exactly this viewport size the
+   scale is `1` and a 3D map gets one pixel per game pixel — no sub-pixel canvas scaling
    to introduce interpolation differences between machines.
 5. **Small tolerance, not pixel-perfect.** `expect.toHaveScreenshot` is
    configured with `maxDiffPixelRatio: 0.02` (see `playwright.config.mjs`)

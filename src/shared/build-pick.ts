@@ -69,7 +69,9 @@ export function pickQuads(
     let tri = 0;
     if (t < 0) { t = hitTriangle(r, q.p, 6, 3, 9); tri = 1; }
     if (t < 0 || (best && t >= best.t)) continue;
-    const pt: [number, number, number] = [r.o[0] + r.d[0] * t, r.o[1] + r.d[1] * t, r.o[2] + r.d[2] * t];
+    let pt: [number, number, number] = [r.o[0] + r.d[0] * t, r.o[1] + r.d[1] * t, r.o[2] + r.d[2] * t];
+    // A picture turned to the camera belongs to the place where it stands.
+    if (q.home) pt = pointAt(q.p, q.home, 3, pt, tri, q.pull) as [number, number, number];
     if (opaque) {
       const [tu, tv] = pictureAt(q, pt, tri);
       if (!opaque(q, tu, tv)) continue;
@@ -86,17 +88,27 @@ export function pickQuads(
 }
 
 function pictureAt(q: MeshQuad, pt: number[], tri: number): [number, number] {
+  return pointAt(q.home || q.p, q.t, 2, pt, tri) as [number, number];
+}
+/** What `values` (`n` numbers per corner) come to at a point on a shape. `pull`:
+ *  how strongly each corner counts, for a shape seen at a slant. */
+function pointAt(p: number[], values: number[], n: number, pt: number[], tri: number, pull?: number[]): number[] {
   const [a, b, c] = tri === 0 ? [0, 1, 2] : [2, 1, 3];
-  const P = (i: number) => [q.p[i * 3], q.p[i * 3 + 1], q.p[i * 3 + 2]];
+  const P = (i: number) => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]];
   const A = P(a), B = P(b), C = P(c);
   const sub = (m: number[], n: number[]) => [m[0] - n[0], m[1] - n[1], m[2] - n[2]];
   const dot = (m: number[], n: number[]) => m[0] * n[0] + m[1] * n[1] + m[2] * n[2];
   const v0 = sub(B, A), v1 = sub(C, A), v2 = sub(pt, A);
   const d00 = dot(v0, v0), d01 = dot(v0, v1), d11 = dot(v1, v1), d20 = dot(v2, v0), d21 = dot(v2, v1);
   const den = d00 * d11 - d01 * d01 || 1;
-  const s = (d11 * d20 - d01 * d21) / den, w = (d00 * d21 - d01 * d20) / den;
-  const T = (i: number, k: number) => q.t[i * 2 + k];
-  return [0, 1].map((k) => T(a, k) + s * (T(b, k) - T(a, k)) + w * (T(c, k) - T(a, k))) as [number, number];
+  let s = (d11 * d20 - d01 * d21) / den, w = (d00 * d21 - d01 * d20) / den;
+  if (pull) {
+    const all = (1 - s - w) * pull[a] + s * pull[b] + w * pull[c];
+    s = (s * pull[b]) / all;
+    w = (w * pull[c]) / all;
+  }
+  const T = (i: number, k: number) => values[i * n + k];
+  return Array.from({ length: n }, (_, k) => T(a, k) + s * (T(b, k) - T(a, k)) + w * (T(c, k) - T(a, k)));
 }
 
 /** Where the ray meets the painted ground (terrain heights included). */

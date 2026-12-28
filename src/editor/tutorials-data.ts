@@ -362,7 +362,7 @@ chance — great for foliage, rubble, and clutter.</li>
 
 <h3>Part 5 — Turn a tile sheet into a smart terrain</h3>
 <ol>
-<li>Import a tile sheet first (see the wiki's <b>Asset Browser</b> page), then open
+<li>Paste a tile sheet into <b>import-assets/tilesets</b> first (Tools ▸ Open import-assets Folder…), then open
 <b>Advanced ▸ Terrain &amp; Autotile Studio…</b>.</li>
 <li>Follow its five steps — <b>Source, Layout, Terrain Types, Rules, Preview</b> — it
 auto-detects common arrangements (A2 terrain, animated A1 water, fences, walls, roofs).</li>
@@ -516,7 +516,8 @@ one with an opening animation).</li>
 </ol>
 <div class="tut-tip">💡 The Quick Event menu has a whole cast waiting: <b>Villager</b>,
 <b>Shopkeeper</b>, <b>Innkeeper</b>, <b>Locked Door</b>, <b>Save Point</b>, <b>Healing
-Crystal</b>, <b>Monster</b> (a battle you walk up to — these work in online co-op too!),
+Crystal</b>, <b>Monster</b> (a battle you walk up to, or one that chases you — these work in online co-op
+too!), <b>Boss</b>,
 <b>Gift NPC</b>, and <b>Quest Giver</b>.</div>
 
 <h3>Part 4 — Peek inside a real event</h3>

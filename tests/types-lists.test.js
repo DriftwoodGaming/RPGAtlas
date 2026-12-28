@@ -29,7 +29,7 @@ function toHost(value) {
 const defaults = toHost(evaluate("RA.defaultTypes()"));
 assert.deepEqual(defaults.currencyTypes.map((e) => e.name), ["Gold", "Gems", "Tokens"]);
 assert.deepEqual(defaults.enemyCategories.map((e) => e.name),
-  ["Beast", "Undead", "Humanoid", "Dragon", "Elemental"]);
+  ["Beast", "Undead", "Humanoid", "Dragon", "Elemental", "Plant", "Insect", "Sea Creature", "Slime", "Construct", "Demon", "Spirit"]);
 assert.deepEqual(defaults.itemRarities.map((e) => e.name),
   ["Common", "Uncommon", "Rare", "Epic", "Legendary"]);
 for (const kind of ["currencyTypes", "enemyCategories", "itemRarities"]) {
@@ -53,7 +53,7 @@ const v2 = toHost(evaluate(`RA.migrateProject({
 })`));
 assert.deepEqual(v2.system.types.weaponTypes, [{ id: 1, name: "Custom Blade" }]);
 assert.deepEqual(v2.system.types.currencyTypes.map((e) => e.name), ["Gold", "Gems", "Tokens"]);
-assert.equal(v2.system.types.enemyCategories.length, 5);
+assert.equal(v2.system.types.enemyCategories.length, 12);
 assert.equal(v2.system.types.itemRarities.length, 5);
 
 // A project that already customized a planning list keeps it; an EMPTY list is

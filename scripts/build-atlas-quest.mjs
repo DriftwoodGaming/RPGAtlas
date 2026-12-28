@@ -38,7 +38,7 @@ const lib = await import("data:text/javascript;base64," + Buffer.from(bundled.ou
 const sandbox = { console, Math, performance, document: { createElement: () => ({ getContext: () => null }) } };
 sandbox.window = sandbox.self = sandbox;
 vm.createContext(sandbox);
-for (const f of ["art-core", "art-tiles", "art-tiles-land", "art-tiles-things", "art-people", "art-battlers", "assets"]) {
+for (const f of ["art-core", "art-tiles", "art-tiles-land", "art-tiles-things", "art-people", "art-battlers", "art-monsters", "assets"]) {
   vm.runInContext(read(`js/${f}.js`), sandbox, { filename: f });
 }
 // A fresh project numbers the newer tiles in list order, straight after the first 58.
@@ -713,8 +713,8 @@ function lesson() {
 const put = (list, entry) => { const i = list.findIndex((e) => e.id === entry.id); if (i < 0) list.push(entry); else list[i] = entry; };
 const stats = (mhp, atk, def, mat, mdf, agi) => ({ mhp, atk, def, mat, mdf, agi });
 put(project.items, { id: ITEM.crystal, name: "Whispering Crystal", icon: 52, price: 0, hp: 0, mp: 0, keyItem: true, desc: "It sings, very softly. It belongs in a lighthouse." });
-put(project.enemies, { id: 13, name: "Stone Guardian", sprite: "golem", color: "#7f9fc0", stats: stats(190, 13, 13, 8, 9, 5), exp: 90, gold: 120, actions: [{ skillId: 0, weight: 5 }, { skillId: 10, weight: 3 }] });
-put(project.enemies, { id: 14, name: "The Gloom", sprite: "demon", color: "#5a4a9a", stats: stats(300, 18, 13, 16, 12, 11), exp: 200, gold: 0, actions: [{ skillId: 0, weight: 4 }, { skillId: 12, weight: 3 }, { skillId: 9, weight: 2 }],
+put(project.enemies, { id: 13, name: "Stone Guardian", boss: true, sprite: "golem", color: "#7f9fc0", stats: stats(190, 13, 13, 8, 9, 5), exp: 90, gold: 120, actions: [{ skillId: 0, weight: 5 }, { skillId: 10, weight: 3 }] });
+put(project.enemies, { id: 14, name: "The Gloom", boss: true, sprite: "demon", color: "#5a4a9a", stats: stats(300, 18, 13, 16, 12, 11), exp: 200, gold: 0, actions: [{ skillId: 0, weight: 4 }, { skillId: 12, weight: 3 }, { skillId: 9, weight: 2 }],
   traits: [{ type: "element", key: "fire", value: 150 }] });
 put(project.enemies, { id: 15, name: "Shore Crab", sprite: "crab", color: "#d8714f", stats: stats(60, 16, 14, 4, 6, 8), exp: 24, gold: 30, actions: [{ skillId: 0, weight: 5 }] });
 // The spell-casters stand behind the fighters, and Mira learns to lift someone off the ground.

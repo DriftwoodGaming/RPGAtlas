@@ -396,9 +396,11 @@ export function convertStates(
   for (const s of (list || []).filter(notNull)) {
     const st: StateDef = { id: s.id, name: s.name };
     if (s.iconIndex) st.icon = s.iconIndex;
-    st.restrict = s.restriction ? "act" : "none";
+    // Attack an enemy / anyone / an ally by themselves, or can't act at all.
+    st.restrict = ["none", "foe", "any", "ally", "act"][Number(s.restriction) || 0] || "act";
     if (s.minTurns != null) st.minTurns = s.minTurns;
     if (s.maxTurns != null) st.maxTurns = s.maxTurns;
+    if (s.autoRemovalTiming === 0) st.forever = true; // its turns never count down
     // M3·B: the MZ removeAtBattleEnd field joins auto-removal timing 2 on the
     // Atlas "removed after battle" flag.
     if (s.autoRemovalTiming === 2 || s.removeAtBattleEnd) st.removeAtEnd = true;
@@ -412,6 +414,15 @@ export function convertStates(
     if (s.removeByWalking && s.stepsToRemove) st.stepsToRemove = s.stepsToRemove;
     if (s.removeByDamage) st.removeByDamage = Math.max(0, Math.min(100, Number(s.chanceByDamage) || 100));
     if (s.removeByRestriction) st.removeByRestriction = true;
+
+    // Its own lines: "%1 falls asleep!" (MZ) or " falls asleep!" after the name (MV).
+    const line = (text?: string) => {
+      const own = String(text || "").trimEnd();
+      return !own.trim() ? "" : own.includes("%1") ? own.split("%1").join("{name}") : "{name}" + own;
+    };
+    if (line(s.message1 || s.message2)) st.msgAdd = line(s.message1 || s.message2);
+    if (s.restriction && line(s.message3)) st.msgHeld = line(s.message3);
+    if (line(s.message4)) st.msgEnd = line(s.message4);
 
     // M3·B: the remaining state traits ride the state itself and join the
     // battler's effective traits while afflicted (Silence/Blind-style).
@@ -427,14 +438,6 @@ export function convertStates(
       if (rows.length) st.traits = rows;
     }
 
-    if (s.restriction && s.restriction >= 1 && s.restriction <= 3) {
-      report.bump("state-restrict", () => ({
-        area: "States",
-        kind: "partial",
-        what: "state attack restrictions",
-        detail: "'attack an ally/enemy' restrictions become a plain 'can't act' in Atlas",
-      }));
-    }
     out.push(st);
   }
   return out;

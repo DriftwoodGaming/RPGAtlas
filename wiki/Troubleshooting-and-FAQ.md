@@ -40,6 +40,8 @@ infinite. Copy your game's folder at milestones.
   fits**: `tilesets`, `actors`, `faces`, `enemies` and so on.
 - Pictures must be PNG, WebP or JPG. Sounds must be OGG, MP3, WAV, M4A or FLAC.
 - **Switch back to RPGAtlas** after pasting. It brings new files in when its window comes to the front.
+- **Tools ▸ Resource Manager ▸ Your Art** lists files that need help, with the reason. **Look Again** there
+  tries once more, and puts back anything your game uses but lost.
 - The whole guide is in [Adding Your Own Art and Music](Adding-Your-Own-Art-and-Music).
 
 ### The player can walk through a wall (or can't cross a bridge)
@@ -47,6 +49,16 @@ Passability comes from the topmost tile, but you can fix any cell directly: swit
 **Passability mode** and click the tile to cycle auto → block → pass. For custom tiles, filename
 suffixes like `.pass` and `.terrain` set defaults. See
 [Maps & Tiles](Maps-and-Tiles#passability--where-the-player-can-walk).
+
+### Trees and people look squashed on my 3D map
+
+Open **Database ▸ System ▸ Screen** and set **Characters** and **Props** to **Face the screen**. See
+[Building in 3D](Building-in-3D#trees-and-people-look-squashed) for all four choices.
+
+### There is a big sky around my map when I play
+The map is in 3D, and the camera sees past its edge. In the **Light** tab, set **Past the edge of the map**
+to **Never show it** for a view like RPG Maker's, or choose **Turn 3D off for this map** for the flat look.
+See [Maps & Tiles](Maps-and-Tiles#no-sky-around-the-map).
 
 ### My HD-2D map looks flat / like normal 2D
 HD-2D is **opt-in per map** (enable it in Map Properties) and **falls back to flat 2D** on devices
@@ -99,6 +111,10 @@ per player, no authoring needed):
   authored base font size.
 - **Colorblind Assist** — switches HP/MP gauges to a colorblind-safe orange/sky-blue palette,
   and the better/worse colors in the Equip and Status menus to blue and orange (damage and healing popups always carry explicit −/+ signs, so color is never the only signal).
+- **Picture Size** (Automatic / Fill Screen / Sharp Pixels / Original) — how big the game is in its
+  window. *Automatic* is what the author chose in Database ▸ System ▸ Screen.
+- **3D Detail** (Automatic / High / Low) — how finely 3D maps are drawn in a big window. *Automatic*
+  follows the screen and lowers itself on a computer that can't keep up.
 - **Battle Speed** (Normal / Fast / Fastest) — how long battle messages and moves stay on screen.
 - Screen Shake (Off / Reduced / Full) and per-channel volume sliders have been there since earlier
   releases.

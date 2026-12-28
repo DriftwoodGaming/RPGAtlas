@@ -25,6 +25,8 @@ mod launch;
 // One-click Windows games: write a game into a copy of this program, and run it.
 mod game_export;
 mod game_player;
+// None of the browser's own menu and keys in our windows.
+mod browser_ui;
 
 /// The app's generated settings and embedded pages. In one place because every
 /// expansion of the macro would embed another copy of the whole editor.
@@ -132,11 +134,41 @@ fn playtest_boot_target(current: tauri::Url) -> Option<tauri::Url> {
     }
 }
 
+/// The size (in logical pixels) for a playtest window showing a `width` x `height`
+/// game: the game's own, or smaller in the same shape when the screen is smaller.
+fn playtest_size(width: f64, height: f64, screen: (f64, f64)) -> (f64, f64) {
+    // Leave room for the title bar and the taskbar.
+    let fit = (screen.0 * 0.95 / width).min(screen.1 * 0.88 / height).min(1.0);
+    ((width * fit).floor(), (height * fit).floor())
+}
+
+/// The game size the playtest window was last opened for (it is built at 816 x 624).
+struct PlaytestShape(std::sync::Mutex<(u32, u32)>);
+
+/// Give the playtest window the shape of the game, when that is not the shape it
+/// had last time: a window the user has resized stays the way they like it.
+fn shape_playtest(app: &tauri::AppHandle, window: &tauri::WebviewWindow, width: u32, height: u32) {
+    let shape = app.state::<PlaytestShape>();
+    let Ok(mut last) = shape.0.lock() else { return };
+    if *last == (width, height) || width < 100 || height < 100 {
+        return;
+    }
+    *last = (width, height);
+    if window.is_maximized().unwrap_or(false) || window.is_fullscreen().unwrap_or(false) {
+        return;
+    }
+    let Ok(Some(monitor)) = window.current_monitor() else { return };
+    let screen = monitor.size().to_logical::<f64>(monitor.scale_factor());
+    let (w, h) = playtest_size(f64::from(width), f64::from(height), (screen.width, screen.height));
+    let _ = window.set_size(tauri::LogicalSize::new(w, h));
+    let _ = window.center();
+}
+
 /// Open (or focus) the play-test window, pointed at the bundled play.html.
 /// localStorage is shared across windows of the same origin, so the player
 /// reads the project the editor just autosaved.
 #[tauri::command]
-fn open_playtest(app: tauri::AppHandle) -> Result<(), String> {
+fn open_playtest(app: tauri::AppHandle, width: Option<u32>, height: Option<u32>) -> Result<(), String> {
     // The play-test window is declared in tauri.conf.json and created at startup
     // (hidden), parked on the script-free idle page so no game boots — and no
     // music plays — until asked. Building a window on demand from inside a
@@ -155,6 +187,7 @@ fn open_playtest(app: tauri::AppHandle) -> Result<(), String> {
         Some(play) => playtest.navigate(play).map_err(|e| e.to_string())?,
         None => playtest.reload().map_err(|e| e.to_string())?,
     }
+    shape_playtest(&app, &playtest, width.unwrap_or(816), height.unwrap_or(624));
     playtest.show().map_err(|e| e.to_string())?;
     playtest.set_focus().map_err(|e| e.to_string())?;
     Ok(())
@@ -312,69 +345,10 @@ fn library_set_meta(app: tauri::AppHandle, meta_json: String) -> Result<(), Stri
     write_index(&app, &items)
 }
 
-// ---------------------------------------------------------------------------
-// Import drop-folders: a human-friendly inbox so users can copy image/audio
-// files straight from their file manager (Explorer/Finder) and have the editor
-// pick them up — no in-app file picker required. Layout:
-//   <app-data>/library/import/{characters,facesets,enemies,tilesets,audio}/
-//   <app-data>/library/import/Imported/   (processed originals move here)
-//   <app-data>/library/import/READ ME — how to add assets.txt
-// The frontend calls library_scan_import, imports the returned files through
-// the same wizard the Asset Browser uses (content-hash dedupe keeps it safe),
-// and each scanned original is moved into Imported/ so re-scans stay clean and
-// nothing is ever lost. Names from the file system are never trusted as paths.
-// ---------------------------------------------------------------------------
-
-/// The asset-type subfolders under import/ (index 0..3 are image types, the
-/// last is audio); drives both directory creation and the scan.
-const IMPORT_TYPES: [&str; 5] = ["characters", "facesets", "enemies", "tilesets", "audio"];
 // `pub(crate)` so the per-project asset store (project_assets.rs) filters a scan of
 // the in-place assets/ folders by the same known extensions.
 pub(crate) const IMAGE_EXTS: [&str; 4] = ["png", "webp", "jpg", "jpeg"];
 pub(crate) const AUDIO_EXTS: [&str; 5] = ["ogg", "mp3", "wav", "m4a", "flac"];
-
-const IMPORT_README: &str = "\
-RPGAtlas — how to add your own pictures and sounds\r\n\
-==================================================\r\n\
-\r\n\
-Copy (or drag) your files into the matching folder below. The editor picks\r\n\
-them up automatically when you open the Asset Browser, or when you click\r\n\
-\"Scan for New Files\" there. Once imported, each file is moved into the\r\n\
-\"Imported\" folder so this inbox stays tidy — nothing is deleted.\r\n\
-\r\n\
-  characters\\  Walking sprites (PNG). A standard sheet is 3 columns x 4 rows.\r\n\
-  facesets\\    Message-box face pictures (PNG).\r\n\
-  enemies\\     Battler / enemy pictures (PNG).\r\n\
-  tilesets\\    Map tiles (PNG). Large sheets open the tile slicer so you can\r\n\
-               cut them into 48px tiles.\r\n\
-  audio\\       Music & sound effects (OGG, MP3, WAV, M4A, FLAC).\r\n\
-\r\n\
-Tips\r\n\
-----\r\n\
-- The file name becomes the asset name (lower-cased; spaces become dashes).\r\n\
-- Adding the same file twice is harmless — duplicates are ignored.\r\n\
-- A sound's role is guessed from its name: \"music\"/\"theme\" -> BGM,\r\n\
-  \"ambience\"/\"loop\" -> BGS, \"victory\"/\"jingle\" -> ME, otherwise a sound\r\n\
-  effect (SE). You can change any of this later in the Asset Browser.\r\n";
-
-fn import_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    Ok(library_dir(app)?.join("import"))
-}
-
-/// Create the import folder tree (per-type subfolders + README) if missing and
-/// return its absolute path.
-fn ensure_import_dirs(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let root = import_dir(app)?;
-    for ty in IMPORT_TYPES {
-        std::fs::create_dir_all(root.join(ty)).map_err(|e| e.to_string())?;
-    }
-    let readme = root.join("READ ME — how to add assets.txt");
-    if !readme.exists() {
-        // A missing README must never fail the whole operation.
-        let _ = std::fs::write(&readme, IMPORT_README);
-    }
-    Ok(root)
-}
 
 /// `pub(crate)` so project_assets.rs maps an in-place file's extension to a MIME
 /// type when it reads bytes back for the import wizard.
@@ -428,86 +402,6 @@ pub(crate) fn reveal_path(path: &std::path::Path) -> Result<(), String> {
     spawned.map(|_| ()).map_err(|e| e.to_string())
 }
 
-/// Ensure the import folder tree exists and return its absolute path (shown in
-/// the Asset Browser so users know where to paste files).
-#[tauri::command]
-fn library_import_dir(app: tauri::AppHandle) -> Result<String, String> {
-    Ok(ensure_import_dirs(&app)?.to_string_lossy().into_owned())
-}
-
-/// Open the import folder in the OS file manager.
-#[tauri::command]
-fn library_reveal_import(app: tauri::AppHandle) -> Result<(), String> {
-    let root = ensure_import_dirs(&app)?;
-    reveal_path(&root)
-}
-
-#[derive(serde::Serialize)]
-struct ImportFile {
-    #[serde(rename = "type")]
-    asset_type: String,
-    name: String,
-    mime: String,
-    data: String,
-}
-
-/// Scan every import subfolder, returning the files found (base64) as a JSON
-/// array. Each file's asset type comes from its subfolder; only known image /
-/// audio extensions are picked up. Every returned original is moved into the
-/// Imported/ archive so the next scan sees only genuinely new files.
-#[tauri::command]
-fn library_scan_import(app: tauri::AppHandle) -> Result<String, String> {
-    let root = ensure_import_dirs(&app)?;
-    let archive = root.join("Imported");
-    std::fs::create_dir_all(&archive).map_err(|e| e.to_string())?;
-
-    let mut out: Vec<ImportFile> = Vec::new();
-    for ty in IMPORT_TYPES {
-        let exts: &[&str] = if ty == "audio" { &AUDIO_EXTS } else { &IMAGE_EXTS };
-        let Ok(entries) = std::fs::read_dir(root.join(ty)) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if !path.is_file() {
-                continue;
-            }
-            let ext = path
-                .extension()
-                .and_then(|e| e.to_str())
-                .map(|e| e.to_ascii_lowercase())
-                .unwrap_or_default();
-            if !exts.contains(&ext.as_str()) {
-                continue;
-            }
-            let Some(mime) = mime_for_ext(&ext) else {
-                continue;
-            };
-            let name = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("asset")
-                .to_string();
-            let Ok(bytes) = std::fs::read(&path) else {
-                continue;
-            };
-            // Archive the original (rename first, copy+remove across volumes);
-            // on total failure the file stays put and simply re-scans later.
-            let dest = free_path(&archive, &name);
-            if std::fs::rename(&path, &dest).is_err() && std::fs::write(&dest, &bytes).is_ok() {
-                let _ = std::fs::remove_file(&path);
-            }
-            out.push(ImportFile {
-                asset_type: ty.to_string(),
-                name,
-                mime: mime.to_string(),
-                data: base64::engine::general_purpose::STANDARD.encode(&bytes),
-            });
-        }
-    }
-    serde_json::to_string(&out).map_err(|e| e.to_string())
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Every window here is drawn by WebView2. Windows 10 and 11 normally have it,
@@ -540,7 +434,14 @@ pub fn run() {
         }))
         .manage(launch::LaunchState::new(initial_launch))
         .manage(game_export::Incoming::default())
+        .manage(PlaytestShape(std::sync::Mutex::new((816, 624))))
         .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            for window in app.webview_windows().values() {
+                browser_ui::quiet(window);
+            }
+            Ok(())
+        })
         .on_window_event(|window, event| {
             match (window.label(), event) {
                 // Closing the play-test window hides it rather than destroying it,
@@ -580,9 +481,6 @@ pub fn run() {
             library_write,
             library_delete,
             library_set_meta,
-            library_import_dir,
-            library_reveal_import,
-            library_scan_import,
             project::project_create,
             project::project_open,
             project::project_save,
@@ -597,6 +495,7 @@ pub fn run() {
             project_assets::project_asset_replace,
             project_assets::project_asset_write_cache,
             project_assets::project_asset_delete_cache,
+            project_assets::project_asset_set_aside,
             project_assets::project_assets_scan,
             project_assets::project_ensure_assets_readme,
             project_imports::project_import_ensure,
@@ -617,6 +516,14 @@ pub fn run() {
 
 #[cfg(test)]
 mod playtest_nav_tests {
+    #[test]
+    fn the_window_takes_the_shape_of_the_game_and_fits_the_screen() {
+        assert_eq!(super::playtest_size(816.0, 624.0, (1920.0, 1080.0)), (816.0, 624.0));
+        let (w, h) = super::playtest_size(2560.0, 1440.0, (1920.0, 1080.0));
+        assert!(w <= 1920.0 * 0.95 && h <= 1080.0 * 0.88);
+        assert!((w / h - 16.0 / 9.0).abs() < 0.01);
+    }
+
     use super::*;
 
     fn url(s: &str) -> tauri::Url {

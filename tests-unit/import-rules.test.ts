@@ -3,8 +3,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  IMPORT_FOLDERS, animationGrid, autotileCell, characterLayout, countLine, faceBoxes, importFolderOf,
-  planImport, sheetTiles, sizeHint, sortFile, tileCell, walkHint, type ImportBook, type Mask,
+  IMPORT_FOLDERS, animationGrid, autotileCell, characterLayout, countLine, faceBoxes, finishedNotes, folderForType, importFolderOf,
+  lostItsCopy, planImport, sheetTiles, sizeHint, sortFile, tileCell, walkHint, type ImportBook, type KeptArt, type Mask,
 } from "../src/editor/importers/import-rules";
 
 /** A see-through picture with solid boxes drawn on it. */
@@ -68,6 +68,34 @@ describe("sorting files", () => {
     expect(plan.todo.map((f) => f.relPath)).toEqual(["tilesets/t.png", "actors/b.png", "sounds/z.ogg"]);
     expect(plan.problems).toEqual([]);
     expect(planImport([{ relPath: "actors/a.png" }], (f) => book[f.relPath]).todo).toEqual([]);
+  });
+});
+
+describe("art whose copy got lost", () => {
+  const note = (...keys: (string | number)[]) => ({ size: 1, mtime: 5, hash: "x", parts: Object.fromEntries(keys.map((k, i) => ["p" + i, k])) });
+  const kept = (known: string[], lost: string[] = [], used: string[] = []): KeptArt =>
+    ({ known: new Set(known), lost: new Set(lost), used: () => new Set(used) });
+  const file = { relPath: "actors/barmaid.png", size: 1, mtimeMs: 5 };
+  const todo = (book: ImportBook, k?: KeptArt) => planImport([file], (f) => book[f.relPath], k).todo.length;
+
+  it("is brought in again when its file is gone, or when the game still uses it", () => {
+    const key = "asset:characters/barmaid", book = { "actors/barmaid.png": note(key) };
+    expect(todo(book)).toBe(0);
+    expect(todo(book, kept([key]))).toBe(0);
+    expect(todo(book, kept([key], [key]))).toBe(1);
+    expect(todo(book, kept([], [], [key]))).toBe(1);
+  });
+  it("stays away when it was removed and nothing uses it", () => {
+    expect(todo({ "actors/barmaid.png": note("asset:characters/barmaid") }, kept([]))).toBe(0);
+    expect(lostItsCopy(130, kept([]))).toBe(false); // icons live in the project itself
+  });
+  it("is forgotten once the file has left the folder too, so it can come back later", () => {
+    const book = { "actors/gone.png": note("asset:characters/gone"), "actors/tidy.png": note("asset:characters/tidy"), "actors/barmaid.png": note("asset:characters/barmaid") };
+    expect(finishedNotes(book, [file], new Set(["asset:characters/tidy"]))).toEqual(["actors/gone.png"]);
+  });
+  it("names the folder a missing thing belongs in", () => {
+    expect(folderForType("characters")).toBe("import-assets/actors");
+    expect(folderForType("tilesets")).toBe("import-assets/tilesets");
   });
 });
 

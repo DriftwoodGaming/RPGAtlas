@@ -13,7 +13,13 @@ const Assets = (() => {
   const ICON_SIZE = 32;
   const ICON_COLS = 8;
   const BASE_ICON_COUNT = 128;
+  // The sheet goes on below those with more built-in icons (one for each state).
+  // They have numbers of their own from here up (RA.STATE_ICON_BASE), because a
+  // project's icons already count on from BASE_ICON_COUNT.
+  const ART_ICON_BASE = 90000;
   let iconCount = BASE_ICON_COUNT;
+  let artCount = 0;                // how many of them the sheet has
+  let artCell = BASE_ICON_COUNT;   // the cell of the first
   let iconSetSrc = "";
   let iconSetImage = null;
 
@@ -54,6 +60,9 @@ const Assets = (() => {
     const baseImage = await loadImage(iconSetSrc);
     const sources = Array.isArray(customIcons) ? customIcons : [];
     iconCount = BASE_ICON_COUNT + sources.length;
+    const baseHeight = (BASE_ICON_COUNT / ICON_COLS) * ICON_SIZE, artHeight = Math.max(0, (Number(baseImage.height) || 0) - baseHeight);
+    artCount = Math.floor(artHeight / ICON_SIZE) * ICON_COLS;
+    artCell = Math.ceil(iconCount / ICON_COLS) * ICON_COLS;
     if (sources.length) {
       const images = await Promise.all(sources.map(async (src, index) => {
         try {
@@ -63,10 +72,14 @@ const Assets = (() => {
           return null;
         }
       }));
-      const atlas = mkCanvas(ICON_COLS * ICON_SIZE, Math.ceil(iconCount / ICON_COLS) * ICON_SIZE);
+      const atlas = mkCanvas(ICON_COLS * ICON_SIZE, (artCell / ICON_COLS) * ICON_SIZE + artHeight);
       const g = atlas.getContext("2d");
       g.imageSmoothingEnabled = false;
-      g.drawImage(baseImage, 0, 0);
+      if (artHeight) { // the project's icons go in between
+        const w = ICON_COLS * ICON_SIZE;
+        g.drawImage(baseImage, 0, 0, w, baseHeight, 0, 0, w, baseHeight);
+        g.drawImage(baseImage, 0, baseHeight, w, artHeight, 0, (artCell / ICON_COLS) * ICON_SIZE, w, artHeight);
+      } else g.drawImage(baseImage, 0, 0);
       images.forEach((image, index) => {
         if (!image) return; // blank cell keeps every saved custom icon index stable
         const id = BASE_ICON_COUNT + index;
@@ -81,23 +94,33 @@ const Assets = (() => {
     const cssSrc = iconSetSrc.startsWith("data:") ? iconSetSrc : new URL(iconSetSrc, location.href).href;
     document.documentElement.style.setProperty("--icon-set-url", 'url("' + cssSrc + '")');
   }
+  /** Where on the sheet an icon is. */
+  function iconCell(index) {
+    const id = Number(index) || 0, art = id - ART_ICON_BASE;
+    if (art >= 0 && art < artCount) return artCell + art;
+    return art >= 0 ? 0 : Math.max(0, Math.min(iconCount - 1, id));
+  }
+  /** The number of every icon, in the order pickers show them. */
+  function iconIds() {
+    return Array.from({ length: iconCount }, (_, i) => i).concat(Array.from({ length: artCount }, (_, i) => ART_ICON_BASE + i));
+  }
   function iconSpan(index, className) {
     const span = document.createElement("span");
     span.className = "icon-sprite" + (className ? " " + className : "");
-    const id = Math.max(0, Math.min(iconCount - 1, Number(index) || 0));
+    const id = iconCell(index);
     span.style.setProperty("--icon-x", (-((id % ICON_COLS) * ICON_SIZE)) + "px");
     span.style.setProperty("--icon-y", (-(Math.floor(id / ICON_COLS) * ICON_SIZE)) + "px");
-    span.title = "Icon " + id;
+    span.title = "Icon " + (id < iconCount ? id : Number(index));
     return span;
   }
   function iconHtml(index, className) {
-    const id = Math.max(0, Math.min(iconCount - 1, Number(index) || 0));
+    const id = iconCell(index);
     return '<span class="icon-sprite' + (className ? " " + className : "") +
       '" style="--icon-x:-' + ((id % ICON_COLS) * ICON_SIZE) +
       'px;--icon-y:-' + (Math.floor(id / ICON_COLS) * ICON_SIZE) + 'px"></span>';
   }
   function iconCanvas(index) {
-    const id = Math.max(0, Math.min(iconCount - 1, Number(index) || 0));
+    const id = iconCell(index);
     const canvas = mkCanvas(ICON_SIZE, ICON_SIZE);
     if (iconSetImage) {
       const g = canvas.getContext("2d");
@@ -512,8 +535,9 @@ const Assets = (() => {
 
   const charsets = [];
   Folk.PEOPLE.forEach(([key, name, p]) => charsets.push({ key, name, kind: "human", params: p }));
-  // Animals and monsters turn and walk like people do; objects never turn.
-  Folk.CREATURES.forEach(([key, name, draw]) => charsets.push({ key, name, kind: "human", creature: true, draw }));
+  // Animals and monsters turn and walk like people do; objects never turn. A big
+  // monster is painted on a canvas `tiles` wide.
+  Folk.CREATURES.forEach(([key, name, draw, tiles]) => charsets.push({ key, name, kind: "human", creature: true, draw, tiles: tiles || 1 }));
   Folk.OBJECTS.forEach(([key, name, draw]) => charsets.push({ key, name, kind: "object", draw }));
 
   // Draw part of a picture at any size and keep its pixels even: blow it up by
@@ -532,17 +556,71 @@ const Assets = (() => {
     g.imageSmoothingEnabled = true;
     g.drawImage(big, 0, 0, big.width, big.height, dx, dy, dw, dh);
   }
+  // How big a character is on the map belongs to its picture (assets.charSizes in
+  // the project; 1 = one tile wide, as a picture nobody touched). A frame whose
+  // canvas has more pixels than it covers on the map says so in `shown`: how wide
+  // and tall it is there, in map pixels, and how wide its figure is. The renderers
+  // go by that, so a detailed sheet stays sharp however small it stands.
+  let charSizes = {};
+  const MOST_DETAIL = 512; // pixels across one frame
+  function charSize(key) {
+    const size = Number(charSizes[key]);
+    return size > 0 ? Math.min(4, Math.max(0.25, size)) : 1;
+  }
+  function setCharSizes(project) {
+    charSizes = (project && project.assets && project.assets.charSizes) || {};
+    charCache = {};
+    flatCache = {};
+  }
+  /** The size at which a picture's own pixels fall on the map's, 1 if it has no more. */
+  function charOwnSize(key) {
+    const cs = charsets.find((c) => c.key === key);
+    return cs && cs.external ? Math.min(4, Math.max(1, Math.round(cs.image.width / 3) / TILE)) : 1;
+  }
+  /** Where the painted figure is in the standing frame, in parts of the frame. */
+  function figureOf(cs) {
+    if (cs.figure && cs.figure.of === cs.image) return cs.figure;
+    let left = 1, top = 1, right = 0, bottom = 0;
+    try {
+      const sw = Math.round(cs.image.width / 3), sh = Math.round(cs.image.height / 4), k = Math.min(1, 192 / Math.max(sw, sh));
+      const c = mkCanvas(Math.max(1, Math.round(sw * k)), Math.max(1, Math.round(sh * k))), g = c.getContext("2d");
+      g.drawImage(cs.image, sw, 0, sw, sh, 0, 0, c.width, c.height);
+      const px = g.getImageData(0, 0, c.width, c.height).data;
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+        if (px[(y * c.width + x) * 4 + 3] < 40) continue;
+        left = Math.min(left, x / c.width); right = Math.max(right, (x + 1) / c.width);
+        top = Math.min(top, y / c.height); bottom = Math.max(bottom, (y + 1) / c.height);
+      }
+    } catch (e) { /* a picture that can't be read counts as all figure */ }
+    if (right <= left) { left = top = 0; right = bottom = 1; }
+    return cs.figure = { of: cs.image, left, top, right, bottom };
+  }
+  /** How far a character's head is above the tile they stand on, in map pixels. */
+  function charRise(idx) {
+    const cs = charsets[idx];
+    if (!cs) return 0;
+    const c = charFrameCanvas(idx, 0, 1), tall = (c.shown || { h: c.height }).h;
+    return tall <= TILE ? 0 : Math.max(0, Math.round(tall * (1 - (cs.external ? figureOf(cs).top : 0)) - TILE));
+  }
   // Imported walking sheets keep their own shape: one tile wide, as tall as the
   // artist drew them, with the feet on the bottom edge.
-  function externalFrameCanvas(image, dir, frame) {
-    const sw = image.width / 3, sh = image.height / 4;
-    const w = TILE, h = Math.max(1, Math.min(TILE * 3, Math.round(TILE * sh / sw)));
-    const c = mkCanvas(w, h);
-    drawScaled(c.getContext("2d"), image, frame * sw, dir * sh, sw, sh, 0, 0, w, h);
+  function externalFrameCanvas(cs, dir, frame) {
+    const image = cs.image, sw = image.width / 3, sh = image.height / 4;
+    const h = Math.max(1, Math.min(TILE * 3, Math.round(TILE * sh / sw)));
+    const w = Math.max(TILE, Math.min(MOST_DETAIL, Math.round(sw))), k = w / TILE;
+    const c = mkCanvas(w, Math.round(h * k));
+    drawScaled(c.getContext("2d"), image, frame * sw, dir * sh, sw, sh, 0, 0, c.width, c.height);
+    if (k > 1) { const f = figureOf(cs); c.shown = { w: TILE, h, figure: TILE * (f.right - f.left) }; }
+    return c;
+  }
+  /** The same frame at `size`. */
+  function sizedFrame(c, size, figure) {
+    const was = c.shown || { w: c.width, h: c.height, figure };
+    if (size !== 1) c.shown = { w: was.w * size, h: was.h * size, figure: was.figure * size };
     return c;
   }
 
-  let charCache = {};
+  let charCache = {}, flatCache = {};
   function charFrameCanvas(idx, dir, frame, forceEightDirections) {
     const cs = charsets[idx];
     const hasEightDirections = !!(
@@ -557,14 +635,29 @@ const Assets = (() => {
     if (!cs) return mkCanvas(TILE, TILE);
     const k = idx + "_" + dir + "_" + frame;
     if (!charCache[k]) {
-      if (cs.external) charCache[k] = externalFrameCanvas(cs.image, dir, frame);
+      if (cs.external) charCache[k] = externalFrameCanvas(cs, dir, frame);
       else if (cs.draw) {
-        const P = AtlasArt.pen(TILE, TILE);
+        const across = Math.round(TILE * (cs.tiles || 1)), P = AtlasArt.pen(across, across);
         if (cs.kind === "object") cs.draw(P, frame); else cs.draw(P, dir, frame);
         charCache[k] = AtlasArt.canvasOf(P);
+        if (across !== TILE) charCache[k].shown = { w: across, h: across, figure: across * 0.75 };
       } else charCache[k] = humanPreviewCanvas(cs.params, dir, frame);
+      const f = cs.external ? figureOf(cs) : { left: 0, right: 0.75 };
+      sizedFrame(charCache[k], charSize(cs.key), TILE * (f.right - f.left));
     }
     return charCache[k];
+  }
+  /** A frame in map pixels: as many as it covers on the flat map. */
+  function charFlatCanvas(idx, dir, frame) {
+    const c = charFrameCanvas(idx, dir, frame);
+    if (!c.shown) return c;
+    const k = idx + "_" + dir + "_" + frame;
+    if (!flatCache[k]) {
+      const w = Math.max(1, Math.round(c.shown.w)), h = Math.max(1, Math.round(c.shown.h));
+      flatCache[k] = mkCanvas(w, h);
+      drawScaled(flatCache[k].getContext("2d"), c, 0, 0, c.width, c.height, 0, 0, w, h);
+    }
+    return flatCache[k];
   }
 
   // ---- custom (generated) characters ----
@@ -597,7 +690,7 @@ const Assets = (() => {
       charsets[i].name = name;
       charsets[i].params = params;
       for (const k of Object.keys(charCache)) {
-        if (k.startsWith(i + "_")) delete charCache[k];
+        if (k.startsWith(i + "_")) { delete charCache[k]; delete flatCache[k]; }
       }
       return i;
     }
@@ -608,7 +701,7 @@ const Assets = (() => {
     const i = charsets.findIndex((c) => c.key === key && c.custom);
     if (i < 0) return false;
     charsets.splice(i, 1);
-    charCache = {}; // indices shifted — drop everything
+    charCache = {}; flatCache = {}; // indices shifted — drop everything
     return true;
   }
   function registerCustomChars(list) {
@@ -621,19 +714,31 @@ const Assets = (() => {
     const directions = requestedDirections === 8 || (
       requestedDirections == null && cs && cs.kind === "human" && cs.params && cs.params.directions === 8
     ) ? 8 : 4;
-    const rowH = charFrameCanvas(idx, 0, 1).height;
-    const c = mkCanvas(TILE * 3, rowH * directions), g = c.getContext("2d");
+    const { width: colW, height: rowH } = charFrameCanvas(idx, 0, 1);
+    const c = mkCanvas(colW * 3, rowH * directions), g = c.getContext("2d");
     for (let dir = 0; dir < directions; dir++) {
       for (let f = 0; f < 3; f++) {
-        g.drawImage(charFrameCanvas(idx, dir, f, directions === 8), f * TILE, dir * rowH);
+        g.drawImage(charFrameCanvas(idx, dir, f, directions === 8), f * colW, dir * rowH);
       }
     }
     return c;
   }
   function drawChar(ctx, idx, dir, frame, dx, dy) {
     if (idx < 0) return;
-    const sprite = charFrameCanvas(idx, dir, frame);
-    ctx.drawImage(sprite, dx, dy + TILE - sprite.height); // taller art rises from the same feet
+    placeChar(ctx, charFrameCanvas(idx, dir, frame), dx, dy, () => charFlatCanvas(idx, dir, frame));
+  }
+  /** Stand a frame (or a tinted copy of one) on its tile. Bigger art rises from
+   *  the same feet and spreads evenly to both sides. `flat` gives it in map
+   *  pixels, which is quicker and smoother unless the map is seen from close by. */
+  function placeChar(ctx, sprite, dx, dy, flat) {
+    const s = sprite.shown;
+    if (!s) return ctx.drawImage(sprite, dx, dy + TILE - sprite.height);
+    const x = dx + (TILE - s.w) / 2, y = dy + TILE - s.h;
+    if (flat && ctx.getTransform().a <= 1) return ctx.drawImage(flat(), Math.round(x), Math.round(y));
+    const smooth = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = sprite.width > s.w;
+    ctx.drawImage(sprite, x, y, s.w, s.h);
+    ctx.imageSmoothingEnabled = smooth;
   }
   function charsetIndex(key) {
     return charsets.findIndex((c) => c.key === key);
@@ -662,10 +767,18 @@ const Assets = (() => {
       g.drawImage(faceCache.get(look), 0, 0);
       return c;
     }
-    const sprite = charFrameCanvas(idx, 0, 1);
+    if (cs.external) {
+      // Head and shoulders: big heads fill their figure's width, a tall slim
+      // figure is cut off at the waist.
+      const f = figureOf(cs), sw = cs.image.width / 3, sh = cs.image.height / 4;
+      const wide = (f.right - f.left) * sw, tall = (f.bottom - f.top) * sh;
+      const side = Math.max(1, Math.round(Math.min(wide * 1.15, tall * 0.7)));
+      const x = Math.round(sw + ((f.left + f.right) / 2) * sw - side / 2), y = Math.max(0, Math.round(f.top * sh - side * 0.04));
+      drawScaled(g, cs.image, Math.max(Math.round(sw), Math.min(Math.round(sw * 2) - side, x)), y, side, side, 0, 0, FACE, FACE);
+      return c;
+    }
     g.imageSmoothingEnabled = false;
-    if (cs.external) g.drawImage(sprite, 8, 0, 32, 32, 0, 0, FACE, FACE);
-    else g.drawImage(sprite, 0, 0, FACE, FACE);
+    g.drawImage(charFrameCanvas(idx, 0, 1), 0, 0, FACE, FACE);
     return c;
   }
 
@@ -691,7 +804,7 @@ const Assets = (() => {
     return enemyCache[k];
   }
 
-  /** How big to draw an enemy in battle: `base`, except that giants and large
+  /** How big to draw an enemy in battle: `base`, except that giants, tiny ones and large
    *  imported art get more room instead of being squeezed. */
   function enemySize(type, base) {
     const custom = externalByKey.get(type);
@@ -699,7 +812,7 @@ const Assets = (() => {
       const native = Math.max(custom.image.width, custom.image.height);
       return Math.round(Math.max(base, Math.min(native, base * 1.7)));
     }
-    return ["dragon", "demon", "treant"].includes(type) ? Math.round(base * 1.25) : base;
+    return Math.round(base * (Battlers.SIZES[type] || 1));
   }
 
   // ---------- scenery (battle backgrounds, parallax skies, the title) ----------
@@ -818,7 +931,7 @@ const Assets = (() => {
         });
       }
     }
-    charCache = {};
+    setCharSizes(project);
     enemyCache = {};
     return project;
   }
@@ -856,6 +969,24 @@ const Assets = (() => {
       !prepared.has(item.type + "\0" + item.name + "\0" + item.src));
     if (fresh.length) preparedExternal = (preparedExternal || []).concat(await prepareExternalAssets(fresh));
     return bindExternalAssets(project);
+  }
+  // Imported art that was taken out of the game leaves every list at once.
+  function forgetExternalAssets(keys, project) {
+    const gone = new Set(keys);
+    const mine = (item) => gone.has(assetKey(item.type, item.name)) && /^blob:/.test(item.src);
+    preparedExternal = (preparedExternal || []).filter((item) => !mine(item));
+    for (const key of gone) {
+      const item = externalByKey.get(key);
+      if (!item) continue;
+      externalByKey.delete(key);
+      external[item.type] = external[item.type].filter((other) => other !== item);
+      if (item.type === "facesets") faceByName.delete(item.name);
+      const pose = charsets.findIndex((c) => c.key === key);
+      if (pose >= 0) charsets.splice(pose, 1);
+      const enemy = ENEMY_TYPES.indexOf(key);
+      if (enemy >= 0) ENEMY_TYPES.splice(enemy, 1);
+    }
+    return bindExternalAssets(project); // art that ships with RPGAtlas under the same name comes back
   }
   function collectUsedExternalKeys(project) {
     const used = new Set();
@@ -918,12 +1049,12 @@ const Assets = (() => {
 
   return {
     TILE, PALETTE_COLS, paletteCols, tiles, T, drawTile, tileCanvas, tilesetCanvas, tileMaterial,
-    charsets, charsetIndex, drawChar, charFrameCanvas, faceCanvas, charSheetCanvas,
+    charsets, charsetIndex, drawChar, placeChar, charFrameCanvas, charFlatCanvas, charSize, charOwnSize, setCharSizes, charRise, faceCanvas, charSheetCanvas,
     HAIR_STYLES, CHARACTER_ART_STYLES, CHARACTER_BODY_TYPES, CHARACTER_OUTFITS, CHARACTER_ACCESSORIES,
     humanPreviewCanvas, humanPortraitCanvas, registerHuman, removeCharset, registerCustomChars,
-    ENEMY_TYPES, enemyCanvas, enemySize, SCENES, sceneCanvas, sceneUrl, sceneForTile, assetLabel, loadExternalAssets, bindExternalAssets, registerExternalAssets, exportUsedExternalAssets,
+    ENEMY_TYPES, enemyCanvas, enemySize, SCENES, sceneCanvas, sceneUrl, sceneForTile, assetLabel, loadExternalAssets, bindExternalAssets, registerExternalAssets, forgetExternalAssets, exportUsedExternalAssets,
     get artVersion() { return artVersion; },
-    ICON_SIZE, BASE_ICON_COUNT, get ICON_COUNT() { return iconCount; }, loadIconSet, iconSpan, iconHtml, iconCanvas,
+    ICON_SIZE, BASE_ICON_COUNT, get ICON_COUNT() { return iconCount; }, loadIconSet, iconIds, iconSpan, iconHtml, iconCanvas,
     inputGlyphCanvas, inputGlyphDataUrl, inputGlyphHtml,
   };
 })();

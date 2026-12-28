@@ -35,17 +35,26 @@ import {
   onEnemyKilled,
   noteBattleFailure,
   currencyRewardTotals,
+  currencyBalance,
   addCurrency,
   currencyName,
 } from "../state/game-state.js";
 import { getFormula, mzDamageValue, mzHitRoll } from "../../shared/formula.js";
 import { useItemOn, iconEntryHtml, bar } from "./menus.js";
 import { gaugeColors, motionReduced } from "../state/player-options.js";
+import { STAGE_RESIZED } from "../screen.js";
 import { inputPromptGlyph } from "../input.js";
 import { createBattleFx } from "./battle-fx.js";
+import { battleCrossing } from "./battle-cut.js";
+import { createBattleStates } from "./battle-states.js";
+import { createEnemyTurns } from "./enemy-turn.js";
+import { heroBefore, victoryScreen, type VictoryReport } from "./victory.js";
+import { tally } from "./victory-sums.js";
+import { stateText } from "./trait-text.js";
+import { STATE_LOOKS, stateLine, wildTarget } from "../../shared/state-rules.js";
 import { skillSound, weaponSound } from "../../shared/sound-picks.js";
 import { animHitMs, playAnimation } from "../../shared/anim-player.js";
-import { EFFECTS, effectForSkill, effectForWeapon, flies, hitMs, isMelee } from "../../shared/battle-effects.js";
+import { EFFECTS, effectForSkill, effectForWeapon, flies, hitMs, isMelee, warmPictures } from "../../shared/battle-effects.js";
 import { playMe } from "../../shared/audio-deck.js";
 import { resolvePlaybackSheet } from "../../shared/asset-library.js";
 import { Interp } from "../interpreter/interp.js";
@@ -53,10 +62,8 @@ import { resolvePictureSrc } from "./presentation-runtime.js";
 import {
   rowOf,
   rowDealtScale,
-  rowTakenScale,
   applyRowScale,
-  weightedTargetIndex,
-  validEnemyActions,
+  scaleDamage,
   makeTroopPageRTs,
   troopPageShouldFire,
   atbRate,
@@ -65,7 +72,6 @@ import {
   ctbForecast,
   buffRate,
   applyBuffOp,
-  tickBuffDurations,
   MAX_TP,
   tpDamageCharge,
   lukEffectRate,
@@ -77,8 +83,13 @@ import {
   allyToHelp,
   letterTwins,
   foeName,
+  ownSide,
   battlePace,
+  hitWord,
+  openingLine,
+  sameOrder,
 } from "./battle-logic.js";
+import { barFull, barHtml, barMode, heroBarColor, setBar } from "./battle-bars.js";
 import {
   dressFighter,
   enemySpots,
@@ -140,6 +151,8 @@ export const Battle: any = {
     const prevScene = ctx.scene,
       prevMusic = Music.current,
       prevMusicAt = Music.position ? Music.position() : null;
+    // The screen effects on the way in and out (./battle-cut.ts).
+    const crossing = battleCrossing(prevScene === "map", troop.transition);
     ctx.scene = "battle";
     Music.play(sysBgm("battle"));
 
@@ -238,7 +251,14 @@ export const Battle: any = {
         Assets.ENEMY_TYPES.includes(d.sprite) ? "monster" : "picture",
       );
 
-    const sprs = enemies.map((en: any) => {
+    // Health bars: one over every enemy, and a wide one at the top for a boss.
+    const bars = barMode(proj.system.enemyHp), barsOn = bars !== "never";
+    const isBoss = (en: any) => !!en.d.boss && barsOn;
+    const bossRows = new Map<any, any>();
+    const foeFull = (en: any) => barFull(en, bStat(en, "mhp"));
+
+    /** One enemy on the field: picture, name, states and health bar. */
+    function enemySprite(en: any): any {
       const spriteClass = String(en.d.sprite || "slime").replace(
         /[^a-z0-9_-]/gi,
         "-",
@@ -247,10 +267,10 @@ export const Battle: any = {
       if (en.hidden) wrap.classList.add("hiddenmem"); // M3·C: revealed later
       dressEnemy(wrap, en.d);
       wrap.appendChild(el("div", "enemy-name", esc(foeName(en))));
-      wrap.appendChild(el("div", "battler-states"));
-      enemyArea.appendChild(wrap);
+      wrap.appendChild(el("div", "battler-top", '<div class="battler-states"></div>' + (barsOn ? barHtml(1, 1) : "")));
       return wrap;
-    });
+    }
+    const sprs = enemies.map((en: any) => enemyArea.appendChild(enemySprite(en)));
     // side view: the party stands on the right, facing the enemies, with the
     // front row a step closer to them than the back row
     let actorSprs: any[] = [];
@@ -262,12 +282,14 @@ export const Battle: any = {
         const ci = Assets.charsetIndex(a.charset);
         if (ci >= 0) {
           const pose = Assets.charFrameCanvas(ci, 1, 1); // facing left
-          dressFighter(wrap, pose, 96 / pose.width, "person");
+          // Twice their size on the map, but a giant still fits under the message.
+          const { w, h } = pose.shown || { w: pose.width, h: pose.height };
+          dressFighter(wrap, pose, (Math.min(2, (6 * Assets.TILE) / h) * w) / pose.width, "person");
         } else {
           wrap.style.width = wrap.style.height = "96px"; // no picture chosen: keep the name's place
         }
         wrap.appendChild(el("div", "actor-name", esc(a.name)));
-        wrap.appendChild(el("div", "battler-states"));
+        wrap.appendChild(el("div", "battler-top", '<div class="battler-states"></div>'));
         actorArea.appendChild(wrap);
         return wrap;
       });
@@ -276,7 +298,13 @@ export const Battle: any = {
     function placeFighters(): void {
       const w = win.offsetWidth, h = win.offsetHeight, ground = strip.offsetTop;
       const spots = sideView ? enemySpots(sprs.length) : frontViewSpots(sprs.length);
-      sprs.forEach((wrap: any, i: number) => standAt(wrap, spots[i], w, h, ground));
+      sprs.forEach((wrap: any, i: number) => {
+        standAt(wrap, spots[i], w, h, ground);
+        // Somebody very tall wears their bar a little lower, clear of the messages.
+        const head = wrap.offsetTop + wrap.offsetHeight - (parseFloat(wrap.style.getPropertyValue("--tall")) || wrap.offsetHeight);
+        const room = topBar.offsetTop + topBar.offsetHeight + 34;
+        wrap.style.setProperty("--tuck", Math.max(0, room - head) + "px");
+      });
       const heroes = partySpots(G.party.map(rowOf));
       actorSprs.forEach((wrap: any, i: number) => {
         if (heroes[i]) standAt(wrap, heroes[i], w, h, ground);
@@ -287,6 +315,7 @@ export const Battle: any = {
     // monolith's inner functions closed over.
     const fx = createBattleFx(win, fxLayer, { pace: () => paceNow(), calm: motionReduced });
     const { burst, floatText, skillKind } = fx;
+    warmPictures([...(proj.skills || []), ...(proj.weapons || [])].filter((s: any) => s && s.animationId).map((s: any) => RA.byId(proj.animations || [], Number(s.animationId))));
     // ---- authored battle animations (Phase 5) ----
     // A skill/weapon with animationId plays its timeline INSTEAD of the legacy
     // painted effects its element or weapon would get (showBlow/showSpell).
@@ -299,6 +328,10 @@ export const Battle: any = {
     const ENEMY_BLOWS: Record<string, string> = {
       wolf: "claw", bat: "claw", imp: "claw", ghost: "claw", serpent: "claw", dragon: "claw", rat: "claw", demon: "claw",
       wasp: "stab", spider: "stab", crab: "stab", goblin: "slash", skeleton: "slash", darkknight: "slash", mimic: "claw",
+      bear: "claw", hawk: "claw", piranha: "claw", sandworm: "claw", zombie: "claw", vampire: "claw", gargoyle: "claw", harpy: "claw",
+      yeti: "claw", hydra: "claw", phoenix: "claw", tome: "claw", pumpkin: "claw", toad: "blunt",
+      boar: "stab", scorpion: "stab", jellyfish: "stab", beetle: "stab", cactus: "stab", lizardman: "stab", snail: "stab",
+      bandit: "slash", blade: "slash", minotaur: "slash", reaper: "slash", scarecrow: "slash",
     };
     function battleShake() {
       win.classList.remove("shake");
@@ -350,14 +383,34 @@ export const Battle: any = {
       return (
         "<b>" + esc(a.name) + note + "</b>" +
         '<span class="browrow' + (back ? " back" : "") + '">' + (back ? "Back" : "Front") + "</span>" +
-        vital("HP", a.hp | 0, mhp, gaugeColors().hp) +
+        vital("HP", a.hp | 0, mhp, heroBarColor(a.hp, mhp, gaugeColors().hp, !!ctx.playerOptions.colorAssist)) +
         vital("MP", a.mp | 0, mmp, gaugeColors().mp) +
         (tpActive && proj.system.displayTp ? vital("TP", tpOf(a), MAX_TP, "#d9a941") : "") +
         '<span class="bstates">' + stateIconsHtml(a) + "</span>"
       );
     }
     const lowHp = (hp: number, mhp: number) => (hp <= 0 ? " dead" : hp <= mhp / 4 ? " low" : "");
+    /** The strip is written anew each time, so its bars start from where the old
+     *  ones were and then slide to the new amount. */
+    function slideBars(write: () => void): void {
+      const fills = () => [...partyArea.querySelectorAll(".bar-fill")] as HTMLElement[];
+      const before = fills().map((f) => (f.offsetWidth / Math.max(1, f.parentElement!.offsetWidth)) * 100);
+      write();
+      const now = fills();
+      if (now.length !== before.length) return;
+      const moving = now.map((f, i) => ({ f, from: before[i], to: f.style.width })).filter((m) => Math.abs(m.from - parseFloat(m.to)) > 0.7);
+      if (!moving.length) return;
+      for (const m of moving) m.f.style.width = m.from + "%";
+      void partyArea.offsetWidth;
+      for (const m of moving) {
+        m.f.classList.add("sliding");
+        m.f.style.width = m.to;
+      }
+    }
     function refreshParty() {
+      slideBars(writeParty);
+    }
+    function writeParty() {
       partyArea.innerHTML = G.party
         .map((a: any) => {
           const mhp = param(a, "mhp");
@@ -377,6 +430,7 @@ export const Battle: any = {
       actorSprs.forEach((w: any, i: any) => {
         const a = G.party[i];
         if (a) w.classList.toggle("dead", a.hp <= 0);
+        if (a) w.classList.toggle("weary", a.hp > 0 && a.hp <= param(a, "mhp") / 4);
       });
     }
     /** The host's view of every remote battler (co-op only; never called in
@@ -403,9 +457,43 @@ export const Battle: any = {
         sprs[i].classList.toggle("hiddenmem", !!en.hidden);
         sprs[i].classList.toggle("fled", !!en.escaped);
       });
+      refreshBars();
+    }
+    /** Bring every enemy's health bar up to date. */
+    function refreshBars() {
+      if (!barsOn) return;
+      for (const en of enemies) {
+        const bar = sprs[en.i].querySelector(".battler-top > .foe-hp");
+        const full = foeFull(en);
+        setBar(bar, en.hp, full);
+        bar.hidden = isBoss(en);
+        bar.classList.toggle("quiet", bars === "hurt" && en.hp >= full);
+        let row = bossRows.get(en);
+        if (!isBoss(en) || (en.hidden && !row)) {
+          if (!row) continue;
+          row.remove();
+          bossRows.delete(en);
+          placeFighters();
+          continue;
+        }
+        if (!row) {
+          row = el("div", "boss-row", '<b></b><span class="battler-states"></span>' + barHtml(1, 1));
+          bossRows.set(en, row);
+          topBar.appendChild(row);
+          placeFighters(); // there is less room at the top now
+        }
+        row.firstChild.textContent = foeName(en);
+        setBar(row.lastChild, en.hp, full);
+        row.classList.toggle("gone", !foeStanding(en));
+      }
+    }
+    /** A line for friends in a shared battle, when this player sees it elsewhere. */
+    async function note(text: string): Promise<void> {
+      if (coop) coopLog(coop, text);
     }
     async function say(text: any, ms?: any) {
       log.textContent = text;
+      refreshBars();
       // MP6·A: every battle-log line mirrors to the co-op participants as a
       // `log` event (their stage-A view of the fight; stage B renders a HUD).
       if (coop) coopLog(coop, String(text));
@@ -429,10 +517,18 @@ export const Battle: any = {
         left -= Math.max(1, performance.now() - from) * pace;
       }
     }
-    function flash(i: any) {
+    /** An enemy lights up and is knocked back a little, further by a `heavy` blow. */
+    function flash(i: any, heavy = false) {
       sprs[i].classList.remove("flash");
       void sprs[i].offsetWidth;
+      sprs[i].classList.toggle("heavy", heavy);
       sprs[i].classList.add("flash");
+    }
+    /** Says so when a hit is much stronger or weaker because of its element. */
+    function callOut(node: any, rate: number, critical = false): void {
+      const word = proj.system.hitWords === false ? null : hitWord(rate);
+      const text = [critical ? "CRITICAL!" : "", word === "weak" ? "WEAK!" : word === "resist" ? "RESISTED" : ""].filter(Boolean).join(" ");
+      if (text) floatText(node, text, word === "resist" ? "resist" : "weak");
     }
     // Hidden (not yet appeared) and escaped enemies don't count (M3·C) —
     // native troops never set either flag, so this is the classic filter.
@@ -473,10 +569,15 @@ export const Battle: any = {
       RA.traitsOf(effCarrier(b), type, key).length > 0;
     // ---- M3·B: buffs/debuffs (±25% per level, battle-scoped) ----
     const buffsOf = (b: any) => b.buffs || (b.buffs = {});
+    /** An enemy's own stat, under the stat traits of its entry and its states. */
+    function enemyStat(en: any, stat: string): number {
+      const base = Number(en.d.stats[stat]) || 0, r = effRate(en, "param", stat, 1);
+      return r === 1 ? base : Math.max(0, Math.floor(base * r));
+    }
     /** A battler's stat with its buff level applied (native: no buffs ⇒ the
      *  exact base value — floor(int × 1)). */
     function bStat(b: any, stat: string): number {
-      const base = b && b.d ? Number(b.d.stats[stat]) || 0 : param(b, stat);
+      const base = b && b.d ? enemyStat(b, stat) : param(b, stat);
       const buff = b && b.buffs && b.buffs[stat];
       return buff ? Math.max(0, Math.floor(base * buffRate(buff.level))) : base;
     }
@@ -514,11 +615,11 @@ export const Battle: any = {
       let f: any;
       if (!b || !b.d) f = actorFormulaFacade(b);
       else {
-        const s = b.d.stats;
+        const s = (stat: string) => enemyStat(b, stat);
         f = {
-          atk: s.atk || 0, def: s.def || 0, mat: s.mat || 0, mdf: s.mdf || 0,
-          agi: s.agi || 0, mhp: s.mhp || 0, mmp: s.mmp || 0,
-          hp: b.hp, mp: enemyMp(b), level: 0, luk: s.luk || 0,
+          atk: s("atk"), def: s("def"), mat: s("mat"), mdf: s("mdf"),
+          agi: s("agi"), mhp: s("mhp"), mmp: s("mmp"),
+          hp: b.hp, mp: enemyMp(b), level: 0, luk: s("luk"),
         };
       }
       // M3·B: formulas see buffed stats (MZ params include buff rates).
@@ -559,10 +660,8 @@ export const Battle: any = {
      *  exist, so Atlas-native battles never miss and their seeded RNG streams
      *  don't shift by a single draw. */
     function physToHit(attacker: any, target: any): "hit" | "miss" | "evade" {
-      const aC = effCarrier(attacker);
-      const hasHit = RA.traitsOf(aC, "special", "hitChance").length > 0;
       return mzHitRoll({
-        hitPct: hasHit ? RA.traitSum(aC, "special", "hitChance", 0) : null,
+        hitPct: states.hitPct(attacker),
         evadePct: effSum(target, "special", "evadeChance"),
         rndf,
       });
@@ -593,10 +692,11 @@ export const Battle: any = {
       for (const k of keys) best = Math.max(best, effRate(target, "element", k, 1));
       return best;
     }
-    /** Target-side pdr/mdr (M3·B sp-params 6/7) for a skill's damage kind. */
+    /** Target-side pdr/mdr (M3·B sp-params 6/7) for a skill's damage kind, and the
+     *  rate for all damage. */
     function dmgRateVs(target: any, skill: any): number {
       const phys = !skill || skill.type === "phys";
-      return effRate(target, "special", phys ? "physDamage" : "magicDamage", 1);
+      return effRate(target, "special", phys ? "physDamage" : "magicDamage", 1) * effRate(target, "special", "damageTaken", 1);
     }
     /** MZ guard factor for ENEMY targets (actors route through
      *  actorIncomingRate): ÷(2·grd) while guarding, else 1. */
@@ -604,40 +704,18 @@ export const Battle: any = {
       if (!isGuardingB(t)) return 1;
       return 1 / (2 * Math.max(0.01, effRate(t, "special", "guardEffect", 1)));
     }
-    /** Roll the attacker's on-attack states (trait 32) against a landed hit —
-     *  draws only when rows exist; each chance is shaved by the target's
-     *  state rate and blocked outright by a resist trait (in addStateTo). */
-    async function applyAttackStates(attacker: any, target: any): Promise<void> {
-      const rows: any[] = RA.traitsOf(effCarrier(attacker), "state", null);
-      for (const row of rows) {
-        if (!String(row.key).startsWith("attack:")) continue;
-        if (!aliveB(target)) return;
-        const id = Number(String(row.key).slice(7)) || 0;
-        if (!id) continue;
-        // Luck (post-1.1) shaves/boosts the chance — ×1 exactly when neither
-        // side has Luck, so the roll count and outcome never change natively.
-        const chance =
-          (Number(row.value) || 0) *
-          effRate(target, "state", String(id), 1) *
-          lukEffectRate(lukOf(attacker), lukOf(target));
-        if (rnd(100) < chance) await addStateTo(target, id);
-      }
+    /** What a blow is made of: the skill's element, or those of the weapon arm. */
+    function hitElements(attacker: any, skill: any): string[] {
+      if (skill && !skill.attackElement) return [skillElement(skill)];
+      const keys = attackElementKeys(attacker);
+      return keys.length ? keys : ["physical"];
     }
-    /** Shed states flagged removeByDamage after an HP hit (M3·B state
-     *  timing) — a roll per FLAGGED state only. */
-    async function shedStatesOnDamage(b: any): Promise<void> {
-      for (const st of statesOf(b).slice()) {
-        const d = stateDef(st.id);
-        if (d && d.removeByDamage && rnd(100) < d.removeByDamage)
-          await removeStateFrom(b, st.id);
-      }
-    }
-    /** HP damage side-effects (M3·B): TP charge + damage-shed states. */
-    async function afterHpDamage(b: any, dmg: number): Promise<void> {
-      if (dmg <= 0) return;
-      if (tpActive && aliveB(b))
+    /** HP damage side-effects (M3·B): TP charge + states a blow or an element ends. */
+    async function afterHpDamage(b: any, dmg: number, elements: string[] = []): Promise<void> {
+      if (dmg > 0 && tpActive && aliveB(b))
         gainTpTo(b, tpDamageCharge(dmg, bStat(b, "mhp"), effRate(b, "special", "tpCharge", 1)));
-      await shedStatesOnDamage(b);
+      await states.afterHit(b, dmg, elements);
+      if (isEnemy(b)) await foeTurns.afterHurt(b, dmg);
     }
     /** Apply a skill/item's M3·B extras to one target: buffs/debuffs (with
      *  the debuff-rate trait), permanent growth, learned skills, and TP. */
@@ -662,7 +740,7 @@ export const Battle: any = {
         const arrow = outcome === "buff" ? "↑" : outcome === "debuff" ? "↓" : "—";
         floatText(battlerElement(target), be.stat.toUpperCase() + arrow, "state");
         clampVitalsB(target);
-        refreshParty();
+        refreshStates();
         await say(
           nameOf(target) +
             (outcome === "buff"
@@ -697,12 +775,16 @@ export const Battle: any = {
       if (eff.gainTp) gainTpTo(target, Number(eff.gainTp) || 0);
     }
 
+    /** A fighter in a list to pick from: name, health bar and HP. */
+    const pickRow = (b: any) =>
+      '<span class="foe-pick"><span>' + esc(nameOf(b)) + "</span>" +
+      (isEnemy(b) && !barsOn ? "" : barHtml(b.hp, isEnemy(b) ? foeFull(b) : bStat(b, "mhp")) + '<span class="cnt">' + b.hp + "</span>") + "</span>";
     /** Pick one fighter from a list. An arrow on the field shows who is picked,
      *  and clicking the fighter works as well as clicking the list. */
-    async function pickFighter(pool: any[], title: string, label: (b: any) => string, first?: any): Promise<any> {
+    async function pickFighter(pool: any[], title: string, first?: any): Promise<any> {
       const nodes = pool.map(battlerElement);
       const aim = (k: number) => nodes.forEach((n: any, j: number) => n.classList.toggle("targeted", j === k));
-      const i = await showList(pool.map((b: any) => ({ label: label(b) })), {
+      const i = await showList(pool.map((b: any) => ({ html: pickRow(b) })), {
         title,
         className: "targetwin battledock",
         start: Math.max(0, pool.indexOf(first)),
@@ -730,7 +812,7 @@ export const Battle: any = {
       const live = livingE();
       if (live.length === 1) return live[0];
       const last = lastOf(a);
-      const t = await pickFighter(live, "Which enemy?", (en) => foeName(en) + "  (HP " + en.hp + ")",
+      const t = await pickFighter(live, "Which enemy?",
         last.foe && foeToHit(enemies, last.foe));
       if (t) last.foe = t;
       return t;
@@ -747,7 +829,7 @@ export const Battle: any = {
             : livingP();
       if (!pool.length) return null;
       // The list opens on whoever is hurt most.
-      return pickFighter(pool, "Which ally?", (a) => a.name + "  (HP " + a.hp + ")", allyToHelp(pool, null, hpShare));
+      return pickFighter(pool, "Which ally?", allyToHelp(pool, null, hpShare));
     }
     const hpShare = (b: any) => b.hp / Math.max(1, bStat(b, "mhp"));
     // Orders already given this round (turn-based only), so two heroes can't
@@ -760,20 +842,22 @@ export const Battle: any = {
       enemies: "For all enemies.",
       ally: "For one ally.",
       allies: "For your whole party.",
+      self: "For the one who uses it.",
     };
 
     /** Ask one hero what to do. `backTo` names the hero whose order Cancel goes
-     *  back to; the answer is then null. */
-    async function actorCommand(a: any, backTo = ""): Promise<any> {
+     *  back to; the answer is then null. With `again` the player may also have
+     *  everyone do the same as last round; the answer is then "again". */
+    async function actorCommand(a: any, backTo = "", again = false): Promise<any> {
       markChoosing(a);
       log.textContent = "What will " + a.name + " do?";
       win.classList.add("asking");
-      const command = await chooseCommand(a, backTo);
+      const command = await chooseCommand(a, backTo, again);
       win.classList.remove("asking");
       markChoosing(null);
       return command;
     }
-    async function chooseCommand(a: any, backTo: string): Promise<any> {
+    async function chooseCommand(a: any, backTo: string, again: boolean): Promise<any> {
       const last = lastOf(a);
       let start = last.undone ? last.command : 0; // a new round starts at Attack
       last.undone = false;
@@ -803,12 +887,16 @@ export const Battle: any = {
           titleHtml: esc(a.name) + (backTo
             ? '<span class="cmd-back" data-cancel title="Change what ' + esc(backTo).replace(/"/g, "&quot;") + ' does">' +
               inputPromptGlyph("cancel") + " " + esc(backTo) + "</span>"
-            : ""),
+            : again
+              ? '<span class="cmd-back" data-also title="Everyone does what they did last round">' + inputPromptGlyph("dash") + " Same again</span>"
+              : ""),
+          also: again ? { key: "dash", answer: -2 } : null,
           className: "cmdwin battledock",
           cols: 2,
           start,
           cancellable: !!backTo,
         });
+        if (i === -2) return "again";
         if (i < 0) return null;
         start = last.command = i;
         if (i === 0) {
@@ -872,327 +960,190 @@ export const Battle: any = {
       }
     }
 
-    function enemyAction(en: any): any {
-      const raw =
-        en.d.actions && en.d.actions.length
-          ? en.d.actions
-          : [{ skillId: 0, weight: 1 }];
-      // M3·B: rows whose skill the enemy can't use right now — sealed by a
-      // state's trait, or TP-short — drop out. Native rows always pass.
-      const canUse = (a2: any) => {
-        if (!a2.skillId) return true;
-        const s = RA.byId(proj.skills, a2.skillId);
-        if (!s) return true;
-        if (tpActive && tpOf(en) < (Number(s.tpCost) || 0)) return false;
-        const carrier = effCarrier(en);
-        if (!(carrier.traits || []).length) return true;
-        if (RA.traitsOf(carrier, "skill", "seal:" + s.id).length) return false;
-        const gate = String(s.stype || s.type || "");
-        if (gate && RA.traitsOf(carrier, "skill", "sealType:" + gate).length)
-          return false;
-        return true;
-      };
-      const usable = raw.filter(canUse);
-      const all = usable.length ? usable : [{ skillId: 0, weight: 1 }];
-      // Phase 5: condition-weighted AI — rows whose cond fails drop out of
-      // the roll; rows without a cond are always valid (pre-Phase-5 data
-      // picks identically). Nothing valid ⇒ basic attack.
-      const valid = validEnemyActions(all, {
-        turn: turnNumber,
-        hpPct: (en.hp / Math.max(1, en.d.stats.mhp)) * 100,
-        states: statesOf(en).map((st: any) => Number(st.id) || 0),
-        rng: rndf,
-        // M3·C condition refinements (MZ types 3/5/6) — computed draw-free.
-        mpPct: (enemyMp(en) / Math.max(1, bStat(en, "mmp"))) * 100,
-        partyLevel: party.reduce((m: any, a: any) => Math.max(m, a.level || 1), 1),
-        switches: G.switches,
-      });
-      const acts = valid.length ? valid : [{ skillId: 0, weight: 1 }];
-      const total = acts.reduce((s: any, a2: any) => s + (a2.weight || 1), 0);
-      let roll = rndf() * total;
-      let chosen = acts[0];
-      for (const a2 of acts) {
-        roll -= a2.weight || 1;
-        if (roll <= 0) {
-          chosen = a2;
-          break;
-        }
-      }
-      const skill = chosen.skillId
-        ? RA.byId(proj.skills, chosen.skillId)
-        : null;
-      return { type: skill ? "skill" : "attack", skill, enemy: en };
-    }
+    const enemyAction = (en: any): any => foeTurns.choose(en); // ./enemy-turn.ts
 
-    async function dealToEnemy(en: any, dmg: any, idx: any, kind?: any) {
+    /** An enemy loses HP. Answers with the damage that got through its barriers.
+     *  `words` adds what else there is to say, above the number. */
+    async function dealToEnemy(en: any, dmg: any, idx: any, kind?: any, words?: (took: number) => void): Promise<number> {
       const target = sprs[idx];
       const wasAlive = en.alive;
-      en.hp -= dmg;
-      flash(idx);
+      const took = states.lose(en, dmg);
+      if (took > 0) flash(idx, kind === "crit" || took >= foeFull(en) / 3);
       burst(target, kind || "hit", {
         color: kind === "poison" ? "#a050d8" : null,
       });
-      floatText(target, "-" + dmg, kind === "crit" ? "crit" : "damage");
+      floatText(target, took > 0 ? "-" + took : "NO DAMAGE", took > 0 ? (kind === "crit" ? "crit" : "damage") : "state");
+      if (words) words(took);
       if (en.hp <= 0) {
         en.hp = 0;
         en.alive = false;
       }
+      const falls = wasAlive && !en.alive, boss = falls && en.d.boss;
+      if (boss) target.classList.add("falling"); // stays in sight a little longer
       refreshEnemies();
-      if (wasAlive && !en.alive) {
+      if (falls) {
         onEnemyKilled(en.d.id);
+        if (boss) await bossFalls(target, idx);
         sysSe("enemydown");
         burst(target, "death", { count: 22, radius: 62, duration: 900 });
         fx.effect("vanish", target);
         floatText(target, "DEFEATED", "death");
       }
+      return took;
     }
-    function actorDef(a: any) {
-      return bStat(a, "def");
+    /** A boss doesn't just vanish: the ground shakes a few times first. */
+    async function bossFalls(target: any, idx: number): Promise<void> {
+      for (let n = 0; n < 4; n++) {
+        await pause(300);
+        burst(target, n % 2 ? "death" : "crit", { count: 16, radius: 50 + n * 22, duration: 800 });
+        Sfx.play("explosion");
+        battleShake();
+        flash(idx, true);
+      }
+      await pause(300);
+      target.classList.remove("falling");
     }
 
-    // ---- states (poison / stun / regen…) ----
-    const stateDef = (id: any) => RA.byId(proj.states || [], id);
-    const statesOf = (b: any) => {
-      const list = b.states || (b.states = []);
-      // M3·B: normalize stray numeric entries (pre-fix Change State saves)
-      // into the {id, turns} shape the battle has always used.
-      for (let i = 0; i < list.length; i++) {
-        if (typeof list[i] === "number") {
-          const d = stateDef(list[i]);
-          list[i] = { id: list[i], turns: Math.max(1, (d && d.maxTurns) || 3) };
-        }
-      }
-      return list;
-    };
+    // ---- states (the rules are in battle-states.ts, shared with online battles) ----
     const isEnemy = (b: any) => !!b.d;
     const nameOf = (b: any) => (isEnemy(b) ? foeName(b) : b.name);
-    // Buff-aware since M3·B (bStat == the classic read when no buffs exist).
-    const maxHpOf = (b: any) => bStat(b, "mhp");
     const aliveB = (b: any) => (isEnemy(b) ? b.alive : b.hp > 0);
-    function cannotAct(b: any) {
-      return statesOf(b).some((st: any) => {
-        const d = stateDef(st.id);
-        return d && d.restrict === "act";
-      });
-    }
+    /** What pointing at a state says: its name, and what it does. */
+    const stateTip = (d: any) => esc(d.name + ": " + stateText(d)).replace(/"/g, "&quot;");
+    const turnsLeft = (st: any, d: any) => (d.showTurns ? '<i class="state-turns">' + Math.max(1, st.turns | 0) + "</i>" : "");
     function stateTagsHtml(b: any) {
       return statesOf(b)
         .map((st: any) => {
           const d = stateDef(st.id);
           return d
-            ? ' <span class="state-tag" style="color:' +
-                esc(d.color || "#e8e8f4") +
-                '">' +
-                esc(d.name) +
-                "</span>"
+            ? ' <span class="state-tag" style="color:' + esc(d.color || "#e8e8f4") + '" title="' + stateTip(d) + '">' +
+                esc(d.name) + turnsLeft(st, d) + "</span>"
             : "";
+        })
+        .join("") + buffTagsHtml(b);
+    }
+    /** Stats that are up or down right now: ATK▲, with a second arrow for twice. */
+    function buffTagsHtml(b: any) {
+      return Object.entries(b.buffs || {})
+        .filter(([, f]: any) => f && f.level)
+        .map(([stat, f]: any) => {
+          const up = f.level > 0, turns = Math.max(1, f.turns | 0), name = esc(stat.toUpperCase());
+          return '<span class="buff-tag ' + (up ? "up" : "down") + '" title="' + name + (up ? " raised, " : " lowered, ") +
+            turns + (turns === 1 ? " turn left" : " turns left") + '">' + name + (up ? "▲" : "▼").repeat(Math.min(2, Math.abs(f.level))) + "</span>";
         })
         .join("");
     }
     /** The same states as small icons, for the crowded party strip. */
     function stateIconsHtml(b: any) {
-      return statesOf(b)
+      const guard = guards.has(b) ? '<span class="state-chip" style="border-color:#9ab8f0" title="On guard: takes less damage">' + Assets.iconHtml(23) + "</span>" : "";
+      return guard + statesOf(b)
         .map((st: any) => {
           const d = stateDef(st.id);
           return d
-            ? '<span class="state-chip" style="border-color:' + esc(d.color || "#e8e8f4") +
-                '" title="' + esc(d.name) + '">' +
-                (d.icon == null ? esc(String(d.name).charAt(0)) : Assets.iconHtml(d.icon)) + "</span>"
+            ? '<span class="state-chip" style="border-color:' + esc(d.color || "#e8e8f4") + '" title="' + stateTip(d) + '">' +
+                (d.icon == null ? esc(String(d.name).charAt(0)) : Assets.iconHtml(d.icon)) + turnsLeft(st, d) + "</span>"
             : "";
         })
-        .join("");
+        .join("") + buffTagsHtml(b);
     }
-    /** Does any state on this fighter lift them off the ground (Float)? */
-    const isFloating = (b: any) =>
-      statesOf(b).some((st: any) => (stateDef(st.id) || {}).motion === "float");
-    /** Stunned, frozen, asleep: stand still, in a glow of the state's color. */
-    function markHeld(el: any, b: any) {
-      const held = aliveB(b) && statesOf(b).map((st: any) => stateDef(st.id)).find((d: any) => d && d.restrict === "act");
-      el.classList.toggle("held", !!held);
-      if (held) el.style.setProperty("--held", held.color || "#e8e8f4");
+    /** How a fighter looks under their states: floating, tiny, made of stone... Those
+     *  who can't act stand still in a glow of the state's color. */
+    function dressStates(node: any, b: any) {
+      const defs = states.defsOf(b), up = aliveB(b);
+      for (const { v } of STATE_LOOKS)
+        if (v) {
+          const by = up && defs.find((d: any) => d.motion === v);
+          node.classList.toggle(v === "float" ? "floating" : "look-" + v, !!by);
+          if (by && v === "glow") node.style.setProperty("--glow", by.color || "#e8e8f4");
+        }
+      const held = up && states.cannotAct(b) && states.heldBy(b);
+      node.classList.toggle("held", !!held);
+      if (held) node.style.setProperty("--held", held.color || "#e8e8f4");
     }
     function refreshStates() {
       enemies.forEach((en: any, i: any) => {
-        sprs[i].classList.toggle("floating", isFloating(en));
-        markHeld(sprs[i], en);
-        const slot = sprs[i].querySelector(".battler-states");
+        dressStates(sprs[i], en);
+        const slot = isBoss(en) && bossRows.get(en) ? bossRows.get(en).children[1] : sprs[i].querySelector(".battler-states");
         if (slot) slot.innerHTML = stateTagsHtml(en);
       });
       actorSprs.forEach((w: any, i: any) => {
         const a = G.party[i],
           slot = w.querySelector(".battler-states");
-        if (a) w.classList.toggle("floating", isFloating(a));
-        if (a) markHeld(w, a);
+        if (a) dressStates(w, a);
         if (a && slot) slot.innerHTML = stateTagsHtml(a);
       });
       refreshParty();
     }
-    async function addStateTo(b: any, stateId: any) {
-      const d = stateDef(stateId);
-      if (!d || !aliveB(b)) return;
-      // State Resist (M3·B trait 14): full immunity, no roll consumed.
-      if (effHas(b, "state", "resist:" + stateId)) {
-        floatText(battlerElement(b), "IMMUNE", "state");
-        await say(nameOf(b) + " resists " + d.name + "!", 550);
-        return;
+    /** A hero loses HP. Answers with the damage that got through their barriers. */
+    function hurtActor(a: any, dmg: number, look: any = {}): number {
+      const took = states.lose(a, dmg), at = actorElement(a);
+      if (took > 0) actorFlash(a);
+      if (look.burst !== false) burst(at, look.burst || "hit", { color: look.color });
+      floatText(at, took > 0 ? "-" + took : "NO DAMAGE", took > 0 ? look.kind || "damage" : "state");
+      if (a.hp <= 0) {
+        burst(at, "death", { count: 20, radius: 55 });
+        floatText(at, "FALLEN", "death");
+        sysSe("allydown");
       }
-      const min = Math.max(1, d.minTurns || 1);
-      const max = Math.max(min, d.maxTurns || min);
-      const turns = min + rnd(max - min + 1);
-      const list = statesOf(b);
-      const ex = list.find((st: any) => st.id === stateId);
-      if (ex) ex.turns = Math.max(ex.turns, turns);
-      else list.push({ id: stateId, turns });
-      burst(battlerElement(b), stateId === 1 ? "poison" : "status", {
-        color: d.color,
-      });
-      floatText(battlerElement(b), d.name.toUpperCase(), "state");
-      refreshStates();
-      await say(nameOf(b) + (d.motion === "float" ? " floats off the ground!" : " is afflicted by " + d.name + "!"), 600);
-      // M3·B state timing: a restricting state sheds flagged states.
-      if (d.restrict === "act") {
-        for (const st of list.slice()) {
-          const sd = stateDef(st.id);
-          if (sd && sd.removeByRestriction && st.id !== stateId)
-            await removeStateFrom(b, st.id);
-        }
-      }
+      refreshParty();
+      const row = took > 0 && partyArea.children[G.party.indexOf(a)];
+      if (row) row.classList.add("struck");
+      return took;
     }
-    async function removeStateFrom(b: any, stateId: any) {
-      const d = stateDef(stateId);
-      const list = statesOf(b);
-      const i = list.findIndex((st: any) => st.id === stateId);
-      if (i < 0) return;
-      list.splice(i, 1);
-      burst(battlerElement(b), "heal", { color: d && d.color, count: 8 });
-      refreshStates();
-      if (d) await say(nameOf(b) + " is cured of " + d.name + ".", 600);
+    const takes = (b: any, dmg: number) => nameOf(b) + (dmg > 0 ? " takes " + dmg + "!" : " takes no damage!");
+    const states = createBattleStates({
+      proj, rnd, rndf, isEnemy, say,
+      alive: aliveB,
+      name: nameOf,
+      everyone: () => [...livingP(), ...livingE()],
+      friends: (b) => (isEnemy(b) ? livingE() : livingP()),
+      carrier: effCarrier,
+      stat: bStat,
+      clampVitals: clampVitalsB,
+      async hurt(b, amount, look = {}) {
+        if (isEnemy(b)) return dealToEnemy(b, amount, b.i, look.kind || "hit");
+        return hurtActor(b, amount, { burst: look.kind || "hit", color: look.color });
+      },
+      heal(b, amount, color) {
+        b.hp = Math.min(bStat(b, "mhp"), b.hp + amount);
+        refreshBars();
+        burst(battlerElement(b), "heal", { color });
+        floatText(battlerElement(b), "+" + amount, "heal");
+        refreshParty();
+      },
+      addMp(b, amount) {
+        b.mp = clamp((isEnemy(b) ? enemyMp(b) : b.mp) + amount, 0, bStat(b, "mmp"));
+        refreshParty();
+      },
+      addTp: gainTpTo,
+      landed(b, d) {
+        const at = battlerElement(b);
+        if (d.effect && EFFECTS[d.effect]) fx.effect(d.effect, at, { color: d.color, scale: 0.8 });
+        burst(at, d.id === 1 ? "poison" : "status", { color: d.color });
+        floatText(at, d.name.toUpperCase(), "state");
+      },
+      left(b, d) {
+        burst(battlerElement(b), "heal", { color: d && d.color, count: 8 });
+      },
+      ticked(b, d) {
+        const key = d.element ? effectForSkill({ type: "magic", element: d.element }) : d.id === 1 ? "poison" : "";
+        if (key && key !== "magic") fx.effect(key, battlerElement(b), { scale: 0.75, duration: 1000 });
+      },
+      note: (b, text) => floatText(battlerElement(b), text, "state"),
+      refresh: refreshStates,
+    });
+    const { stateDef, statesOf, cannotAct, addStateTo, removeStateFrom, applySkillState, applyAttackStates } = states;
+    async function tickStates(): Promise<void> {
+      await states.tickStates();
+      await foeTurns.lastActs();
     }
-    // roll a skill's state effect against a target
-    async function applySkillState(skill: any, target: any, user?: any) {
-      if (!skill || !skill.stateId || !aliveB(target)) return;
-      if (skill.stateOp === "remove") {
-        await removeStateFrom(target, skill.stateId);
-        return;
-      }
-      let chance = skill.stateChance == null ? 100 : skill.stateChance;
-      // M3·B: the state-rate read runs over the effective carrier, so enemy
-      // records and state-carried traits count too (native: same value).
-      chance *= effRate(target, "state", String(skill.stateId), 1);
-      // Luck (post-1.1): ×1 exactly when neither side has Luck — the roll
-      // below always happened for stateId skills, so no draw is added.
-      if (user) chance *= lukEffectRate(lukOf(user), lukOf(target));
-      if (rnd(100) < chance) await addStateTo(target, skill.stateId);
-    }
-    // end-of-round damage/regen ticks and turn-count expiry
-    async function tickStates() {
-      for (const b of [...livingP(), ...livingE()]) {
-        for (const st of statesOf(b).slice()) {
-          const d = stateDef(st.id);
-          const list = statesOf(b);
-          if (!d) {
-            // Guard the index: this loop awaits (the log lines below), and a
-            // parallel event that cures a state mid-await makes indexOf return
-            // -1 — splice(-1, 1) would delete the LAST state instead, silently
-            // removing an unrelated, still-active one.
-            const gone = list.indexOf(st);
-            if (gone >= 0) list.splice(gone, 1);
-            continue;
-          }
-          if (d.hpTurn && aliveB(b)) {
-            let amt = Math.max(
-              1,
-              Math.floor((maxHpOf(b) * Math.abs(d.hpTurn)) / 100),
-            );
-            if (d.hpTurn < 0) {
-              if (d.id === 1) fx.effect("poison", battlerElement(b), { scale: 0.75, duration: 1000 });
-              if (isEnemy(b))
-                await dealToEnemy(b, amt, b.i, d.id === 1 ? "poison" : "hit");
-              else {
-                const tickElement = d.id === 1 ? "poison" : "magic";
-                amt = Math.max(
-                  1,
-                  Math.floor(amt * actorIncomingRate(b, tickElement, false)),
-                );
-                b.hp = Math.max(0, b.hp - amt);
-                actorFlash(b);
-                burst(battlerElement(b), d.id === 1 ? "poison" : "hit", {
-                  color: d.color,
-                });
-                floatText(battlerElement(b), "-" + amt, "damage");
-              }
-              await say(
-                nameOf(b) + " takes " + amt + " damage from " + d.name + "!",
-                550,
-              );
-              if (isEnemy(b) && !b.alive)
-                await say(foeName(b) + " is defeated!", 450);
-              if (!isEnemy(b) && b.hp <= 0)
-                await say(b.name + " falls!", 500);
-            } else {
-              b.hp = Math.min(maxHpOf(b), b.hp + amt);
-              burst(battlerElement(b), "heal", { color: d.color });
-              floatText(battlerElement(b), "+" + amt, "heal");
-              await say(
-                nameOf(b) + " recovers " + amt + " HP from " + d.name + "!",
-                550,
-              );
-            }
-            refreshParty();
-            refreshEnemies();
-          }
-          st.turns--;
-          if (st.turns <= 0) {
-            const at = list.indexOf(st);
-            if (at < 0) continue; // already cured mid-await: nothing to remove, nothing to announce
-            list.splice(at, 1);
-            await say(nameOf(b) + "'s " + d.name + " wore off.", 500);
-          }
-        }
-      }
-      // ---- M3·B round-end effects: trait regen, TP regen, buff expiry ----
-      // All gated on the trait/buff existing — native rounds are untouched.
-      for (const b of [...livingP(), ...livingE()]) {
-        if (!aliveB(b)) continue;
-        const hr = effSum(b, "special", "hpRegen");
-        if (hr) {
-          const amt = Math.max(1, Math.floor((maxHpOf(b) * Math.abs(hr)) / 100));
-          if (hr > 0) {
-            b.hp = Math.min(maxHpOf(b), b.hp + amt);
-            floatText(battlerElement(b), "+" + amt, "heal");
-            await say(nameOf(b) + " recovers " + amt + " HP.", 500);
-          } else {
-            b.hp = Math.max(0, b.hp - amt);
-            floatText(battlerElement(b), "-" + amt, "damage");
-            if (isEnemy(b) && b.hp <= 0) { b.alive = false; onEnemyKilled(b.d.id); }
-            await say(nameOf(b) + " takes " + amt + " damage.", 500);
-          }
-          refreshParty();
-          refreshEnemies();
-        }
-        const mr = effSum(b, "special", "mpRegen");
-        if (mr) {
-          const mmp = bStat(b, "mmp");
-          const amt = Math.floor((mmp * mr) / 100);
-          if (amt) {
-            if (isEnemy(b)) b.mp = clamp(enemyMp(b) + amt, 0, mmp);
-            else b.mp = clamp(b.mp + amt, 0, mmp);
-            refreshParty();
-          }
-        }
-        if (tpActive) {
-          const tr = effSum(b, "special", "tpRegen");
-          if (tr) gainTpTo(b, tr);
-        }
-        if (b.buffs) {
-          for (const stat of tickBuffDurations(b.buffs)) {
-            clampVitalsB(b);
-            await say(nameOf(b) + "'s " + stat.toUpperCase() + " returns to normal.", 450);
-          }
-          refreshParty();
-        }
-      }
-      refreshStates();
+    /** The order of a fighter who doesn't get to choose, or null when they do. */
+    function heldOrder(b: any): any {
+      const held = states.heldBy(b);
+      if (!held) return null;
+      const order: any = { type: states.cannotAct(b) ? "stunned" : "wild" };
+      order[isEnemy(b) ? "enemy" : "actor"] = b;
+      return order;
     }
     // ---- side-view battler animations ----
     function actorFlash(a: any) {
@@ -1305,6 +1256,85 @@ export const Battle: any = {
     let escapePending = false;
     let abortPending = false;
     let escapeFails = 0; // MZ onEscapeFailure: +0.1 ratio per failed try
+    /** Timed battles: how somebody who joins later gets their turns. */
+    let lineUp: ((en: any) => void) | null = null;
+    // What enemies do (./enemy-turn.ts); this scene adds the pictures.
+    const foeTurns = createEnemyTurns({
+      proj, rnd, rndf, enemies, tpActive, states, variance, formulaBase, formulaCrit, substitute: substituteFor, physToHit, magicEvaded,
+      hitElements, afterHpDamage, heldOrder,
+      foes: livingE,
+      heroes: livingP,
+      turn: () => turnNumber,
+      switches: () => G.switches,
+      partyLevel: () => party.reduce((m: any, a: any) => Math.max(m, a.level || 1), 1),
+      guards: () => guards,
+      carrier: effCarrier,
+      stat: bStat,
+      mp: (b) => (isEnemy(b) ? enemyMp(b) : b.mp),
+      tp: tpOf,
+      elementRate: elementRateVs,
+      dmgRate: dmgRateVs,
+      guardFactor: guardFactorE,
+      guarding: isGuardingB,
+      skillExtras: applySkillExtras,
+      hurtHero: (t, dmg, _by, skill) =>
+        hurtActor(t, dmg, {
+          burst: skill && animById(skill.animationId) ? false : skillKind(skill),
+          color: skill && skill.color,
+          kind: skill && skill.type === "phys" ? "crit" : "damage",
+        }),
+      hurtFoe: (en, dmg, skill) => dealToEnemy(en, dmg, en.i, skill ? skillKind(skill) : undefined),
+      commonEvent: (id) => new Interp(null).callCommonEvent(id),
+      say,
+      verb,
+      show: {
+        announce,
+        step: enemyStep,
+        float: (b, text, kind) => floatText(battlerElement(b), text, kind),
+        burst: (b, kind, look) => burst(battlerElement(b), kind, look || {}),
+        miss: () => sysSe("miss"),
+        hasAnimation: (skill) => !!animById(skill.animationId),
+        async animation(en, on, skill) {
+          const anim = animById(skill.animationId);
+          if (anim) await playBattleAnim(anim, sprs[en.i], on.map(battlerElement));
+          return !!anim;
+        },
+        spell: showSpell,
+        blow: showBlow,
+        landed(t, rate, critical) {
+          callOut(actorElement(t), rate, critical);
+          battleShake();
+        },
+        flash: actorFlash,
+        joined(en) {
+          const wrap = enemySprite(en);
+          if (sprs[en.i]) sprs[en.i].replaceWith(wrap);
+          else enemyArea.appendChild(wrap);
+          sprs[en.i] = wrap;
+          foeFull(en);
+          refreshNames();
+          placeFighters();
+          wrap.classList.add("joining");
+          refreshEnemies();
+          refreshStates();
+          Sfx.play("encounter");
+          if (lineUp) lineUp(en);
+        },
+        readying(en, on) {
+          sprs[en.i].classList.toggle("readying", on);
+          if (on) {
+            floatText(sprs[en.i], "!", "weak");
+            fx.effect("cast", sprs[en.i], { color: "#ffb040" });
+            Sfx.play("magic");
+          }
+        },
+        refresh() {
+          refreshEnemies();
+          refreshStates();
+        },
+      },
+    });
+    const refreshNames = () => enemies.forEach((e: any) => { sprs[e.i].querySelector(".enemy-name").textContent = foeName(e); });
     /** Any party member carries this party-ability trait (MZ trait 64 —
      *  dead members count, like Game_Party.partyAbility). */
     const partyAbility = (key: string) =>
@@ -1401,7 +1431,7 @@ export const Battle: any = {
                 skillBlocked(a, s)
               ),
             })),
-            canAct: !cannotAct(a),
+            canAct: !states.heldBy(a),
           })),
           allies: party
             .filter((b: any) => b.coopPid !== p.pid && b.hp > 0 && !b.coopGone)
@@ -1424,8 +1454,9 @@ export const Battle: any = {
         for (let i = 0; i < theirs.length; i++) {
           const a = theirs[i];
           if (a.hp <= 0 || a.coopGone) continue;
-          if (cannotAct(a)) {
-            cmds.push({ type: "stunned", actor: a });
+          const held = heldOrder(a);
+          if (held) {
+            cmds.push(held);
             continue;
           }
           const resolved = resolveCoopCmd(a, list[i]);
@@ -1550,7 +1581,7 @@ export const Battle: any = {
     async function attackInstead(c: any, why: string): Promise<void> {
       if (c.forced) return;
       await say(why + " " + c.actor.name + " attacks instead!", 700);
-      await resolveAction({ type: "attack", actor: c.actor, target: foeToHit(enemies, lastOf(c.actor).foe) });
+      await obey({ type: "attack", actor: c.actor, target: foeToHit(enemies, lastOf(c.actor).foe) });
     }
     /** Pay for a skill. False when the hero can't (any more). */
     function payFor(c: any): boolean {
@@ -1564,24 +1595,73 @@ export const Battle: any = {
       return true;
     }
     const cantPay = (c: any) => c.actor.name + " is too worn out for " + c.skill.name + ".";
+    /** Could this hero still do what they did last round? */
+    function canRepeat(c: any): boolean {
+      if (c.type === "item") return itemsLeft(c.item) > 0;
+      if (c.type !== "skill") return true;
+      const a = c.actor;
+      return learnedSkills(a).includes(c.skill) && !skillBlocked(a, c.skill) && a.mp >= skillMpCost(a, c.skill) &&
+        (!tpActive || tpOf(a) >= (Number(c.skill.tpCost) || 0));
+    }
     // ---- one command's resolution, extracted VERBATIM from the Phase 1
     // round loop (outer continue/break became return) so turn, ATB, and CTB
     // modes share damage math, states, FX, and animations exactly ----
     async function resolveAction(c: any): Promise<void> {
       await carryOut(c);
+      await foeTurns.lastActs();
       // Let what is still burning die down before the next one acts.
       await pause(Math.min(700, fx.remaining() * 0.7));
     }
     async function carryOut(c: any): Promise<void> {
-          if (c.actor && c.actor.hp <= 0) return;
-          if (c.enemy && !c.enemy.alive) return;
+      if (c.actor && c.actor.hp <= 0) return;
+      if (c.enemy && !c.enemy.alive) return;
+      const b = c.actor || c.enemy;
+      // A state may take this turn away, also one that landed after the order was
+      // given. (An event that forces a hero to act gets its way.)
+      const held = c.actor && c.forced ? null : states.holdNow(b);
+      if (c.type === "stunned" || (held && held.hold === "act")) {
+        guards.delete(b);
+        await say(stateLine(held && held.state, "held", nameOf(b)), 500);
+        return;
+      }
+      if (held && !c.forced) return goWild(b, held);
+      if (c.type === "wild") c = { ...c, type: "attack", target: c.actor ? foeToHit(enemies, null) : null }; // came round in time
+      await obey(c);
+    }
+    /** A fighter who doesn't choose for themselves attacks somebody. */
+    async function goWild(b: any, held: any): Promise<void> {
+      guards.delete(b);
+      const foes = isEnemy(b) ? livingP() : livingE();
+      const friends = (isEnemy(b) ? livingE() : livingP()).filter((m: any) => m !== b);
+      const on = wildTarget(held.hold, foes, friends, rndf);
+      await say(stateLine(held.state, "held", nameOf(b)), 500);
+      if (!on) return;
+      if (friends.includes(on)) return strikeFriend(b, on);
+      await obey(isEnemy(b) ? { type: "attack", enemy: b, target: on } : { type: "attack", actor: b, target: on });
+    }
+    /** A plain blow against somebody on the same side. */
+    async function strikeFriend(by: any, on: any): Promise<void> {
+      announce(by, null);
+      if (physToHit(by, on) !== "hit") {
+        floatText(battlerElement(on), "MISS", "state");
+        sysSe("miss");
+        await say(nameOf(by) + "'s attack misses " + nameOf(on) + "!", 550);
+        return;
+      }
+      const rate = elementRateVs(by, on, null) *
+        (isEnemy(on) ? dmgRateVs(on, null) * guardFactorE(on) : actorIncomingRate(on, "physical", isGuardingB(on), "phys"));
+      const dmg = scaleDamage(variance(bStat(by, "atk") * 2 - bStat(on, "def") * 1.2), rate);
+      await showBlow(by, on, null, false);
+      const took = isEnemy(on) ? await dealToEnemy(on, dmg, on.i) : hurtActor(on, dmg);
+      await say(nameOf(by) + " attacks — " + takes(on, took), 550);
+      await afterHpDamage(on, took, hitElements(by, null));
+      if (!aliveB(on)) await say(nameOf(on) + (isEnemy(on) ? " is defeated!" : " falls!"), 450);
+    }
+    /** Do what was ordered. */
+    async function obey(c: any): Promise<void> {
           if (c.actor) {
             // ---------- party side ----------
             const a = c.actor;
-            if (c.type === "stunned") {
-              await say(a.name + " can't move!", 500);
-              return;
-            }
             if (c.type === "guard") {
               burst(actorElement(a), "status", {
                 color: "#9ab8f0",
@@ -1637,10 +1717,7 @@ export const Battle: any = {
                     ? " — " + c.target.name + " is revived!"
                     : " on " + c.target.name + "!"),
               );
-              if (used.stateRemoved)
-                await say(c.target.name + " is cured of " + used.stateRemoved + ".", 550);
-              if (used.stateAdded)
-                await say(c.target.name + " is afflicted by " + used.stateAdded + "!", 550);
+              if (used.said) await say(used.said, 550);
               // M3·C: an escape item (MZ effect 41) — the party slips away.
               if (c.item.escapeBattle) escapePending = true;
               return;
@@ -1671,7 +1748,7 @@ export const Battle: any = {
                 const rows: any[] = RA.traitsOf(effCarrier(a), "special", "attackSkill");
                 if (rows.length) {
                   const s = RA.byId(proj.skills, Number(rows[rows.length - 1].value) || 0);
-                  if (s && s.type !== "heal" && s.scope !== "ally" && s.scope !== "allies")
+                  if (s && s.type !== "heal" && !ownSide(s))
                     skill = s;
                 }
               }
@@ -1699,7 +1776,10 @@ export const Battle: any = {
               // Attack Times+ (M3·B, 34): extra basic-attack strikes.
               if (c.type === "attack")
                 hits += Math.max(0, Math.floor(effSum(a, "special", "attackTimes") / 100));
+              let blows = 0, total = 0; // a combo is counted as it goes
               for (let t of targets) {
+                if (everyone) blows = total = 0;
+                if (a.hp <= 0) break; // a counterattack or thorns got them
                 // M3·C substitute: a healthy enemy with the trait shields a
                 // dying one (deterministic; native troops carry no flag).
                 const sub = substituteFor(t, livingE());
@@ -1715,16 +1795,10 @@ export const Battle: any = {
                   if (cnt > 0 && rndf() < cnt / 100) {
                     await say(foeName(t) + " counters " + a.name + "'s attack!", 600);
                     let cdmg = variance(bStat(t, "atk") * 2 - bStat(a, "def") * 1.2);
-                    cdmg = Math.max(
-                      1,
-                      Math.floor(cdmg * actorIncomingRate(a, "physical", isGuardingB(a), "phys")),
-                    );
-                    a.hp = Math.max(0, a.hp - cdmg);
-                    actorFlash(a);
-                    floatText(actorElement(a), "-" + cdmg, "damage");
-                    refreshParty();
-                    await say(a.name + " takes " + cdmg + "!", 550);
-                    await afterHpDamage(a, cdmg);
+                    cdmg = scaleDamage(cdmg, actorIncomingRate(a, "physical", isGuardingB(a), "phys"));
+                    cdmg = hurtActor(a, cdmg, { burst: false });
+                    await say(takes(a, cdmg), 550);
+                    await afterHpDamage(a, cdmg, hitElements(t, null));
                     if (a.hp <= 0) await say(a.name + " falls!", 500);
                     continue;
                   }
@@ -1747,19 +1821,16 @@ export const Battle: any = {
                         : variance(
                             (Number(skill.power) || 0) + bStat(a, "mat") * 2 - bStat(a, "mdf") * 1.5,
                           );
-                    a.hp = Math.max(0, a.hp - rdmg);
-                    actorFlash(a);
-                    floatText(actorElement(a), "-" + rdmg, "damage");
-                    refreshParty();
-                    await say(a.name + " takes " + rdmg + "!", 550);
-                    await afterHpDamage(a, rdmg);
+                    const took = hurtActor(a, rdmg, { burst: false });
+                    await say(takes(a, took), 550);
+                    await afterHpDamage(a, took, hitElements(a, skill));
                     if (a.hp <= 0) await say(a.name + " falls!", 500);
                     continue;
                   }
                 }
                 let landed = false;
                 let left = hits;
-                while (left > 0 && foeStanding(t)) {
+                while (left > 0 && foeStanding(t) && a.hp > 0) {
                   left--;
                   // M3·A: physical actions can miss/evade when hit/evade
                   // traits exist (Atlas-native: no traits → no roll → always
@@ -1835,7 +1906,7 @@ export const Battle: any = {
                     // the structured path too (×1 without a trait carrier).
                     const mult =
                       elementRateVs(a, t, skill) * dmgRateVs(t, skill) * guardFactorE(t);
-                    if (mult !== 1) dmg = Math.max(1, Math.floor(dmg * mult));
+                    if (mult !== 1) dmg = scaleDamage(dmg, mult);
                     if (!skill || skill.type === "phys")
                       dmg = applyRowScale(dmg, rowDealtScale(rowOf(a)));
                   }
@@ -1870,27 +1941,28 @@ export const Battle: any = {
                     );
                     continue;
                   }
+                  // Hit with what it feeds on, it heals instead.
+                  if (await states.drinksIn(t, dmg, hitElements(a, skill))) {
+                    landed = false;
+                    continue;
+                  }
                   // HP drain (MZ type 5): the attacker absorbs what was dealt
                   // (clamped to the HP the target actually had — MZ rule).
-                  const drained =
-                    dtype === "hpDrain" ? Math.min(t.hp, dmg) : 0;
-                  await dealToEnemy(
+                  const had = t.hp;
+                  dmg = await dealToEnemy(
                     t,
                     dmg,
                     t.i,
                     critical ? "crit" : skillKind(skill),
+                    (took) => {
+                      callOut(sprs[t.i], elementRateVs(a, t, skill), !!critical);
+                      total += took;
+                      if (++blows > 1) floatText(sprs[t.i], blows + " HITS  " + total, "combo");
+                    },
                   );
-                  await say(
-                    a.name +
-                      (skill ? verb(skill) + skill.name : " attacks") +
-                      " — " +
-                      foeName(t) +
-                      " takes " +
-                      dmg +
-                      "!",
-                    550,
-                  );
-                  await afterHpDamage(t, dmg);
+                  const drained = dtype === "hpDrain" ? Math.min(had, dmg) : 0;
+                  await say(a.name + (skill ? verb(skill) + skill.name : " attacks") + " — " + takes(t, dmg), 550);
+                  await afterHpDamage(t, dmg, hitElements(a, skill));
                   if (drained > 0 && a.hp > 0) {
                     a.hp = clamp(a.hp + drained, 0, bStat(a, "mhp"));
                     floatText(actorElement(a), "+" + drained, "heal");
@@ -1898,6 +1970,7 @@ export const Battle: any = {
                     await say(a.name + " absorbs " + drained + " HP!", 450);
                   }
                   if (!t.alive) await say(foeName(t) + " is defeated!", 450);
+                  if (!skill || skill.type === "phys") await states.afterBlow(a, t, Math.min(had, dmg));
                 }
                 if (landed) {
                   await applySkillState(skill, t, a);
@@ -1919,8 +1992,9 @@ export const Battle: any = {
               }
             } else if (
               c.type === "skill" &&
-              (c.skill.scope === "ally" || c.skill.scope === "allies")
+              ownSide(c.skill)
             ) {
+              if (c.skill.scope === "self") c.target = a;
               if (c.skill.scope === "ally") c.target = await helpAgain(a, c.target, !!c.skill.revive);
               const helpsNobody = c.skill.scope === "ally"
                 ? !c.target
@@ -2035,325 +2109,7 @@ export const Battle: any = {
               }
             }
           } else {
-            // ---------- enemy side ----------
-            const en = c.enemy;
-            if (cannotAct(en)) {
-              await say(foeName(en) + " can't move!", 500);
-              return;
-            }
-            // M3·B: TP cost for the enemy's skill (validity checked at pick;
-            // forced actions skip it — MZ, M3·C).
-            if (tpActive && c.skill && !c.forced) {
-              const tc = Number(c.skill.tpCost) || 0;
-              if (tc) en.tp = Math.max(0, tpOf(en) - tc);
-            }
-            // M3·C: an enemy escape-effect skill (MZ effect 41) — THAT enemy
-            // flees: no rewards from it, battle continues (or ends as a win
-            // when nobody visible is left, exactly MZ's appeared-members rule).
-            if (c.skill && c.skill.escapeBattle) {
-              enemyStep(en);
-              en.escaped = true;
-              floatText(sprs[en.i], "FLED", "state");
-              refreshEnemies();
-              await say(foeName(en) + " uses " + c.skill.name + " and slips away!", 650);
-              return;
-            }
-            if (c.skill && c.skill.type === "heal") {
-              // The Actions editor offers every skill, so heal-type ones must
-              // work here too: heal the most-wounded living troop member (self
-              // included), with the formula the editor documents (power + 1.2·MAT).
-              let ally = en;
-              for (const e2 of livingE()) {
-                if (
-                  e2.hp / Math.max(1, e2.d.stats.mhp) <
-                  ally.hp / Math.max(1, ally.d.stats.mhp)
-                )
-                  ally = e2;
-              }
-              const healAnim = animById(c.skill.animationId);
-              announce(en, c.skill);
-              if (healAnim) enemyStep(en);
-              // M3·A: enemy formula heals run the MZ pipeline too (flat power
-              // and %-of-max stack on top, as on the party side).
-              const fBase = formulaBase(c.skill, en, ally);
-              let amount =
-                fBase != null
-                  ? mzDamageValue({
-                      base: fBase,
-                      elementRate: 1,
-                      critical: formulaCrit(c.skill, en, ally),
-                      variance: Number(c.skill.variance) || 0,
-                      guarding: false,
-                      dmgRate: effRate(ally, "special", "recovery", 1),
-                      randomInt: rnd,
-                    }) + (Number(c.skill.power) || 0)
-                  : variance(
-                      (Number(c.skill.power) || 0) + bStat(en, "mat") * 1.2,
-                    );
-              if (fBase == null) {
-                const rec = effRate(ally, "special", "recovery", 1);
-                if (rec !== 1) amount = Math.max(0, Math.floor(amount * rec));
-              }
-              if (c.skill.powerPct)
-                amount += Math.floor(
-                  (bStat(ally, "mhp") * c.skill.powerPct) / 100,
-                );
-              ally.hp = Math.min(bStat(ally, "mhp"), ally.hp + amount);
-              if (healAnim) {
-                await playBattleAnim(healAnim, sprs[en.i], [sprs[ally.i]]);
-              } else {
-                await showSpell(en, [ally], c.skill);
-                burst(sprs[ally.i], "heal", { color: c.skill.color, count: 14 });
-              }
-              floatText(sprs[ally.i], "+" + amount, "heal");
-              await say(
-                foeName(en) +
-                  verb(c.skill) +
-                  c.skill.name +
-                  " — " +
-                  foeName(ally) +
-                  " recovers " +
-                  amount +
-                  " HP!",
-                550,
-              );
-              await applySkillState(c.skill, ally, en);
-              await applySkillExtras(c.skill, ally, en);
-              return;
-            }
-            const pool = livingP();
-            if (!pool.length) return;
-            // M3·B: the Target Rate trait (tgr) weighs the pick — same
-            // single draw, classic 3:1 row weighting when no one carries it.
-            let t = pool[
-              weightedTargetIndex(pool, rndf(), (b: any) =>
-                effRate(b, "special", "targetRate", 1),
-              )
-            ];
-            // M3·C substitute: a healthy ally with the trait takes the hit
-            // for a dying one (deterministic; native parties never redirect).
-            const tSub = substituteFor(t, pool);
-            if (tSub) {
-              await say(tSub.name + " covers " + t.name + "!", 550);
-              t = tSub;
-            }
-            const enemyAnim = c.skill ? animById(c.skill.animationId) : null;
-            const spell = !!c.skill && c.skill.type !== "phys";
-            announce(en, c.skill);
-            if (enemyAnim || !spell) enemyStep(en);
-            // M3·B: an actor's counterattack (physical actions) or magic
-            // reflection preempts the enemy's hit — rolls gated on the trait.
-            if (!c.skill || c.skill.type === "phys") {
-              const cnt = effSum(t, "special", "counterAttack");
-              if (cnt > 0 && rndf() < cnt / 100) {
-                await say(t.name + " counters " + foeName(en) + "'s attack!", 600);
-                let cdmg = variance(bStat(t, "atk") * 2 - bStat(en, "def") * 1.2);
-                const mult =
-                  elementRateVs(t, en, null) *
-                  effRate(en, "special", "physDamage", 1) *
-                  guardFactorE(en);
-                if (mult !== 1) cdmg = Math.max(1, Math.floor(cdmg * mult));
-                await dealToEnemy(en, cdmg, en.i);
-                await say(foeName(en) + " takes " + cdmg + "!", 550);
-                await afterHpDamage(en, cdmg);
-                if (!en.alive) await say(foeName(en) + " is defeated!", 450);
-                return;
-              }
-            } else if (c.skill.type !== "heal") {
-              const mrf = effSum(t, "special", "magicReflect");
-              if (mrf > 0 && rndf() < mrf / 100) {
-                await say(t.name + " reflects " + c.skill.name + "!", 600);
-                const rBase = formulaBase(c.skill, en, en);
-                const rdmg =
-                  rBase != null
-                    ? mzDamageValue({
-                        base: rBase,
-                        elementRate: elementRateVs(en, en, c.skill),
-                        critical: false,
-                        variance: Number(c.skill.variance) || 0,
-                        guarding: isGuardingB(en),
-                        grd: effRate(en, "special", "guardEffect", 1),
-                        dmgRate: dmgRateVs(en, c.skill),
-                        randomInt: rnd,
-                      })
-                    : Math.max(
-                        1,
-                        variance(
-                          (Number(c.skill.power) || 0) +
-                            bStat(en, "mat") * 2 -
-                            bStat(en, "mdf") * 1.5,
-                        ),
-                      );
-                await dealToEnemy(en, rdmg, en.i, skillKind(c.skill));
-                await say(foeName(en) + " takes " + rdmg + "!", 550);
-                await afterHpDamage(en, rdmg);
-                if (!en.alive) await say(foeName(en) + " is defeated!", 450);
-                return;
-              }
-            }
-            // M3·A: the defender can evade physical actions when evadeChance
-            // traits exist (Atlas-native: no traits → no roll → never evades).
-            if (
-              (!c.skill || c.skill.type === "phys") &&
-              physToHit(en, t) !== "hit"
-            ) {
-              floatText(actorElement(t), "EVADED", "state");
-              sysSe("miss");
-              await say(
-                foeName(en) +
-                  (c.skill ? verb(c.skill) + c.skill.name : " attacks") +
-                  " — " +
-                  t.name +
-                  " evades!",
-                550,
-              );
-              return;
-            }
-            // Magic evade (M3·B mev) — gated on the actor's trait.
-            if (
-              c.skill &&
-              c.skill.type !== "phys" &&
-              c.skill.type !== "heal" &&
-              magicEvaded(t)
-            ) {
-              floatText(actorElement(t), "EVADED", "state");
-              sysSe("miss");
-              await say(
-                foeName(en) + verb(c.skill) + c.skill.name + " — " + t.name + " evades!",
-                550,
-              );
-              return;
-            }
-            let dmg;
-            let drainedE = 0;
-            let line = "";
-            if (c.skill && c.skill.type !== "heal") {
-              const fBase = formulaBase(c.skill, en, t);
-              if (fBase != null) {
-                // M3·A/B MZ pipeline: element (incl. attack elements), the
-                // target's pdr/mdr and grd — all neutral without traits.
-                dmg = mzDamageValue({
-                  base: fBase,
-                  elementRate: elementRateVs(en, t, c.skill),
-                  critical: formulaCrit(c.skill, en, t),
-                  variance: Number(c.skill.variance) || 0,
-                  guarding: isGuardingB(t),
-                  grd: effRate(t, "special", "guardEffect", 1),
-                  dmgRate: dmgRateVs(t, c.skill),
-                  randomInt: rnd,
-                });
-              } else {
-                const atkStat =
-                  c.skill.type === "phys" ? bStat(en, "atk") : bStat(en, "mat");
-                const defStat =
-                  c.skill.type === "phys" ? actorDef(t) : bStat(t, "mdf") * 1.5;
-                dmg = variance(
-                  (Number(c.skill.power) || 0) + atkStat * 2 - defStat,
-                );
-                dmg = Math.max(
-                  1,
-                  Math.floor(
-                    dmg *
-                      actorIncomingRate(
-                        t,
-                        skillElement(c.skill),
-                        isGuardingB(t),
-                        c.skill.type === "phys" ? "phys" : "magic",
-                      ),
-                  ),
-                );
-                // Attack-element skills (elementId −1) read the enemy's
-                // attack elements against the actor's rates (M3·B, gated).
-                if (c.skill.attackElement) {
-                  const ae = elementRateVs(en, t, c.skill);
-                  if (ae !== 1) dmg = Math.max(1, Math.floor(dmg * ae));
-                }
-              }
-              if (c.skill.type === "phys")
-                dmg = applyRowScale(dmg, rowTakenScale(rowOf(t)));
-              if (enemyAnim) {
-                await playBattleAnim(enemyAnim, sprs[en.i], [actorElement(t)]);
-              } else {
-                if (spell) await showSpell(en, [t], c.skill);
-                else await showBlow(en, t, c.skill, false);
-              }
-              // MP damage/drain (MZ types 2/6) lands on MP and never KOs.
-              const dtypeE = c.skill.dmgType;
-              if (dtypeE === "mp" || dtypeE === "mpDrain") {
-                const dealt = Math.min(t.mp, dmg);
-                t.mp -= dealt;
-                actorFlash(t);
-                if (!enemyAnim)
-                  burst(actorElement(t), skillKind(c.skill), {
-                    color: c.skill.color,
-                  });
-                floatText(actorElement(t), "-" + dealt + " MP", "damage");
-                if (dtypeE === "mpDrain")
-                  en.mp = Math.min(en.d.stats.mmp || 0, enemyMp(en) + dealt);
-                refreshParty();
-                await say(
-                  foeName(en) +
-                    verb(c.skill) +
-                    c.skill.name +
-                    " — " +
-                    t.name +
-                    " loses " +
-                    dealt +
-                    " MP!",
-                  550,
-                );
-                await applySkillState(c.skill, t, en);
-                return;
-              }
-              if (dtypeE === "hpDrain") drainedE = Math.min(t.hp, dmg);
-              line = foeName(en) + verb(c.skill) + c.skill.name + " — " + t.name + " takes " + dmg + "!";
-            } else {
-              dmg = variance(bStat(en, "atk") * 2 - actorDef(t) * 1.2);
-              dmg = Math.max(
-                1,
-                Math.floor(
-                  dmg * actorIncomingRate(t, "physical", isGuardingB(t), "phys"),
-                ),
-              );
-              // Attack elements on a basic attack (M3·B trait 31, gated).
-              const ae = elementRateVs(en, t, null);
-              if (ae !== 1) dmg = Math.max(1, Math.floor(dmg * ae));
-              dmg = applyRowScale(dmg, rowTakenScale(rowOf(t)));
-              await showBlow(en, t, null, false);
-              line = foeName(en) + " attacks — " + t.name + " takes " + dmg + "!";
-            }
-            t.hp = Math.max(0, t.hp - dmg);
-            actorFlash(t);
-            if (!enemyAnim)
-              burst(actorElement(t), skillKind(c.skill), {
-                color: c.skill && c.skill.color,
-              });
-            floatText(
-              actorElement(t),
-              "-" + dmg,
-              c.skill && c.skill.type === "phys" ? "crit" : "damage",
-            );
-            if (t.hp <= 0) {
-              burst(actorElement(t), "death", { count: 20, radius: 55 });
-              floatText(actorElement(t), "FALLEN", "death");
-              sysSe("allydown");
-            }
-            battleShake();
-            refreshParty();
-            await say(line, 550); // with the blow, not before it
-            if (t.hp <= 0) await say(t.name + " falls!", 500);
-            await afterHpDamage(t, dmg);
-            if (drainedE > 0 && en.alive) {
-              // HP drain (MZ type 5): the enemy absorbs what it dealt.
-              en.hp = Math.min(bStat(en, "mhp"), en.hp + drainedE);
-              floatText(sprs[en.i], "+" + drainedE, "heal");
-              await say(foeName(en) + " absorbs " + drainedE + " HP!", 450);
-            }
-            if (c.skill) await applySkillState(c.skill, t, en);
-            // On-attack states (M3·B): basic attacks always roll them; skills
-            // only when flagged. Then the skill's buff/grow/learn/TP extras.
-            if (!c.skill || c.skill.attackStates) await applyAttackStates(en, t);
-            if (c.skill) await applySkillExtras(c.skill, t, en);
+            await foeTurns.obey(c); // ./enemy-turn.ts, shared with online battles
           }
     }
     // ---- ATB / CTB (Phase 5 Stage B): timed scheduling over the core ----
@@ -2382,6 +2138,7 @@ export const Battle: any = {
       if (!ctbStrip) {
         ctbStrip = el("div", "ctb-order");
         topBar.insertBefore(ctbStrip, log);
+        requestAnimationFrame(placeFighters); // once it has names in it, there is less room at the top
       }
       const alive = battlers.filter(aliveB2);
       const order = ctbForecast(
@@ -2430,6 +2187,7 @@ export const Battle: any = {
         b.enemy
           ? b.enemy.alive && !b.enemy.hidden && !b.enemy.escaped
           : b.actor.hp > 0;
+      lineUp = (en) => battlers.push({ enemy: en, agi: () => bStat(en, "agi"), gauge: 0, counter: ctbCost(bStat(en, "agi")) });
       let acts = 0;
       updateCtbOrder(battlers, aliveB2);
       while (true) {
@@ -2478,9 +2236,9 @@ export const Battle: any = {
           guards.delete(a);
           refreshParty();
           updateGauges(battlers, aliveB2); // refreshParty rebuilt the rows
-          if (cannotAct(a)) {
-            await say(a.name + " can't move!", 500);
-          } else if (effHas(a, "special", "autoBattle")) {
+          const heldA = heldOrder(a);
+          if (heldA) await resolveAction(heldA);
+          else if (effHas(a, "special", "autoBattle")) {
             // M3·C autoBattle: no menu — attack a random living enemy (one
             // gated draw for the pick).
             const pool = livingE();
@@ -2499,7 +2257,7 @@ export const Battle: any = {
               let extra = rows.length
                 ? extraActionRolls(rows.map((r: any) => Number(r.value) || 0), rndf)
                 : 0;
-              while (extra-- > 0 && a.hp > 0 && livingE().length && !cannotAct(a)) {
+              while (extra-- > 0 && a.hp > 0 && livingE().length && !states.heldBy(a)) {
                 const c2: any = await actorCommand(a);
                 c2.actor = a;
                 if (c2.type === "escape") break; // extra actions can't flee
@@ -2510,7 +2268,8 @@ export const Battle: any = {
           }
         } else {
           const en = next.enemy;
-          if (cannotAct(en)) await say(foeName(en) + " can't move!", 500);
+          guards.delete(en);
+          if (cannotAct(en)) await resolveAction(heldOrder(en));
           else {
             const act = enemyAction(en);
             await resolveAction(act);
@@ -2569,6 +2328,7 @@ export const Battle: any = {
             let dmg = -delta;
             if (!allowKo) dmg = Math.min(dmg, Math.max(0, en.hp - 1));
             if (dmg > 0) await dealToEnemy(en, dmg, en.i);
+            await states.tell(en);
           } else if (delta > 0) {
             en.hp = Math.min(bStat(en, "mhp"), en.hp + delta);
             floatText(sprs[en.i], "+" + delta, "heal");
@@ -2621,11 +2381,13 @@ export const Battle: any = {
           letterTwins(enemies);
           en.hp = Math.min(en.hp, bStat(en, "mhp"));
           if (en.mp != null) en.mp = Math.min(en.mp, bStat(en, "mmp"));
+          en.peak = bStat(en, "mhp"); // the new shape brings its own limit
           // Redraw the battler art + name in place (states/buffs stay — MZ).
           const wrap = sprs[en.i];
           dressEnemy(wrap, d);
           placeFighters();
-          enemies.forEach((e: any) => { sprs[e.i].querySelector(".enemy-name").textContent = foeName(e); });
+          refreshNames();
+          foeTurns.wear(en);
           await say(oldName + " transforms into " + foeName(en) + "!", 700);
         }
         refreshEnemies();
@@ -2656,7 +2418,7 @@ export const Battle: any = {
               : party.find((m: any) => m.actorId === Number(index));
           if (!a || a.hp <= 0) return;
           const c: any = { actor: a, forced: true };
-          if (skillRec && (skillRec.scope === "ally" || skillRec.scope === "allies")) {
+          if (skillRec && ownSide(skillRec)) {
             c.type = "skill";
             c.skill = skillRec;
             c.target = a;
@@ -2684,9 +2446,16 @@ export const Battle: any = {
       },
     };
     try {
+      win.style.setProperty("--hp-color", gaugeColors().hp);
+      foeTurns.begin(party);
+      enemies.forEach(foeFull); // what they came with is what their bars are measured by
+      refreshBars(); // a boss's bar comes first: its states are shown beside it
       refreshStates(); // fills the party strip, so the ground's edge is known
       placeFighters();
-      await say("Enemies appear!", 700);
+      window.addEventListener(STAGE_RESIZED, placeFighters);
+      log.textContent = openingLine(enemies);
+      await crossing.enter(win);
+      await say(openingLine(enemies), 700);
       // M3·C: first-strike / surprise announcements (mzBattleFlow only).
       if (preemptive) await say("You caught them off guard!", 700);
       else if (surprise) await say("You were caught off guard!", 700);
@@ -2694,6 +2463,7 @@ export const Battle: any = {
       if (battleSystem !== "turn") {
         result = await runTimedBattle();
       } else battleLoop: while (true) {
+        guards = new Set(); // last round's guard is over
         refreshParty();
         refreshEnemies();
         // M3·C: Abort Battle from the opening troop-page check.
@@ -2714,13 +2484,15 @@ export const Battle: any = {
         // One entry per hero, filled in as we get to them. Cancel steps back to
         // the hero before, whose entry (and dice) are kept.
         const turns: { asks: boolean; times: number; orders: any[] }[] = [];
+        let sameAgain = false; // everyone does what they did last round
         for (let at = 0; at < team.length; ) {
           const a = team[at];
           let turn = turns[at];
           if (!turn) {
             refreshParty();
             turn = turns[at] = { asks: false, times: 1, orders: [] };
-            if (cannotAct(a)) turn.orders.push({ type: "stunned", actor: a });
+            const held = heldOrder(a);
+            if (held) turn.orders.push(held);
             else {
               // Action Times+ (M3·B, trait 61): each row's percent is a gated
               // roll for one extra command this round (zero rows ⇒ zero draws).
@@ -2750,7 +2522,19 @@ export const Battle: any = {
             while (back >= 0 && !turns[back].asks) back--;
           }
           ordered = turns.flatMap((t) => t.orders);
-          const c: any = await actorCommand(a, back >= 0 ? team[back].name : "");
+          const before = lastOf(a).orders;
+          if (sameAgain) {
+            const o = sameOrder(before && before[turn.orders.length], enemies, (revive) =>
+              revive ? party.filter((m: any) => m.hp <= 0 && !m.coopGone) : livingP(), hpShare, canRepeat);
+            turn.orders.push({ ...o, actor: a });
+            continue;
+          }
+          const c: any = await actorCommand(a, back >= 0 ? team[back].name : "",
+            back < 0 && team.some((m: any) => lastOf(m).orders));
+          if (c === "again") {
+            sameAgain = true;
+            continue;
+          }
           if (!c) {
             turns[back].orders.pop();
             lastOf(team[back]).undone = true;
@@ -2770,6 +2554,7 @@ export const Battle: any = {
           turn.orders.push(c);
         }
         ordered = [];
+        turns.forEach((t, i) => { if (t.asks) lastOf(team[i]).orders = t.orders; });
         cmds.push(...turns.flatMap((t) => t.orders));
         // MP6·A: the co-op participants' command round (one battleCmd
         // directive each, raced against the AFK deadline). Never reached in
@@ -2787,11 +2572,13 @@ export const Battle: any = {
         guards = new Set(
           cmds.filter((c: any) => c.type === "guard").map((c: any) => c.actor),
         );
+        refreshParty(); // shows who is guarding
         // ---- enemy commands ----
         // M3·C: a preemptive round — the enemies are caught off guard and
         // give no commands on turn 1.
         for (const en of preemptive && turnNumber === 1 ? [] : livingE()) {
           const act = enemyAction(en);
+          if (act.type === "guard") guards.add(en);
           cmds.push(act);
           // Attack Times+ (34) on a basic attack: extra strikes, pushed as
           // extra attack commands (the target re-rolls per strike, M3·B).
@@ -2860,7 +2647,7 @@ export const Battle: any = {
         // M3·C: rewards come from DEFEATED enemies only (MZ dead-members
         // rule) — identical totals natively, where a win means everyone
         // died; hidden never-appeared and escaped enemies pay nothing.
-        const defeated = enemies.filter((e: any) => !e.alive);
+        const defeated = enemies.filter((e: any) => !e.alive && !e.called);
         const exp = defeated.reduce((s: any, e: any) => s + (e.d.exp || 0), 0);
         // Gold Double party ability (trait 64, M3·C) — ×1 natively.
         const gold =
@@ -2879,7 +2666,18 @@ export const Battle: any = {
         if (victoryJingle) void playMe(victoryJingle);
         else if (victoryJingle == null) sysSe("victory");
         const lines: any[] = [];
-        await say(
+        // The victory screen shows all of this itself; without it, it is told
+        // line by line. The rewards and every roll are the same either way.
+        const screen = proj.system.victoryScreen !== false;
+        const tell: (text: any, ms?: any) => Promise<void> = screen ? note : say;
+        const report: VictoryReport = {
+          heroes: G.party.map(heroBefore),
+          money: [...new Set([1, ...currencyRewards.map((r) => r.currencyId)])]
+            .map((id) => ({ id, name: currencyName(id), from: currencyBalance(id), to: 0 })),
+          items: [],
+        };
+        const found: { kind: string; id: number }[] = [];
+        await tell(
           "Victory!  +" + exp + " EXP, +" + gold + " " + proj.system.currency +
             currencyRewards
               .map((r: any) => ", +" + r.amount + " " + currencyName(r.currencyId))
@@ -2892,9 +2690,10 @@ export const Battle: any = {
         for (const a of livingP())
           gainExp(a, Math.floor(exp * effRate(a, "special", "expRate", 1)), (m: any) =>
             lines.push(m),
+            screen,
           );
         refreshParty();
-        for (const m of lines) await say(m, 800);
+        for (const m of lines) await tell(m, 800);
         // M3·C: victory drops (MZ makeDropItems) — one gated rndf draw per
         // authored drop row; enemies without rows roll nothing.
         const dropRate = partyAbility("dropDouble") ? 2 : 1;
@@ -2903,7 +2702,8 @@ export const Battle: any = {
             const rec = RA.byId(dbFor(loot.kind), loot.id);
             if (!rec) continue;
             addInv(loot.kind, loot.id, 1);
-            await say("Found " + rec.name + "!", 700);
+            found.push(loot);
+            await tell("Found " + rec.name + "!", 700);
           }
         }
         // MP6·A (A-8): the co-op participants' reward draws — AFTER the
@@ -2912,6 +2712,17 @@ export const Battle: any = {
         // never reaches this line.
         if (coop)
           coopVictoryRewards(coop, defeated, exp, gold, currencyRewards, dropRate, rndf);
+        if (screen) {
+          for (const m of report.money) m.to = currencyBalance(m.id);
+          report.money = report.money.filter((m) => m.to > m.from);
+          report.items = tally(found).map((l) => ({
+            rec: RA.byId(dbFor(l.kind), l.id), count: l.count, have: invCount(l.kind, l.id),
+          }));
+          log.textContent = "Victory!";
+          await pause(450); // the last blow lands first
+          win.classList.add("over");
+          await victoryScreen(report, coop ? 2500 : 0);
+        }
       } else if (result === "lose") {
         noteBattleFailure(troopId, troop.enemies.map((id: any) => Number(id) || 0));
         // Defeat jingle (M4·B): imported/overridden ME only — there was never
@@ -2925,6 +2736,11 @@ export const Battle: any = {
         // defeat is untouched (the classic flow below).
         if (coop) for (const b of party) if (b.hp <= 0 && !b.coopGone) b.hp = 1;
       }
+      // A defeat that ends the game has no map to go back to.
+      if (result !== "lose" || coop || !(opts && opts.fatal)) {
+        win.classList.add("over");
+        await crossing.leave();
+      }
     } finally {
       delete fns.battleAddEnemyTp;
       delete fns.battleEnemyOps;
@@ -2934,16 +2750,14 @@ export const Battle: any = {
       if (coop) finishCoopBattle(coop, (result || "win") as "win" | "lose" | "escape");
       // shed battle-only states (poison etc. configured to clear after battle)
       for (const a of G.party) {
-        if (a.states)
-          a.states = a.states.filter((st: any) => {
-            const d = stateDef(st.id);
-            return d && !d.removeAtEnd;
-          });
         // M3·B: buffs are battle-scoped (MZ removes all buffs at battle end).
-        delete a.buffs;
+        states.afterBattle(a);
+        clampVitalsB(a);
       }
+      window.removeEventListener(STAGE_RESIZED, placeFighters);
       win.remove();
       ctx.scene = prevScene;
+      crossing.done();
       if (result !== "lose") {
         // The map's song picks up where the battle cut in, instead of its opening
         // bars after every fight. (Same song all along: nothing to pick up.)

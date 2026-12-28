@@ -1,12 +1,13 @@
 /* RPGAtlas — src/editor/art-picker.ts
    Picking art by looking at it. `artSel` is the ordinary drop-down plus a
    Browse… button that opens a wall of thumbnails with search, the built-in art
-   and whatever came in through the import-assets folder or the Asset Browser.
+   and whatever came in through the import-assets folder.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { fitPicture } from "./picture-fit";
 import { Assets } from "./editor-state";
-import { charsetOpts, h, sel } from "./dom";
+import { charsetGroup, charsetOpts, h, sel } from "./dom";
 import { modal } from "./modals";
 import { touch } from "./persistence";
 import { assetUrlSync, libraryMetas } from "../shared/asset-library";
@@ -18,6 +19,9 @@ interface Choice { v: string; l: string }
 type Choices = Choice[] & { stringValues?: boolean };
 
 const FOLDER: Record<ArtKind, string> = { characters: "actors", faces: "faces", enemies: "enemies", pictures: "pictures" };
+
+/** What colour a built-in monster has when nobody chose one. */
+export const enemyColor = (key: string): string => (window as any).AtlasArt.battlers.COLORS[key] || "#5aa84f";
 
 export function enemyOpts(): Choices {
   const o: Choices = Assets.ENEMY_TYPES.map((key: string) => ({ v: key, l: Assets.assetLabel(key) }));
@@ -42,19 +46,10 @@ export function pictureOpts(emptyLabel: string, opts: { none?: string; current?:
   return o;
 }
 
-function fit(src: HTMLCanvasElement, w: number, h: number): HTMLCanvasElement {
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const g = c.getContext("2d")!;
-  const k = Math.min(w / src.width, h / src.height);
-  g.imageSmoothingEnabled = k < 1;
-  g.drawImage(src, Math.round((w - src.width * k) / 2), Math.round((h - src.height * k) / 2), Math.round(src.width * k), Math.round(src.height * k));
-  return c;
-}
+const fit = (src: HTMLCanvasElement, w: number, h: number) => fitPicture(src, w, h, { pad: true, loose: true });
 
 function thumb(kind: ArtKind, key: string): Node | null {
-  if (kind === "enemies") return fit(Assets.enemyCanvas(key, "#5aa84f", 96), 88, 88);
+  if (kind === "enemies") return fit(Assets.enemyCanvas(key, enemyColor(key), 96), 88, 88);
   if (kind === "pictures") {
     if (key.startsWith("atlas:scene/")) return fit(Assets.sceneCanvas(key), 144, 108);
     const src = key.startsWith("asset:") ? assetUrlSync(key) : key === "atlas:none" ? null : key;
@@ -72,9 +67,7 @@ function groupOf(kind: ArtKind, key: string): string {
   if (kind === "enemies" || kind === "pictures") return "Built in";
   const c = Assets.charsets[Assets.charsetIndex(key)];
   if (!c) return "";
-  if (c.external) return "My art";
-  if (c.custom) return "Made with the Character Generator";
-  return c.kind === "human" ? "People" : c.kind === "object" ? "Things" : "Creatures";
+  return charsetGroup(c);
 }
 
 /** The wall of thumbnails. `choices` is asked again when new art arrives. */
@@ -126,7 +119,7 @@ export function openArtPicker(kind: ArtKind, choices: () => Choices, current: st
   const search = h("input", { type: "search", placeholder: "Search…", oninput(e: any) { query = e.target.value; redraw(); } });
   const note = h("span", { class: "dim" }, importFolderAvailable()
     ? "Paste pictures into import-assets/" + FOLDER[kind] + " and they show up here."
-    : "Bring in your own with Tools ▸ Asset Browser.");
+    : "");
   const extra = h("div", { class: "art-extra" }, note);
   if (importFolderAvailable()) {
     extra.appendChild(h("button", { class: "mini", onclick() {

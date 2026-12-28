@@ -125,6 +125,10 @@ Dark corners|Esquinas oscuras|Coins sombres|Dunkle Ecken|四隅を暗く|暗角|
 Camera in the game|Cámara en el juego|Caméra dans le jeu|Kamera im Spiel|ゲーム内のカメラ|遊戲中的鏡頭|游戏中的镜头|Câmera no jogo|게임 카메라|Telecamera nel gioco|Камера в игре
 Tilt|Inclinación|Inclinaison|Neigung|傾き|傾斜|倾斜|Inclinação|기울기|Inclinazione|Наклон
 Tilt the view|Inclinar la vista|Incliner la vue|Ansicht neigen|視点を傾ける|傾斜視角|倾斜视角|Inclinar a vista|시점 기울이기|Inclina la vista|Наклонить вид
+Past the edge of the map|Más allá del borde del mapa|Au-delà du bord de la carte|Jenseits des Kartenrands|マップの端の外側|地圖邊緣之外|地图边缘之外|Além da borda do mapa|맵 가장자리 바깥|Oltre il bordo della mappa|За краем карты
+Show the sky|Mostrar el cielo|Montrer le ciel|Himmel zeigen|空を見せる|顯示天空|显示天空|Mostrar o céu|하늘 보이기|Mostra il cielo|Показывать небо
+Plain black|Negro liso|Noir uni|Einfach schwarz|真っ黒|純黑|纯黑|Preto liso|검은색|Nero uniforme|Просто чёрный
+Never show it|No mostrarlo nunca|Ne jamais le montrer|Nie zeigen|見せない|永不顯示|永不显示|Nunca mostrar|보이지 않기|Non mostrarlo mai|Никогда не показывать
 Blur far away|Difuminar lo lejano|Flou au loin|Ferne unscharf|遠くをぼかす|遠處模糊|远处模糊|Desfocar ao longe|먼 곳 흐리게|Sfoca in lontananza|Размытие вдали
 More effects|Más efectos|Plus d'effets|Mehr Effekte|その他の効果|更多效果|更多效果|Mais efeitos|효과 더 보기|Altri effetti|Ещё эффекты
 Turn 3D off for this map|Desactivar el 3D en este mapa|Désactiver la 3D pour cette carte|3D für diese Karte ausschalten|このマップの3Dを切る|關閉此地圖的 3D|关闭此地图的 3D|Desligar o 3D neste mapa|이 맵의 3D 끄기|Disattiva il 3D per questa mappa|Выключить 3D для этой карты
@@ -185,6 +189,34 @@ Lamps|Lámparas|Lampes|Lampen|ランプ|燈光|灯光|Luzes|등불|Lampade|Ла�
 Build — pick something in the Library, then click or drag on the map|Construir — elige algo en la Biblioteca y haz clic o arrastra en el mapa|Construire — choisissez dans la Bibliothèque, puis cliquez ou glissez sur la carte|Bauen — in der Bibliothek etwas wählen, dann auf die Karte klicken oder ziehen|建築 — ライブラリで選んで、マップをクリックまたはドラッグ|建造 — 從素材庫選擇，然後在地圖上點擊或拖曳|建造 — 从素材库选择，然后在地图上点击或拖动|Construir — escolha algo na Biblioteca e clique ou arraste no mapa|건축 — 라이브러리에서 고른 뒤 맵을 클릭하거나 끌기|Costruisci — scegli dalla Libreria, poi clicca o trascina sulla mappa|Строить — выберите в Библиотеке, затем щёлкните или протяните по карте
 Light — choose a mood, or add lamps to the map|Luz — elige un ambiente o añade lámparas al mapa|Lumière — choisissez une ambiance ou ajoutez des lampes|Licht — eine Stimmung wählen oder Lampen hinzufügen|明かり — ムードを選ぶか、ランプを置く|光線 — 選擇氛圍，或在地圖上新增燈光|光照 — 选择氛围，或在地图上添加灯光|Luz — escolha um clima ou adicione luzes ao mapa|조명 — 분위기를 고르거나 등불 추가|Luce — scegli un'atmosfera o aggiungi lampade|Свет — выберите настроение или добавьте лампы
 Zones — drag on the map to draw an area|Zonas — arrastra en el mapa para dibujar un área|Zones — glissez sur la carte pour dessiner une zone|Zonen — auf der Karte ziehen, um einen Bereich zu zeichnen|ゾーン — マップをドラッグして範囲を描く|區域 — 在地圖上拖曳以繪製範圍|区域 — 在地图上拖动以绘制范围|Zonas — arraste no mapa para desenhar uma área|구역 — 맵을 끌어 영역 그리기|Zone — trascina sulla mappa per disegnare un'area|Зоны — протяните по карте, чтобы нарисовать область
+Piece Properties…|Propiedades de la pieza…|Propriétés de la pièce…|Eigenschaften des Teils…|パーツのプロパティ…|組件屬性…|组件属性…|Propriedades da peça…|조각 속성…|Proprietà del pezzo…|Свойства детали…
+Show Piece in Outline|Mostrar la pieza en la lista|Montrer la pièce dans le plan|Teil in der Übersicht zeigen|パーツを一覧で表示|在大綱中顯示組件|在大纲中显示组件|Mostrar a peça na lista|개요에서 조각 보기|Mostra il pezzo nell'elenco|Показать деталь в списке
+Move Piece to the Ground|Bajar la pieza al suelo|Poser la pièce au sol|Teil auf den Boden setzen|パーツを地面に下ろす|將組件放到地面|将组件放到地面|Pousar a peça no chão|조각을 바닥에 놓기|Appoggia il pezzo a terra|Поставить деталь на землю
+Properties…|Propiedades…|Propriétés…|Eigenschaften…|プロパティ…|屬性…|属性…|Propriedades…|속성…|Proprietà…|Свойства…
+Properties|Propiedades|Propriétés|Eigenschaften|プロパティ|屬性|属性|Propriedades|속성|Proprietà|Свойства
+Show in Outline|Mostrar en la lista|Montrer dans le plan|In der Übersicht zeigen|一覧で表示|在大綱中顯示|在大纲中显示|Mostrar na lista|개요에서 보기|Mostra nell'elenco|Показать в списке
+Go to it on the map|Ir a ella en el mapa|Y aller sur la carte|Auf der Karte zeigen|マップで表示|在地圖上前往|在地图上前往|Ir até ela no mapa|맵에서 보기|Vai al punto sulla mappa|Перейти к ней на карте
+Paste here|Pegar aquí|Coller ici|Hier einfügen|ここに貼り付け|貼到這裡|粘贴到这里|Colar aqui|여기에 붙여넣기|Incolla qui|Вставить сюда
+Move to the ground|Bajar al suelo|Poser au sol|Auf den Boden setzen|地面に下ろす|放到地面|放到地面|Pousar no chão|바닥에 놓기|Appoggia a terra|Поставить на землю
+How it is shown|Cómo se muestra|Affichage|Darstellung|表示のしかた|顯示方式|显示方式|Como é mostrado|표시 방식|Come viene mostrato|Как показывать
+Lock|Bloquear|Verrouiller|Sperren|ロック|鎖定|锁定|Bloquear|잠그기|Blocca|Закрепить
+Unlock|Desbloquear|Déverrouiller|Entsperren|ロック解除|解除鎖定|解除锁定|Desbloquear|잠금 해제|Sblocca|Открепить
+Locked|Bloqueada|Verrouillé|Gesperrt|ロック中|已鎖定|已锁定|Bloqueada|잠김|Bloccato|Закреплено
+Show in the editor|Mostrar en el editor|Afficher dans l'éditeur|Im Editor zeigen|エディターで表示|在編輯器中顯示|在编辑器中显示|Mostrar no editor|편집기에서 보이기|Mostra nell'editor|Показать в редакторе
+Hide in the editor|Ocultar en el editor|Masquer dans l'éditeur|Im Editor ausblenden|エディターで隠す|在編輯器中隱藏|在编辑器中隐藏|Ocultar no editor|편집기에서 숨기기|Nascondi nell'editor|Скрыть в редакторе
+Select all like this|Seleccionar todas las iguales|Sélectionner les semblables|Alle gleichen auswählen|同じものをすべて選択|選取所有相同的|选择所有相同的|Selecionar todas iguais|같은 것 모두 선택|Seleziona tutti gli uguali|Выбрать все такие же
+Replace with…|Cambiar por…|Remplacer par…|Ersetzen durch…|置き換え…|替換為…|替换为…|Trocar por…|바꾸기…|Sostituisci con…|Заменить на…
+Replace all with…|Cambiar todas por…|Tout remplacer par…|Alle ersetzen durch…|すべて置き換え…|全部替換為…|全部替换为…|Trocar todas por…|모두 바꾸기…|Sostituisci tutti con…|Заменить все на…
+Replace With|Cambiar por|Remplacer par|Ersetzen durch|置き換え|替換為|替换为|Trocar por|바꾸기|Sostituisci con|Заменить на
+Pick up this picture|Tomar esta imagen|Prendre cette image|Dieses Bild aufnehmen|この絵を拾う|拾取此圖片|拾取此图片|Pegar esta imagem|이 그림 가져오기|Prendi questa immagine|Взять эту картинку
+Select all pieces|Seleccionar todas las piezas|Sélectionner toutes les pièces|Alle Teile auswählen|すべてのパーツを選択|選取所有組件|选择所有组件|Selecionar todas as peças|모든 조각 선택|Seleziona tutti i pezzi|Выбрать все детали
+Show hidden pieces|Mostrar piezas ocultas|Afficher les pièces masquées|Ausgeblendete Teile zeigen|隠したパーツを表示|顯示隱藏的組件|显示隐藏的组件|Mostrar peças ocultas|숨긴 조각 보이기|Mostra pezzi nascosti|Показать скрытые детали
+Rename|Cambiar nombre|Renommer|Umbenennen|名前を変更|重新命名|重命名|Renomear|이름 바꾸기|Rinomina|Переименовать
+Stand in the world|De pie en el mundo|Debout dans le monde|Steht in der Welt|世界の中に立つ|立在世界中|立在世界中|De pé no mundo|세계에 서 있기|In piedi nel mondo|Стоит в мире
+Turn to the camera|Girar hacia la cámara|Tourné vers la caméra|Dreht sich zur Kamera|カメラの方を向く|轉向鏡頭|转向镜头|Virar para a câmera|카메라 쪽으로 돌기|Girato verso la telecamera|Поворачивается к камере
+Face the screen|Mirar a la pantalla|Face à l'écran|Zum Bildschirm gerichtet|画面に正対する|正對螢幕|正对屏幕|De frente para a tela|화면을 마주보기|Rivolto allo schermo|Лицом к экрану
+Always look the same|Verse siempre igual|Toujours le même aspect|Sieht immer gleich aus|いつも同じ見た目|始終一樣|始终一样|Sempre com a mesma aparência|항상 똑같이 보이기|Sempre uguale|Всегда выглядит одинаково
+The game's setting|El ajuste del juego|Le réglage du jeu|Wie im ganzen Spiel|ゲームの設定|遊戲的設定|游戏的设置|O ajuste do jogo|게임 설정|L'impostazione del gioco|Как во всей игре
 `.trim().split("\n").map((row) => row.split("|"));
 
 /** Every English label translated here (the parity test reads this). */

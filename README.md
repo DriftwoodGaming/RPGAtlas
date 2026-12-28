@@ -132,7 +132,7 @@ plus an icon toolbar with everything one click away.
 | **Database** | Actors, Classes, Skills, Items, Weapons, Armors, Enemies, Troops, Common Events, States, Switches, Variables, System |
 | **Dialogue & Cutscenes** | Build reusable conversation trees with speakers, portraits, voice cues, conditions, player choices, localization keys, embedded event commands, and preview |
 | **System tab** | Game screen width/height, UI area size, screen scale, message & menu fonts, font size, window color and opacity, remappable system sounds & music themes, side-view or front-view battles, start-transparent player |
-| **States** | Poison / stun / regen-style battle effects with per-turn HP %, act restriction, duration and battle-end removal; skills can inflict or cure them |
+| **States** | 128 ready-made battle effects under headings, with a gallery: damage or healing each turn, losing control, barriers, looks, own messages and more; skills and items give or cure them |
 | **Plugin Manager** | Project-embedded JavaScript with boot, map-load and per-frame hooks |
 | **Audio Manager** | Listen to every built-in song, sound effect and background sound |
 | **Event Searcher** | Find message text or event names, or see everywhere a switch, variable, item, map… is used |
@@ -213,7 +213,10 @@ Return to Title · Script (JS)
 - Turn-based battles in **side view** (animated party sprites) or classic front view:
   Attack / Skills / Items / Guard / Escape, agility turn order, multi-target spells,
   **states** (poison, stun, regen…), EXP/levels/skill learning, gold drops, random encounters
-- 735 map tiles, more than 300 ready-made 3D blocks and buildings, 48 people, 14 walking creatures, 26 battle monsters and 19 painted battle/title scenes built in
+- Health bars over enemies, a wide one for bosses, combo counts, and WEAK! / RESISTED over hits
+- 17 screen effects between map and battle (shattering glass, sword slash, burning away…) that run backwards
+  on the way out, and a victory screen that counts up EXP, level-ups, money and items
+- 735 map tiles, more than 300 ready-made 3D blocks and buildings, 48 people, 64 walking creatures and monsters, 60 battle monsters in 74 ready enemies and 62 troops and 19 painted battle/title scenes built in
 - Pooled combat particles for movement, impacts, skills, magic, healing, guarding, states, and defeats
 - Configurable class traits for stats, resistances, skill bonuses, equipment, and combat rules
 - Shops with buy/sell, 17 built-in songs, 8 jingles, over 70 sound effects and 12 background sounds, all made by the engine itself

@@ -349,7 +349,7 @@ test.describe("rarity & category tags", () => {
     // Enemies: same flow for the Category tag in the identity row.
     await page.locator(".dbtabs-vert button", { hasText: "Enemies" }).click();
     const category = page.locator(".db-modal label.fld", { hasText: "Category" }).locator("select");
-    await expect(category).toHaveValue("0");
+    await expect(category.locator("option:checked")).toHaveText(/Slime/);
     await category.selectOption({ label: "Undead" });
 
     // Both tags autosave onto the first entries as numeric ids.
@@ -374,25 +374,28 @@ test.describe("custom project icons", () => {
     await page.locator(".icon-pick-button").first().click();
 
     const picker = page.locator(".modal", { hasText: "Choose Icon" }).last();
-    await expect(picker.locator(".icon-choice")).toHaveCount(128);
+    // 128 icons, then one for each state; the sheet itself is added below.
+    const all = await page.evaluate(() => window.Assets.iconIds().length);
+    expect(all).toBeGreaterThan(200);
+    await expect(picker.locator(".icon-choice")).toHaveCount(all);
     await expect(picker.getByRole("button", { name: "Add Icons…" })).toBeVisible();
     await picker.locator('input[type="file"]').setInputFiles("img/system/icon_set.png");
 
-    await expect(picker.locator(".icon-choice")).toHaveCount(256);
+    await expect(picker.locator(".icon-choice")).toHaveCount(2 * all);
     await expect(picker.locator('.icon-choice[title="Icon 128"]')).toHaveClass(/sel/);
-    await expect(picker.locator(".icon-picker-note")).toContainText("Added 128 icons");
+    await expect(picker.locator(".icon-picker-note")).toContainText("Added " + all + " icons");
     await expect.poll(() => page.evaluate(() => {
       const saved = JSON.parse(localStorage.getItem("rpgatlas_project"));
       return saved && saved.assets && saved.assets.icons && saved.assets.icons.length;
-    })).toBe(128);
+    })).toBe(all);
     await expect(saveIndicator).toHaveText(/^✓ /, { timeout: 5000 });
 
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rpgatlas_project")));
-    expect(saved.assets.icons).toHaveLength(128);
+    expect(saved.assets.icons).toHaveLength(all);
     expect(saved.items[0].icon).toBe(128);
 
     await page.goto("/play.html");
-    await expect.poll(() => page.evaluate(() => window.Assets && window.Assets.ICON_COUNT)).toBe(256);
+    await expect.poll(() => page.evaluate(() => window.Assets && window.Assets.ICON_COUNT)).toBe(128 + all);
   });
 });
 
@@ -676,7 +679,8 @@ test.describe("Resource Manager", () => {
     await page.keyboard.press("Enter");
     const box = page.locator(".resource-modal"), body = box.locator(".modal-body");
     const tab = (name) => box.locator(".dbsubtabs button", { hasText: name });
-    await expect(tab("Tiles")).toHaveClass(/sel/);
+    await expect(tab("Your Art")).toHaveClass(/sel/);
+    await tab("Tiles").click();
     const size = await box.boundingBox();
     await body.evaluate((el) => { el.scrollTop = 900; });
     const gap = await tab("Tiles").evaluate((el) =>
@@ -694,303 +698,45 @@ test.describe("Resource Manager", () => {
   });
 });
 
-test.describe("asset browser (phase 6)", () => {
-  test("imports a PNG that persists across reload, tags filter it, delete removes it", async ({ page }) => {
-    await page.goto("/index.html");
-    const saveIndicator = page.locator("#save-ind");
-    await expect(saveIndicator).toBeVisible();
-
-    // A clean library per run: this spec owns the rpgatlas_library IDB.
-    await page.evaluate(() => new Promise((done) => {
-      const req = indexedDB.deleteDatabase("rpgatlas_library");
-      req.onsuccess = req.onerror = req.onblocked = () => done(null);
-    }));
-    await page.reload();
-    await expect(saveIndicator).toBeVisible();
-
-    const openBrowser = async () => {
+test.describe("Resource Manager ▸ Art Packs", () => {
+  const PACKS = [
+    ["driftwood-starter", 22, "asset:tilesets/autumn-grass.terrain"],
+    ["world-map-essentials", 48, "asset:tilesets/world-crystal-cavern.terrain"],
+    ["village-countryside-deluxe", 80, "asset:tilesets/village-gate-ew.pass"],
+    ["dungeon-depths-deluxe", 48, "asset:tilesets/dungeon-chandelier.pass"],
+  ];
+  for (const [id, count, sample] of PACKS) {
+    test(id + " is added to the game, listed under Your Art, and taken out again", async ({ page }) => {
+      test.setTimeout(90_000);
+      await page.goto("/index.html");
+      await expect(page.locator("#save-ind")).toBeVisible();
       await page.keyboard.press("Control+p");
-      await page.locator(".cmdpal-input").fill("Asset Browser");
+      await page.locator(".cmdpal-input").fill("Resource Manager");
       await page.keyboard.press("Enter");
-      await expect(page.locator(".assetbrowser")).toBeVisible();
-    };
-    await openBrowser();
-    await expect(page.locator(".ab-grid .ab-card")).toHaveCount(0);
+      const box = page.locator(".resource-modal");
+      const tab = (name) => box.locator(".dbsubtabs button", { hasText: name });
+      const known = () => page.evaluate((key) => window.Assets.tiles.some((t) => t && t.key === key), sample);
 
-    // Feed a synthetic 48x48 PNG straight into the hidden import input.
-    await page.evaluate(async () => {
-      const c = document.createElement("canvas");
-      c.width = 48; c.height = 48;
-      const g = c.getContext("2d");
-      g.fillStyle = "#c04070"; g.fillRect(0, 0, 48, 48);
-      g.fillStyle = "#ffffff"; g.fillRect(12, 12, 24, 24);
-      const blob = await new Promise((r) => c.toBlob(r, "image/png"));
-      const file = new File([blob], "Test Sprite.png", { type: "image/png" });
-      const input = document.getElementById("assetbrowser-file");
-      const dt = new DataTransfer();
-      dt.items.add(file);
-      input.files = dt.files;
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+      await tab("Art Packs").click();
+      const card = box.locator(`.pack-card[data-pack="${id}"]`), meta = card.locator(".pack-meta");
+      await expect(card.locator(".pack-preview")).toHaveCount(id === "driftwood-starter" ? 0 : 1);
+      await expect(meta).toContainText("0 of " + count);
+      await card.locator("button", { hasText: "Add to My Game" }).click();
+      await expect(meta).toContainText(count + " of " + count, { timeout: 60_000 });
+      expect(await known()).toBeTruthy();
 
-    const card = page.locator(".ab-grid .ab-card");
-    await expect(card).toHaveCount(1);
-    await expect(card.locator(".ab-name")).toHaveText("test-sprite");
-    await expect(card.locator(".ab-badge")).toHaveText("unused");
-    await expect(card.locator(".ab-thumb img")).toBeVisible();
+      await tab("Your Art").click();
+      await expect(box.locator(".res-cell")).toHaveCount(count);
+      await expect(box.locator(`.res-cell[data-key="${sample}"]`)).toBeVisible();
 
-    // Persists across a full reload (IndexedDB, not localStorage).
-    await page.reload();
-    await expect(saveIndicator).toBeVisible();
-    await openBrowser();
-    await expect(card).toHaveCount(1);
-
-    // Tagging: edit tags, then the tag chip filters the grid.
-    await card.locator("button", { hasText: "Tags" }).click();
-    const prompt = page.locator(".overlay").last();
-    await prompt.locator("input[type=text]").fill("hero, town");
-    await prompt.locator("button", { hasText: "OK" }).click();
-    await expect(page.locator(".ab-tag")).toHaveCount(2);
-    await page.locator(".ab-tag", { hasText: "hero" }).click();
-    await expect(card).toHaveCount(1);
-
-    // Unused only is a tick box, and works from its words.
-    const unused = page.locator(".ab-bar .tick", { hasText: "Unused only" });
-    await unused.locator(".tick-name").click();
-    await expect(unused.locator("input")).toBeChecked();
-    await expect(card).toHaveCount(1);
-
-    // Delete (unused -> plain confirm) empties the library again.
-    await card.locator("button", { hasText: "Delete" }).click();
-    await page.locator(".overlay").last().locator("button", { hasText: "OK" }).click();
-    await expect(page.locator(".ab-grid .ab-card")).toHaveCount(0);
-  });
-});
-
-test.describe("import wizard (phase 6)", () => {
-  test("tile slicer turns a 96x96 sheet into four 48px library tiles bound to the palette", async ({ page }) => {
-    await page.goto("/index.html");
-    const saveIndicator = page.locator("#save-ind");
-    await expect(saveIndicator).toBeVisible();
-    await page.evaluate(() => new Promise((done) => {
-      const req = indexedDB.deleteDatabase("rpgatlas_library");
-      req.onsuccess = req.onerror = req.onblocked = () => done(null);
-    }));
-    await page.reload();
-    await expect(saveIndicator).toBeVisible();
-
-    await page.keyboard.press("Control+p");
-    await page.locator(".cmdpal-input").fill("Asset Browser");
-    await page.keyboard.press("Enter");
-    await expect(page.locator(".assetbrowser")).toBeVisible();
-    await page.locator("select[title=\"Type images import as\"]").selectOption("tilesets");
-
-    await page.evaluate(async () => {
-      const c = document.createElement("canvas");
-      c.width = 96; c.height = 96;
-      const g = c.getContext("2d");
-      const cols = ["#c04040", "#40c040", "#4040c0", "#c0c040"];
-      [[0,0],[48,0],[0,48],[48,48]].forEach(([x,y], i) => { g.fillStyle = cols[i]; g.fillRect(x, y, 48, 48); });
-      const blob = await new Promise((r) => c.toBlob(r, "image/png"));
-      const file = new File([blob], "Ground Tiles.png", { type: "image/png" });
-      const input = document.getElementById("assetbrowser-file");
-      const dt = new DataTransfer();
-      dt.items.add(file);
-      input.files = dt.files;
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-
-    // The slicer modal opens; pick 48px source cells (2x2 grid) and import.
-    const slicer = page.locator(".overlay").last();
-    await expect(slicer.locator(".modal-title")).toContainText("Import Tileset");
-    await slicer.locator(".imp-bar select").first().selectOption("48");
-    await slicer.locator("button", { hasText: "Import Tiles" }).click();
-
-    // Four sliced tiles land in the library grid with row/col names.
-    const cards = page.locator(".ab-grid .ab-card");
-    await expect(cards).toHaveCount(4);
-    await expect(cards.first().locator(".ab-name")).toHaveText("ground-tiles-r0c0.pass");
-
-    // bindExternalAssets assigned palette ids into proj.assets.tiles; the
-    // autosave persists them.
-    await expect(saveIndicator).toHaveText(/^. /);
-    await expect(saveIndicator).toHaveText(/^✓ /, { timeout: 5000 });
-    const tileKeys = await page.evaluate(() =>
-      Object.keys(JSON.parse(localStorage.getItem("rpgatlas_project")).assets.tiles));
-    expect(tileKeys.filter((k) => k.startsWith("asset:tilesets/ground-tiles-")).length).toBe(4);
-
-    // Clean up the library so later specs/runs see a clean slate.
-    for (let i = 0; i < 4; i++) {
-      await page.locator(".ab-grid .ab-card").first().locator("button", { hasText: "Delete" }).click();
+      await tab("Art Packs").click();
+      await card.locator("button", { hasText: "Remove" }).click();
       await page.locator(".overlay").last().locator("button", { hasText: "OK" }).click();
-    }
-    await expect(page.locator(".ab-grid .ab-card")).toHaveCount(0);
-  });
-});
-
-test.describe("starter packs (phase 6)", () => {
-  test("the bundled World Map Deluxe tileset previews and installs into the live palette", async ({ page }) => {
-    test.setTimeout(90_000);
-    await page.goto("/index.html");
-    const saveIndicator = page.locator("#save-ind");
-    await expect(saveIndicator).toBeVisible();
-    await page.evaluate(() => new Promise((done) => {
-      const req = indexedDB.deleteDatabase("rpgatlas_library");
-      req.onsuccess = req.onerror = req.onblocked = () => done(null);
-    }));
-    await page.reload();
-    await expect(saveIndicator).toBeVisible();
-
-    await page.keyboard.press("Control+p");
-    await page.locator(".cmdpal-input").fill("Asset Browser");
-    await page.keyboard.press("Enter");
-    await expect(page.locator(".assetbrowser")).toBeVisible();
-
-    await page.locator(".ab-railbtn", { hasText: "Packs" }).click();
-    const card = page.locator(".ab-pack", { hasText: "World Map Deluxe" });
-    await expect(card).toBeVisible();
-    await expect(card.locator(".ab-packpreview")).toBeVisible();
-    await expect(card.locator(".ab-meta")).toContainText("installed 0/48");
-
-    await card.locator("button", { hasText: "Install" }).click();
-    await expect(card.locator(".ab-meta")).toContainText("installed 48/48", { timeout: 60_000 });
-
-    await page.locator(".ab-railbtn", { hasText: "Tiles" }).click();
-    await expect(page.locator(".ab-grid .ab-card")).toHaveCount(48);
-    await expect(page.locator(".ab-grid .ab-name", { hasText: "world-plains.terrain" })).toBeVisible();
-    await expect(page.locator(".ab-grid .ab-name", { hasText: "world-castle" })).toBeVisible();
-    await expect(page.locator(".ab-grid .ab-name", { hasText: "world-crystal-cavern.terrain" })).toBeVisible();
-    await expect(page.locator(".ab-cardtags").first()).toContainText("pack:world-map-essentials");
-    expect(await page.evaluate(() => window.Assets.tiles.some((tile) => tile && tile.name === "World Plains"))).toBe(true);
-
-    // Leave the shared browser library clean for later specs and local runs.
-    await page.locator(".ab-railbtn", { hasText: "Packs" }).click();
-    await card.locator("button", { hasText: "Uninstall" }).click();
-    await page.locator(".overlay").last().locator("button", { hasText: "OK" }).click();
-    await expect(card.locator(".ab-meta")).toContainText("installed 0/48");
-  });
-
-  test("Village & Countryside Deluxe previews, installs live, and uninstalls cleanly", async ({ page }) => {
-    test.setTimeout(120_000);
-    await page.goto("/index.html");
-    const saveIndicator = page.locator("#save-ind");
-    await expect(saveIndicator).toBeVisible();
-    await page.evaluate(() => new Promise((done) => {
-      const req = indexedDB.deleteDatabase("rpgatlas_library");
-      req.onsuccess = req.onerror = req.onblocked = () => done(null);
-    }));
-    await page.reload();
-    await expect(saveIndicator).toBeVisible();
-
-    await page.keyboard.press("Control+p");
-    await page.locator(".cmdpal-input").fill("Asset Browser");
-    await page.keyboard.press("Enter");
-    await expect(page.locator(".assetbrowser")).toBeVisible();
-
-    await page.locator(".ab-railbtn", { hasText: "Packs" }).click();
-    const card = page.locator(".ab-pack", { hasText: "Village & Countryside Deluxe" });
-    await expect(card).toBeVisible();
-    await expect(card.locator(".ab-packpreview")).toBeVisible();
-    await expect(card.locator(".ab-meta")).toContainText("installed 0/80");
-
-    await card.locator("button", { hasText: "Install" }).click();
-    await expect(card.locator(".ab-meta")).toContainText("installed 80/80", { timeout: 90_000 });
-
-    await page.locator(".ab-railbtn", { hasText: "Tiles" }).click();
-    await expect(page.locator(".ab-grid .ab-card")).toHaveCount(80);
-    await expect(page.locator(".ab-grid .ab-name", { hasText: "village-summer-grass.terrain" })).toBeVisible();
-    await expect(page.locator(".ab-grid .ab-name", { hasText: "village-inn" })).toBeVisible();
-    await expect(page.locator(".ab-grid .ab-name", { hasText: "village-gate-ew.pass" })).toBeVisible();
-    await expect(page.locator(".ab-cardtags").first()).toContainText("pack:village-countryside-deluxe");
-    expect(await page.evaluate(() => window.Assets.tiles.some((tile) => tile && tile.name === "Village Summer Grass"))).toBe(true);
-
-    await page.locator(".ab-railbtn", { hasText: "Packs" }).click();
-    await card.locator("button", { hasText: "Uninstall" }).click();
-    await page.locator(".overlay").last().locator("button", { hasText: "OK" }).click();
-    await expect(card.locator(".ab-meta")).toContainText("installed 0/80");
-  });
-
-  test("Dungeon Depths Deluxe previews, installs into the live tile palette, and uninstalls", async ({ page }) => {
-    test.setTimeout(90_000);
-    await page.goto("/index.html");
-    const saveIndicator = page.locator("#save-ind");
-    await expect(saveIndicator).toBeVisible();
-    await page.evaluate(() => new Promise((done) => {
-      const req = indexedDB.deleteDatabase("rpgatlas_library");
-      req.onsuccess = req.onerror = req.onblocked = () => done(null);
-    }));
-    await page.reload();
-    await expect(saveIndicator).toBeVisible();
-
-    await page.keyboard.press("Control+p");
-    await page.locator(".cmdpal-input").fill("Asset Browser");
-    await page.keyboard.press("Enter");
-    await expect(page.locator(".assetbrowser")).toBeVisible();
-
-    await page.locator(".ab-railbtn", { hasText: "Packs" }).click();
-    const card = page.locator(".ab-pack", { hasText: "Dungeon Depths Deluxe" });
-    await expect(card).toBeVisible();
-    await expect(card.locator(".ab-packpreview")).toBeVisible();
-    await expect(card.locator(".ab-meta")).toContainText("installed 0/48");
-
-    await card.locator("button", { hasText: "Install" }).click();
-    await expect(card.locator(".ab-meta")).toContainText("installed 48/48", { timeout: 60_000 });
-
-    await page.locator(".ab-railbtn", { hasText: "Tiles" }).click();
-    await expect(page.locator(".ab-grid .ab-card")).toHaveCount(48);
-    await expect(page.locator(".ab-grid .ab-name", { hasText: "dungeon-ancient-flagstone.terrain" })).toBeVisible();
-    await expect(page.locator(".ab-grid .ab-name", { hasText: "dungeon-toxic-water" })).toBeVisible();
-    await expect(page.locator(".ab-grid .ab-name", { hasText: "dungeon-wall-cross" })).toBeVisible();
-    await expect(page.locator(".ab-grid .ab-name", { hasText: "dungeon-chandelier.pass" })).toBeVisible();
-    await expect(page.locator(".ab-cardtags").first()).toContainText("pack:dungeon-depths-deluxe");
-    expect(await page.evaluate(() => window.Assets.tiles.some((tile) => tile && tile.name === "Dungeon Ancient Flagstone"))).toBe(true);
-
-    await page.locator(".ab-railbtn", { hasText: "Packs" }).click();
-    await card.locator("button", { hasText: "Uninstall" }).click();
-    await page.locator(".overlay").last().locator("button", { hasText: "OK" }).click();
-    await expect(card.locator(".ab-meta")).toContainText("installed 0/48");
-  });
-
-  test("the bundled Driftwood Starter pack installs, tags its assets, and uninstalls", async ({ page }) => {
-    test.setTimeout(90_000);
-    await page.goto("/index.html");
-    const saveIndicator = page.locator("#save-ind");
-    await expect(saveIndicator).toBeVisible();
-    await page.evaluate(() => new Promise((done) => {
-      const req = indexedDB.deleteDatabase("rpgatlas_library");
-      req.onsuccess = req.onerror = req.onblocked = () => done(null);
-    }));
-    await page.reload();
-    await expect(saveIndicator).toBeVisible();
-
-    await page.keyboard.press("Control+p");
-    await page.locator(".cmdpal-input").fill("Asset Browser");
-    await page.keyboard.press("Enter");
-    await expect(page.locator(".assetbrowser")).toBeVisible();
-
-    await page.locator(".ab-railbtn", { hasText: "Packs" }).click();
-    const card = page.locator(".ab-pack", { hasText: "Driftwood Starter" });
-    await expect(card).toBeVisible();
-    await expect(card.locator(".ab-meta")).toContainText("installed 0/22");
-
-    await card.locator("button", { hasText: "Install" }).click();
-    await expect(card.locator(".ab-meta")).toContainText("installed 22/22", { timeout: 60_000 });
-
-    // Installed assets are tagged with the pack id and visible in the grid.
-    await page.locator(".ab-railbtn", { hasText: "Tiles" }).click();
-    await expect(page.locator(".ab-grid .ab-card .ab-name", { hasText: "autumn-grass.terrain" })).toBeVisible();
-    await page.locator(".ab-railbtn", { hasText: "Audio" }).click();
-    await expect(page.locator(".ab-grid .ab-card")).toHaveCount(5);
-    await expect(page.locator(".ab-cardtags").first()).toContainText("pack:driftwood-starter");
-
-    // Uninstall removes every pack asset (nothing referenced by the sample project).
-    await page.locator(".ab-railbtn", { hasText: "Packs" }).click();
-    await card.locator("button", { hasText: "Uninstall" }).click();
-    await page.locator(".overlay").last().locator("button", { hasText: "OK" }).click();
-    await expect(card.locator(".ab-meta")).toContainText("installed 0/22");
-    await page.locator(".ab-railbtn", { hasText: "All" }).click();
-    await expect(page.locator(".ab-grid .ab-card")).toHaveCount(0);
-  });
+      await expect(meta).toContainText("0 of " + count);
+      await tab("Your Art").click();
+      await expect(box.locator(".res-cell")).toHaveCount(0);
+    });
+  }
 });
 
 test.describe("detailed tutorials", () => {

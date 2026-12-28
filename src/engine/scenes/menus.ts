@@ -17,6 +17,8 @@ import { Assets, RA, RPGAtlasJournalView } from "../../shared/deps.js";
 import { el, esc, clamp, rnd, rndf, sysSe } from "../util.js";
 import { getFormula, mzApplyVariance } from "../../shared/formula.js";
 import { applyBuffOp } from "./battle-logic.js";
+import { takesStates } from "../../shared/state-rules.js";
+import { useItemStates } from "../state/item-states.js";
 import { showList, pushUI, removeUI } from "../ui-stack.js";
 import { ctx, fns } from "../state/engine-context.js";
 import {
@@ -39,6 +41,7 @@ import { equipScene } from "./menu-equip.js";
 import { statusScene } from "./menu-status.js";
 import { actionLabel } from "../input.js";
 import { refreshTouchControls } from "../touch-controls.js";
+import { canFullscreen, fitStage, isFullscreen, setFullscreen } from "../screen.js";
 import {
   audioVol,
   setOptAudio,
@@ -318,12 +321,13 @@ export async function optionsMenu(): Promise<void> {
       choiceRow("Touch Buttons", [["Auto", "auto"], ["On", "on"], ["Off", "off"]],
         () => ctx.playerOptions.touchControls || "auto",
         (v: any) => { setOpt("touchControls", v); refreshTouchControls(); }),
-      choiceRow("Fullscreen", [["Off", false], ["On", true]],
-        () => !!document.fullscreenElement,
-        (v: any) => {
-          if (v) document.documentElement.requestFullscreen().catch(() => {});
-          else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-        }),
+      ...(canFullscreen() ? [choiceRow("Fullscreen", [["Off", false], ["On", true]], isFullscreen, setFullscreen)] : []),
+      choiceRow("Picture Size", [["Automatic", "auto"], ["Fill Screen", "fit"], ["Sharp Pixels", "whole"], ["Original", "original"]],
+        () => ctx.playerOptions.pictureSize || "auto",
+        (v: any) => { setOpt("pictureSize", v); fitStage(); }),
+      choiceRow("3D Detail", [["Automatic", "auto"], ["High", "high"], ["Low", "low"]],
+        () => ctx.playerOptions.pictureDetail || "auto",
+        (v: any) => setOpt("pictureDetail", v)),
       { label: "Controls", nav: true },
       { label: "Back", nav: true },
     ];
@@ -508,6 +512,8 @@ export interface ItemUseResult {
   mp: number;
   stateAdded?: string;
   stateRemoved?: string;
+  /** What happened to their states, in words. */
+  said?: string;
 }
 
 /** Apply an item to a target. Returns false (with a buzzer) when the item
@@ -573,28 +579,7 @@ export function useItemOn(it: any, target: any, deductInv = true): false | ItemU
   // ---- M3·B extras (every block is field-gated — classic items skip all) ----
   // State add/remove (MZ item effects 21/22). States live as {id, turns}
   // entries; outside battle the turn count only matters once a battle starts.
-  if (it.stateId) {
-    const d = RA.byId(ctx.proj.states || [], Number(it.stateId));
-    const states = target.states || (target.states = []);
-    const idx = states.findIndex(
-      (st: any) => (st && st.id != null ? st.id : st) === Number(it.stateId),
-    );
-    if (it.stateOp === "remove") {
-      if (idx >= 0) {
-        states.splice(idx, 1);
-        out.stateRemoved = d ? d.name : "the ailment";
-      }
-    } else if (d && target.hp > 0) {
-      const chance =
-        (it.stateChance == null ? 100 : it.stateChance) *
-        RA.traitRate(carrier, "state", String(it.stateId), 1);
-      const resist = RA.traitsOf(carrier, "state", "resist:" + it.stateId).length > 0;
-      if (!resist && idx < 0 && rnd(100) < chance) {
-        states.push({ id: Number(it.stateId), turns: Math.max(1, d.maxTurns || 3) });
-        out.stateAdded = d.name;
-      }
-    }
-  }
+  if (it.stateId || takesStates(it)) Object.assign(out, useItemStates(it, target, rnd));
   // Buffs/debuffs (battle-scoped; a map-side buff simply opens the next battle).
   for (const be of it.buffs || []) {
     if (be.op === "debuff" && RA.traitsOf(carrier, "param", "debuff:" + be.stat).length) {

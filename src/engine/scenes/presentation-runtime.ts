@@ -411,7 +411,7 @@ function drawPictures(g: any): void {
     g.save();
     g.globalAlpha = clamp(pic.opacity / 255, 0, 1);
     g.globalCompositeOperation = BLEND_OP[pic.blend] || "source-over";
-    g.translate(pic.x, pic.y);
+    g.translate(pic.x + (ctx.wideShift || 0), pic.y);
     if (pic.angle) g.rotate((pic.angle * Math.PI) / 180);
     g.scale(pic.sx, pic.sy);
     if (pic.origin === 1) g.drawImage(src, -iw / 2, -ih / 2);
@@ -430,7 +430,7 @@ function drawBalloon(g: any, entity: any, place: Placer, TILE: number): void {
   const pop = Math.min(1, age / 6);
   const bob = Math.sin(age * 0.25) * 2;
   // Only the position follows the camera; the bubble stays readable at any zoom.
-  const head = place((entity.rx + 0.5) * TILE, entity.ry * TILE, entity);
+  const head = place((entity.rx + 0.5) * TILE, entity.ry * TILE - Assets.charRise(entity.charsetIdx), entity);
   const cx = Math.round(head.x);
   const cy = Math.round(head.y - 10 - bob - (1 - pop) * 6);
   const rw = 22, rh = 20;

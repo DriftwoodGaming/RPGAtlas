@@ -3,19 +3,21 @@
    editor. Left: the standard list scaffold. Right, per animation: name +
    default anchor, a timeline strip (items as draggable chips on a tick
    ruler), the item table with per-type parameter forms, and a live preview
-   arena driven by the REAL runtime (src/shared/anim-player.ts over a
-   battle-fx pool), so what plays here is what plays in battle.
+   (anim-stage.ts). The built-in ones come from the gallery (animation-gallery.ts).
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { Assets, Sfx, editorState as S } from "../editor-state";
-import { h, nIn, sel, chk, field, row, tick, SE_OPTS, stringSelOpts } from "../dom";
+import { Sfx, editorState as S } from "../editor-state";
+import { h, nIn, tIn, sel, chk, field, row, tick, SE_OPTS, stringSelOpts } from "../dom";
 import { touch } from "../persistence";
-import { listFormTab, nameRefresher } from "./shared";
-import { createBattleFx } from "../../shared/battle-fx";
-import { playAnimation, animDurationTicks } from "../../shared/anim-player";
-import { EFFECTS } from "../../shared/battle-effects";
-import { libraryMetas, resolvePlaybackSheet } from "../../shared/asset-library";
+import { iconPickerFor, listFormTab, nameRefresher } from "./shared";
+import { animStage } from "./anim-stage";
+import { openAnimationGallery } from "./animation-gallery";
+import { groupOf, groupOrder } from "../animation-library";
+import { animDurationTicks } from "../../shared/anim-player";
+import { EFFECTS, EFFECT_GROUPS, MADE_OF, MOTIONS } from "../../shared/battle-effects";
+import { artOptions } from "../../shared/effect-art";
+import { libraryMetas } from "../../shared/asset-library";
 
 const ITEM_TYPES = [
   { v: "effect", l: "Painted effect" },
@@ -63,10 +65,28 @@ function itemLabel(item: any): string {
   }
 }
 
+/** The heading an animation is listed under: one of the built-in ones, or any other. */
+function headingField(e: any, redrawList: any): any {
+  const input = tIn(e, "group"), names = groupOrder(EFFECT_GROUPS.concat((S.proj.animations || []).map((a: any) => String(a.group || "")).filter(Boolean)));
+  input.setAttribute("list", "anim-headings");
+  input.setAttribute("placeholder", "None");
+  input.addEventListener("change", redrawList);
+  return field("Heading", h("span", null, input, h("datalist", { id: "anim-headings" }, ...names.map((v) => h("option", { value: v })))));
+}
+/** Every painted effect, under its heading. */
+export const effectOpts = (): any => {
+  const o: any = EFFECT_GROUPS.flatMap((group) => Object.keys(EFFECTS).filter((v) => EFFECTS[v].group === group).map((v) => ({ v, l: EFFECTS[v].name, group })));
+  o.stringValues = true;
+  return o;
+};
+
 export const animationsTab = () => listFormTab({
   kind: "animations",
   list: () => (S.proj.animations = S.proj.animations || []),
   allowEmpty: true,
+  groupOf, groupOrder,
+  extra: (show: any) => [h("button", { class: "mini", title: "See the built-in animations and add them to this game",
+    onclick: () => openAnimationGallery({ mode: "library", onPick: (id) => show(S.proj.animations.find((a: any) => a.id === id)) }) }, "Built-in…")],
   blank: () => ({ id: 0, name: "Animation", target: "target", items: [defaultItem("effect")] }),
   form(e: any, box: any, redrawList: any) {
     if (!Array.isArray(e.items)) e.items = [];
@@ -75,6 +95,7 @@ export const animationsTab = () => listFormTab({
 
     box.appendChild(row(
       field("Name", nameRefresher(e, redrawList)),
+      headingField(e, redrawList),
       field("Default anchor", sel(e, "target", ANCHOR_OPTS))));
 
     // ---- timeline strip: items as chips on a tick ruler; drag to retime ----
@@ -171,10 +192,6 @@ export const animationsTab = () => listFormTab({
         field("At (ticks, 60/s)", nIn(item, "at", 0, 600)),
         field("Type", sel(item, "type", ITEM_TYPES, onType))));
       if (item.type === "effect") {
-        const names: any = Object.keys(EFFECTS).map((v) => ({ v, l: EFFECTS[v].name }));
-        names.stringValues = true;
-        const made: any = [["magic", "Magic"], ["fire", "Fire"], ["ice", "Ice"], ["dark", "Darkness"], ["arrow", "An arrow"]].map(([v, l]) => ({ v, l }));
-        made.stringValues = true;
         const flying = item.effect === "bolt";
         // Each effect has its own length and colour until you set one.
         const own = EFFECTS[item.effect] || EFFECTS.slash;
@@ -184,9 +201,22 @@ export const animationsTab = () => listFormTab({
           return w;
         };
         params.appendChild(row(
-          field("Effect", sel(item, "effect", names, () => { delete item.duration; delete item.color; delete item.of; if (item.effect === "cast") item.anchor = "source"; else delete item.anchor; redrawAll(); })),
-          flying ? field("Made of", sel(item, "of", made)) : field("Anchor", sel(item, "anchor", withDefaultAnchor())),
+          field("Effect", sel(item, "effect", effectOpts(), () => {
+            for (const k of ["duration", "color", "of", "motion", "count"]) delete item[k];
+            if (item.effect === "cast") item.anchor = "source"; else delete item.anchor;
+            if (item.effect === "pictures") Object.assign(item, { of: "star", motion: "fall", count: 10 });
+            redrawAll();
+          })),
+          flying ? field("Made of", pictureSel(item, MADE_OF.map(([v, l]) => ({ v, l, group: "Magic and elements" })))) : field("Anchor", sel(item, "anchor", withDefaultAnchor())),
           keep("color", own.color)(colorField(shown))));
+        if (item.effect === "pictures") {
+          const ways: any = MOTIONS.map(([v, l]) => ({ v, l }));
+          ways.stringValues = true;
+          params.appendChild(row(
+            field("Picture", pictureSel(item, [])),
+            field("Movement", sel(item, "motion", ways, redrawAll)),
+            item.motion === "pop" ? null : field("How many", nIn(item, "count", 1, 40))));
+        }
         params.appendChild(row(
           field("Size (1 = normal)", keep("scale", 1)(nIn(shown, "scale", 0.3, 3, 0.1))),
           field("Duration (ms)", keep("duration", own.ms)(nIn(shown, "duration", 100, 6000)))));
@@ -282,6 +312,14 @@ export const animationsTab = () => listFormTab({
           field("FPS", nIn(item, "fps", 1, 60)),
           field("Scale", nIn(item, "scale", 0.25, 8, 0.25))));
       }
+      /** The painted pictures, or any icon of the game. */
+      function pictureSel(it: any, first: any[]) {
+        const icon = String(it.of || "").startsWith("icon:"), pick = { v: icon ? "icon" : it.of || "magic" };
+        const o: any = first.concat(artOptions(), [{ v: "icon", l: "One of this game's icons…", group: "Icons" }]);
+        o.stringValues = true;
+        const list = sel(pick, "v", o, () => { it.of = pick.v === "icon" ? "icon:8" : pick.v; redrawAll(); });
+        return icon ? h("span", { class: "anim-pick" }, list, iconPickerFor(Number(it.of.slice(5)) || 0, (n: number) => { it.of = "icon:" + n; touch(); redrawAll(); })) : list;
+      }
       function withDefaultAnchor() {
         const o: any = [{ v: "", l: "(animation default)" }].concat(ANCHOR_OPTS as any);
         o.stringValues = true;
@@ -307,46 +345,13 @@ export const animationsTab = () => listFormTab({
     // the strip + table (debounced) so chips/labels track live
     params.addEventListener("input", () => { redrawStrip(); redrawTableSoon(); });
 
-    // ---- live preview: the real player over a battle-fx pool ----
-    const arena = h("div", { class: "anim-arena" });
-    const fxLayer = h("div", { class: "anim-arena-fx" });
-    const sourceCard = h("div", { class: "anim-battler src" }, h("span", null, "SOURCE"));
-    const targetCard = h("div", { class: "anim-battler tgt" }, h("span", null, "TARGET"));
-    arena.appendChild(sourceCard);
-    arena.appendChild(targetCard);
-    arena.appendChild(fxLayer);
-    let fx: any = null;
-    let playing = false;
+    // ---- live preview, on the same stage as the gallery ----
+    const stage = animStage();
     const playBtn = h("button", { async onclick() {
-      if (playing) return;
-      playing = true;
       playBtn.disabled = true;
-      if (!fx) fx = createBattleFx(arena, fxLayer);
-      try {
-        await playAnimation(e, {
-          fx,
-          source: sourceCard,
-          targets: [targetCard],
-          onSound: (se: string) => Sfx.play(se),
-          resolveSheet: resolvePlaybackSheet,
-          onShake: () => {
-            arena.classList.remove("shake");
-            void arena.offsetWidth;
-            arena.classList.add("shake");
-          },
-          drawIcon(index: number) {
-            const src = Assets.iconCanvas(index);
-            const c = document.createElement("canvas");
-            c.width = src.width; c.height = src.height;
-            c.getContext("2d")!.drawImage(src, 0, 0);
-            return c;
-          },
-        });
-      } finally {
-        playing = false;
-        playBtn.disabled = false;
-      }
+      try { await stage.play(e); } finally { playBtn.disabled = false; }
     } }, "▶ Play");
+    const stopBtn = h("button", { onclick: () => stage.stop() }, "■ Stop");
 
     box.appendChild(h("div", { class: "subhead" }, "Timeline"));
     box.appendChild(strip);
@@ -354,7 +359,7 @@ export const animationsTab = () => listFormTab({
       h("div", null, h("div", { class: "subhead" }, "Items"), table),
       h("div", null, h("div", { class: "subhead" }, "Item settings"), params)));
     box.appendChild(h("div", { class: "subhead" }, "Preview"));
-    box.appendChild(h("div", { class: "anim-preview" }, arena, playBtn));
+    box.appendChild(h("div", { class: "anim-preview" }, stage.el, h("div", { class: "anim-controls" }, h("div", { class: "frow" }, playBtn, stopBtn), stage.options)));
     redrawAll();
   },
 });

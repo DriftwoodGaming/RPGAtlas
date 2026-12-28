@@ -549,6 +549,7 @@
   {
    "id": 13,
    "name": "Stone Guardian",
+   "boss": true,
    "sprite": "golem",
    "color": "#7f9fc0",
    "stats": {"mhp":190,"atk":13,"def":13,"mat":8,"mdf":9,"agi":5},
@@ -559,6 +560,7 @@
   {
    "id": 14,
    "name": "The Gloom",
+   "boss": true,
    "sprite": "demon",
    "color": "#5a4a9a",
    "stats": {"mhp":300,"atk":18,"def":13,"mat":16,"mdf":12,"agi":11},

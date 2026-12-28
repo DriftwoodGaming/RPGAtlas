@@ -141,7 +141,7 @@ test.describe("battle v2 (phase 5)", () => {
             () => window.__battleResult || window.__battleError,
           );
           if (done) return done;
-          if (await page.locator(".cmdwin, .targetwin").count()) {
+          if (await page.locator(".cmdwin, .targetwin, .victorywin").count()) {
             await page.keyboard.press("Enter");
           }
           return null;

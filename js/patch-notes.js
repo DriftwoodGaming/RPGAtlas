@@ -5,6 +5,173 @@
 export const PATCH_NOTES = [
   {
     date: "December 27, 2026",
+    title: "A world of monsters",
+    summary:
+      "There are now 60 kinds of monster in 74 ready enemies and 62 troops, each with tricks of its own, a sprite that walks on the map, and a gallery to choose them from.",
+    items: [
+      "New: 34 monster pictures, from Sewer Rat, Living Bomb and Mimic to Vampire, Kraken and Red Dragon. All 60 kinds also have a walking sprite for the map, and the giants really are big there.",
+      "New projects start with 74 enemies, 62 troops and 69 new skills, such as Dive Attack, Stone Gaze, Frost Breath and Feeding Frenzy. 13 of the troops are boss fights.",
+      "New: Built-in… in Database, Enemies and Troops opens a gallery of monsters with what they do in plain words. Games you already started stay as they are until you add some there, one by one or with Add all that are missing.",
+      "Enemies can do more on their turn (Database, Enemies, Actions): guard, wait, run away, call for help, warn one turn before a big attack, aim at the weakest hero, say something, and do a thing only a few times in a battle.",
+      "New moments to act: when a friend is hurt, when a hero is hurt, when it is alone, or while it has company.",
+      "New traits: gets up once after falling, splits in two when hit, uses a last skill as it falls, is healed by an element, starts the battle with a state, and gives a state to whoever touches it.",
+      "The Enemies tab shows the monster in battle and on the map, says what it does in plain words, and names the level at which it is a fair fight. The Troops tab shows the whole group and its rewards.",
+      "The ready-made Monster event lets you choose the troop by picture and takes its look from it. It can stand, wander or chase the player, be gone for good or come back, and leave gold or an item. The party can run away from it if you allow it.",
+      "New: a ready-made Boss event, who speaks before the fight.",
+      "New: Movement can be Chase the player in every event, with how far it sees.",
+      "New skill scope: Only the user.",
+      "Changed: an enemy skill for all heroes now really hits all of them. Until now it hit only one. If a fight in your game got too hard, lower the skill's power or how often it is used.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
+    title: "Health bars over enemies, bosses, and clearer battles",
+    summary:
+      "Every enemy now has a health bar over its head, words and numbers no longer cover each other, and a boss gets a big bar and a big end.",
+    items: [
+      "New: a health bar over every enemy. It drops at once and a pale part follows, so you see how much a hit took. It turns yellow at half and red when the enemy is nearly beaten.",
+      "Choose when enemies show their health in Database, System, General, under Battles: always, after the first hit, or never.",
+      "DEFEATED now stands above the damage number instead of on top of it. The same goes for all other words over a fighter, and they are easier to read.",
+      "New: tick This is a boss for an enemy (Database, Enemies). It gets a wide health bar with its name at the top, the battle opens with its name, and the ground shakes when it falls. The Stone Guardian and The Gloom in Atlas Quest are bosses now.",
+      "New: WEAK! and RESISTED show when a hit's element makes it stronger or weaker, and CRITICAL! shows over critical hits. You can turn off the words about elements under Battles.",
+      "Combos are counted as they land: 3 HITS and the total damage.",
+      "New: Same again. From the second round on, press Dash (Shift) at the first hero's commands, or click Same again, and everyone does what they did last round. This is for turn-based battles.",
+      "The list of targets shows health bars too, also in battles with friends online.",
+      "Raised and lowered stats stay visible, such as ATK with an arrow up, and a shield shows who is guarding.",
+      "Enemies are knocked back when they are hit. In the party window the bars slide, a hero's line flashes when they are hurt, and a hero who is nearly beaten is short of breath.",
+      "State names and the arrow over an enemy now sit close to its head, whatever its size.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
+    title: "Screen effects into battle, and a victory screen",
+    summary:
+      "The map now shatters, burns or swirls away when a battle starts, puts itself back together afterwards, and a won battle ends on a screen that counts up your rewards.",
+    items: [
+      "New: 17 screen effects for the start of a battle, such as Shattering glass, Sword slash, Burning paper, Big doors, Closing star or a soft fade. There is also Surprise me, and No effect.",
+      "When the battle is over, the same effect runs backwards and the map comes back together. You can choose a different one for the way back.",
+      "Choose them in Database, System, General, under Battles. A small screen beside the lists plays the effect over your own start map. You can also set the speed and turn the sound off.",
+      "A troop can have an effect of its own (Database, Troops), so a boss fight can start like no other.",
+      "New victory screen: every hero's EXP bar fills from where it was before the fight, level-ups show which stats went up and which skills were learned, the money counts up, and the items found come in one by one.",
+      "On the victory screen, press OK once to skip the counting and once more to go on. A click works too.",
+      "Untick Victory screen under Battles to have the battle tell its rewards line by line, as before.",
+      "Players who ask for less motion get a soft fade, and the Battle Speed option speeds up the effects and the counting.",
+      "Games you already started use Shattering glass and the victory screen from now on. Games that come from RPG Maker start with Rush in, which looks like RPG Maker's own.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
+    title: "128 built-in states, and many new things a state can do",
+    summary:
+      "Every game now has a big library of ready-made states: freeze, charm, silence, shield, haste, fighting styles, doom and many more.",
+    items: [
+      "There were 8 built-in states, now there are 128, each with its own icon, colors and messages. They are sorted under headings such as Can't act, Stronger or Protected.",
+      "Games you already started get the new ones too, the next time you open them. Your own states and your changes stay as they are.",
+      "New Browse button wherever you choose a state (skills, items, Change State, Change Enemy State): a gallery that says in plain words what every state does. You can search for words such as fire or healing.",
+      "New Built-in button in Database, States: bring back any built-in state you deleted, or add a second copy to change.",
+      "The States tab shows a summary of what the state does while you change it.",
+      "New: a fighter can lose control and attack its enemies, anyone, or its own side. States such as Paralyzed only take hold some of the time.",
+      "New: barriers that soak up damage, a last chance that survives a deadly blow, states that spread to friends, and states that do something when their time runs out (Doom, a bomb, Chilled turning into Frozen).",
+      "New: a kind of damage can end a state (fire thaws Frozen), a state can take others away (Haste ends Slowed), and a state can last until it is cured.",
+      "New looks in battle: tiny, huge, see-through, made of ice, made of stone, shivering, swaying or glowing. Pick any painted effect for when the state lands.",
+      "Skills and items can now Cure every bad state or Remove every good state.",
+      "New traits: Physical damage returned as HP % and Physical damage sent back to the attacker %.",
+      "The Status menu lists the states a hero has right now, what they do and how long they last. Point at a state's icon in battle to read the same.",
+      "States that come along from RPG Maker keep their messages, and confused or charmed fighters now act that way.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
+    title: "154 built-in battle animations, and a gallery to choose them from",
+    summary:
+      "Every game now has a big library of ready-made animations: weapons, spells, healing, ailments, feelings and more.",
+    items: [
+      "There were 12 built-in animations, now there are 154: dragon fire, a phoenix, meteor showers, tidal waves, black holes, angel wings, poison, sleep, hearts, level-ups, teleports and many more, all with sounds.",
+      "Games you already started get the new ones too, the next time you open them. Your own animations and your changes stay as they are.",
+      "New Browse button beside the battle animation of skills and weapons, and in Play Animation: a gallery of moving pictures. Click one to see and hear it, then press Use this one.",
+      "New Built-in button in Database, Animations: bring back any built-in animation you deleted, or add a second copy to change.",
+      "Animations are sorted under headings such as Fire, Ailments or Blows and weapons. You can show one heading at a time, and give your own animations a heading.",
+      "Make your own from 118 painted effects and 63 new pictures: swords, claws, leaves, skulls, stars, crowns and more.",
+      "New effect Flying pictures: any of those pictures, or any icon of your game, can fall, float up, burst out, circle, be thrown or pop up over a head.",
+      "Flying bolts can be water, thunder, wind, earth, poison, holy light, or any picture, such as a throwing knife.",
+      "The preview shows a hero and monsters on a real battlefield, with Slow motion, Repeat and Three targets.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
+    title: "Your own characters are sharp, and as big as you like",
+    summary:
+      "Sprite sheets you add keep all their detail in the game, and every character has a size you can set.",
+    items: [
+      "Detailed sheets used to be shrunk to one tile, 48 pixels wide, and looked blurry. Now 3D maps, battles and zoomed-in maps show every pixel you drew.",
+      "New Size button beside the Sprite in Database, Actors, beside the Graphic of an event, and on the character's card in Resource Manager, Your Art.",
+      "It shows the character next to a standard hero. Pick any size from 25% to 400%, or press As big as the picture itself.",
+      "It works for built-in characters too, so a troll can be a giant. The size counts everywhere that picture is used.",
+      "Without a face picture of their own, characters you added now get a proper portrait in menus and messages: head and shoulders.",
+      "Balloons and name tags sit above the head of tall characters.",
+      "Nobody changes size in your games until you choose it.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
+    title: "Your own characters show up in playtests, and there is one way to add art",
+    summary:
+      "Pictures and sounds you add now work when you playtest, and the import-assets folder is the only place to put them.",
+    items: [
+      "Fixed: a playtest showed the standard hero instead of your own sprite sheet. Faces, monsters, tiles, pictures and sounds you added were missing there too.",
+      "To add art or sound, choose Tools, Open import-assets Folder, and paste your files. That is now the only way, so the Asset Browser is gone.",
+      "The Resource Manager opens on a new Your Art tab: see everything you added, search it, rename it, remove what your game doesn't use, and see which files need help.",
+      "The ready-made tile sets moved to the new Art Packs tab beside it.",
+      "If your game loses its copy of a picture that is still in import-assets, RPGAtlas puts it back by itself.",
+      "The note in a game's assets folder used to say you could add files there. It now points to import-assets.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
+    title: "A right-click menu for trees and blocks, and no more squashed trees",
+    summary:
+      "Right-click any prop or block for everything you can do with it, and choose how flat pictures are shown on 3D maps.",
+    items: [
+      "Right-click a piece on the map or in the Outline: Cut, Copy, Paste here, Duplicate, Raise, Lower, Move to the ground, Group, Lock, Hide, Rename, Select all like this, Replace with, Save to My Pieces, and more.",
+      "Show in Outline finds the piece in the list on the right and lights it up. In the Outline, Go to it on the map leads the other way.",
+      "New Properties window (press Enter): everything about a piece in one place, or about many pieces at once.",
+      "Trees and people looked squashed near the bottom of a 3D map. Now you can choose: stand in the world (as before), turn to the camera (Y-billboarding), face the screen (never squashed), or always look the same, wherever the camera is.",
+      "Choose it for the whole game in Database, System, Screen: for characters, the player and props. One prop can differ in its Properties, and one event page under Appearance.",
+      "Your games look as they did until you change this. To cure squashed trees and people, choose Face the screen.",
+      "The browser's menu (Back, Refresh, Save as, Print) is gone from the app, and Ctrl+R can't reload it any more. Text boxes keep Cut, Copy and Paste.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
+    title: "Your game fills the whole window",
+    summary:
+      "The game picture now grows with its window all the way up to full screen, stays sharp, and is never stretched.",
+    items: [
+      "It used to stop growing at 1.6 times its size. Now it follows the window, in playtests and in exported games. If you had set your own Screen scale, that limit is kept.",
+      "New in Database, System, Screen: In a bigger window. Fill the window, fill it and show more of the map at the sides (no bars on a widescreen monitor), whole steps for the sharpest pixels, or stop at a set size.",
+      "New Screen shape list there too, with two widescreen sizes to pick from.",
+      "3D maps are drawn in the full detail of the screen, so a big picture is a sharp one. A slow computer lowers the detail by itself.",
+      "F11 or Alt+Enter fills the screen, now in playtests and web games too. The mouse pointer hides when it rests.",
+      "Esc still works as the game's own key in full screen. Hold it down to leave.",
+      "Start in full screen is a new tick box for exported games, and a game remembers if the player had it full screen.",
+      "Players find Picture Size and 3D Detail in the game's Options.",
+      "The playtest window opens in the shape of your game.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
+    title: "No more sky around your map",
+    summary:
+      "A 3D map can now fill the whole screen when you play, like in RPG Maker, instead of floating in the sky.",
+    items: [
+      "New in the Light tab, under Camera in the game: Past the edge of the map. It is in Map Properties, HD-2D, too.",
+      "Never show it: the camera looks from far away and stops at the edges of the map. Rooms smaller than the screen sit in the middle, on black.",
+      "Plain black: the same view as before, with black instead of the sky.",
+      "Show the sky is how it always was, and your maps stay that way until you change them. Each map has its own setting.",
+    ],
+  },
+  {
+    date: "December 27, 2026",
     version: "2.8.0",
     title: "RPGAtlas 2.8.0, with quests, nights and RPG Maker art",
     summary:

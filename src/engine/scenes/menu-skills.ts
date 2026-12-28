@@ -17,10 +17,10 @@ import {
   castFromMenu, castProblem, knownSkills, skillStrength, spellEffect, usesTp, vitalsAfter, wasteReason,
   worksInMenu, type KnownSkill,
 } from "./party-info.js";
-import { elementName, skillTypeName, stateName, statName } from "./trait-text.js";
+import { elementName, skillTypeName, stateEffectText, statName } from "./trait-text.js";
 
 const AIMS_AT: Record<string, string> = {
-  enemy: "One enemy", enemies: "All enemies", ally: "One ally", allies: "The whole party",
+  enemy: "One enemy", enemies: "All enemies", ally: "One ally", allies: "The whole party", self: "The one who uses it",
 };
 
 function facts(s: any): string {
@@ -29,9 +29,11 @@ function facts(s: any): string {
   if (s.type !== "heal" && element !== rows[0][1]) rows.push(["Element", esc(element)]);
   rows.push(["Aims at", AIMS_AT[s.scope] || AIMS_AT.enemy]);
   if (Number(s.hits) > 1) rows.push(["Hits", "×" + Number(s.hits)]);
-  if (s.stateId)
-    rows.push(s.stateOp === "remove" ? ["Cures", esc(stateName(s.stateId))]
-      : ["Can cause", esc(stateName(s.stateId)) + " (" + (s.stateChance == null ? 100 : s.stateChance) + "%)"]);
+  const state = stateEffectText(s);
+  if (state && state[0] === "Gives") {
+    const chance = s.stateChance == null ? 100 : s.stateChance;
+    rows.push([s.type === "heal" ? "Gives" : "Can cause", esc(state[1]) + (chance < 100 ? " (" + chance + "%)" : "")]);
+  } else if (state) rows.push([state[0], esc(state[1])]);
   for (const b of s.buffs || [])
     if (b.op === "buff" || b.op === "debuff") rows.push([b.op === "buff" ? "Raises" : "Lowers", statName(b.stat)]);
   if (s.revive) rows.push(["Revives", "Yes"]);
@@ -192,6 +194,7 @@ export async function skillsScene(): Promise<void> {
     sysSe("ok");
     caster = a;
     frame.say("");
+    if (s.scope === "self") return cast(G.party.indexOf(a));
     setFocus("targets");
     // Start on whoever needs it most.
     let needy = 0, least = 2;
@@ -205,9 +208,8 @@ export async function skillsScene(): Promise<void> {
     // A click on a face while the skill list is active chooses that hero too.
     startCast(owners()[people.at]);
   }
-  function cast(): void {
+  function cast(at = people.at): void {
     const s = skill();
-    const at = people.at;
     const reasons = G.party.map((t: any) => wasteReason(spellEffect(caster, s, t), t));
     const targets = toAll() ? G.party.filter((_t: any, i: number) => !reasons[i]) : reasons[at] ? [] : [G.party[at]];
     if (!targets.length) {

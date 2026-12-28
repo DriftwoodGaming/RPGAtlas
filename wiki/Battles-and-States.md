@@ -15,8 +15,54 @@ A battle always pits the party against a **troop** (a group of enemies defined i
 - **Random encounters:** turn them on in **Map Properties** with a list of troops and a rate. See
   [Maps & Tiles](Maps-and-Tiles#random-encounters).
 
-When the player wins they gain **EXP, levels, learned skills, and gold drops**. You decide per-battle
+When the player wins they gain **EXP, levels, learned skills, gold and item drops**, shown on the
+[victory screen](#the-victory-screen). You decide per-battle
 whether the party **can escape** and whether **losing** ends the game or lets the story continue.
+
+---
+
+## Screen effects: into battle and back
+
+When a battle starts, the map does not just disappear: it breaks like glass, is cut in two by a sword,
+burns away, or simply fades. When the battle is over the same effect runs **backwards**, and the map puts
+itself back together. Set this in **Database ▸ System ▸ General ▸ Battles**:
+
+| Setting | What it does |
+|---|---|
+| **Screen effect when a battle starts** | One of 17 effects, **No effect**, or **Surprise me** (a different one each time) |
+| **When it ends, back to the map** | **The same effect, backwards**, or any other one |
+| **Speed** | Quick, Normal or Slow |
+| **Sound with the effect** | Glass breaks, a sword swings, wind rushes: whatever suits the effect |
+
+The effects are:
+
+- **Breaks to pieces:** Shattering glass, Sword slash, Spinning tiles, Spiral, Rushing strips, Melting, Burning paper.
+- **Moves:** Rush in, Whirlpool, Big doors, Blinds, Big pixels.
+- **Quiet:** Fade through black, White flash, Closing circle, Closing star, Dream waves.
+
+The small screen beside the lists plays your choice over your own start map. Press **▶ Watch it** to see it
+again.
+
+**A boss with an entrance of its own:** open the troop in **Database ▸ Troops** and choose a **Screen effect
+when this battle starts**. It is used for that battle only.
+
+Players who turned on **Reduced motion** get a soft fade instead. A lost battle that ends the game goes
+straight to the Game Over screen, because there is no map to go back to.
+
+## The victory screen
+
+After a won battle the player sees what it was worth:
+
+- Every hero's **EXP bar** fills up from where it was before the fight. Heroes who had fallen get nothing.
+- A hero who **levels up** lights up, with the stats that got better and the skills just learned.
+- The **money** counts up to the new amount.
+- The **items found** come in one by one, with how many the party has now.
+
+Pressing **OK** (or clicking) skips the counting, and pressing it again goes back to the map. In an online
+battle the screen closes by itself after a moment, so nobody keeps their friends waiting.
+
+Untick **Victory screen** in **Database ▸ System ▸ General ▸ Battles** to have the battle tell its rewards
+line by line instead.
 
 ---
 
@@ -34,6 +80,32 @@ Everyone stands on the ground in the lower half of the screen, so a battle backg
 should have open ground there. The command window is in the bottom left corner, with the party's
 health beside it. While the player picks a target, an arrow shows who is chosen. Clicking a fighter
 works too.
+
+---
+
+## Health bars and bosses
+
+Every enemy has a **health bar** over its head. A hit empties it at once, and a pale part follows a moment
+later, so the player sees how much it took. The bar turns yellow at half health and red at a quarter. Set
+**Enemy health bars** in **Database ▸ System ▸ General ▸ Battles**:
+
+| Setting | What the player sees |
+|---|---|
+| **Always shown** | A bar over every enemy from the start |
+| **After the first hit** | The bar appears once an enemy has lost health, and while the player aims at it |
+| **Never** | No bars, and no numbers in the list of targets: health stays a secret |
+
+**Bosses:** open the enemy in **Database ▸ Enemies** and tick **This is a boss**. Its health bar is then a wide
+one at the top of the screen with its name, the battle opens with "… stands in your way!", and it goes down
+with a lot of noise. The tick does not make it stronger; its stats do that.
+
+**Words over a hit:**
+
+- **WEAK!** or **RESISTED** when the hit's element does clearly more or less than usual to that fighter. This
+  comes from the element rows in its **Traits**. Untick **Call out weak and resisted hits** to let players
+  find out by themselves.
+- **CRITICAL!** for a critical hit, and **3 HITS** with the total for a combo.
+- **ATK▲** or **DEF▼** beside a fighter for as long as a stat is raised or lowered.
 
 ---
 
@@ -74,6 +146,12 @@ No turn is wasted because somebody else was faster:
 
 Enemies that share a name get a letter, such as **Slime A** and **Slime B**, so everyone can tell
 which one is meant.
+
+### Doing the same again
+
+In a turn-based battle, **Same again** stands beside the first hero's name from the second round on. Press
+**Dash** (Shift on the keyboard) or click it, and everyone does what they did last round. A hero who can't,
+because the MP or the last potion is gone, attacks instead. **Cancel** still takes back orders given one by one.
 
 ### Speeding a battle up
 
@@ -197,15 +275,46 @@ Each enemy (Database ▸ Enemies) defines:
 - **Stats** — HP, MP, attack, defense, agility, etc.
 - **Rewards** — EXP and gold granted on defeat.
 - **A weighted action list** — what the enemy tends to do each turn (attack, cast, etc.), with some
-  actions more likely than others. Each row can also carry a **condition** — a turn pattern, own HP
-  above/below a percentage, a random chance, or a state on itself — and rows whose condition fails
-  drop out of that turn's pick. A dragon that breathes fire every third turn and heals under 30% HP
-  is three rows.
-- **A sprite and color tint** — one of **26 monsters**, each with a
-  distinct silhouette and idle motion, or your own art. Re-tint and re-stat them to create many distinct
+  actions more likely than others. See [below](#what-enemies-can-do).
+- **Traits** — what makes it special: weaknesses, immunities, and tricks such as splitting in two.
+- **A sprite and color tint** — one of **60 monsters**, each with a
+  distinct silhouette, idle motion and a walking sprite for the map, or your own art. Re-tint and re-stat them to create many distinct
   foes from the same family.
 
 Group enemies into **troops** to use them in battle.
+
+### What enemies can do
+
+Each row of **Actions (AI)** is one thing the enemy can do. Every turn it picks one of the rows that are
+allowed just then. The number under **How often** makes a row come up more, and the percentage beside it shows
+how much more.
+
+| Setting | What it means |
+|---|---|
+| **What it does** | Attack, use a skill, **Guard**, **Wait**, **Call for help** (another enemy joins the fight) or **Run away** |
+| **When** | Any time, or only on certain turns, when its own HP or MP is low, when **a friend is hurt**, when **a hero is hurt**, when it is **alone** or **has company**, by chance, from a party level, or while a switch is ON |
+| **At most … times a battle** | For things that should stay rare. 0 means as often as it likes |
+| **Aims at** | Anyone, the weakest hero, the healthiest one, the best magic user, or someone without the skill's state |
+| **Warns one turn before** | It spends a turn getting ready and players are told, so they can guard |
+| **Says** | A line it says first. Write `{name}` where its name should be |
+
+A dragon that breathes fire every third turn and heals once under 30% HP is three rows.
+
+### Traits that make a monster special
+
+| Trait | What it does |
+|---|---|
+| **Gets up once after falling** | Comes back once in the battle, with that much of its HP |
+| **Splits in two when hit** | The chance that a second one jumps out of it. They share the HP that is left |
+| **Uses a skill as it falls** | One last skill, such as Self-Destruct |
+| **Is healed by an element** | Fire makes a Magma Slime feel better |
+| **Starts the battle with a state** | It is invisible, asleep or protected from the first turn |
+| **Gives a state to whoever touches it** | The chance that hitting it by hand causes a state, such as Poison |
+
+They work on classes and states too, except for splitting and the last skill, which only enemies have.
+
+**The fair level** shown in the Database is a guide. It weighs the enemy's attacks and skills against your
+own heroes without counting healing and luck, so play a fight before you trust it.
 
 The same enemy database entries can also power real-time **Action Combat** events on maps. See
 [Events](Events#action-combat-events) for sword-swing enemies, touch damage, knockback, and defeat
@@ -216,27 +325,59 @@ self-switches.
 ## States
 
 **States** are status effects — the spice of any battle system. Define them in **Database ▸ States**.
-Each state controls:
+
+### 128 ready-made states
+
+Every game comes with 128 states, sorted under headings:
+
+| Heading | Some of them |
+|---|---|
+| **Hurts every turn** | Poison, Deadly Poison, Burn, Frostbite, Plague (it spreads!), Curse |
+| **Can't act** | Stun, Sleep, Paralyzed, Frozen, Turned to Stone, Webbed, Giggles |
+| **Loses control** | Confused, Charmed, Berserk, Taunted, Panicking |
+| **Can't use skills** | Silenced, Weary, Disarmed, Frog |
+| **Weaker**, **Takes more damage** | Blind, Weakened, Slowed, Shrunk, Exposed, Soaked, Covered in Oil |
+| **Heals every turn**, **Stronger** | Regen, Vampire, Strong, Haste, Double Time, Giant, Heroic |
+| **Protected** | Shielded, Barrier, Mirror, Thorn Armor, Invisible, Invincible, Fire Ward |
+| **Magic weapons**, **Fighting styles** | Flaming Weapon, Poisoned Blade, Attack Stance, Meditating |
+| **When time runs out** | Doom, Ticking Bomb, Healing Seed, Phoenix Blessing |
+| **On the road** | Well Fed, Good Mood, Gold Rush, Monster Repellent |
+
+Press **Browse…** beside any state list (on a skill, an item, or the Change State command) to see them
+all, with what each one does in plain words. Type *fire* or *healing* to find the ones that have to do
+with it. **Built-in…** on the States tab adds back a state you deleted, or a second copy to change.
+Games made with an older version are given the new states the first time you open them; the states
+they had stay exactly as they were.
+
+### Make your own
+
+The box under the name says what your state does while you change it. Each state controls:
 
 | Property | Meaning |
 |---|---|
 | **Per-turn HP change (%)** | Poison drains; regen restores |
-| **Action restriction** | Whether the afflicted can still act (e.g. stun = can't act) |
-| **Duration** | How many turns it lasts |
-| **Floats in battle** | Lifts the fighter off the ground while the state lasts; everyone else stands and breathes. This changes only how they look |
+| **Restriction** | Whether the fighter can still act. *Cannot act* skips its turns. It can also attack on its own: its enemies (Berserk), anyone (Confused), or its own side (Charmed). **How often** makes it happen only some of the time |
+| **Damage is** | The element of the damage each turn, so a fighter that resists fire burns less |
+| **Special powers** | A barrier that soaks up damage, a last chance that survives a deadly blow, or spreading to friends |
+| **Duration** | How many turns it lasts, or **Lasts until something ends it** |
+| **When its time runs out** | It can turn into another state (Chilled becomes Frozen), or hurt or heal the fighter (Doom, Healing Seed) |
+| **Ended by damage**, **States it takes away** | Fire thaws Frozen; Haste ends Slowed |
+| **Look & Messages** | How the fighter looks (floating, tiny, huge, see-through, ice, stone, shivering, swaying, glowing), the effect when it lands, and what the game says |
 | **Removed after battle** | Whether it wears off automatically when combat ends |
 | **Removal rules** | Walk it off after N map steps, a chance to shake it off when hit, or shed it the moment a stun lands |
 | **Traits** | Trait rows that apply *while the state is on* — a Silence that seals magic, a Blind that drops hit chance |
 | **Colors & icon** | How it's shown |
 
 **Skills and items inflict or cure states.** A poison dagger applies *Poison*; an antidote removes it
-(set the item's **State effect** to *Cure state*); a healing spell might also cure *Stun*. Classic
-examples to build: Poison, Stun/Paralyze, Regen, Sleep, Silence (seal the Magic type with a state
-trait), and Berserk.
+(set the item's **State effect** to *Cure state*); a healing spell might also cure *Stun*. **Cure every
+bad state** and **Remove every good state** do it for all of them at once: tick **Safe from cure-alls**
+on a state that belongs to your story.
 
-New games come with a **Float** state: it lifts a fighter off the ground and gives them a 20% chance to
-evade physical attacks. The mage learns **Levitate**, a spell that casts it, at level 2. To add Float
-to an older game, make a state, tick **Floats in battle**, and add an *Evade chance* trait.
+The mage of a new game learns **Levitate** at level 2. It gives **Float**, which lifts a fighter off the
+ground and lets them evade 20% of physical attacks.
+
+Players can read what a state does, and how long it lasts, in the Status menu, or by pointing at its
+icon in battle.
 
 ---
 
@@ -297,6 +438,8 @@ A few special traits act for the whole team or on their own:
 
 Troops (Database ▸ Troops) are where set-piece fights come together:
 
+- **A boss's health bar** — tick **This is a boss** on the enemy itself, see
+  [Health bars and bosses](#health-bars-and-bosses).
 - **Hidden members** — check *hidden at start* on a slot and that enemy waits invisibly until a
   battle event runs **Enemy Appear** (“the boss summons minions!”).
 - **Battle-event pages** run commands mid-fight when their condition holds (a turn count, an

@@ -4,9 +4,9 @@
    H4 asset methods back a fake per-project filesystem. ADDITIVE — always ?fakehost,
    so the existing 70 specs (which never pass it) are untouched.
 
-   H4·A here: an editor import lands IN the project's assets/ folder (not the old
-   global library), and opening a game that still references global-library assets
-   copies them into the folder once (the legacy bridge). GPL-3.0-or-later. */
+   Here: opening a game that still references global-library assets copies them
+   into the folder once (the legacy bridge), and files put straight into assets/
+   are found. Pasting into import-assets is in import-folder.spec.mjs. GPL-3.0-or-later. */
 
 import { test, expect } from "@playwright/test";
 import { atlasQuestJson } from "./fixtures/atlas-quest.mjs";
@@ -28,48 +28,6 @@ async function newGame(page, name) {
   await page.locator(".pm-btn", { hasText: "Make my game" }).click();
   await expect(page.locator("#save-ind")).toBeVisible();
 }
-
-test.describe("Per-project assets — editor imports (H4·A)", () => {
-  test("an imported file lands in the project's assets/ folder, referenced in place", async ({ page }) => {
-    await newGame(page, "Art Test");
-    const root = "/Games/Art Test";
-
-    // Open the Asset Browser via the Tools menu.
-    await page.locator("#menus .menu-label", { hasText: "Tools" }).click();
-    await page.locator(".menu-item", { hasText: "Asset Browser" }).click();
-    await expect(page.locator(".assetbrowser")).toBeVisible();
-
-    // Import a PNG as an enemy battler (a direct import — no slicer modal).
-    await page.selectOption('.assetbrowser select[title="Type images import as"]', "enemies");
-    await page.setInputFiles("#assetbrowser-file", {
-      name: "goblin.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(PNG_B64, "base64"),
-    });
-
-    // The per-project index now records it IN PLACE under assets/enemies/.
-    await expect
-      .poll(
-        async () =>
-          page.evaluate((r) => {
-            const idx = window.__ATLAS_TEST_HOST__.readAssetIndex(r);
-            return idx.length ? idx[0].relPath : null;
-          }, root),
-        { timeout: 20_000 },
-      )
-      .toBe("assets/enemies/goblin.png");
-
-    const state = await page.evaluate((r) => {
-      const idx = window.__ATLAS_TEST_HOST__.readAssetIndex(r);
-      const files = JSON.parse(localStorage.getItem("atlas.fakehost.assetfiles") || "{}");
-      return { key: idx[0].key, type: idx[0].type, files: Object.keys(files[r] || {}) };
-    }, root);
-    expect(state.type).toBe("enemies");
-    expect(state.key).toBe("asset:enemies/goblin");
-    // The actual bytes live at the in-place path — the child's file, in their folder.
-    expect(state.files).toContain("assets/enemies/goblin.png");
-  });
-});
 
 test.describe("Per-project assets — legacy bridge (H4·A)", () => {
   test("opening a game that uses global-library assets copies them into the folder", async ({ page }) => {
@@ -145,92 +103,30 @@ test.describe("Per-project assets — auto-discovery (H4·B)", () => {
       .toBe("assets/enemies/goblin.png");
   });
 
-  test("the Scan button finds a new file; deleting it shows a friendly missing state", async ({ page }) => {
+  test("a file that vanishes from assets/ is shown as gone, with where to put it", async ({ page }) => {
     await newGame(page, "Scanned");
     const root = "/Games/Scanned";
-
     await page.locator("#menus .menu-label", { hasText: "Tools" }).click();
-    await page.locator(".menu-item", { hasText: "Asset Browser" }).click();
-    await expect(page.locator(".assetbrowser")).toBeVisible();
-
-    // A faceset PNG appears in the folder; the Scan button pulls it in.
+    await page.locator(".menu-item", { hasText: "Resource Manager" }).click();
+    const look = page.locator(".resource-modal button", { hasText: "Look Again" });
     await page.evaluate(
       ({ r, png }) => window.__ATLAS_TEST_HOST__.seedAssetFile(r, "assets/facesets/face.png", png),
       { r: root, png: PNG_B64 },
     );
-    await page.locator(".ab-dropbtns button", { hasText: "Scan for New Files" }).click();
-    // Generous timeouts: shares CPU with the ~24s renderer-perf test (see above).
-    await expect(page.locator(".ab-card .ab-name", { hasText: "face" })).toBeVisible({ timeout: 20_000 });
+    await look.click();
+    const cell = page.locator('.resource-modal .res-cell[data-key="asset:facesets/face"]');
+    await expect(cell).toBeVisible({ timeout: 20_000 });
 
-    // The child deletes the file from disk → a re-scan degrades it to a friendly
-    // "missing" card (the entry survives; putting the file back would heal it).
     await page.evaluate((r) => window.__ATLAS_TEST_HOST__.deleteAssetFile(r, "assets/facesets/face.png"), root);
-    await page.locator(".ab-dropbtns button", { hasText: "Scan for New Files" }).click();
-    await expect(page.locator(".ab-badge.missing")).toBeVisible({ timeout: 20_000 });
-    await expect(page.locator(".ab-missing-note")).toContainText("missing");
+    await look.click();
+    await expect(cell).toContainText("import-assets/faces", { timeout: 20_000 });
   });
-});
 
-test.describe("Per-project assets — Asset Browser integration (H4·C)", () => {
-  test("Open import-assets Folder + per-type folder hints; the README is re-created on open", async ({ page }) => {
+  test("the note in assets/ points to import-assets", async ({ page }) => {
     await newGame(page, "Browse");
-    const root = "/Games/Browse";
-
-    // The assets/ README is re-created on project open (a best-effort boot side effect;
-    // a generous poll rides out CPU starvation from other specs running in parallel).
     await expect
-      .poll(
-        async () =>
-          page.evaluate((r) => {
-            const files = JSON.parse(localStorage.getItem("atlas.fakehost.assetfiles") || "{}");
-            return Object.keys(files[r] || {});
-          }, root),
-        { timeout: 20_000 },
-      )
-      .toContain("assets/READ ME — how to add assets.txt");
-
-    await page.locator("#menus .menu-label", { hasText: "Tools" }).click();
-    await page.locator(".menu-item", { hasText: "Asset Browser" }).click();
-    await expect(page.locator(".assetbrowser")).toBeVisible();
-
-    await expect(page.locator(".ab-dropbtns button", { hasText: "Open import-assets Folder" })).toBeVisible();
-    // The empty state names the exact subfolder for the selected type.
-    await page.locator(".ab-railbtn", { hasText: "Tiles" }).click();
-    await expect(page.locator(".ab-grid")).toContainText("import-assets/tilesets");
-  });
-
-  test("renaming an asset re-keys the index but never renames the file on disk", async ({ page }) => {
-    await newGame(page, "Rename");
-    const root = "/Games/Rename";
-
-    await page.locator("#menus .menu-label", { hasText: "Tools" }).click();
-    await page.locator(".menu-item", { hasText: "Asset Browser" }).click();
-    await expect(page.locator(".assetbrowser")).toBeVisible();
-    await page.selectOption('.assetbrowser select[title="Type images import as"]', "enemies");
-    await page.setInputFiles("#assetbrowser-file", {
-      name: "goblin.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(PNG_B64, "base64"),
-    });
-    await expect(page.locator(".ab-card .ab-name", { hasText: "goblin" })).toBeVisible({ timeout: 20_000 });
-
-    await page.locator(".ab-card .ab-actions button", { hasText: "Rename" }).click();
-    // The rename prompt stacks over the Asset Browser modal; its input is the only text box.
-    await page.locator('.modal input[type="text"]').fill("orc");
-    await page.locator(".modal-btns button.primary", { hasText: "OK" }).click();
-
-    const state = await page.evaluate((r) => {
-      const idx = window.__ATLAS_TEST_HOST__.readAssetIndex(r);
-      const files = JSON.parse(localStorage.getItem("atlas.fakehost.assetfiles") || "{}");
-      return {
-        keys: idx.map((m) => m.key),
-        relPaths: idx.map((m) => m.relPath),
-        files: Object.keys(files[r] || {}),
-      };
-    }, root);
-    expect(state.keys).toContain("asset:enemies/orc"); // re-keyed in the index
-    expect(state.keys).not.toContain("asset:enemies/goblin");
-    expect(state.relPaths).toContain("assets/enemies/goblin.png"); // relPath unchanged
-    expect(state.files).toContain("assets/enemies/goblin.png"); // the file kept its name
+      .poll(() => page.evaluate(() =>
+        Object.keys(JSON.parse(localStorage.getItem("atlas.fakehost.assetfiles") || "{}")["/Games/Browse"] || {})), { timeout: 20_000 })
+      .toContain("assets/READ ME — use import-assets instead.txt");
   });
 });

@@ -31,6 +31,8 @@ import {
 } from "../state/game-state.js";
 import { rollDrops } from "./battle-logic.js";
 import type { Placer } from "../camera.js";
+import { billboardOf } from "../billboards.js";
+import { propBillboard } from "../../shared/billboard.js";
 import { Plugins } from "../plugin-runtime.js";
 import { applyMapAmbience } from "./ambience.js";
 import { resetZoneState, zonePassAt, mapHasZones } from "./zone-runtime.js";
@@ -243,7 +245,10 @@ async function prerenderMap(): Promise<void> {
     hdWanted() &&
     typeof Renderer !== "undefined" &&
     (await Renderer.available());
-  if (ctx.hdActive) await Renderer.setMap(ctx.lowerBuf, ctx.upperBuf, ctx.map);
+  if (ctx.hdActive) {
+    Renderer.setPropBillboard(propBillboard(ctx.proj.system));
+    await Renderer.setMap(ctx.lowerBuf, ctx.upperBuf, ctx.map);
+  }
   recordAnimatedCells();
 }
 
@@ -562,7 +567,7 @@ function attackIsActive(attack: any): boolean {
 /** A line of text that floats up from a character: `up` tiles above their tile,
  *  after `wait` ticks. */
 function addMapFloatText(text: any, who: any, up: number, color: string, wait = 0, life = 46): void {
-  mapFloatTexts.push({ text, rx: who.rx, ry: who.ry, up, color, wait, life, total: life });
+  mapFloatTexts.push({ text, rx: who.rx, ry: who.ry, billboard: billboardOf(who), up, color, wait, life, total: life });
 }
 export function startPlayerAttack(): boolean {
   const p = G.player;

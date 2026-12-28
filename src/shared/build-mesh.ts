@@ -65,6 +65,11 @@ export interface MeshQuad {
   t: number[];
   ref: TileRef;
   tint: number;
+  /** Set when `p` is where the picture is seen instead of where it stands
+   *  (billboard.ts, seenQuads): the corners it really has, and how much each was
+   *  moved along the line of sight. */
+  home?: number[];
+  pull?: number[];
 }
 
 /** Face brightness, matching the renderer's terrain walls. */

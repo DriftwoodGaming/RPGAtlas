@@ -14,7 +14,7 @@
 import { Assets } from "../shared/deps.js";
 import { Renderer } from "../renderer/index.js";
 import { clamp } from "./util.js";
-import { ctx } from "./state/engine-context.js";
+import { ctx, seenScene } from "./state/engine-context.js";
 import { G } from "./state/game-state.js";
 import { defaultWorld } from "./state/default-world.js";
 import { playersOnMap } from "../shared/sim/players.js";
@@ -30,7 +30,9 @@ import {
 import { bushAt } from "./scenes/tile-behavior.js";
 import { updateHud } from "./hud.js";
 import { drawPresentation } from "./scenes/presentation-runtime.js";
-import { cameraView, hdIsLive, mapTilt, screenPlacer, type Placer } from "./camera.js";
+import { hdDetail } from "./screen.js";
+import { billboardOf } from "./billboards.js";
+import { cameraView, hdIsLive, mapLens, mapTilt, screenPlacer, type Placer } from "./camera.js";
 import { buildLights } from "../shared/blocks.js";
 import { flatPieces } from "./flat-pieces.js";
 import { VariantCache } from "../shared/variant-cache.js";
@@ -46,18 +48,25 @@ const TILE = Assets.TILE;
 export async function render(): Promise<void> {
   if (!ctx.g2d) return;
   updateHud(); // minimap + quest tracker (Phase 5; hides itself off-map)
-  if (ctx.scene === "title" || ctx.scene === "gameover") return; // backdrop persists
+  const scene = seenScene();
+  if (scene === "title" || scene === "gameover") return; // backdrop persists
+  // The title picture is drawn finer than the game's own pixels (title.ts).
+  if (ctx.canvas.width !== ctx.SCREEN_W) {
+    ctx.canvas.width = ctx.SCREEN_W;
+    ctx.canvas.height = ctx.SCREEN_H;
+    ctx.g2d.imageSmoothingEnabled = false;
+  }
   // hdActive is cached per map-load; if the GL context is lost mid-map, fall
   // back to the Canvas 2D path for as long as the loss lasts instead of
   // freezing on the last GL frame (Renderer recovers hdActive's underlying
   // resources on webglcontextrestored, so this is just a live override).
   const hdLive = hdIsLive();
   ctx.g2d.clearRect(0, 0, ctx.SCREEN_W, ctx.SCREEN_H);
-  if (!hdLive || ctx.scene !== "map") {
+  if (!hdLive || scene !== "map") {
     ctx.g2d.fillStyle = "#101018";
     ctx.g2d.fillRect(0, 0, ctx.SCREEN_W, ctx.SCREEN_H);
   }
-  if (ctx.scene !== "map" && ctx.scene !== "battle") return;
+  if (scene !== "map" && scene !== "battle") return;
   if (!ctx.map || !G.player) return;
   const p = G.player;
   // Accessibility (Phase 7): one resolve per frame — stills the camera shake
@@ -81,7 +90,7 @@ export async function render(): Promise<void> {
   const pix = ip(p.prx, p.rx), piy = ip(p.pry, p.ry);
   // The follow camera (scroll offset, edge clamp, looping axes) — shared with
   // tap-to-move, which has to invert it (camera.ts).
-  const { camX, camY, viewW, viewH, loopH, loopV } = cameraView(pix, piy, hdLive);
+  const { camX, camY, viewW, viewH, zoom, loopH, loopV } = cameraView(pix, piy, hdLive);
   const drawables = [];
   for (const rt of ctx.evRTs) {
     if (rt.erased || !rt.page || rt.charsetIdx < 0) continue;
@@ -91,7 +100,7 @@ export async function render(): Promise<void> {
     drawables.push(rt);
   }
   // Phase 5: parked vehicles + party followers (followers hide while riding)
-  if (ctx.scene === "map") {
+  if (scene === "map") {
     for (const v of vehicleDrawables()) drawables.push(v);
     if (ctx.proj.system.followers && !G.vehicle && !G.followersHidden) {
       for (const f of G.followers || []) {
@@ -104,7 +113,7 @@ export async function render(): Promise<void> {
   // followers. Their charset key resolves to a spritesheet index client-side;
   // an unknown key falls back to the local player's sprite. Solo renders none
   // (empty roster → `remotePlayers` empty → byte-identical goldens).
-  const remotePlayers = ctx.scene === "map" ? playersOnMap(defaultWorld, G.mapId) : EMPTY_REMOTES;
+  const remotePlayers = scene === "map" ? playersOnMap(defaultWorld, G.mapId) : EMPTY_REMOTES;
   for (const rp of remotePlayers) {
     let ci = rp.charset ? Assets.charsetIndex(rp.charset) : -1;
     if (ci < 0) ci = p.charsetIdx | 0;
@@ -133,7 +142,7 @@ export async function render(): Promise<void> {
       const pri = d.page ? d.page.priority : "same";
       const frame = walkFrame(d);
       // Bush tiles (M4·A): fade the sprite's feet (best-effort in HD).
-      const bushy = !d.jumping && ctx.scene === "map" && bushAt(d.x, d.y);
+      const bushy = !d.jumping && scene === "map" && bushAt(d.x, d.y);
       sprites.push({
         id:
           d === p
@@ -155,6 +164,7 @@ export async function render(): Promise<void> {
         })(),
         rx: ip(d.prx, d.rx), ry: ip(d.pry, d.ry),
         pr: pri === "below" ? 0 : pri === "above" ? 2 : 1,
+        billboard: billboardOf(d),
       });
     }
     const lights = [];
@@ -178,7 +188,9 @@ export async function render(): Promise<void> {
     await Renderer.renderFrame(ctx.SCREEN_W, ctx.SCREEN_H, camX, camY, sprites, {
       focus: { rx: pix, ry: piy },
       lights,
-      zoom: ctx.cameraZoom,
+      zoom,
+      lens: mapLens(),
+      detail: hdDetail(),
       shakeX,
       shakeY,
       ambient,
@@ -218,7 +230,7 @@ export async function render(): Promise<void> {
       const frame = walkFrame(d);
       // Bush tiles (M4·A): the character's feet fade to half alpha (MZ bush
       // depth 12px). bushAt short-circuits on maps without bush tiles.
-      const bushy = !d.jumping && ctx.scene === "map" && bushAt(d.x, d.y);
+      const bushy = !d.jumping && scene === "map" && bushAt(d.x, d.y);
       // Move-route opacity. 1 for every character until a route changes it, so
       // the save/restore below is the only difference on the classic path.
       const alpha = entityAlpha(d);
@@ -228,8 +240,7 @@ export async function render(): Promise<void> {
           if (bushy) drawCharBush(g, idx, d.dir, frame, sx, sy);
           else Assets.drawChar(g, idx, d.dir, frame, sx, sy);
           if (struck(d) && idx >= 0) {
-            const hit = hitFrame(Assets.charFrameCanvas(idx, d.dir, frame));
-            g.drawImage(hit, sx, sy + TILE - hit.height);
+            Assets.placeChar(g, hitFrame(Assets.charFrameCanvas(idx, d.dir, frame)), sx, sy);
           }
         }
       }
@@ -245,12 +256,12 @@ export async function render(): Promise<void> {
   drawMapCombatOverlay(ctx.g2d, place, pix, piy);
   // MP4·A: name tags + social bubbles float above remote players (both render
   // paths, since they paint on the 2D overlay). No-op in solo (no remotes).
-  if (ctx.scene === "map" && remotePlayers.length)
+  if (scene === "map" && remotePlayers.length)
     drawRemotePresence(ctx.g2d, remotePlayers, place, alpha);
   // Presentation layer (Project Compass M2·A): pictures, screen tint, balloons,
   // timer HUD — painted onto the 2D canvas over the map (works in HD + 2D),
   // below the screen flash. Map scene only.
-  if (ctx.scene === "map") drawPresentation(ctx.g2d, place, TILE);
+  if (scene === "map") drawPresentation(ctx.g2d, place, TILE);
   if (ctx.flashTimer > 0) {
     const decay = ctx.flashTimer / (ctx.flashDuration || 15);
     ctx.g2d.save();
@@ -261,9 +272,9 @@ export async function render(): Promise<void> {
     ctx.g2d.fillRect(0, 0, ctx.SCREEN_W, ctx.SCREEN_H);
     ctx.g2d.restore();
   }
-  if (ctx.scene === "map") Plugins.fireRender(ctx.g2d, {
+  if (scene === "map") Plugins.fireRender(ctx.g2d, {
     w: ctx.SCREEN_W, h: ctx.SCREEN_H, t: ctx.globalT, map: ctx.map,
-    camX: camX, camY: camY, cameraZoom: ctx.cameraZoom,
+    camX: camX, camY: camY, cameraZoom: zoom,
     playerX: pix, playerY: piy, alpha: alpha, // interpolated player pos + blend factor
   });
 }
@@ -293,7 +304,8 @@ function drawRemotePresence(
   for (const rp of remotes) {
     const who = { rx: ipc(rp.prx, rp.rx), ry: ipc(rp.pry, rp.ry) };
     const cx = (who.rx + 0.5) * TILE;
-    const headY = who.ry * TILE - 6; // just above the sprite's head
+    const ci = rp.charset ? Assets.charsetIndex(rp.charset) : -1;
+    const headY = who.ry * TILE - 6 - Assets.charRise(ci < 0 ? G.player.charsetIdx | 0 : ci); // just above the sprite's head
     const at = place(cx, headY, who);
     g.save();
     g.translate(at.x, at.y);
@@ -371,16 +383,18 @@ const BUSH_DEPTH = 12; // px of the sprite's feet drawn translucent (MZ value)
  *  frame bottom sits at py + 8 + TILE (drawChar's -8 art offset). */
 function drawCharBush(g: any, idx: any, dir: any, frame: any, px: number, py: number): void {
   const bandTop = py + 8 + TILE - BUSH_DEPTH;
+  const { shown } = Assets.charFrameCanvas(idx, dir, frame);
+  const side = Math.max(24, shown ? (shown.w - TILE) / 2 : 0), up = Math.max(64, shown ? shown.h : 0);
   g.save();
   g.beginPath();
-  g.rect(px - 24, py - 64, TILE + 48, bandTop - (py - 64));
+  g.rect(px - side, py - up, TILE + 2 * side, bandTop - (py - up));
   g.clip();
   Assets.drawChar(g, idx, dir, frame, px, py);
   g.restore();
   g.save();
   g.globalAlpha = 0.5;
   g.beginPath();
-  g.rect(px - 24, bandTop, TILE + 48, BUSH_DEPTH + 24);
+  g.rect(px - side, bandTop, TILE + 2 * side, BUSH_DEPTH + 24);
   g.clip();
   Assets.drawChar(g, idx, dir, frame, px, py);
   g.restore();
@@ -398,14 +412,11 @@ function bushFadedFrame(idx: any, dir: any, frame: any): any {
   return fadedFrames.get(src, "bush", () => makeBushFadedFrame(src));
 }
 function makeBushFadedFrame(src: any): any {
-  const c = document.createElement("canvas");
-  c.width = src.width;
-  c.height = src.height;
-  const g = c.getContext("2d")!;
-  g.drawImage(src, 0, 0);
+  const c = makeFadedFrame(src, 1), g = c.getContext("2d")!;
+  const depth = src.shown ? (BUSH_DEPTH * src.width) / src.shown.w : BUSH_DEPTH;
   g.globalCompositeOperation = "destination-out";
   g.fillStyle = "rgba(0,0,0,0.5)";
-  g.fillRect(0, c.height - BUSH_DEPTH, c.width, BUSH_DEPTH);
+  g.fillRect(0, c.height - depth, c.width, depth);
   return c;
 }
 /** A character's move-route opacity as an alpha multiplier (255 = opaque,
@@ -437,6 +448,7 @@ function makeFadedFrame(src: any, alpha: number): any {
   const c = document.createElement("canvas");
   c.width = src.width;
   c.height = src.height;
+  (c as any).shown = src.shown; // how big it stands on the map (js/assets.js)
   const g = c.getContext("2d")!;
   g.globalAlpha = alpha;
   g.drawImage(src, 0, 0);

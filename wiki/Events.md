@@ -45,7 +45,8 @@ pick a template. Each one asks two or three plain questions and places a finishe
 | **Door** | The destination (with a map picker) | A press-to-open door that plays the door sound, then takes the player across |
 | **Save Point** | Whether it also heals | A glowing save point — press it to open the Save screen (optionally waking fully restored) |
 | **Healing Crystal** | The message shown | A glowing crystal that fully restores the party's HP and MP each time it's touched |
-| **Monster** | A look, the enemy troop, an optional gold reward | Blocks the way and fights (no escape); once beaten it hands over the reward and vanishes for good |
+| **Monster** | The troop (by picture), how it moves, when the fight starts, what it leaves | Stands, wanders or **chases the player**, and fights. Once beaten it is gone for good, or back on the next visit. If the party runs away, it stays |
+| **Boss** | The same, set up for a boss | Waits, speaks, and fights with no running away |
 | **Gift NPC** | A look, the gift (item/weapon/armor/gold), the lines | Hands over the gift once, then only repeats the afterward line (self-switch A) |
 | **Quest Giver** | A look, the quest to start, the lines | Speaks and starts the quest. When the player comes back with every objective done, completes it and hands over the rewards |
 
@@ -377,6 +378,15 @@ of steps.
 
 Games imported from RPG Maker MV/MZ bring their move routes across whole, including routes
 aimed at another event by number.
+
+---
+
+## Events that chase the player
+
+Set **Movement** to **Chase the player** and the event wanders about until it notices somebody. Then it goes
+after them. **Sees this far** is how many tiles away it notices the player. Choose the **Player touch** trigger,
+and its commands run as soon as it catches them, which is how the ready-made **Monster** starts its fight.
+Afterwards it rests for a moment, so a party that ran away can get clear. **Max wander** keeps it near its home.
 
 ---
 

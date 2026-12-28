@@ -1,6 +1,7 @@
 /* RPGAtlas — src/editor/importers/import-wizard.ts
-   The import wizard (Phase 6 Stage C): sits between the Asset Browser's file
-   intake and importAssets, turning raw files into library-ready assets:
+   The import wizard (Phase 6 Stage C): turns raw files found in a game's
+   assets/ folder (tools/project-scan.ts) into library-ready assets. Files in
+   import-assets/ need no questions; tools/import-folder.ts prepares those.
 
    - tileset slicer — any source grid (16/24/32/48/custom + offset/gap) is
      sliced to the 48px pipeline, cell-by-cell selectable, with per-batch
@@ -269,7 +270,7 @@ function sheetModal(file: File, img: HTMLImageElement): Promise<ImportItem[]> {
 // Aseprite JSON (+ companion PNG)
 // ---------------------------------------------------------------------------
 
-async function asepriteItems(jsonFile: File, pngFile: File): Promise<ImportItem[]> {
+export async function asepriteItems(jsonFile: File, pngFile: File): Promise<ImportItem[]> {
   const sheet: AsepriteSheet = parseAseprite(JSON.parse(await jsonFile.text()));
   const frames = sheet.tags.length
     ? sheet.tags
@@ -318,7 +319,7 @@ export interface DiscoverOpts {
 }
 
 /** Route dropped/picked files through the right importer flow and land them
- *  in the library. `imageType` is the Asset Browser's "Images as" selector. `opts`
+ *  in the library. `imageType` says what the pictures are. `opts`
  *  (H4·B) carries the in-place path for auto-discovered files. Returns the imported
  *  metas (empty when everything was skipped). */
 export async function wizardImport(

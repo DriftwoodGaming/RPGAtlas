@@ -48,6 +48,8 @@ const RA = {
     { v: "expRate", l: "EXP earned %" },
     { v: "attackSpeed", l: "Attack speed bonus" },
     { v: "attackTimes", l: "Extra attack hits % (100 = +1)" },
+    { v: "lifeSteal", l: "Physical damage returned as HP %" },
+    { v: "thorns", l: "Physical damage sent back to the attacker %" },
     { v: "attackSkill", l: "Attack uses a skill" },
     { v: "actionTimes", l: "Extra action chance %" },
     { v: "autoBattle", l: "Fights automatically" },
@@ -64,13 +66,17 @@ const RA = {
     { v: "dropDouble", l: "Party: double item drops" },
     // Post-1.1 — two-weapon fighting opens the hero's second weapon slot.
     { v: "dualWield", l: "Two-weapon fighting (second weapon slot)" },
+    // What only enemies do (src/engine/scenes/enemy-turn.ts).
+    { v: "fallSkill", l: "Uses a skill as it falls" },
+    { v: "riseAgain", l: "Gets up once after falling, with HP %" },
+    { v: "splitChance", l: "Chance to split in two when hurt %" },
   ],
   // Default category names seeded into proj.system.types (the Database ▸ Types tab).
   WEAPON_TYPE_NAMES: ["Dagger", "Sword", "Axe", "Spear", "Bow", "Staff", "Wand", "Claw"],
   ARMOR_TYPE_NAMES: ["General Armor", "Magic Armor", "Light Armor", "Heavy Armor", "Shield"],
   EQUIP_TYPE_NAMES: ["Weapon", "Shield", "Head", "Body", "Accessory"],
   CURRENCY_TYPE_NAMES: ["Gold", "Gems", "Tokens"],
-  ENEMY_CATEGORY_NAMES: ["Beast", "Undead", "Humanoid", "Dragon", "Elemental"],
+  ENEMY_CATEGORY_NAMES: ["Beast", "Undead", "Humanoid", "Dragon", "Elemental", "Plant", "Insect", "Sea Creature", "Slime", "Construct", "Demon", "Spirit"],
   ITEM_RARITY_NAMES: ["Common", "Uncommon", "Rare", "Epic", "Legendary"],
   // Elements and skill types keep a stable string key (referenced by skills,
   // class traits and the combat engine) plus an editable display name. Weapon,
@@ -654,18 +660,474 @@ const RA = {
     if (/(057e|pro controller|joy-?con|nintendo|switch)/.test(s)) return "switch";
     return "xbox"; // Xbox / XInput / unknown all use the Xbox positional set
   },
-  defaultStates() {
+  // ---- the built-in monsters -----------------------------------------------
+  // Skills, enemies and troops that name each other, their states and their
+  // animations in plain words; monsterLibrary() turns the names into ids. The first
+  // skills, enemies and troops are the starter game's own (DataDefaults below). A
+  // row's place decides its id, so new rows go at the END of a list.
+  //
+  // Skills: name, icon (a number, or the name of the state whose icon it borrows),
+  // type, power, MP cost, scope, animation, colour, what players read, and the rest
+  // (state: [name, chance], element, hits, critical...). `share` is how much of an
+  // ordinary hit each blow does: less for skills that hit everybody or several times.
+  MONSTER_SKILL_ROWS: [
+    ["Bite", "Bleed", "phys", 12, 2, "enemy", "Snapping Jaws", "#f0e0d0", "A hungry bite that can leave a bleeding wound.", { state: ["Bleed", 25] }],
+    ["Raking Claws", 19, "phys", 4, 4, "enemy", "Raking Paws", "#f0c0a0", "Two quick swipes.", { hits: 2, share: 0.62 }],
+    ["Pounce", "Knocked Down", "phys", 16, 5, "enemy", "Claw Swipe", "#e8c080", "Jumps on somebody and can knock them off their feet.", { state: ["Knocked Down", 30] }],
+    ["Tail Sweep", 16, "phys", 8, 7, "enemies", "Heavy Blow", "#c8d0a0", "A swinging tail that hits everybody.", { share: 0.6 }],
+    ["Gore", "Cracked Armor", "phys", 28, 6, "enemy", "Stab", "#e0a070", "Horns or tusks that go right through armor.", { state: ["Cracked Armor", 45] }],
+    ["Stampede", 62, "phys", 14, 9, "enemies", "Earthquake", "#c89868", "Runs everybody over.", { share: 0.6 }],
+    ["Crushing Shell", "Slowed", "phys", 24, 5, "enemy", "Falling Boulder", "#8aa088", "Drops its whole weight on somebody.", { state: ["Slowed", 40] }],
+    ["Pincer Snip", 4, "phys", 18, 3, "enemy", "Cross Cut", "#f08050", "Two sharp pincers that snap shut.", { critical: true }],
+    ["Poison Stinger", "Deadly Poison", "phys", 16, 5, "enemy", "Poison Fang", "#8ac040", "A sting with strong poison in it.", { element: "poison", state: ["Deadly Poison", 35] }],
+    ["Dive Attack", 5, "phys", 30, 6, "enemy", "Gale Slash", "#a0d0f0", "Falls out of the sky, beak first."],
+    ["Sticky Tongue", "Slowed", "phys", 10, 3, "enemy", "Splash", "#f090a0", "A long tongue that won't let go.", { state: ["Slowed", 60] }],
+    ["Needle Storm", "Thorn Armor", "phys", 10, 7, "enemies", "Fan of Knives", "#a0d070", "Needles fly in every direction.", { share: 0.6 }],
+    ["Feeding Frenzy", 34, "phys", 2, 8, "enemy", "Hundred Cuts", "#80d0e8", "Four fast bites.", { hits: 4, share: 0.38 }],
+    ["Body Slam", 16, "phys", 30, 7, "enemy", "Hammer Slam", "#e0c090", "Throws its whole body at somebody."],
+    ["Big Club", "Dizzy", "phys", 32, 8, "enemy", "Hammer Slam", "#d0a060", "A blow that makes your ears ring.", { state: ["Dizzy", 45] }],
+    ["Axe Whirl", 6, "phys", 18, 9, "enemies", "Spinning Blade", "#e8a080", "Spins around with a heavy axe.", { share: 0.6 }],
+    ["Cheap Shot", "Blind", "phys", 14, 4, "enemy", "Throwing Stars", "#d0c0a0", "A handful of dirt, then a kick.", { state: ["Blind", 45] }],
+    ["Soul Reap", 6, "phys", 30, 10, "enemy", "Reaper's Scythe", "#a090d8", "A scythe that cuts more than cloth.", { element: "magic", state: ["Doom", 20] }],
+    ["Phantom Blades", 73, "phys", 6, 9, "enemy", "Rain of Cursed Swords", "#a090f8", "Three swords that nobody is holding.", { hits: 3, share: 0.45 }],
+    ["Toxic Spit", "Poison", "magic", 14, 4, "enemy", "Venom Shot", "#90c040", "A ball of poison, right on target.", { element: "poison", state: ["Poison", 60] }],
+    ["Acid Spray", "Acid", "magic", 12, 9, "enemies", "Poison Cloud", "#b0e050", "Rains acid that eats armor.", { element: "poison", state: ["Acid", 40], share: 0.6 }],
+    ["Sticky Web", "Webbed", "magic", 6, 5, "enemy", "Spider Webs", "#e8e8f0", "A web that holds on tight. Fire burns it away.", { state: ["Webbed", 60] }],
+    ["Strangling Vines", "Thorny Vines", "magic", 12, 5, "enemy", "Thorny Vines", "#70c060", "Thorny vines grow around somebody.", { state: ["Thorny Vines", 60] }],
+    ["Sleep Spores", "Sleep", "magic", 4, 9, "enemies", "Mushroom Spores", "#a0a0f0", "Breathe in, and good night.", { element: "poison", state: ["Sleep", 30], share: 0.6 }],
+    ["Dizzy Pollen", "Confused", "magic", 8, 8, "enemies", "Dance of Petals", "#f0a0c8", "Sweet pollen that mixes up friend and foe.", { element: "poison", state: ["Confused", 25], share: 0.6 }],
+    ["Quicksand", "Slowed", "magic", 14, 9, "enemies", "Sandstorm", "#e0c080", "The ground pulls at everybody's feet.", { state: ["Slowed", 45], share: 0.6 }],
+    ["Blinding Sand", "Blind", "magic", 8, 7, "enemies", "Sandstorm", "#e8d0a0", "Sand in everybody's eyes.", { state: ["Blind", 35], share: 0.6 }],
+    ["Mud Shot", "Muddy", "magic", 14, 4, "enemy", "Stone Throw", "#b08858", "Mud keeps thunder out but lets the cold in.", { state: ["Muddy", 70] }],
+    ["Rockslide", 14, "phys", 20, 11, "enemies", "Falling Boulder", "#b0a898", "Boulders roll over everybody.", { share: 0.6 }],
+    ["Bubble Trap", "In a Bubble", "magic", 8, 7, "enemy", "Bubbles", "#90e0f0", "Somebody floats away in a bubble.", { state: ["In a Bubble", 45] }],
+    ["Tidal Wave", 13, "magic", 26, 14, "enemies", "Great Wave", "#50a0e0", "A wall of water. Whoever is wet should fear thunder.", { state: ["Soaked", 60], share: 0.6 }],
+    ["Ink Cloud", "Blind", "magic", 8, 7, "enemies", "Shadow Grasp", "#605080", "Black ink everywhere.", { state: ["Blind", 40], share: 0.6 }],
+    ["Tentacle Squeeze", "Paralyzed", "phys", 24, 7, "enemy", "Grasping Hands", "#d070a0", "Long arms wrap around somebody.", { state: ["Paralyzed", 30] }],
+    ["Frost Breath", "Chilled", "magic", 22, 11, "enemies", "Frost Bloom", "#b0e0f8", "Icy breath. A second dose can freeze you.", { element: "ice", state: ["Chilled", 45], share: 0.6 }],
+    ["Deep Freeze", "Frozen", "magic", 20, 10, "enemy", "Frozen Solid", "#80d0f8", "Can lock somebody in a block of ice.", { element: "ice", state: ["Frozen", 35] }],
+    ["Giant Snowball", 9, "phys", 24, 5, "enemy", "Ice Lance", "#e0f0f8", "Bigger than your head.", { element: "ice", state: ["Chilled", 40] }],
+    ["Jolt", "Shocked", "magic", 18, 5, "enemy", "Spark", "#f8f080", "A crackling touch.", { element: "thunder", state: ["Shocked", 45] }],
+    ["Gust", 15, "magic", 20, 8, "enemies", "Whirlwind", "#c0f0e0", "Wind that throws everybody about.", { share: 0.6 }],
+    ["Fire Breath", 8, "magic", 30, 14, "enemies", "Dragon Breath", "#ff8030", "A wall of flame.", { element: "fire", state: ["Burn", 40], share: 0.6 }],
+    ["Lava Spit", "Burn", "magic", 24, 6, "enemy", "Lava Burst", "#ff7038", "A blob of melted rock.", { element: "fire", state: ["Burn", 50] }],
+    ["Phoenix Dive", 112, "phys", 36, 11, "enemy", "Firebird", "#ffa040", "A dive wrapped in flames.", { element: "fire", state: ["Burn", 50] }],
+    ["Self-Destruct", 38, "magic", 42, 0, "enemies", "Explosion", "#ffa050", "One very big bang.", { element: "fire", share: 0.6 }],
+    ["Life Drain", "Vampire", "magic", 18, 7, "enemy", "Life Drain", "#d06090", "Takes somebody's strength and keeps it.", { dmgType: "hpDrain" }],
+    ["Blood Kiss", 18, "phys", 18, 8, "enemy", "Swarm of Bats", "#d03850", "A bite in the neck that heals the biter.", { dmgType: "hpDrain", state: ["Bleed", 30] }],
+    ["Mana Thief", "Mana Leak", "magic", 14, 0, "enemy", "Magic Drain", "#7090f0", "Steals magic power.", { dmgType: "mpDrain" }],
+    ["Evil Curse", "Curse", "magic", 12, 6, "enemy", "Curse", "#a060d0", "Healing works badly on whoever is cursed.", { state: ["Curse", 60] }],
+    ["Stone Gaze", "Turning to Stone", "magic", 8, 10, "enemy", "Turned to Stone", "#c0c0b0", "Look away, or turn to stone in three turns.", { state: ["Turning to Stone", 45] }],
+    ["Sweet Song", "Charmed", "magic", 6, 8, "enemy", "Charm", "#ff90c0", "So lovely that you change sides for a while.", { state: ["Charmed", 40] }],
+    ["Terrible Wail", "Terrified", "magic", 12, 9, "enemies", "Restless Spirits", "#a0a0d0", "A scream that freezes the blood.", { state: ["Terrified", 25], share: 0.6 }],
+    ["Frog Hex", "Frog", "magic", 8, 9, "enemy", "Confusion", "#80d060", "Ribbit.", { state: ["Frog", 40] }],
+    ["Word of Silence", "Silenced", "magic", 8, 9, "enemies", "Silence", "#9098c0", "Not a sound, and not a spell.", { state: ["Silenced", 35], share: 0.6 }],
+    ["Count to Doom", "Doom", "magic", 6, 12, "enemy", "Doom", "#8050a0", "Three turns are left. Win fast!", { state: ["Doom", 55] }],
+    ["Flying Pages", 45, "magic", 4, 6, "enemy", "Magic Cards", "#f0e8c8", "Paper cuts, three at a time.", { hits: 3, share: 0.45 }],
+    ["Arcane Blast", 12, "magic", 32, 8, "enemy", "Magic Burst", "#b080f8", "Pure magic, badly aimed at your nose."],
+    ["Dancing Lights", "Confused", "magic", 6, 5, "enemy", "Star Shot", "#80d8ff", "Follow the pretty lights... or better not.", { hits: 2, state: ["Confused", 25], share: 0.62 }],
+    ["Grave Grip", "Paralyzed", "magic", 14, 6, "enemy", "Grasping Hands", "#90b890", "Cold hands come out of the ground.", { state: ["Paralyzed", 35] }],
+    // Help for its own side.
+    ["Battle Howl", "Strong", "heal", 0, 6, "allies", "Rage", "#ff9060", "Makes the whole pack stronger.", { state: ["Strong", 100] }],
+    ["Harden", "Stone Skin", "heal", 0, 4, "self", "Shield", "#c0b090", "Skin like rock. Use magic until it wears off.", { state: ["Stone Skin", 100] }],
+    ["Raise Spikes", "Thorn Armor", "heal", 0, 4, "self", "Attack Up", "#80c070", "Whoever hits it gets hurt too.", { state: ["Thorn Armor", 100] }],
+    ["Lose Temper", "Fury", "heal", 0, 5, "self", "Rage", "#ff5040", "Hits twice, and forgets to protect itself.", { state: ["Fury", 100] }],
+    ["Lick Wounds", 18, "heal", 26, 5, "self", "Quick Heal", "#90e0a0", "Heals itself."],
+    ["Dark Mending", 93, "heal", 32, 7, "ally", "Greater Heal", "#a080d0", "Heals a hurt friend."],
+    ["Raise Dead", 94, "heal", 30, 14, "ally", "Grasping Hands", "#a0d0a0", "Wakes a fallen friend.", { revive: true }],
+    ["Vanish", "Invisible", "heal", 0, 6, "self", "Vanish", "#c0d8e8", "Hard to hit while nobody can see it.", { state: ["Invisible", 100] }],
+    ["Battle Drums", "Haste", "heal", 0, 7, "allies", "Music", "#f0c860", "Everybody moves faster to the beat.", { state: ["Haste", 100] }],
+    ["Warding Chant", "Magic Shell", "heal", 0, 8, "allies", "Magic Barrier", "#a080f0", "Magic does only half its damage.", { state: ["Magic Shell", 100] }],
+    ["Wind Up", "Focused", "heal", 0, 4, "self", "Attack Up", "#e0b060", "Click, click, click. The next blow will be a big one.", { state: ["Focused", 100] }],
+    ["Royal Order", "Tough", "heal", 0, 7, "allies", "Crowned", "#f0d060", "Stand up straight, all of you!", { state: ["Tough", 100] }],
+    ["Smoke Escape", 15, "magic", 0, 3, "enemy", "Puff of Smoke", "#b0b0b8", "Gone in a puff of smoke.", { escapeBattle: true }],
+  ],
+  // How a trait is written below.
+  MONSTER_TRAITS: {
+    weak: (key, value) => ({ type: "element", key, value: value || 150 }),
+    tough: (key, value) => ({ type: "element", key, value: value == null ? 50 : value }),
+    drinks: (key) => ({ type: "element", key: "absorb:" + key, value: 100 }),
+    strikes: (key) => ({ type: "element", key: "attack:" + key, value: 100 }),
+    gives: (state, value) => ({ type: "state", key: "attack:" + state, value }),
+    never: (...states) => states.map((s) => ({ type: "state", key: "resist:" + s, value: 100 })),
+    starts: (state) => ({ type: "state", key: "start:" + state, value: 100 }),
+    touch: (state, value) => ({ type: "state", key: "touch:" + state, value }),
+    has: (key, value) => ({ type: "special", key, value: value == null ? 100 : value }),
+    falls: (skill) => ({ type: "special", key: "fallSkill", value: skill }),
+  },
+  // Enemies: name, picture, colour (null = the picture's own), category, level, shape
+  // (HP, Attack, Defense, Magic, Magic Def, Agility against an even fighter of that
+  // level), what it does, traits, and the rest. An action is [skill, how often, more];
+  // "" is a plain attack and guard/wait/flee/call are written as they are.
+  MONSTER_ROWS() {
+    const { weak, tough, drinks, strikes, gives, never, starts, touch, has, falls } = RA.MONSTER_TRAITS;
+    const hurt = (pct) => ({ cond: { kind: "hpBelow", pct } }), first = { cond: { kind: "turn", a: 1, b: 0 } };
+    const every = (b, a) => ({ kind: "turn", a: a == null ? b : a, b }), crowd = { cond: { kind: "notAlone" } };
+    const item = (name, denominator) => ({ kind: "item", name, denominator });
+    const DEAD = never("Bleed", "Poison", "Deadly Poison", "Sleep"), MADE = never("Bleed", "Poison", "Deadly Poison", "Sleep", "Charmed", "Terrified");
     return [
-      { id: 1, name: "Poison", icon: 12, color: "#a050d8", restrict: "none", hpTurn: -12, minTurns: 3, maxTurns: 5, removeAtEnd: true },
-      { id: 2, name: "Stun", icon: 10, color: "#e8d44f", restrict: "act", hpTurn: 0, minTurns: 1, maxTurns: 2, removeAtEnd: true },
-      { id: 3, name: "Regen", icon: 11, color: "#70e090", restrict: "none", hpTurn: 8, minTurns: 3, maxTurns: 4, removeAtEnd: true },
-      { id: 4, name: "Burn", icon: 8, color: "#ff7a30", restrict: "none", hpTurn: -10, minTurns: 2, maxTurns: 4, removeAtEnd: true },
-      { id: 5, name: "Bleed", icon: 18, color: "#d0384a", restrict: "none", hpTurn: -14, minTurns: 2, maxTurns: 3, removeAtEnd: true },
-      { id: 6, name: "Sleep", icon: 14, color: "#7a8ad8", restrict: "act", hpTurn: 0, minTurns: 2, maxTurns: 3, removeAtEnd: true },
-      { id: 7, name: "Blessing", icon: 15, color: "#f4e28a", restrict: "none", hpTurn: 12, minTurns: 3, maxTurns: 5, removeAtEnd: true },
-      { id: 8, name: "Float", icon: 15, color: "#a8dcff", restrict: "none", hpTurn: 0, minTurns: 3, maxTurns: 5, removeAtEnd: true, motion: "float",
-        traits: [{ type: "special", key: "evadeChance", value: 20 }] },
+      ["Sewer Rat", "rat", null, "Beast", 1, [0.8, 1, 0.8, 0.5, 0.8, 1.6], [["", 5], ["Bite", 2], ["flee", 3, hurt(35)]], [gives("Sick", 15), weak("fire", 125)], { drops: [item("Herbal Tonic", 6)] }],
+      ["Goblin Sneak", "goblin", null, "Humanoid", 2, [0.9, 1.05, 0.9, 0.6, 0.8, 1.4], [["", 5, { aim: "weak" }], ["Cheap Shot", 3], ["flee", 2, { ...hurt(30), say: "{name} has seen enough!" }]], [has("critChance", 10)], { gold: 1.6, drops: [item("Potion", 5)] }],
+      ["Web Spider", "spider", null, "Insect", 3, [0.9, 1, 0.9, 1, 0.8, 1.2], [["", 5], ["Sticky Web", 4, { aim: "fresh" }]], [gives("Poison", 25), weak("fire")], {}],
+      ["Giant Toad", "toad", null, "Beast", 3, [1.2, 0.95, 0.9, 1, 1, 0.8], [["", 4], ["Sticky Tongue", 3], ["Toxic Spit", 2], ["Mud Shot", 1]], [touch("Poison", 30), tough("poison", 0), weak("ice", 130)], {}],
+      ["Spiked Snail", "snail", null, "Beast", 3, [1, 0.9, 1.7, 0.8, 1.2, 0.4], [["", 4], ["Raise Spikes", 3, { times: 2 }], ["guard", 2]], [has("thorns", 25), weak("thunder", 130), has("guardDamage", 25)], {}],
+      ["Wild Boar", "boar", null, "Beast", 4, [1.1, 1.1, 1, 0.4, 0.7, 1], [["", 5], ["Gore", 3, { ready: 1, say: "{name} paws at the ground." }]], [has("critChance", 8), weak("ice", 125)], { drops: [item("Golden Apple", 12)] }],
+      ["Rock Crab", "crab", null, "Sea Creature", 4, [0.9, 1.05, 1.6, 0.5, 0.8, 0.6], [["", 4], ["Pincer Snip", 4], ["guard", 2]], [has("physDamage", 70), weak("thunder"), tough("ice", 70)], {}],
+      ["Snapping Plant", "plant", null, "Plant", 4, [1.1, 1, 0.9, 1.1, 1, 0.5], [["", 3], ["Bite", 3], ["Strangling Vines", 3, { aim: "fresh" }]], [has("hpRegen", 5), weak("fire", 160), tough("poison", 30)], {}],
+      ["Prickly Cactus", "cactus", null, "Plant", 4, [1.1, 0.9, 1.2, 0.8, 1, 0.4], [["", 3], ["Needle Storm", 4], ["wait", 2, { say: "{name} just stands there and looks harmless." }]], [has("thorns", 35), weak("ice", 140), tough("fire", 80)], {}],
+      ["Jellyfish", "jellyfish", null, "Sea Creature", 5, [0.8, 0.8, 0.7, 1.15, 1.2, 0.8], [["", 2], ["Jolt", 5], ["Bubble Trap", 2]], [touch("Shocked", 40), drinks("thunder"), weak("fire", 130)], {}],
+      ["Razorfish", "piranha", null, "Sea Creature", 5, [0.75, 1, 0.7, 0.5, 0.7, 1.6], [["", 4], ["Feeding Frenzy", 3, { cond: { kind: "heroHurt", pct: 60 }, aim: "weak", say: "{name} smells blood!" }], ["Bite", 3]], [gives("Bleed", 25), weak("thunder", 170)], {}],
+      ["Horned Beetle", "beetle", null, "Insect", 5, [1, 1.1, 1.5, 0.4, 0.8, 0.8], [["", 4], ["Gore", 3], ["guard", 1]], [has("physDamage", 75), weak("fire", 125), weak("ice", 125)], {}],
+      ["Zombie", "zombie", null, "Undead", 5, [1.3, 1, 0.8, 0.4, 0.7, 0.4], [["", 5], ["Bite", 3]], [has("riseAgain", 40), gives("Plague", 12), weak("fire", 160), ...DEAD], {}],
+      ["Bandit", "bandit", null, "Humanoid", 5, [0.95, 1.05, 0.9, 0.5, 0.9, 1.3], [["", 5, { aim: "weak" }], ["Cheap Shot", 3], ["Smoke Escape", 4, { ...hurt(25), say: "{name} grabs the loot!" }]], [has("critChance", 15), has("evadeChance", 8)], { gold: 3, drops: [item("Hi-Potion", 6)] }],
+      ["Will-o'-Wisp", "wisp", null, "Spirit", 5, [0.6, 0.5, 0.7, 1.2, 1.5, 1.5], [["Dancing Lights", 5], ["Vanish", 2, { times: 2 }], ["", 1]], [has("physDamage", 40), has("evadeChance", 15), weak("magic", 140), ...DEAD], { drops: [item("Ether", 8)] }],
+      ["Scorpion", "scorpion", null, "Insect", 6, [0.9, 1.1, 1.3, 0.5, 0.7, 1.1], [["", 4], ["Poison Stinger", 4, { aim: "fresh" }], ["Pincer Snip", 2]], [tough("poison", 0), tough("fire", 60), weak("ice")], {}],
+      ["Storm Hawk", "hawk", null, "Beast", 6, [0.8, 1.1, 0.7, 0.9, 0.9, 1.8], [["", 4], ["Dive Attack", 3, { ready: 1, say: "{name} climbs high into the sky." }], ["Gust", 2]], [has("evadeChance", 20), tough("thunder", 30), has("hitChance", 5)], {}],
+      ["Living Bomb", "bomb", null, "Construct", 6, [0.7, 0.8, 1, 1, 0.9, 0.5], [["wait", 5, { say: "{name} goes tick, tick, tick..." }], ["", 3]], [falls("Self-Destruct"), weak("fire", 200), weak("ice", 60), ...MADE], {}],
+      ["Scarecrow", "scarecrow", null, "Construct", 6, [1, 1, 0.8, 1, 0.8, 0.9], [["wait", 6, { ...first, say: "{name} hangs there. It is only straw... is it?" }], ["", 4], ["Terrible Wail", 3]], [has("critChance", 10), weak("fire", 200), ...MADE], {}],
+      ["Magma Slime", "slime", "#e0562c", "Slime", 6, [1.1, 1, 1, 1.1, 0.8, 0.7], [["", 4], ["Lava Spit", 3]], [drinks("fire"), touch("Burn", 30), has("splitChance", 30), weak("ice", 170)], {}],
+      ["Frost Slime", "slime", "#7cc8f0", "Slime", 6, [1.1, 1, 1, 1.1, 1, 0.7], [["", 4], ["Frost Breath", 2]], [drinks("ice"), touch("Chilled", 35), has("splitChance", 30), weak("fire", 170)], {}],
+      ["Goblin Shaman", "goblin", "#8a6ac0", "Humanoid", 6, [0.85, 0.7, 0.8, 1.15, 1.2, 1.1], [["", 2], ["Dark Mending", 6, { cond: { kind: "friendHurt", pct: 60 } }], ["Battle Drums", 3, { times: 2, ...crowd }], ["Fireball", 4]], [has("mpRegen", 5)], { mp: 40, drops: [item("Ether", 5)] }],
+      ["Cave Bear", "bear", null, "Beast", 7, [1.4, 1.1, 1, 0.4, 0.7, 0.8], [["", 4], ["Raking Claws", 3], ["Body Slam", 2], ["Lose Temper", 8, { ...hurt(45), times: 1, say: "{name} stands up and roars!" }]], [has("critChance", 10), tough("ice", 70)], { drops: [item("Golden Apple", 6)] }],
+      ["Rock Turtle", "turtle", null, "Beast", 7, [1.2, 0.95, 1.9, 0.6, 1.1, 0.3], [["", 3], ["guard", 3], ["Crushing Shell", 3], ["Harden", 2, { times: 2 }]], [has("guardDamage", 20), has("critEvade", 100), weak("thunder", 130)], {}],
+      ["Pumpkin Fiend", "pumpkin", null, "Plant", 7, [1, 0.9, 1, 1.15, 0.9, 0.9], [["", 2], ["Ember Hex", 4], ["Dizzy Pollen", 3, { say: "{name} grins from ear to ear." }]], [falls("Dizzy Pollen"), tough("fire", 50), weak("ice", 140), ...never("Confused", "Terrified")], {}],
+      ["Blood Bat", "bat", "#c03848", "Beast", 7, [0.75, 1.05, 0.7, 0.8, 0.8, 1.7], [["", 4], ["Blood Kiss", 4, { aim: "strong" }]], [has("lifeSteal", 40), has("evadeChance", 18), weak("fire", 130), weak("thunder", 130)], {}],
+      ["Mimic", "mimic", null, "Construct", 8, [1.2, 1.25, 1.4, 0.8, 1, 0.7], [["wait", 20, { ...first, say: "What a lovely treasure chest!" }], ["", 4], ["Bite", 3], ["Feeding Frenzy", 2], ["Lose Temper", 3, { ...hurt(50), times: 1 }]], [has("critChance", 20), weak("fire", 130), ...MADE], { gold: 5, drops: [item("Hi-Potion", 2), item("Mega Ether", 4)] }],
+      ["Fire Spirit", "elemental", "#f0642c", "Elemental", 8, [0.95, 1, 0.8, 1.2, 1.1, 1.1], [["", 2], ["Lava Spit", 4], ["Fireball", 3]], [drinks("fire"), strikes("fire"), touch("Burn", 35), weak("ice", 200), has("physDamage", 70)], {}],
+      ["Ice Spirit", "elemental", "#7ac4f0", "Elemental", 8, [0.95, 1, 1, 1.2, 1.1, 0.9], [["", 2], ["Ice Shard", 4], ["Deep Freeze", 2, { aim: "strong" }]], [drinks("ice"), strikes("ice"), touch("Chilled", 35), weak("fire", 200), has("physDamage", 70)], {}],
+      ["Storm Spirit", "elemental", "#e8d450", "Elemental", 8, [0.85, 1, 0.8, 1.2, 1.1, 1.5], [["", 2], ["Jolt", 4], ["Chain Lightning", 2]], [drinks("thunder"), strikes("thunder"), touch("Shocked", 35), has("evadeChance", 15), has("physDamage", 70), weak("poison", 130)], {}],
+      ["Lizard Warrior", "lizardman", null, "Humanoid", 8, [1.05, 1.1, 1.15, 0.6, 0.8, 1], [["", 5], ["Tail Sweep", 3], ["guard", 1]], [has("counterAttack", 25), weak("ice", 160), tough("poison", 50)], {}],
+      ["Mummy", "mummy", null, "Undead", 8, [1.25, 1.05, 1, 0.9, 0.9, 0.6], [["", 4], ["Grave Grip", 3], ["Evil Curse", 3, { aim: "fresh" }]], [touch("Curse", 20), weak("fire", 180), ...DEAD], { gold: 1.5 }],
+      ["Dream Cap", "shroom", "#6a8ae0", "Plant", 8, [1.05, 0.8, 1, 1.1, 1.3, 0.6], [["", 2], ["Sleep Spores", 5], ["Lick Wounds", 3, { ...hurt(50), times: 2 }], ["Life Drain", 2, { aim: "strong" }]], [touch("Sleep", 25), weak("fire", 160), ...never("Sleep")], {}],
+      ["Snow Wolf", "wolf", "#dce8f4", "Beast", 8, [1, 1.1, 0.9, 0.7, 0.9, 1.5], [["", 5, { aim: "weak" }], ["Pounce", 3], ["Battle Howl", 6, { ...crowd, times: 1 }]], [strikes("ice"), tough("ice", 20), weak("fire"), has("critChance", 12)], {}],
+      ["Watching Eye", "eye", null, "Demon", 9, [0.95, 0.8, 0.9, 1.2, 1.4, 1], [["", 2], ["Stone Gaze", 3, { aim: "fresh" }], ["Arcane Blast", 4, { aim: "magic" }], ["wait", 1, { say: "{name} stares." }]], [has("magicReflect", 20), weak("physical", 125), ...never("Blind")], {}],
+      ["Harpy", "harpy", null, "Beast", 9, [0.9, 1.05, 0.8, 1.05, 1, 1.6], [["", 4], ["Gust", 3], ["Sweet Song", 2, { aim: "strong", say: "{name} begins to sing." }], ["Raking Claws", 3]], [has("evadeChance", 18), weak("thunder", 160)], {}],
+      ["Cursed Tome", "tome", null, "Construct", 9, [0.8, 0.5, 0.8, 1.3, 1.5, 0.9], [["Flying Pages", 4], ["Fireball", 2], ["Thunder", 2], ["Word of Silence", 3, { aim: "magic" }], ["Mana Thief", 6, { cond: { kind: "mpBelow", pct: 30 } }]], [has("magicReflect", 25), weak("fire", 200), ...MADE], { mp: 60, drops: [item("Mega Ether", 10)] }],
+      ["Haunted Blade", "blade", null, "Spirit", 9, [0.8, 1.2, 1.4, 0.7, 0.8, 1.4], [["", 4], ["Phantom Blades", 3], ["Shadow Edge", 2]], [has("counterAttack", 30), has("critChance", 15), has("evadeChance", 10), weak("magic", 130), ...MADE], {}],
+      ["Thunder Eel", "serpent", "#e8cc40", "Sea Creature", 9, [1, 1.05, 0.9, 1.1, 0.9, 1.2], [["", 3], ["Jolt", 4], ["Tail Sweep", 2], ["Tidal Wave", 1, { ready: 1 }]], [drinks("thunder"), touch("Shocked", 30), weak("poison", 130)], {}],
+      ["Bone Mage", "skeleton", "#8fa8e0", "Undead", 9, [0.85, 0.7, 0.8, 1.2, 1.2, 1], [["", 1], ["Raise Dead", 8, { times: 2 }], ["Ice Shard", 4], ["Evil Curse", 2]], [has("riseAgain", 30), weak("magic", 125), ...DEAD], { mp: 70 }],
+      ["Gargoyle", "gargoyle", null, "Construct", 10, [1.05, 1.1, 1.6, 0.8, 1, 0.9], [["wait", 8, { ...first, say: "The statue moves its eyes." }], ["", 4], ["Dive Attack", 3], ["Harden", 3, { times: 2 }]], [has("physDamage", 70), weak("thunder", 125), ...MADE, ...never("Turning to Stone", "Turned to Stone")], {}],
+      ["Swamp Witch", "witch", null, "Humanoid", 10, [0.95, 0.7, 0.8, 1.2, 1.3, 1], [["", 1], ["Frog Hex", 4, { aim: "strong" }], ["Toxic Spit", 3], ["Dark Mending", 4, { cond: { kind: "friendHurt", pct: 50 } }], ["call:Giant Toad", 4, { times: 2, say: "Come here, my slimy darling!" }]], [has("magicDamage", 70), has("mpRegen", 5), ...never("Frog")], { mp: 80, gold: 1.5, drops: [item("Herbal Tonic", 2), item("Ether", 3)] }],
+      ["Yeti", "yeti", null, "Beast", 10, [1.4, 1.1, 1, 0.9, 0.8, 0.8], [["", 4], ["Giant Snowball", 4], ["Frost Breath", 2], ["Lose Temper", 5, { ...hurt(35), times: 1 }]], [tough("ice", 0), weak("fire", 170), ...never("Chilled", "Frozen")], {}],
+      ["Clockwork Guard", "clockwork", null, "Construct", 10, [1.1, 1.15, 1.5, 0.4, 0.8, 0.7], [["", 4], ["Wind Up", 4, { cond: every(3, 1) }], ["Big Club", 2], ["guard", 1]], [weak("thunder", 180), has("critEvade", 100), tough("poison", 0), ...MADE], { gold: 1.5 }],
+      ["Cyclops", "cyclops", null, "Humanoid", 11, [1.7, 1.25, 1, 0.4, 0.7, 0.5], [["", 5], ["Big Club", 3, { ready: 1, say: "{name} lifts the club." }], ["Rockslide", 2]], [has("hitChance", 75), weak("thunder", 125)], { gold: 1.6 }],
+      ["Sandworm", "sandworm", null, "Beast", 11, [1.6, 1.15, 1, 0.8, 0.8, 0.8], [["", 4], ["Quicksand", 3], ["Blinding Sand", 2], ["Body Slam", 3, { ready: 1, say: "{name} dives under the sand!" }]], [tough("fire", 50), tough("thunder", 30), weak("ice", 160)], {}],
+      ["Dark Sorcerer", "sorcerer", null, "Humanoid", 12, [0.9, 0.6, 0.8, 1.25, 1.4, 1], [["Fireball", 3], ["Ice Shard", 3], ["Thunder", 3], ["Warding Chant", 4, { times: 2 }], ["Mana Thief", 8, { cond: { kind: "mpBelow", pct: 25 } }]], [has("magicEvade", 15), has("magicDamage", 70), weak("physical", 120)], { mp: 90, gold: 1.4, drops: [item("Mega Ether", 6)] }],
+      ["Black Knight", "darkknight", null, "Humanoid", 13, [1.25, 1.15, 1.5, 0.7, 1, 0.9], [["", 4], ["Shadow Edge", 3], ["guard", 2], ["Royal Order", 3, { times: 1, ...crowd }]], [has("counterAttack", 25), has("guardDamage", 30), has("critChance", 8), weak("magic", 125)], { gold: 1.5 }],
+      ["Iron Golem", "golem", "#7f93b0", "Construct", 14, [1.6, 1.2, 1.9, 0.4, 0.8, 0.4], [["", 4], ["Body Slam", 3], ["Rockslide", 2, { ready: 1 }], ["Harden", 2, { times: 1 }]], [has("physDamage", 60), weak("thunder", 170), has("critEvade", 100), tough("poison", 0), ...MADE], {}],
+      // Bosses.
+      ["King Slime", "kingslime", null, "Slime", 7, [5, 1.05, 1, 0.9, 1, 0.7], [["", 4], ["Body Slam", 3, { ready: 1, say: "{name} squishes itself flat..." }], ["call:Slime", 4, { times: 3, say: "Blub! Blub blub!" }], ["Royal Order", 2, { times: 2, ...crowd }]], [has("splitChance", 8), weak("fire", 130), ...never("Sleep", "Stun")], { boss: true, drops: [item("Golden Apple", 1)] }],
+      ["Queen Wasp", "wasp", "#e05a3c", "Insect", 9, [4, 1.05, 0.9, 0.8, 0.8, 1.5], [["", 4], ["Poison Stinger", 3], ["call:Wasp", 5, { times: 3, say: "{name} buzzes an order." }], ["Battle Howl", 3, { times: 2, ...crowd }]], [has("evadeChance", 12), weak("fire", 140), tough("poison", 0), ...never("Sleep", "Stun")], { boss: true, drops: [item("Hi-Potion", 1)] }],
+      ["Orc Warchief", "orc", "#b04a38", "Humanoid", 11, [4.5, 1.15, 1.1, 0.5, 0.9, 0.9], [["", 4], ["Axe Whirl", 3], ["Battle Drums", 3, { times: 2, ...crowd }], ["call:Orc Brute", 3, { times: 2, say: "To me, brothers!" }], ["Lose Temper", 6, { ...hurt(35), times: 1 }]], [has("critChance", 12), has("counterAttack", 10), ...never("Stun", "Sleep", "Charmed")], { boss: true, drops: [item("Hi-Potion", 1), item("Elixir", 4)] }],
+      ["Old Treant", "treant", null, "Plant", 12, [5.5, 1.05, 1.3, 1, 1.1, 0.4], [["", 3], ["Strangling Vines", 3, { aim: "fresh" }], ["Stampede", 2], ["Lick Wounds", 3, { ...hurt(60), times: 3 }], ["call:Snapping Plant", 3, { times: 2, say: "Something grows between its roots." }]], [has("hpRegen", 1), weak("fire", 170), tough("ice", 60), tough("poison", 40), ...never("Stun", "Sleep", "Blind")], { boss: true, drops: [item("Golden Apple", 1), item("Life Elixir", 4)] }],
+      ["Minotaur", "minotaur", null, "Humanoid", 13, [4.5, 1.25, 1.1, 0.4, 0.8, 1], [["", 4], ["Axe Whirl", 3], ["Gore", 4, { ready: 1, say: "{name} lowers its horns." }], ["Lose Temper", 8, { ...hurt(40), times: 1, say: "{name} sees red!" }]], [has("critChance", 15), weak("magic", 120), ...never("Stun", "Sleep", "Terrified")], { boss: true, drops: [item("Elixir", 3)] }],
+      ["Vampire", "vampire", null, "Undead", 14, [4.5, 1.1, 1, 1.2, 1.2, 1.3], [["", 3], ["Blood Kiss", 4, { aim: "strong" }], ["Sweet Song", 2, { say: "Look into my eyes..." }], ["call:Blood Bat", 3, { times: 2, say: "Children of the night!" }], ["Vanish", 2, { times: 2 }]], [has("lifeSteal", 30), has("evadeChance", 10), weak("fire", 140), weak("magic", 120), ...DEAD, ...never("Stun")], { boss: true, drops: [item("Elixir", 3)] }],
+      ["Phoenix", "phoenix", null, "Elemental", 16, [4, 1.15, 0.9, 1.2, 1.2, 1.5], [["", 3], ["Phoenix Dive", 4, { ready: 1 }], ["Inferno", 3], ["Lick Wounds", 2, { ...hurt(40), times: 2 }]], [has("riseAgain", 60), drinks("fire"), touch("Burn", 40), weak("ice", 170), ...never("Stun", "Sleep", "Burn")], { boss: true, drops: [item("Phoenix Feather", 1), item("Phoenix Feather", 2)] }],
+      ["Pit Demon", "demon", null, "Demon", 16, [5, 1.15, 1.1, 1.15, 1.1, 1], [["", 4], ["Fire Breath", 3, { ready: 1, say: "{name} takes a deep breath." }], ["Count to Doom", 2, { aim: "strong", times: 2 }], ["call:Cinder Imp", 3, { times: 2, say: "Come and play, little ones!" }], ["Lose Temper", 5, { ...hurt(30), times: 1 }]], [tough("fire", 0), tough("poison", 50), weak("ice", 140), ...never("Stun", "Sleep", "Charmed", "Terrified", "Doom")], { boss: true, drops: [item("Elixir", 2)] }],
+      ["Hydra", "hydra", null, "Dragon", 17, [5.5, 1.05, 1.1, 1.05, 1, 1], [["", 4], ["Bite", 4], ["Acid Spray", 3], ["Toxic Spit", 2], ["Lick Wounds", 3, { ...hurt(50), times: 3, say: "{name} grows a new head!" }]], [has("actionTimes", 100), has("hpRegen", 1), weak("fire", 160), tough("poison", 0), ...never("Stun", "Sleep", "Poison", "Deadly Poison")], { boss: true, drops: [item("Life Elixir", 2)] }],
+      ["Kraken", "kraken", null, "Sea Creature", 18, [6, 1.15, 1, 1.15, 1, 0.9], [["", 3], ["Tentacle Squeeze", 4], ["Tidal Wave", 3, { ready: 1, say: "The water pulls back..." }], ["Ink Cloud", 4, { cond: every(4, 2) }], ["Feeding Frenzy", 2]], [has("attackTimes", 100), weak("thunder", 180), tough("fire", 60), tough("ice", 60), ...never("Stun", "Sleep", "Blind")], { boss: true, drops: [item("Life Elixir", 2)] }],
+      ["Reaper", "reaper", null, "Undead", 19, [5, 1.2, 1, 1.2, 1.3, 1.4], [["", 3], ["Soul Reap", 4], ["Count to Doom", 3, { times: 3 }], ["Terrible Wail", 3], ["Life Drain", 3, hurt(50)]], [has("physDamage", 75), has("critChance", 15), has("evadeChance", 10), ...DEAD, ...never("Stun", "Doom", "Terrified", "Curse")], { boss: true, drops: [item("Elixir", 1)] }],
+      ["Red Dragon", "dragon", null, "Dragon", 20, [6.5, 1.2, 1.3, 1.2, 1.2, 1], [["", 4], ["Fire Breath", 4, { ready: 1, say: "{name} takes a deep breath." }], ["Tail Sweep", 3], ["Raking Claws", 3], ["Lose Temper", 8, { ...hurt(35), times: 1, say: "{name} roars. The ground shakes!" }]], [has("actionTimes", 40), drinks("fire"), weak("ice", 150), has("critEvade", 50), ...never("Stun", "Sleep", "Charmed", "Terrified", "Burn")], { boss: true, drops: [item("Elixir", 1), item("Life Elixir", 2)] }],
+      ["Ice Dragon", "dragon", "#6ab4e8", "Dragon", 20, [6.5, 1.15, 1.3, 1.25, 1.3, 1], [["", 4], ["Frost Breath", 4, { ready: 1, say: "{name} takes a deep breath." }], ["Deep Freeze", 3, { aim: "strong" }], ["Tail Sweep", 3], ["Warding Chant", 4, { ...hurt(50), times: 2 }]], [has("actionTimes", 40), drinks("ice"), touch("Chilled", 30), weak("fire", 150), has("critEvade", 50), ...never("Stun", "Sleep", "Charmed", "Terrified", "Frozen", "Chilled")], { boss: true, drops: [item("Elixir", 1), item("Life Elixir", 2)] }],
     ];
+  },
+  // What makes the starter game's own twelve different from each other: extra rows for
+  // their Actions list, their traits, and their category.
+  STARTER_MONSTERS() {
+    const { weak, tough, drinks, gives, never, touch, has } = RA.MONSTER_TRAITS;
+    const hurt = (pct) => ({ cond: { kind: "hpBelow", pct } }), crowd = { cond: { kind: "notAlone" } };
+    return {
+      Slime: { category: "Slime", traits: [has("splitChance", 20), weak("fire", 130)] },
+      "Cave Bat": { category: "Beast", traits: [has("evadeChance", 12), has("lifeSteal", 25), weak("thunder", 130)] },
+      "Orc Brute": { category: "Humanoid", actions: [["Lose Temper", 5, { ...hurt(40), times: 1, say: "{name} is getting angry!" }]], traits: [has("critChance", 8)] },
+      Ghost: { category: "Spirit", actions: [["Life Drain", 2]], traits: [has("physDamage", 65), weak("magic", 130), ...never("Poison", "Bleed")] },
+      Golem: { category: "Construct", actions: [["Harden", 2, { times: 1 }], ["Rockslide", 1, { ready: 1 }]], traits: [has("physDamage", 80), weak("thunder", 130), ...never("Poison", "Bleed", "Sleep")] },
+      Wasp: { category: "Insect", traits: [has("evadeChance", 12), weak("fire", 130)] },
+      "Dusk Wolf": { category: "Beast", actions: [["Battle Howl", 3, { ...crowd, times: 1 }]], traits: [has("critChance", 12), weak("fire", 120)] },
+      Gloomcap: { category: "Plant", actions: [["Sleep Spores", 1]], traits: [touch("Poison", 30), weak("fire"), tough("poison", 30)] },
+      Boneguard: { category: "Undead", traits: [has("riseAgain", 25), weak("magic", 120), ...never("Poison", "Bleed")] },
+      "Cinder Imp": { category: "Demon", traits: [drinks("fire"), weak("ice", 160), has("evadeChance", 8)] },
+      Shardling: { category: "Elemental", traits: [has("magicReflect", 20), weak("physical", 120), tough("ice", 50)] },
+      "Mire Serpent": { category: "Beast", traits: [tough("poison", 0), weak("ice", 140), gives("Bleed", 10)] },
+    };
+  },
+  // Troops, by the names of who is in them. A boss's troop has the boss's name.
+  MONSTER_TROOP_ROWS: [
+    ["Rat Pack", "Sewer Rat", "Sewer Rat", "Sewer Rat"], ["Goblin Ambush", "Goblin Sneak", "Goblin Shaman", "Goblin Sneak"], ["Spider Nest", "Web Spider", "Web Spider"],
+    ["Swamp Choir", "Giant Toad", "Giant Toad", "Giant Toad"], ["Slow but Sharp", "Spiked Snail", "Rock Turtle", "Spiked Snail"], ["Boar Charge", "Wild Boar", "Wild Boar"],
+    ["Beach Party", "Rock Crab", "Jellyfish", "Rock Crab"], ["Hungry Garden", "Snapping Plant", "Gloomcap"], ["River Teeth", "Razorfish", "Razorfish", "Razorfish"],
+    ["Beetle Duel", "Horned Beetle", "Horned Beetle"], ["Walking Dead", "Zombie", "Zombie", "Zombie"], ["Highway Robbers", "Bandit", "Bandit"],
+    ["Ghost Lights", "Will-o'-Wisp", "Will-o'-Wisp", "Will-o'-Wisp"], ["Desert Sting", "Scorpion", "Prickly Cactus", "Scorpion"], ["Storm Wings", "Storm Hawk", "Harpy", "Storm Hawk"],
+    ["Short Fuses", "Living Bomb", "Cinder Imp", "Living Bomb"], ["Harvest Night", "Pumpkin Fiend", "Scarecrow", "Pumpkin Fiend"], ["Slime Rainbow", "Magma Slime", "Slime", "Frost Slime"],
+    ["Bear's Cave", "Cave Bear"], ["Sleeping Stones", "Golem"], ["Blood Moon", "Blood Bat", "Blood Bat", "Blood Bat"], ["Not a Treasure Chest", "Mimic"], ["Elemental Trio", "Fire Spirit", "Storm Spirit", "Ice Spirit"],
+    ["Lizard Patrol", "Lizard Warrior", "Lizard Warrior"], ["Tomb Guards", "Boneguard", "Mummy", "Boneguard"], ["Sweet Dreams", "Dream Cap", "Dream Cap"], ["Snow Hunt", "Snow Wolf", "Yeti", "Snow Wolf"],
+    ["Staring Contest", "Watching Eye", "Watching Eye"], ["Haunted Library", "Cursed Tome", "Haunted Blade", "Cursed Tome"], ["Stormy Waters", "Thunder Eel", "Thunder Eel"],
+    ["Bone Choir", "Boneguard", "Bone Mage", "Boneguard"], ["Stone Watch", "Gargoyle", "Gargoyle"], ["Witch's Hut", "Giant Toad", "Swamp Witch"], ["Broken Workshop", "Clockwork Guard", "Living Bomb", "Clockwork Guard"],
+    ["One-Eyed Giant", "Cyclops"], ["Under the Sand", "Sandworm"], ["The Black Guard", "Black Knight", "Dark Sorcerer"], ["Iron Gate", "Iron Golem"],
+    ["Boss: King Slime", "King Slime"], ["Boss: Queen Wasp", "Wasp", "Queen Wasp", "Wasp"], ["Boss: Orc Warchief", "Orc Warchief", "Orc Brute"], ["Boss: Old Treant", "Old Treant"], ["Boss: Minotaur", "Minotaur"],
+    ["Boss: Vampire", "Vampire"], ["Boss: Phoenix", "Phoenix"], ["Boss: Pit Demon", "Pit Demon"], ["Boss: Hydra", "Hydra"], ["Boss: Kraken", "Kraken"], ["Boss: Reaper", "Reaper"], ["Boss: Red Dragon", "Red Dragon"], ["Boss: Ice Dragon", "Ice Dragon"],
+  ],
+  /** An even fighter of a level, and what beating it pays. */
+  monsterStats(level, shape, more) {
+    const [hp, atk, def, mat, mdf, agi] = shape, at = (base, grow, times) => Math.max(1, Math.round((base + grow * level) * times));
+    const stats = { mhp: at(26, 9.5, hp), atk: at(9, 1.9, atk), def: at(5, 1.3, def), mat: at(9, 1.9, mat), mdf: at(5, 1.3, mdf), agi: at(6, 0.9, agi) };
+    if (more.mp) stats.mmp = more.mp;
+    const worth = (6 + 2 * level + 0.9 * level * level) * (more.boss ? 5 : 1);
+    return { stats, exp: Math.round(worth), gold: Math.round(worth * 1.2 * (more.gold || 1)) };
+  },
+  /** Give `project` (the starter game, with its own few skills, enemies and troops) all
+   *  the built-in ones after them. */
+  addMonsterLibrary(project) {
+    const find = (list, name, what) => {
+      const found = list.find((x) => x.name === name);
+      if (!found) throw new Error("No built-in " + what + " is called " + name);
+      return found.id;
+    };
+    const { skills, enemies, troops, items } = project, states = RA.defaultStates(), animations = RA.stockAnimations();
+    const categories = RA.defaultTypes().enemyCategories, art = typeof AtlasArt !== "undefined" && AtlasArt.battlers;
+    const stateId = (name) => find(states, name, "state");
+    for (const [name, icon, type, power, mp, scope, animation, color, desc, more] of RA.MONSTER_SKILL_ROWS) {
+      const { state, share, ...rest } = more || {};
+      if (share) Object.assign(rest, { variance: 15, formula: "Math.max(1, (" + power + (type === "phys" ? " + a.atk * 2 - b.def" : " + a.mat * 2 - b.mdf * 1.5") + ") * " + share + ")" });
+      skills.push({
+        id: skills.length + 1, name, icon: typeof icon === "number" ? icon : states.find((s) => s.name === icon).icon, type, power, mp, scope, color,
+        animationId: find(animations, animation, "animation"), desc, ...(type === "heal" && !power ? { formula: "0" } : {}), ...(type === "phys" ? { attackStates: true } : {}),
+        ...(state ? { stateId: stateId(state[0]), stateChance: state[1] } : {}), ...rest,
+      });
+    }
+    const waiting = []; // enemies can call one that comes later in the list
+    const actionOf = ([what, weight, more]) => {
+      const row = { skillId: 0, weight, ...JSON.parse(JSON.stringify(more || {})) }, call = /^call:(.+)/.exec(what);
+      if (call) { row.act = "call"; waiting.push([row, call[1]]); }
+      else if (/^(guard|wait|flee)$/.test(what)) row.act = what;
+      else if (what) row.skillId = find(skills, what, "skill");
+      return row;
+    };
+    const traitOf = (t) => ({
+      ...t,
+      ...(t.type === "state" ? { key: t.key.replace(/:(.+)$/, (_m, name) => ":" + stateId(name)) } : {}),
+      ...(t.key === "fallSkill" ? { value: find(skills, t.value, "skill") } : {}),
+    });
+    for (const [name, more] of Object.entries(RA.STARTER_MONSTERS())) {
+      const e = enemies.find((x) => x.name === name);
+      e.actions.push(...(more.actions || []).map(actionOf));
+      e.traits = more.traits.map(traitOf);
+      e.categoryId = find(categories, more.category, "category");
+    }
+    for (const [name, sprite, color, category, level, shape, actions, traits, more] of RA.MONSTER_ROWS()) {
+      enemies.push({
+        id: enemies.length + 1, name, sprite, color: color || (art && art.COLORS[sprite]) || "#5aa84f", ...RA.monsterStats(level, shape, more),
+        actions: actions.map(actionOf), traits: traits.map(traitOf),
+        ...(more.drops ? { drops: more.drops.map((d) => ({ kind: d.kind, id: find(items, d.name, "item"), denominator: d.denominator })) } : {}),
+        categoryId: find(categories, category, "category"), ...(more.boss ? { boss: true } : {}),
+      });
+    }
+    for (const [row, name] of waiting) row.enemyId = find(enemies, name, "enemy");
+    for (const [name, ...members] of RA.MONSTER_TROOP_ROWS) troops.push({ id: troops.length + 1, name, enemies: members.map((m) => find(enemies, m, "enemy")) });
+    return project;
+  },
+  // ---- the built-in states -------------------------------------------------
+  // One row each: name, color, turns ("3-5", or "-" for no countdown), and what is
+  // special about it. The headings are STATE_GROUPS in src/shared/state-rules.ts.
+  // States name each other ("Frozen") here and get ids below. A row's place decides
+  // its id and its icon, so new states go in a list of their own AFTER the last one;
+  // scripts/build-icon-set.mjs paints an icon for each and says when one is missing.
+  STATE_ICON_BASE: 90000,
+  STATE_ROWS() {
+    const stat = (key, value) => ({ type: "param", key, value });
+    const element = (key, value) => ({ type: "element", key, value });
+    const special = (key, value) => ({ type: "special", key, value: value == null ? 100 : value });
+    const noSkills = (...types) => types.map((t) => ({ type: "skill", key: "sealType:" + t, value: 100 }));
+    const gives = (name, value) => ({ type: "state", key: "attack:" + name, value });
+    const immune = (...names) => names.map((n) => ({ type: "state", key: "resist:" + n, value: 100 }));
+    const strikes = (key) => ({ type: "element", key: "attack:" + key, value: 100 });
+    const others = (names, own) => names.filter((n) => n !== own);
+    const BLADES = ["Flaming Weapon", "Icy Weapon", "Thunder Weapon", "Poisoned Blade", "Magic Weapon"];
+    const STANCES = ["Attack Stance", "Defense Stance", "Mage Stance", "Swift Stance", "Meditating"];
+    const blade = (name, says, ...traits) => ({ replaces: others(BLADES, name), traits, msgAdd: says });
+    const stance = (name, says, ...traits) => ({ replaces: others(STANCES, name), traits, msgAdd: says, msgEnd: "{name} relaxes." });
+    const road = (steps, says, ...traits) => ({ forever: true, removeAtEnd: false, stepsToRemove: steps, traits, msgAdd: says });
+    return {
+      "Hurts every turn": [
+        ["Deadly Poison", "#6fae3a", "4-6", { hpTurn: -20, element: "poison", effect: "poison", replaces: ["Poison"], msgAdd: "{name} is badly poisoned!", msgEnd: "{name} gets over the poison." }],
+        ["Frostbite", "#8fd4f4", "3-4", { hpTurn: -9, element: "ice", endedBy: ["fire"], effect: "ice", traits: [stat("agi", 80)], msgAdd: "{name}'s fingers go numb with cold!", msgEnd: "{name} warms up again." }],
+        ["Shocked", "#f4dc4c", "2-4", { hpTurn: -8, element: "thunder", restrict: "act", restrictChance: 25, motion: "shiver", effect: "thunder", msgAdd: "{name} is crackling with electricity!", msgHeld: "{name} gets a shock and can't move!", msgEnd: "{name} stops crackling." }],
+        ["Acid", "#a8d838", "3-4", { hpTurn: -8, element: "poison", effect: "poison", traits: [stat("def", 75)], msgAdd: "Acid eats into {name}'s armor!", msgEnd: "The acid on {name} dries up." }],
+        ["Leeches", "#c87f8c", "3-5", { hpTurn: -9, element: "physical", endedBy: ["fire"], msgAdd: "Leeches cling to {name}!", msgEnd: "The leeches let go of {name}." }],
+        ["Heatstroke", "#ff9a48", "3-4", { hpTurn: -6, element: "fire", endedBy: ["ice"], effect: "drowsy", traits: [stat("atk", 80)], msgAdd: "The heat is too much for {name}!", msgEnd: "{name} cools down." }],
+        ["Plague", "#8a9a3c", "-", { hpTurn: -6, element: "poison", spread: 20, removeAtEnd: false, stepsToRemove: 200, effect: "poison", msgAdd: "{name} has caught the plague!", msgEnd: "{name} is healthy again." }],
+        ["Mana Leak", "#7790df", "3-5", { traits: [special("mpRegen", -10)], msgAdd: "Magic is leaking out of {name}!", msgEnd: "{name} stops losing magic." }],
+        ["Curse", "#b07fd3", "4-6", { hpTurn: -6, element: "magic", effect: "curse", traits: [special("recovery", 50), stat("luk", 50)], msgAdd: "{name} is cursed!", msgEnd: "The curse on {name} is lifted." }],
+        ["Haunted", "#9aa8c8", "3-5", { hpTurn: -5, element: "magic", traits: [special("hitChance", -15)], msgAdd: "A ghost is following {name}!", msgEnd: "The ghost leaves {name} alone." }],
+        ["Nightmare", "#9589c6", "2-3", { hpTurn: -10, element: "magic", restrict: "act", removeByDamage: 50, replaces: ["Sleep"], effect: "drowsy", msgAdd: "{name} falls into a nightmare!", msgHeld: "{name} is trapped in a bad dream!", msgEnd: "{name} wakes with a start!" }],
+        ["Thorny Vines", "#4fa44f", "3-4", { hpTurn: -7, element: "physical", endedBy: ["fire"], traits: [stat("agi", 70)], msgAdd: "Thorny vines wrap around {name}!", msgEnd: "{name} gets free of the vines." }],
+      ],
+      "Can't act": [
+        ["Paralyzed", "#e8c83c", "3-5", { restrict: "act", restrictChance: 50, effect: "stun", msgAdd: "{name} is paralyzed!", msgHeld: "{name} is paralyzed and can't move!", msgEnd: "{name} can move freely again." }],
+        ["Frozen", "#7ad0ff", "2-3", { restrict: "act", motion: "ice", endedBy: ["fire"], replaces: ["Burn", "Chilled", "Heatstroke"], effect: "frozen", msgAdd: "{name} is frozen solid!", msgHeld: "{name} is frozen solid!", msgEnd: "{name} thaws out!" }],
+        ["Turned to Stone", "#a8a8a0", "4-6", { restrict: "act", motion: "stone", showTurns: true, replaces: ["Turning to Stone"], effect: "petrify", traits: [special("damageTaken", 40)], msgAdd: "{name} turns to stone!", msgHeld: "{name} is a statue!", msgEnd: "{name} is made of flesh and blood again!" }],
+        ["Stopped in Time", "#c8b8f4", "1-2", { restrict: "act", showTurns: true, msgAdd: "Time stops for {name}!", msgHeld: "Time stands still for {name}!", msgEnd: "Time goes on for {name}." }],
+        ["Webbed", "#dcdce8", "2-3", { restrict: "act", restrictChance: 60, endedBy: ["fire"], effect: "webbed", traits: [stat("agi", 60)], msgAdd: "{name} is caught in a sticky web!", msgHeld: "{name} struggles in the web!", msgEnd: "{name} tears free of the web." }],
+        ["Knocked Down", "#c89868", "1-2", { restrict: "act", traits: [special("physDamage", 130)], msgAdd: "{name} is knocked off their feet!", msgHeld: "{name} is on the ground!", msgEnd: "{name} gets back up." }],
+        ["In a Bubble", "#8ad8e8", "2-3", { restrict: "act", motion: "float", removeByDamage: 100, traits: [special("magicDamage", 50)], msgAdd: "{name} is trapped in a bubble!", msgHeld: "{name} drifts about in a bubble!", msgEnd: "Pop! {name} is out of the bubble." }],
+        ["Exhausted", "#9090a5", "1-2", { restrict: "act", effect: "drowsy", msgAdd: "{name} is worn out!", msgHeld: "{name} has to catch their breath.", msgEnd: "{name} is ready to go again." }],
+        ["Drowsy", "#9aa4e0", "2", { becomes: "Sleep", showTurns: true, effect: "drowsy", traits: [stat("agi", 80)], msgAdd: "{name} is getting sleepy...", msgEnd: "{name} can't keep their eyes open!" }],
+        ["Chilled", "#b4e4f8", "2", { becomes: "Frozen", showTurns: true, motion: "shiver", endedBy: ["fire"], replaces: ["Burn"], effect: "ice", traits: [stat("agi", 70)], msgAdd: "{name} is shivering with cold!", msgEnd: "{name} stops shivering." }],
+        ["Turning to Stone", "#c0b8a0", "3", { becomes: "Turned to Stone", showTurns: true, traits: [stat("agi", 60)], msgAdd: "{name}'s feet are turning to stone!", msgEnd: "The stone has reached {name}'s head!" }],
+        ["Giggles", "#ffb0d0", "2-4", { restrict: "act", restrictChance: 40, motion: "shiver", msgAdd: "{name} gets the giggles!", msgHeld: "{name} can't stop laughing!", msgEnd: "{name} calms down." }],
+        ["Dancing", "#f08ad8", "1-2", { restrict: "act", motion: "sway", removeByDamage: 50, msgAdd: "{name} starts to dance!", msgHeld: "{name} can't stop dancing!", msgEnd: "{name} stops dancing." }],
+      ],
+      "Loses control": [
+        ["Confused", "#e8a0e0", "2-4", { restrict: "any", motion: "sway", removeByDamage: 40, effect: "confusion", msgAdd: "{name} is confused!", msgHeld: "{name} is confused!", msgEnd: "{name} can think clearly again." }],
+        ["Charmed", "#ff80b0", "2-3", { restrict: "ally", removeByDamage: 50, effect: "charm", msgAdd: "{name} has fallen in love with the enemy!", msgHeld: "{name} is under a charm!", msgEnd: "The charm on {name} is broken." }],
+        ["Berserk", "#ed6659", "3-4", { restrict: "foe", effect: "rage", traits: [stat("atk", 150), stat("def", 70)], msgAdd: "{name} goes berserk!", msgHeld: "{name} is blind with rage!", msgEnd: "{name} calms down." }],
+        ["Taunted", "#f07848", "2-3", { restrict: "foe", effect: "rage", msgAdd: "{name} takes the bait!", msgHeld: "{name} is too angry to think!", msgEnd: "{name} is no longer angry." }],
+        ["Terrified", "#988aba", "2-3", { restrict: "act", restrictChance: 60, motion: "shiver", traits: [stat("atk", 80)], msgAdd: "{name} is terrified!", msgHeld: "{name} is too scared to move!", msgEnd: "{name} feels brave again." }],
+        ["Panicking", "#f0c070", "2-3", { restrict: "any", restrictChance: 50, motion: "shiver", traits: [stat("agi", 120)], msgAdd: "{name} panics!", msgHeld: "{name} lashes out in panic!", msgEnd: "{name} takes a deep breath." }],
+        ["Hypnotized", "#a878e8", "3-4", { restrict: "ally", removeByDamage: 100, motion: "sway", effect: "confusion", msgAdd: "{name} is hypnotized!", msgHeld: "{name} obeys the enemy!", msgEnd: "{name} snaps out of it!" }],
+      ],
+      "Can't use skills": [
+        ["Silenced", "#98a8c0", "3-5", { effect: "silence", traits: noSkills("magic", "heal"), msgAdd: "{name} can't speak a word!", msgEnd: "{name} has their voice back." }],
+        ["Weary", "#b89a78", "3-4", { traits: noSkills("phys"), msgAdd: "{name}'s arms feel heavy!", msgEnd: "{name}'s arms feel strong again." }],
+        ["Forgetful", "#c8c0e0", "2-3", { effect: "confusion", traits: noSkills("phys", "magic", "heal"), msgAdd: "{name} forgets every skill they know!", msgEnd: "{name} remembers everything!" }],
+        ["Disarmed", "#c8ccd8", "2-4", { traits: [{ type: "equip", key: "seal:weapon", value: 100 }, stat("atk", 70)], msgAdd: "{name}'s weapon is knocked away!", msgEnd: "{name} picks up their weapon." }],
+        ["Chained", "#9098a8", "2-4", { effect: "chained", traits: [...noSkills("phys"), stat("agi", 60)], msgAdd: "{name} is wrapped in chains!", msgEnd: "{name} breaks the chains!" }],
+        ["Frog", "#78c850", "3-4", { motion: "small", traits: [...noSkills("phys", "magic", "heal"), stat("atk", 40), stat("def", 60), stat("agi", 120)], msgAdd: "{name} is turned into a frog! Ribbit!", msgEnd: "{name} is no longer a frog." }],
+      ],
+      "Weaker": [
+        ["Blind", "#8f8fa2", "3-4", { effect: "blind", traits: [special("hitChance", -50)], msgAdd: "{name} can't see a thing!", msgEnd: "{name} can see again." }],
+        ["Jinxed", "#aa81d7", "3-5", { traits: [special("hitChance", -15), special("critChance", -100), stat("luk", 50)], msgAdd: "{name} is out of luck!", msgEnd: "{name}'s bad luck is over." }],
+        ["No Healing", "#ce768f", "3-4", { effect: "heartbreak", traits: [special("recovery", 0)], msgAdd: "{name}'s wounds won't close!", msgEnd: "{name} can be healed again." }],
+        ["Shrunk", "#a0d0a0", "3-4", { motion: "small", replaces: ["Giant"], traits: [stat("atk", 60), stat("def", 60), special("evadeChance", 20)], msgAdd: "{name} shrinks!", msgEnd: "{name} is their old size again." }],
+        ["Weakened", "#d88070", "3-5", { effect: "statdown", replaces: ["Strong"], traits: [stat("atk", 75)], msgAdd: "{name} feels weak!", msgEnd: "{name}'s strength is back." }],
+        ["Cracked Armor", "#c0a060", "3-5", { effect: "statdown", replaces: ["Tough"], traits: [stat("def", 75)], msgAdd: "{name}'s armor cracks!", msgEnd: "{name}'s armor is fixed." }],
+        ["Foggy Mind", "#8898b8", "3-5", { effect: "statdown", replaces: ["Bright Mind"], traits: [stat("mat", 75)], msgAdd: "{name}'s head is full of fog!", msgEnd: "The fog in {name}'s head lifts." }],
+        ["Open Mind", "#b890d8", "3-5", { effect: "statdown", replaces: ["Calm Mind"], traits: [stat("mdf", 75)], msgAdd: "Nothing guards {name}'s mind!", msgEnd: "{name}'s mind is safe again." }],
+        ["Slowed", "#7e95ac", "3-5", { effect: "statdown", replaces: ["Haste", "Double Time"], traits: [stat("agi", 60)], msgAdd: "{name} slows down!", msgEnd: "{name} is back up to speed." }],
+        ["Sick", "#a0b060", "3-5", { spread: 10, traits: [stat("atk", 85), stat("def", 85), stat("mat", 85), stat("mdf", 85)], msgAdd: "{name} feels sick!", msgEnd: "{name} feels better." }],
+        ["Dizzy", "#e0c890", "2-3", { motion: "sway", effect: "stun", traits: [special("hitChance", -25), stat("agi", 80)], msgAdd: "The world is spinning around {name}!", msgEnd: "{name} stands steady again." }],
+        ["Weighed Down", "#8b92a0", "3-4", { traits: [stat("agi", 70), special("evadeChance", -20)], msgAdd: "Everything feels heavy to {name}!", msgEnd: "{name} feels light again." }],
+        ["Hungry", "#c89050", "-", { removeAtEnd: false, stepsToRemove: 400, replaces: ["Well Fed"], traits: [stat("atk", 85), stat("mat", 85)], msgAdd: "{name}'s stomach is growling!", msgEnd: "{name} isn't hungry any more." }],
+        ["Homesick", "#88a8d0", "3-5", { restrict: "act", restrictChance: 20, traits: [stat("mdf", 80)], msgAdd: "{name} misses home!", msgHeld: "{name} is thinking of home.", msgEnd: "{name} cheers up." }],
+      ],
+      "Takes more damage": [
+        ["Exposed", "#f09060", "2-4", { traits: [special("damageTaken", 125)], msgAdd: "{name}'s guard is down!", msgEnd: "{name} is on guard again." }],
+        ["Marked", "#ec6875", "3-4", { traits: [special("targetRate", 400), special("physDamage", 115)], msgAdd: "Everybody has their eye on {name}!", msgEnd: "{name} is no longer marked." }],
+        ["Fragile", "#c8e0f0", "2-4", { traits: [special("physDamage", 150)], msgAdd: "{name} becomes as fragile as glass!", msgEnd: "{name} is no longer fragile." }],
+        ["Hexed", "#bf77d2", "2-4", { effect: "curse", traits: [special("magicDamage", 150)], msgAdd: "A hex settles on {name}!", msgEnd: "The hex on {name} fades." }],
+        ["Soaked", "#4898e0", "3-4", { replaces: ["Burn", "Covered in Oil", "Heatstroke"], traits: [element("thunder", 200), element("ice", 150), element("fire", 50)], msgAdd: "{name} is dripping wet!", msgEnd: "{name} is dry again." }],
+        ["Covered in Oil", "#af8b70", "3-5", { endedBy: ["fire"], traits: [element("fire", 200), stat("agi", 85)], msgAdd: "{name} is covered in oil!", msgEnd: "The oil on {name} is gone." }],
+        ["Muddy", "#b48a58", "3-4", { traits: [element("ice", 150), element("thunder", 50), stat("agi", 85)], msgAdd: "{name} is covered in mud!", msgEnd: "The mud falls off {name}." }],
+        ["Magnetic", "#d67489", "3-4", { traits: [element("thunder", 150), special("evadeChance", -30)], msgAdd: "{name} pulls metal like a magnet!", msgEnd: "{name} is no longer magnetic." }],
+      ],
+      "Heals every turn": [
+        ["Mana Flow", "#58a0ff", "3-5", { effect: "mana", replaces: ["Mana Leak"], traits: [special("mpRegen", 8)], msgAdd: "Magic flows into {name}!", msgEnd: "The flow of magic to {name} stops." }],
+        ["Nature's Gift", "#70c060", "3-5", { hpTurn: 6, effect: "heal", replaces: ["Poison"], traits: [element("poison", 50)], msgAdd: "Nature looks after {name}!", msgEnd: "Nature's gift to {name} fades." }],
+        ["Great Regen", "#40e080", "3-4", { hpTurn: 15, effect: "heal", replaces: ["Regen"], msgAdd: "{name} begins to heal quickly!", msgEnd: "{name} stops healing." }],
+        ["Vampire", "#de6f89", "3-5", { traits: [special("lifeSteal", 30), element("fire", 125)], msgAdd: "{name} thirsts for life!", msgEnd: "{name}'s fangs are gone." }],
+        ["Second Wind", "#90e8c8", "2-3", { hpTurn: 10, effect: "heal", traits: [special("mpRegen", 5)], replaces: ["Exhausted", "Weary"], msgAdd: "{name} gets a second wind!", msgEnd: "{name}'s second wind is over." }],
+      ],
+      "Stronger": [
+        ["Strong", "#ff7048", "3-5", { effect: "statup", replaces: ["Weakened"], traits: [stat("atk", 130)], msgAdd: "{name} feels strong!", msgEnd: "{name}'s strength is back to normal." }],
+        ["Tough", "#e0a840", "3-5", { effect: "statup", replaces: ["Cracked Armor"], traits: [stat("def", 130)], msgAdd: "{name} toughens up!", msgEnd: "{name}'s defense is back to normal." }],
+        ["Bright Mind", "#60b0ff", "3-5", { effect: "statup", replaces: ["Foggy Mind"], traits: [stat("mat", 130)], msgAdd: "{name}'s mind is bright!", msgEnd: "{name}'s magic is back to normal." }],
+        ["Calm Mind", "#b8a0f8", "3-5", { effect: "statup", replaces: ["Open Mind"], traits: [stat("mdf", 130)], msgAdd: "{name}'s mind is calm!", msgEnd: "{name}'s mind is back to normal." }],
+        ["Haste", "#f8d848", "3-5", { effect: "haste", replaces: ["Slowed"], traits: [stat("agi", 150)], msgAdd: "{name} speeds up!", msgEnd: "{name} is back to normal speed." }],
+        ["Double Time", "#ffb038", "2-3", { effect: "haste", replaces: ["Slowed", "Haste"], traits: [special("actionTimes", 100)], msgAdd: "{name} moves twice as fast as everyone else!", msgEnd: "{name} is back to normal speed." }],
+        ["Sharp Eye", "#f06070", "3-5", { effect: "statup", replaces: ["Blind"], traits: [special("critChance", 25)], msgAdd: "{name} spots every weakness!", msgEnd: "{name}'s eyes get tired." }],
+        ["Lucky", "#68d068", "3-5", { effect: "sparkle", replaces: ["Jinxed"], traits: [stat("luk", 200), special("critChance", 10), special("evadeChance", 10)], msgAdd: "Luck is on {name}'s side!", msgEnd: "{name}'s luck runs out." }],
+        ["Heroic", "#ffd040", "3-4", { motion: "glow", effect: "aura", traits: [stat("atk", 115), stat("def", 115), stat("mat", 115), stat("mdf", 115)], msgAdd: "{name} feels like a hero!", msgEnd: "{name} feels ordinary again." }],
+        ["Focused", "#88c8ff", "2-3", { effect: "aura", traits: [stat("atk", 150), stat("mat", 150)], msgAdd: "{name} gathers all their power!", msgEnd: "{name} loses focus." }],
+        ["Inspired", "#f8a0f0", "3-4", { effect: "sparkle", traits: ["phys", "magic", "heal"].map((key) => ({ type: "skill", key, value: 120 })), msgAdd: "{name} is inspired!", msgEnd: "{name}'s inspiration fades." }],
+        ["Free Magic", "#7888ff", "2-3", { effect: "mana", traits: [special("mpCost", 0)], msgAdd: "{name}'s skills cost no MP!", msgEnd: "{name}'s skills cost MP again." }],
+        ["Fury", "#ec6b50", "2-3", { effect: "rage", traits: [special("attackTimes", 100), stat("def", 80)], msgAdd: "{name} attacks in a fury!", msgEnd: "{name}'s fury is spent." }],
+        ["Adrenaline", "#ff5078", "2-3", { effect: "haste", becomes: "Exhausted", showTurns: true, traits: [stat("atk", 130), stat("agi", 130)], msgAdd: "{name}'s heart is racing!", msgEnd: "{name}'s rush is over." }],
+        ["Fighting Spirit", "#ff9850", "3-5", { effect: "aura", replaces: ["Terrified", "Panicking"], traits: [stat("atk", 115), special("critChance", 15), ...immune("Terrified", "Panicking")], msgAdd: "{name} won't back down!", msgEnd: "{name}'s fighting spirit fades." }],
+        ["Giant", "#c58359", "3-4", { motion: "big", replaces: ["Shrunk"], traits: [stat("atk", 140), stat("def", 120), stat("agi", 75)], msgAdd: "{name} grows huge!", msgEnd: "{name} is their old size again." }],
+        ["Battle Song", "#f0a0c0", "3-4", { effect: "sparkle", spread: 50, traits: [stat("atk", 110), stat("agi", 110)], msgAdd: "{name} hums a catchy battle song!", msgEnd: "{name}'s song is over." }],
+      ],
+      "Protected": [
+        ["Shielded", "#6098e8", "3-5", { effect: "guard", traits: [special("physDamage", 60)], msgAdd: "A shield floats in front of {name}!", msgEnd: "{name}'s shield is gone." }],
+        ["Stone Skin", "#a89878", "2-4", { effect: "guard", traits: [special("physDamage", 30), stat("agi", 70)], msgAdd: "{name}'s skin turns hard as rock!", msgEnd: "{name}'s skin is soft again." }],
+        ["Magic Shell", "#a078f0", "3-5", { effect: "barrier", traits: [special("magicDamage", 50)], msgAdd: "A magic shell surrounds {name}!", msgEnd: "{name}'s magic shell fades." }],
+        ["Barrier", "#58c8e8", "4-6", { effect: "barrier", absorb: 25, msgAdd: "A barrier forms around {name}!", msgEnd: "{name}'s barrier is gone." }],
+        ["Force Field", "#50e8d0", "4-6", { effect: "barrier", absorb: 50, replaces: ["Barrier"], msgAdd: "A force field hums around {name}!", msgEnd: "{name}'s force field is gone." }],
+        ["Mirror", "#d8e8ff", "2-3", { effect: "barrier", traits: [special("magicReflect", 100)], msgAdd: "Magic bounces off {name}!", msgEnd: "{name}'s mirror shatters." }],
+        ["Ready to Strike Back", "#f07060", "2-3", { effect: "guard", traits: [special("counterAttack", 60)], msgAdd: "{name} is ready to strike back!", msgEnd: "{name} stops waiting." }],
+        ["Thorn Armor", "#58a058", "3-5", { traits: [special("thorns", 40)], msgAdd: "{name}'s armor grows thorns!", msgEnd: "{name}'s thorns fall off." }],
+        ["Invisible", "#c0d8e8", "2-3", { motion: "ghost", removeByDamage: 50, replaces: ["Marked"], traits: [special("targetRate", 10), special("evadeChance", 40)], msgAdd: "{name} vanishes from sight!", msgEnd: "{name} can be seen again." }],
+        ["Invincible", "#fff0a0", "2", { motion: "glow", effect: "aura", traits: [special("damageTaken", 0)], msgAdd: "Nothing can hurt {name}!", msgEnd: "{name} can be hurt again." }],
+        ["Afterimages", "#a0b8f0", "2-3", { effect: "haste", traits: [special("evadeChance", 50)], msgAdd: "There are three of {name}!", msgEnd: "There is only one {name} again." }],
+        ["Pure", "#f8f4ff", "3-5", { effect: "cleanse", replaces: ["Poison", "Deadly Poison", "Sleep", "Paralyzed", "Confused", "Silenced", "Blind", "Curse"], traits: immune("Poison", "Deadly Poison", "Sleep", "Paralyzed", "Confused", "Silenced", "Blind", "Curse"), msgAdd: "{name} is pure of heart!", msgEnd: "{name} is no longer protected." }],
+        ["Bodyguard", "#8291b6", "3-5", { effect: "guard", traits: [special("substitute"), stat("def", 120)], msgAdd: "{name} stands guard over their friends!", msgEnd: "{name} steps back." }],
+        ["Fire Ward", "#f06838", "4-6", { effect: "barrier", traits: [element("fire", 25)], replaces: ["Burn"], msgAdd: "Fire can hardly touch {name}!", msgEnd: "{name}'s fire ward fades." }],
+        ["Ice Ward", "#68c0f0", "4-6", { effect: "barrier", traits: [element("ice", 25)], replaces: ["Frostbite", "Chilled"], msgAdd: "Ice can hardly touch {name}!", msgEnd: "{name}'s ice ward fades." }],
+        ["Thunder Ward", "#e8d050", "4-6", { effect: "barrier", traits: [element("thunder", 25)], replaces: ["Shocked"], msgAdd: "Lightning can hardly touch {name}!", msgEnd: "{name}'s thunder ward fades." }],
+        ["Rainbow Shield", "#f0a8d8", "3-4", { effect: "barrier", traits: ["fire", "ice", "thunder", "poison", "magic"].map((key) => element(key, 60)), msgAdd: "A rainbow shields {name}!", msgEnd: "The rainbow around {name} fades." }],
+      ],
+      "Magic weapons": [
+        ["Flaming Weapon", "#ff7030", "4-6", { effect: "fire", ...blade("Flaming Weapon", "{name}'s weapon bursts into flames!", strikes("fire"), stat("atk", 110)) }],
+        ["Icy Weapon", "#78c8f8", "4-6", { effect: "ice", ...blade("Icy Weapon", "Frost covers {name}'s weapon!", strikes("ice"), gives("Chilled", 25)) }],
+        ["Thunder Weapon", "#f0dc50", "4-6", { effect: "thunder", ...blade("Thunder Weapon", "{name}'s weapon crackles with lightning!", strikes("thunder"), gives("Shocked", 25)) }],
+        ["Poisoned Blade", "#90c040", "4-6", { effect: "poison", ...blade("Poisoned Blade", "{name}'s weapon drips with poison!", strikes("poison"), gives("Poison", 40)) }],
+        ["Magic Weapon", "#c890ff", "4-6", { effect: "aura", ...blade("Magic Weapon", "{name}'s weapon glows with magic!", strikes("magic"), stat("atk", 110), special("critChance", 10)) }],
+      ],
+      "Fighting styles": [
+        ["Attack Stance", "#f06040", "-", stance("Attack Stance", "{name} gets ready to attack with everything!", stat("atk", 130), stat("def", 80))],
+        ["Defense Stance", "#5890e0", "-", stance("Defense Stance", "{name} holds the line!", stat("def", 130), stat("mdf", 130), stat("atk", 75), special("targetRate", 200))],
+        ["Mage Stance", "#a679f1", "-", stance("Mage Stance", "{name} opens up to the flow of magic!", stat("mat", 130), special("mpCost", 80), stat("def", 80))],
+        ["Swift Stance", "#58d0a0", "-", stance("Swift Stance", "{name} is light on their feet!", stat("agi", 130), special("evadeChance", 10), stat("atk", 90))],
+        ["Meditating", "#e0c8f8", "-", { ...stance("Meditating", "{name} meditates.", special("mpRegen", 12), stat("def", 80), stat("agi", 80)), hpTurn: 4 }],
+      ],
+      "When time runs out": [
+        ["Doom", "#a587c3", "3", { showTurns: true, endHp: -100, effect: "doom", msgAdd: "{name} is doomed!", msgEnd: "{name}'s time is up!" }],
+        ["Ticking Bomb", "#e56c5f", "3", { showTurns: true, endHp: -35, element: "fire", msgAdd: "A bomb is stuck to {name}! Tick, tock...", msgEnd: "Boom! The bomb on {name} goes off!" }],
+        ["Healing Seed", "#88d058", "3", { good: true, showTurns: true, endHp: 40, effect: "heal", msgAdd: "A healing seed is planted on {name}!", msgEnd: "The seed on {name} bursts into bloom!" }],
+        ["Never Give Up", "#ff8048", "3-5", { good: true, lastStand: 1, effect: "aura", msgAdd: "{name} refuses to give up!", msgHeld: "{name} hangs on!", msgEnd: "{name}'s courage fades." }],
+        ["Phoenix Blessing", "#ff9838", "-", { good: true, lastStand: 30, effect: "fire", msgAdd: "A phoenix watches over {name}!", msgHeld: "The phoenix lifts {name} back up!", msgEnd: "The phoenix leaves {name}." }],
+      ],
+      "On the road": [
+        ["Well Fed", "#f0b060", "-", { ...road(400, "{name} is well fed!", stat("mhp", 115), stat("atk", 105)), replaces: ["Hungry"] }],
+        ["Good Mood", "#ffd860", "-", road(500, "{name} is in a good mood!", special("expRate", 125))],
+        ["Treasure Sense", "#e8b838", "-", road(500, "{name} can smell treasure!", special("dropDouble"))],
+        ["Gold Rush", "#f8d040", "-", road(500, "{name} hears coins jingle!", special("goldDouble"))],
+        ["Quiet Steps", "#98a8d8", "-", road(500, "{name} walks without a sound!", special("encounterHalf"))],
+        ["Monster Repellent", "#90c8a0", "-", road(200, "Monsters can't stand the smell of {name}!", special("encounterNone"))],
+      ],
+    };
+  },
+  defaultStates() {
+    const own = (id, name, color, group, rest) => ({ id, name, icon: RA.STATE_ICON_BASE + id - 1, color, group, restrict: "none", hpTurn: 0, minTurns: 3, maxTurns: 5, removeAtEnd: true, ...rest });
+    // The first eight are as old as RPGAtlas itself and keep their ids.
+    const list = [
+      own(1, "Poison", "#a050d8", "Hurts every turn", { hpTurn: -12, element: "poison", msgAdd: "{name} is poisoned!", msgEnd: "The poison in {name} wears off." }),
+      own(2, "Stun", "#e8d44f", "Can't act", { restrict: "act", minTurns: 1, maxTurns: 2, msgAdd: "{name} is stunned!", msgHeld: "{name} is stunned and can't move!", msgEnd: "{name} shakes off the stun." }),
+      own(3, "Regen", "#70e090", "Heals every turn", { good: true, hpTurn: 8, maxTurns: 4 }),
+      own(4, "Burn", "#ff7a30", "Hurts every turn", { hpTurn: -10, minTurns: 2, maxTurns: 4, element: "fire", endedBy: ["ice"], msgAdd: "{name} is on fire!", msgEnd: "The flames on {name} go out." }),
+      own(5, "Bleed", "#d0384a", "Hurts every turn", { hpTurn: -14, minTurns: 2, maxTurns: 3, element: "physical", msgAdd: "{name} is bleeding!", msgEnd: "{name} stops bleeding." }),
+      own(6, "Sleep", "#7a8ad8", "Can't act", { restrict: "act", minTurns: 2, maxTurns: 3, removeByDamage: 100, effect: "drowsy", msgAdd: "{name} falls asleep!", msgHeld: "{name} is fast asleep.", msgEnd: "{name} wakes up!" }),
+      own(7, "Blessing", "#f4e28a", "Heals every turn", { good: true, hpTurn: 12 }),
+      own(8, "Float", "#a8dcff", "Protected", { good: true, motion: "float", traits: [{ type: "special", key: "evadeChance", value: 20 }] }),
+    ];
+    const GOOD = ["Heals every turn", "Stronger", "Protected", "Magic weapons", "Fighting styles", "On the road"];
+    for (const [group, rows] of Object.entries(RA.STATE_ROWS()))
+      for (const [name, color, turns, rest] of rows) {
+        const [min, max] = turns === "-" ? [1, 1] : turns.split("-").map(Number);
+        list.push(own(list.length + 1, name, color, group, {
+          minTurns: min, maxTurns: max || min, ...(turns === "-" ? { forever: true } : {}), ...(GOOD.includes(group) ? { good: true } : {}), ...rest,
+        }));
+      }
+    const idOf = (name) => {
+      const found = list.find((s) => s.name === name);
+      if (!found) throw new Error("No built-in state is called " + name);
+      return found.id;
+    };
+    for (const s of list) {
+      if (s.becomes) s.becomes = idOf(s.becomes);
+      if (s.replaces) s.replaces = s.replaces.map(idOf);
+      if (s.traits) s.traits = s.traits.map((t) => (t.type !== "state" ? t : { ...t, key: t.key.replace(/:(.+)$/, (_m, name) => ":" + idOf(name)) }));
+    }
+    return list;
   },
   // --- Explicit schema versioning -------------------------------------
   // project.meta.formatVersion is an integer schema version. Projects saved
@@ -909,27 +1371,188 @@ const RA = {
   },
   // The built-in battle animations. `at` is in ticks (60/s), durations in ms.
   // "effect" items are the painted effects of src/shared/battle-effects.ts.
+  // Ids are for good: starter skills and older projects point at them, so new ones
+  // go at the END of the list, whatever their heading.
   stockAnimations() {
     const cast = (color) => [{ at: 0, type: "sound", se: "magic" }, { at: 0, type: "effect", effect: "cast", anchor: "source", color }];
-    const strike = (at, effect, more) => [{ at, type: "sound", se: effect }, Object.assign({ at, type: "effect", effect }, more)];
+    const fx = (at, effect, more) => Object.assign({ at, type: "effect", effect }, more);
+    const strike = (at, effect, more) => [{ at, type: "sound", se: effect }, fx(at, effect, more)];
     const bolt = (at, of, color) => ({ at, type: "effect", effect: "bolt", of, color });
     const flash = (at, color, opacity, duration) => ({ at, type: "flash", anchor: "screen", color, opacity, duration });
-    const shake = (at, power) => ({ at, type: "shake", power, speed: 6, duration: 18 });
+    const shake = (at, power, duration) => ({ at, type: "shake", power, speed: 6, duration: duration || 18 });
+    /** Sounds, one after another: se(0, "slash", 14, "slash"). */
+    const se = (...list) => list.flatMap((at, i) => (i % 2 ? [] : [{ at, type: "sound", se: list[i + 1] }]));
+    const pictures = (at, of, motion, count, more) => fx(at, "pictures", Object.assign({ of, motion, count }, more));
+    const BLOWS = "Blows and weapons", FIRE = "Fire", ICE = "Ice and water", SKY = "Thunder and wind", LAND = "Earth and nature", LIGHT = "Light";
+    const DARK = "Shadow", STARS = "Stars, time and magic", HELP = "Help and protection", ILL = "Ailments", LIFE = "Feelings and the map";
     const list = [
-      ["Slash", [...strike(0, "slash"), { at: 10, type: "particles", kind: "hit", shape: "burst", count: 14, radius: 58, size: 7, duration: 620 }]],
-      ["Fire Burst", [...cast("#ff8a30"), bolt(38, "fire", "#ff8a30"), ...strike(64, "fire"), flash(66, "#ff8830", 0.22, 420), shake(72, 4)]],
-      ["Healing Light", [...cast("#79e8a2"), ...strike(38, "heal"), { at: 74, type: "particles", kind: "heal", shape: "ring", count: 16, radius: 56, size: 6, duration: 700 }]],
-      ["Meteor", [...cast("#ff8a30"), { at: 38, type: "effect", effect: "meteor" }, { at: 78, type: "sound", se: "earth" }, { at: 80, type: "sound", se: "fire" }, flash(80, "#ff8830", 0.3, 500), shake(80, 8)]],
-      ["Arrow Shot", [{ at: 0, type: "sound", se: "arrow" }, bolt(4, "arrow", "#c8f070"), { at: 30, type: "effect", effect: "arrow" }, { at: 30, type: "sound", se: "stab" }]],
-      ["Frost Bloom", [...cast("#8edcff"), bolt(38, "ice", "#8edcff"), ...strike(64, "ice")]],
-      ["Lightning Strike", [...cast("#fff06a"), ...strike(38, "thunder"), shake(44, 6)]],
-      ["Holy Pillar", [...cast("#ffe48a"), ...strike(38, "holy"), flash(58, "#fff4c8", 0.2, 500)]],
-      ["Shadow Grasp", [...cast("#9a5cff"), bolt(38, "dark", "#9a5cff"), ...strike(64, "dark"), shake(108, 4)]],
-      ["Revival", [...cast("#ffe9a8"), ...strike(38, "revive")]],
-      ["Flame Slash", [...strike(0, "slash", { color: "#ff9a50" }), ...strike(12, "fire", { scale: 0.9 }), shake(14, 4)]],
-      ["Shadow Slash", [...strike(0, "slash", { color: "#b070ff" }), ...strike(12, "dark", { scale: 0.8, duration: 1100 })]],
+      ["Slash", BLOWS, [...strike(0, "slash"), { at: 10, type: "particles", kind: "hit", shape: "burst", count: 14, radius: 58, size: 7, duration: 620 }]],
+      ["Fire Burst", FIRE, [...cast("#ff8a30"), bolt(38, "fire", "#ff8a30"), ...strike(64, "fire"), flash(66, "#ff8830", 0.22, 420), shake(72, 4)]],
+      ["Healing Light", HELP, [...cast("#79e8a2"), ...strike(38, "heal"), { at: 74, type: "particles", kind: "heal", shape: "ring", count: 16, radius: 56, size: 6, duration: 700 }]],
+      ["Meteor", FIRE, [...cast("#ff8a30"), { at: 38, type: "effect", effect: "meteor" }, { at: 78, type: "sound", se: "earth" }, { at: 80, type: "sound", se: "fire" }, flash(80, "#ff8830", 0.3, 500), shake(80, 8)]],
+      ["Arrow Shot", BLOWS, [{ at: 0, type: "sound", se: "arrow" }, bolt(4, "arrow", "#c8f070"), { at: 30, type: "effect", effect: "arrow" }, { at: 30, type: "sound", se: "stab" }]],
+      ["Frost Bloom", ICE, [...cast("#8edcff"), bolt(38, "ice", "#8edcff"), ...strike(64, "ice")]],
+      ["Lightning Strike", SKY, [...cast("#fff06a"), ...strike(38, "thunder"), shake(44, 6)]],
+      ["Holy Pillar", LIGHT, [...cast("#ffe48a"), ...strike(38, "holy"), flash(58, "#fff4c8", 0.2, 500)]],
+      ["Shadow Grasp", DARK, [...cast("#9a5cff"), bolt(38, "dark", "#9a5cff"), ...strike(64, "dark"), shake(108, 4)]],
+      ["Revival", HELP, [...cast("#ffe9a8"), ...strike(38, "revive")]],
+      ["Flame Slash", BLOWS, [...strike(0, "slash", { color: "#ff9a50" }), ...strike(12, "fire", { scale: 0.9 }), shake(14, 4)]],
+      ["Shadow Slash", BLOWS, [...strike(0, "slash", { color: "#b070ff" }), ...strike(12, "dark", { scale: 0.8, duration: 1100 })]],
+
+      ["Punch", BLOWS, [...se(0, "miss", 7, "hit"), fx(0, "blunt", { scale: 0.8 })]],
+      ["Heavy Blow", BLOWS, [...strike(0, "blunt", { scale: 1.3 }), shake(8, 4)]],
+      ["Flying Fists", BLOWS, [fx(0, "punches"), ...se(3, "hit", 10, "hit", 17, "hit", 25, "hit", 32, "hit", 42, "blunt"), shake(42, 5)]],
+      ["Claw Swipe", BLOWS, [...strike(0, "claw")]],
+      ["Raking Paws", BLOWS, [fx(0, "maul"), ...se(0, "roar", 6, "claw", 22, "claw"), shake(24, 4)]],
+      ["Snapping Jaws", BLOWS, [fx(0, "bite"), ...se(0, "roar", 16, "claw", 18, "break"), shake(17, 4)]],
+      ["Stab", BLOWS, [...strike(0, "stab")]],
+      ["Critical Strike", BLOWS, [...strike(0, "slash"), ...strike(10, "crit", { scale: 1.2 }), flash(10, "#ffffff", 0.35, 260), shake(11, 5)]],
+      ["Flurry of Cuts", BLOWS, [fx(0, "flurry"), ...se(2, "slash", 13, "slash", 24, "slash", 35, "slash"), shake(36, 3)]],
+      ["Cross Cut", BLOWS, [fx(0, "crosscut"), ...se(0, "slash", 12, "slash", 18, "crit")]],
+      ["Rising Slash", BLOWS, [fx(0, "rising"), ...se(0, "jump", 6, "slash")]],
+      ["Spinning Blade", BLOWS, [fx(0, "whirl"), ...se(0, "slash", 14, "slash", 28, "slash")]],
+      ["Hundred Cuts", BLOWS, [fx(0, "flurry"), fx(24, "flurry", { color: "#ffd0a0" }), fx(62, "crosscut", { scale: 1.3 }), ...se(2, "slash", 12, "slash", 22, "slash", 32, "slash", 42, "slash", 62, "slash", 76, "crit"), flash(78, "#ffffff", 0.4, 300), shake(78, 6)]],
+      ["Hammer Slam", BLOWS, [fx(0, "slam"), ...se(4, "miss", 18, "blunt", 19, "earth"), shake(18, 8, 24)]],
+      ["Axe Cleave", BLOWS, [fx(0, "cleave"), ...se(8, "slash", 16, "crit"), shake(16, 5)]],
+      ["Spears from Below", BLOWS, [fx(0, "impale"), ...se(4, "earth", 9, "stab", 14, "stab"), shake(10, 4)]],
+      ["Fan of Knives", BLOWS, [fx(0, "knives"), ...se(0, "arrow", 14, "stab", 22, "stab")]],
+      ["Throwing Stars", BLOWS, [pictures(0, "shuriken", "throw", 5, { duration: 900 }), ...se(0, "arrow", 5, "arrow", 10, "arrow", 22, "stab", 30, "stab")]],
+      ["Rain of Arrows", BLOWS, [fx(0, "arrowrain"), ...se(0, "arrow", 8, "arrow", 16, "stab", 26, "arrow", 36, "stab")]],
+      ["Rain of Swords", BLOWS, [...cast("#9ac8ff"), fx(38, "swordrain"), ...se(44, "slash", 52, "stab", 62, "stab", 72, "stab"), shake(54, 4, 40)]],
+      ["Gunshots", BLOWS, [fx(0, "gunshot"), ...se(0, "explosion", 9, "explosion", 18, "explosion"), shake(18, 3)]],
+      ["Thrown Bomb", BLOWS, [fx(0, "bomb"), ...se(0, "jump", 31, "explosion"), flash(32, "#ffb060", 0.3, 400), shake(32, 8, 26)]],
+      ["Explosion", BLOWS, [...strike(0, "explosion"), flash(2, "#ffb060", 0.35, 400), shake(4, 9, 30)]],
+      ["Frost Slash", BLOWS, [...strike(0, "slash", { color: "#a8e4ff" }), ...strike(12, "ice", { scale: 0.9 })]],
+      ["Thunder Slash", BLOWS, [...strike(0, "slash", { color: "#fff06a" }), ...strike(12, "thunder", { scale: 0.9 }), shake(16, 5)]],
+      ["Holy Slash", BLOWS, [fx(0, "crosscut", { color: "#ffe48a" }), ...se(0, "slash", 12, "slash"), ...strike(16, "holy", { scale: 0.9 })]],
+      ["Gale Slash", BLOWS, [fx(0, "rising", { color: "#a8f0cc" }), ...se(6, "slash"), ...strike(10, "wind", { scale: 0.9 })]],
+      ["Poison Fang", BLOWS, [fx(0, "bite", { color: "#a452dc" }), ...se(16, "claw"), ...strike(18, "poison", { scale: 0.9 })]],
+      ["Blazing Fists", BLOWS, [fx(0, "punches", { color: "#ff8a30" }), ...se(3, "hit", 10, "hit", 17, "hit", 25, "hit", 32, "hit", 42, "blunt"), ...strike(40, "fire"), shake(42, 6)]],
+
+      ["Fireball", FIRE, [...se(0, "fire"), bolt(0, "fire", "#ff8a30"), ...strike(26, "fire"), shake(28, 3)]],
+      ["Pillar of Fire", FIRE, [...cast("#ff8a30"), fx(38, "firepillar"), ...se(38, "explosion", 50, "fire"), flash(50, "#ff8830", 0.2, 500), shake(50, 5)]],
+      ["Ring of Fire", FIRE, [...cast("#ff8a30"), fx(38, "firering"), ...se(38, "fire", 82, "explosion"), flash(82, "#ff8830", 0.25, 420), shake(83, 6)]],
+      ["Firebird", FIRE, [...cast("#ffb040"), fx(38, "phoenix"), ...se(38, "chirp", 58, "wind", 88, "fire", 90, "explosion"), flash(90, "#ff9040", 0.35, 600), shake(90, 7)]],
+      ["Dragon Breath", FIRE, [fx(0, "dragonfire"), ...se(0, "roar", 24, "fire", 50, "fire"), shake(36, 5, 36)]],
+      ["Lava Burst", FIRE, [fx(0, "eruption"), ...se(0, "rumble", 17, "explosion", 26, "fire"), shake(4, 4, 50)]],
+      ["Blue Flame", FIRE, [...cast("#4a9cff"), bolt(38, "magic", "#4a9cff"), ...strike(64, "fire", { color: "#4a9cff" })]],
+      ["Meteor Shower", FIRE, [...cast("#ff8a30"), fx(38, "meteors"), ...se(38, "fall", 60, "explosion", 74, "fire", 90, "explosion", 106, "earth"), flash(62, "#ff8830", 0.2, 700), shake(60, 6, 70)]],
+      ["Inferno", FIRE, [...cast("#ff6030"), fx(38, "firering"), fx(80, "firepillar", { scale: 1.3 }), fx(92, "explosion"), ...se(38, "fire", 80, "fire", 92, "explosion"), flash(92, "#ff7020", 0.4, 700), shake(92, 9, 34)]],
+
+      ["Ice Lance", ICE, [...se(0, "ice"), bolt(0, "icicle", "#8edcff"), ...se(26, "stab", 28, "break"), fx(26, "stab", { color: "#a8e4ff" }), fx(32, "ice", { scale: 0.7 })]],
+      ["Falling Icicles", ICE, [...cast("#8edcff"), fx(38, "icicles"), ...se(40, "ice", 54, "break", 66, "break", 78, "break")]],
+      ["Blizzard", ICE, [...cast("#8edcff"), fx(38, "blizzard"), ...se(38, "wind", 60, "ice", 84, "wind"), flash(60, "#cfeaff", 0.16, 900)]],
+      ["Frozen Solid", ICE, [...cast("#8edcff"), fx(38, "frozen"), ...se(42, "ice", 111, "break"), shake(111, 5)]],
+      ["Absolute Zero", ICE, [...cast("#c8f0ff"), fx(38, "blizzard", { scale: 1.2 }), fx(90, "frozen", { scale: 1.2 }), ...se(38, "wind", 64, "ice", 94, "ice", 163, "break", 165, "crit"), flash(163, "#ffffff", 0.55, 600), shake(163, 8)]],
+      ["Water Shot", ICE, [...se(0, "water"), bolt(0, "water", "#5ab4ff"), fx(26, "splash", { scale: 1.3 }), ...se(26, "splash")]],
+      ["Water Burst", ICE, [...cast("#5ab4ff"), ...strike(38, "water"), ...se(60, "splash")]],
+      ["Great Wave", ICE, [...cast("#5ab4ff"), fx(38, "wave"), ...se(38, "water", 76, "splash", 78, "blunt"), shake(76, 5, 30)]],
+      ["Bubbles", ICE, [fx(0, "bubbles"), ...se(0, "water", 34, "coin", 46, "coin")]],
+      ["Geyser", ICE, [fx(0, "geyser"), ...se(0, "rumble", 14, "splash", 18, "water"), shake(2, 3, 30)]],
+
+      ["Spark", SKY, [...se(0, "thunder"), bolt(0, "thunder", "#fff06a"), fx(26, "stun"), ...se(26, "hit")]],
+      ["Thunderstorm", SKY, [...cast("#fff06a"), fx(38, "storm"), ...se(38, "wind", 58, "thunder", 75, "thunder", 89, "thunder", 101, "thunder"), flash(58, "#ffffff", 0.3, 260), flash(89, "#ffffff", 0.3, 260), shake(58, 5, 50)]],
+      ["Ball Lightning", SKY, [...cast("#8ab8ff"), fx(38, "orb"), ...se(38, "charge", 86, "thunder", 87, "explosion"), flash(87, "#c8dcff", 0.35, 360), shake(87, 6)]],
+      ["Whirlwind", SKY, [...cast("#a8f0cc"), ...strike(38, "wind"), ...se(62, "wind")]],
+      ["Blades of Wind", SKY, [fx(0, "gale"), ...se(0, "wind", 14, "slash", 24, "slash", 34, "slash", 44, "slash")]],
+      ["Hurricane", SKY, [...cast("#a8f0cc"), fx(38, "wind", { scale: 1.5, duration: 2100 }), fx(50, "leaves"), fx(74, "gale", { scale: 1.2 }), ...se(38, "wind", 66, "wind", 88, "slash", 98, "slash", 108, "wind"), shake(60, 5, 80)]],
+      ["Wrath of the Storm", SKY, [...cast("#ffe65a"), fx(38, "storm", { scale: 1.2 }), fx(112, "thunder", { scale: 1.4 }), ...se(38, "rumble", 58, "thunder", 75, "thunder", 89, "thunder", 116, "explosion", 118, "thunder"), flash(116, "#ffffff", 0.6, 500), shake(116, 9, 34)]],
+
+      ["Stone Throw", LAND, [...se(0, "jump"), bolt(0, "earth", "#d8a868"), ...strike(26, "blunt")]],
+      ["Stone Spikes", LAND, [...cast("#d8a868"), ...strike(38, "earth"), shake(44, 5)]],
+      ["Earthquake", LAND, [fx(0, "quake"), ...se(0, "rumble", 12, "earth", 40, "rumble", 56, "earth"), shake(4, 8, 80)]],
+      ["Falling Boulder", LAND, [...cast("#d8a868"), fx(38, "boulder"), ...se(40, "fall", 62, "earth", 80, "break"), shake(62, 9, 26)]],
+      ["Thorny Vines", LAND, [...cast("#7cd858"), fx(38, "vines"), ...se(38, "grass", 56, "grass", 74, "stab")]],
+      ["Dance of Petals", LAND, [...cast("#ff9ac8"), fx(38, "petals"), ...se(38, "wind", 76, "slash")]],
+      ["Storm of Leaves", LAND, [...cast("#8adc68"), fx(38, "leaves"), ...se(38, "wind", 52, "grass", 72, "slash")]],
+      ["Sandstorm", LAND, [...cast("#e8c080"), fx(38, "sandstorm"), ...se(38, "wind", 66, "wind"), shake(66, 3, 30)]],
+      ["Mushroom Spores", LAND, [fx(0, "spores"), ...se(0, "grass", 8, "jump", 30, "poison")]],
+      ["Poison Cloud", LAND, [...cast("#a452dc"), ...strike(38, "poison")]],
+      ["Venom Shot", LAND, [...se(0, "miss"), bolt(0, "poison", "#a452dc"), ...strike(26, "poison")]],
+      ["Wrath of Nature", LAND, [...cast("#7cd858"), fx(38, "vines", { scale: 1.2 }), fx(76, "quake"), fx(96, "leaves", { scale: 1.2 }), ...se(38, "grass", 74, "earth", 100, "wind", 132, "slash"), shake(78, 7, 60)]],
+
+      ["Ray of Light", LIGHT, [...se(0, "holy"), bolt(0, "holy", "#ffe48a"), fx(26, "sparkle", { scale: 1.2 }), ...se(26, "hit")]],
+      ["Sword of Judgement", LIGHT, [...cast("#ffe48a"), fx(38, "judgement"), ...se(38, "holy", 74, "slash", 75, "explosion"), flash(75, "#fff4c8", 0.4, 600), shake(75, 7)]],
+      ["Great Cross", LIGHT, [...cast("#ffe48a"), fx(38, "grandcross"), ...se(38, "bell", 64, "holy"), flash(66, "#fff4c8", 0.3, 600)]],
+      ["Rain of Light", LIGHT, [...cast("#ffe48a"), fx(38, "lightrain"), ...se(38, "holy", 52, "stab", 62, "stab", 72, "stab"), shake(54, 3, 40)]],
+      ["Blazing Sun", LIGHT, [...cast("#ffc040"), fx(38, "sunburst"), ...se(38, "charge", 78, "fire", 80, "holy"), flash(78, "#ffd870", 0.35, 700)]],
+      ["Moonlight", LIGHT, [...cast("#a8c4ff"), fx(38, "moonlight"), ...se(38, "bell", 78, "holy")]],
+      ["Rainbow Burst", LIGHT, [...cast("#ffb8e8"), fx(38, "prism"), ...se(38, "charge", 70, "magic", 72, "levelup")]],
+      ["Falling Feathers", LIGHT, [...cast("#fff0b8"), fx(38, "feathers"), ...se(38, "wind", 80, "holy")]],
+      ["Final Light", LIGHT, [...cast("#ffe48a"), fx(38, "lightrain"), fx(84, "grandcross", { scale: 1.2 }), fx(120, "judgement", { scale: 1.3 }), ...se(38, "holy", 54, "stab", 66, "stab", 110, "bell", 157, "explosion", 158, "holy"), flash(157, "#ffffff", 0.7, 800), shake(157, 9, 34)]],
+
+      ["Black Hole", DARK, [...cast("#9a5cff"), fx(38, "blackhole"), ...se(38, "dark", 70, "rumble", 131, "explosion"), shake(60, 3, 60), flash(131, "#d0a8ff", 0.4, 500), shake(131, 8)]],
+      ["Life Drain", DARK, [...cast("#ff5a7a"), fx(38, "drain"), ...se(38, "dark", 84, "heal")]],
+      ["Magic Drain", DARK, [...cast("#5a9cff"), fx(38, "drain", { color: "#5a9cff" }), ...se(38, "dark", 84, "charge")]],
+      ["Curse", DARK, [...cast("#a45cff"), fx(38, "curse"), ...se(38, "ghost", 92, "dark")]],
+      ["Restless Spirits", DARK, [...cast("#9adcff"), fx(38, "ghosts"), ...se(38, "ghost", 66, "dark", 90, "ghost")]],
+      ["Swarm of Bats", DARK, [fx(0, "bats"), ...se(0, "wind", 8, "chirp", 24, "claw", 42, "claw")]],
+      ["Grasping Hands", DARK, [...cast("#9a5cff"), fx(38, "grasp"), ...se(38, "rumble", 50, "ghost", 82, "dark"), shake(82, 4)]],
+      ["Reaper's Scythe", DARK, [...cast("#a45cff"), fx(38, "reap"), ...se(38, "ghost", 58, "slash", 64, "crit"), flash(64, "#c8a0ff", 0.3, 300)]],
+      ["Rain of Cursed Swords", DARK, [...cast("#a45cff"), fx(38, "darkrain"), ...se(40, "dark", 52, "stab", 62, "stab", 72, "stab"), shake(54, 4, 40)]],
+      ["Nightmare", DARK, [...cast("#7a4ae0"), fx(38, "ghosts", { color: "#b070ff" }), fx(74, "grasp"), fx(116, "curse", { scale: 1.2 }), ...se(38, "ghost", 78, "rumble", 118, "heartbeat", 136, "heartbeat", 170, "dark"), flash(170, "#6030a0", 0.45, 700), shake(170, 6)]],
+
+      ["Magic Missile", STARS, [...se(0, "magic"), bolt(0, "magic", "#a894ff"), fx(26, "magic", { scale: 0.8, duration: 1000 }), ...se(46, "hit")]],
+      ["Magic Burst", STARS, [...cast("#a894ff"), ...strike(38, "magic"), ...se(66, "explosion"), shake(67, 4)]],
+      ["Star Shot", STARS, [...se(0, "chirp"), bolt(0, "star", "#ffe48a"), fx(26, "sparkle"), ...se(26, "coin", 32, "hit")]],
+      ["Falling Stars", STARS, [...cast("#ffe48a"), fx(38, "starfall"), ...se(40, "fall", 60, "magic", 76, "coin", 90, "magic", 104, "coin")]],
+      ["Exploding Star", STARS, [...cast("#8a9cff"), fx(38, "nova"), ...se(38, "charge", 85, "explosion", 86, "magic"), flash(85, "#ffffff", 0.6, 700), shake(85, 8, 30)]],
+      ["Circle of Signs", STARS, [...cast("#a894ff"), fx(38, "runes"), ...se(38, "charge", 60, "tick", 74, "tick", 88, "tick", 100, "magic")]],
+      ["Magic Gate", STARS, [...cast("#a07cff"), fx(38, "gate"), ...se(38, "teleport", 91, "magic")]],
+      ["Stop Time", STARS, [...cast("#8ad0ff"), fx(38, "time"), ...se(40, "tick", 52, "tick", 62, "tick", 70, "tick", 77, "tick", 83, "tick", 99, "bell"), flash(99, "#c8e8ff", 0.35, 500)]],
+      ["Dream Butterflies", STARS, [...cast("#d0a0ff"), fx(38, "dream"), ...se(38, "sleep", 76, "bell")]],
+      ["Magic Cards", STARS, [fx(0, "cards"), ...se(0, "page", 8, "page", 28, "slash", 34, "magic")]],
+      ["Great Beam", STARS, [...cast("#6ad0ff"), fx(38, "beam"), ...se(38, "charge", 66, "explosion", 68, "thunder"), flash(66, "#c8f0ff", 0.3, 700), shake(66, 7, 50)]],
+      ["Big Bang", STARS, [...cast("#8a9cff"), fx(38, "blackhole"), fx(108, "nova", { scale: 1.4 }), ...se(38, "rumble", 80, "charge", 155, "explosion", 158, "explosion"), shake(60, 3, 80), flash(155, "#ffffff", 0.85, 1100), shake(155, 9, 50)]],
+
+      ["Quick Heal", HELP, [...strike(0, "heal", { scale: 0.85 })]],
+      ["Greater Heal", HELP, [...cast("#79e8a2"), fx(38, "angel", { color: "#b8ffcc" }), ...strike(52, "heal", { scale: 1.2 }), ...se(80, "holy")]],
+      ["Blooming Flowers", HELP, [...cast("#8af07c"), fx(38, "bloom"), ...se(38, "grass", 74, "heal")]],
+      ["Drink Potion", HELP, [fx(0, "potion"), ...se(10, "potion", 43, "heal")]],
+      ["Magic Restored", HELP, [fx(0, "mana"), ...se(0, "charge", 45, "magic")]],
+      ["Attack Up", HELP, [fx(0, "statup", { color: "#ff7a50" }), ...se(0, "buff")]],
+      ["Defence Up", HELP, [fx(0, "statup", { color: "#5aa0ff" }), ...se(0, "buff")]],
+      ["Magic Up", HELP, [fx(0, "statup", { color: "#b080ff" }), ...se(0, "buff")]],
+      ["Speed Up", HELP, [fx(0, "statup", { color: "#7ae890" }), ...se(0, "buff")]],
+      ["Power Down", HELP, [fx(0, "statdown"), ...se(0, "debuff")]],
+      ["Shield", HELP, [fx(0, "guard"), ...se(0, "equip", 18, "block")]],
+      ["Magic Barrier", HELP, [...cast("#6ae0ff"), fx(38, "barrier"), ...se(38, "charge", 64, "bell")]],
+      ["Cleansing", HELP, [fx(0, "cleanse"), ...se(0, "water", 36, "heal")]],
+      ["Angel Wings", HELP, [...cast("#fff0b0"), fx(38, "angel"), ...se(38, "wind", 80, "holy")]],
+      ["Haste", HELP, [fx(0, "haste"), ...se(0, "wind", 24, "buff")]],
+      ["Flaring Aura", HELP, [fx(0, "aura"), ...se(0, "charge", 30, "fire"), shake(30, 2, 30)]],
+      ["Level Up", HELP, [fx(0, "levelup"), ...se(0, "levelup")]],
+
+      ["Poisoned", ILL, [...strike(0, "poison", { scale: 0.75 })]],
+      ["Sleep", ILL, [fx(0, "drowsy"), ...se(0, "sleep")]],
+      ["Confusion", ILL, [fx(0, "confusion"), ...se(0, "debuff", 20, "chirp")]],
+      ["Stunned", ILL, [fx(0, "stun"), ...se(0, "hit", 8, "thunder")]],
+      ["Silence", ILL, [fx(0, "silence"), ...se(0, "whistle", 34, "buzzer")]],
+      ["Blindness", ILL, [fx(0, "blind"), ...se(0, "debuff", 44, "dark")]],
+      ["Charm", ILL, [fx(0, "charm"), ...se(0, "chirp", 30, "bell")]],
+      ["Broken Heart", ILL, [fx(0, "heartbreak"), ...se(0, "heartbeat", 24, "break")]],
+      ["Rage", ILL, [fx(0, "rage"), ...se(0, "roar", 12, "fire"), shake(12, 3)]],
+      ["Turned to Stone", ILL, [fx(0, "petrify"), ...se(0, "rumble", 53, "earth")]],
+      ["Spider Webs", ILL, [fx(0, "webbed"), ...se(0, "miss", 14, "grass", 28, "grass")]],
+      ["Chains", ILL, [fx(0, "chained"), ...se(0, "unlock", 14, "unlock", 34, "lever")]],
+      ["Doom", ILL, [fx(0, "doom"), ...se(0, "ghost", 20, "tick", 40, "tick", 60, "tick", 91, "dark")]],
+
+      ["Surprise!", LIFE, [fx(0, "surprise"), ...se(0, "alert")]],
+      ["Question", LIFE, [fx(0, "wonder"), ...se(0, "chirp")]],
+      ["Love", LIFE, [pictures(0, "heart", "rise", 8), ...se(0, "heartbeat", 18, "heartbeat")]],
+      ["Music", LIFE, [fx(0, "music"), ...se(0, "whistle", 40, "bell")]],
+      ["Fireworks", LIFE, [fx(0, "fireworks"), ...se(0, "whistle", 14, "explosion", 34, "explosion", 54, "explosion", 78, "explosion")]],
+      ["Confetti", LIFE, [fx(0, "confetti"), ...se(0, "explosion", 4, "success")]],
+      ["Shower of Coins", LIFE, [fx(0, "coins"), ...se(0, "coin", 10, "coin", 20, "coin", 32, "coin")]],
+      ["Treasure Found", LIFE, [fx(0, "sparkle", { scale: 1.3 }), pictures(6, "gem", "pop", 1, { duration: 1500 }), ...se(0, "chest", 10, "item")]],
+      ["Crowned", LIFE, [pictures(0, "crown", "pop", 1, { duration: 1800 }), fx(6, "confetti"), ...se(0, "success")]],
+      ["Sparkles", LIFE, [fx(0, "sparkle"), ...se(0, "bell")]],
+      ["Puff of Smoke", LIFE, [fx(0, "smoke"), ...se(0, "teleport")]],
+      ["Splash", LIFE, [...strike(0, "splash")]],
+      ["Teleport", LIFE, [fx(0, "warp"), ...se(0, "teleport")]],
+      ["Vanish", LIFE, [fx(0, "vanish"), ...se(0, "enemydown")]],
     ];
-    return list.map(([name, items], i) => ({ id: i + 1, name, target: "target", items }));
+    return list.map(([name, group, items], i) => ({ id: i + 1, name, target: "target", group, items: items.sort((a, b) => a.at - b.at) }));
   },
   // The first three used to be a few short sparks. A project that still has them
   // exactly as they came gets the new ones; an edited animation is left alone.
@@ -1018,6 +1641,10 @@ const RA = {
     p.dialogues = Array.isArray(p.dialogues)
       ? p.dialogues.map((dialogue, index) => RA.normalizeDialogue(dialogue, index))
       : [];
+    // Up to 2.8 every game stopped growing at screenScale, 1.6 unless changed. Only
+    // a number somebody picked is still a limit; the rest now fill their window.
+    if (p.system && !p.system.screenFit)
+      p.system.screenFit = p.system.screenScale && Number(p.system.screenScale) !== 1.6 ? "limit" : "fit";
     // Optional eight-direction grid movement. Normalize at every load boundary
     // because already-current v2 projects skip the version-gated migrations.
     p.system = p.system && typeof p.system === "object" ? p.system : {};
@@ -1416,7 +2043,7 @@ const DataDefaults = (() => {
   // ---------- default database ----------
   function newProject() {
     const proj = {
-      meta: { engine: "rpgatlas", version: 3, builtinsSeeded: true, formatVersion: RA.FORMAT_VERSION },
+      meta: { engine: "rpgatlas", version: 3, builtinsSeeded: true, animLibrary: RA.stockAnimations().length, stateLibrary: RA.defaultStates().length, formatVersion: RA.FORMAT_VERSION },
       plugins: typeof AtlasBuiltins !== "undefined" ? AtlasBuiltins.seed(1) : [],
       quests: [
         {
@@ -1509,7 +2136,7 @@ const DataDefaults = (() => {
         battleView: "side",
         screenWidth: 816, screenHeight: 624,
         uiWidth: 0, uiHeight: 0,
-        screenScale: 1.6,
+        screenFit: "fit", screenScale: 1.6,
         fontText: RA.FONTS[0].v, fontMenu: RA.FONTS[0].v,
         fontSize: 15, windowOpacity: 93, windowColor: RA.DEFAULT_WINDOW_COLOR,
         sounds: RA.defaultSounds(),
@@ -1682,6 +2309,7 @@ const DataDefaults = (() => {
     for (let i = 1; i <= 50; i++) proj.system.variables.push("");
     proj.system.switches[0] = "Crystal Found";
     proj.system.switches[1] = "Wolf Hunt Lost";
+    RA.addMonsterLibrary(proj);
     proj.maps = [buildVillage(), buildCave(), buildInterior()];
     // Like every new Show Text, the starter game's messages shrink to fit.
     (function fit(node) {

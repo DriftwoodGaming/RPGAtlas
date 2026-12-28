@@ -9,6 +9,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
+import { convertStates } from "../src/editor/importers/mz/convert-battlers";
 import { fsSource, importMzDatabase, type FsReadFns, type MzImportResult } from "../src/editor/importers/mz";
 
 const root = (name: string): string =>
@@ -321,6 +322,7 @@ describe("Enemies (§2/§8)", () => {
   it("imports RPG Maker battle pacing (M3·C — both formats)", () => {
     expect(mz.db.system.mzBattleFlow).toBe(true);
     expect(mv.db.system.mzBattleFlow).toBe(true);
+    expect(mz.db.system.battleTransition).toEqual({ start: "rush" });
   });
 });
 
@@ -335,6 +337,14 @@ describe("States (§2)", () => {
     expect(poison.traits).toBeUndefined();
     const sleep = byId(mv.db.states, 2);
     expect(sleep.restrict).toBe("act"); // restriction 4
+  });
+  it("keeps wild states, states without a countdown, and what they say", () => {
+    const raw = (o: object) => ({ id: 1, name: "X", iconIndex: 0, restriction: 0, minTurns: 1, maxTurns: 1, autoRemovalTiming: 1, traits: [], message1: "", message2: "", message3: "", message4: "", ...o });
+    const report = mv.report;
+    const [wild, charm, lasting] = convertStates([null, raw({ restriction: 2 }), raw({ id: 2, restriction: 3 }), raw({ id: 3, autoRemovalTiming: 0, message1: " falls!", message4: " is up." })] as unknown as Parameters<typeof convertStates>[0], report, [], []);
+    expect([wild.restrict, charm.restrict]).toEqual(["any", "ally"]);
+    expect([wild.forever, lasting.forever]).toEqual([undefined, true]);
+    expect([lasting.msgAdd, lasting.msgEnd]).toEqual(["{name} falls!", "{name} is up."]);
   });
   it("maps the M3·B removal-timing set (walking / damage / battle end)", () => {
     const poison = byId(mv.db.states, 1);

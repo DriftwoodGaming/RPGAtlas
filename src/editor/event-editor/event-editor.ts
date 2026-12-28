@@ -26,6 +26,11 @@ import { cmdSummary, mountForm } from "./command-defs";
 import { graphEditorWidget } from "./graph-editor";
 import { compileGraph, decompileCommands } from "../../shared/event-graph";
 import { poseOf } from "../../shared/event-page";
+import { characterBillboard } from "../../shared/billboard";
+import { CHASE_RANGE } from "../../shared/chase";
+import { characterArt, followGame, wayPicker } from "../billboard-choice";
+import { sizeButton } from "../char-size";
+import { fitPicture } from "../picture-fit";
 
   // ============================ event editor ============================
   // onCommitNew (optional): for a brand-new, not-yet-inserted event, called on OK after the edited
@@ -320,23 +325,34 @@ import { poseOf } from "../../shared/event-page";
       function redrawPreview() {
         preview.innerHTML = "";
         const ci = Assets.charsetIndex(pg.charset);
-        if (ci >= 0) preview.appendChild(Assets.charFrameCanvas(ci, pg.dir || 0, poseOf(pg) ?? 1));
+        if (ci >= 0) preview.appendChild(fitPicture(Assets.charFrameCanvas(ci, pg.dir || 0, poseOf(pg) ?? 1), 144, 144));
       }
       redrawPreview();
+      const way = wayPicker(pg, "billboard", followGame(characterBillboard(S.proj.system)),
+        () => characterBillboard(S.proj.system, pg), () => characterArt(pg.charset, pg.dir));
+      const size = sizeButton(() => pg.charset || "", redrawPreview);
       const appSection = section("Appearance", [
         h("div", { class: "appearance-row" },
           h("div", { class: "prop-rows appearance-fields" },
-            propRow("Graphic", characterSel(pg, "charset", redrawPreview)),
+            propRow("Graphic", characterSel(pg, "charset", () => { redrawPreview(); way.refresh(); size.refresh(); })),
+            propRow("Size", size.control),
             propRow("Facing", sel(pg, "dir", DIR_OPTS, redrawPreview)),
-            propRow("Pose", sel(pg, "pose", [{ v: "", l: "Usual" }, { v: 0, l: "First picture" }, { v: 1, l: "Middle picture" }, { v: 2, l: "Last picture" }], redrawPreview))),
+            propRow("Pose", sel(pg, "pose", [{ v: "", l: "Usual" }, { v: 0, l: "First picture" }, { v: 1, l: "Middle picture" }, { v: 2, l: "Last picture" }], redrawPreview)),
+            propRow("On 3D maps", way.control), way.about),
           preview),
       ]);
+      // Only a chaser needs to know how far it sees; 5 tiles goes without saying.
+      const range = { get v() { return pg.chaseRange || CHASE_RANGE; }, set v(n: number) { if (n > 0 && n !== CHASE_RANGE) pg.chaseRange = n; else delete pg.chaseRange; } };
+      const sees = propRow("Sees this far", nIn(range, "v", 1, 30));
+      sees.title = "How many tiles away it notices the player. Give it the Player touch trigger, and catching the player runs its commands.";
+      sees.hidden = pg.moveType !== "chase";
       const behSection = section("Behaviour", [
         h("div", { class: "prop-rows" },
           propRow("Trigger", sel(pg, "trigger", [
             { v: "action", l: "Action button" }, { v: "touch", l: "Player touch" },
             { v: "auto", l: "Autorun" }, { v: "parallel", l: "Parallel" }])),
-          propRow("Movement", sel(pg, "moveType", [{ v: "fixed", l: "Fixed" }, { v: "random", l: "Random" }])),
+          propRow("Movement", sel(pg, "moveType", [{ v: "fixed", l: "Fixed" }, { v: "random", l: "Random" }, { v: "chase", l: "Chase the player" }], () => { sees.hidden = pg.moveType !== "chase"; })),
+          sees,
           // Wander leash (post-2.0). 0 keeps the old "wander anywhere"
           // behaviour, so every existing page reads exactly as it did.
           propRow("Max wander", nIn(pg, "maxDistance", 0, 99)),

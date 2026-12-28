@@ -40,23 +40,51 @@ Equippable defense — same idea as weapons (defense parameters, icon, price, cl
 
 ### Enemies
 The monsters you fight. Each enemy has **stats**, **rewards** (EXP and gold), a **weighted action
-list** (what it tends to do each turn), and a **sprite + color tint**. 26 monsters
-come with the engine, and **Browse…** shows them all. See [Battles & States](Battles-and-States).
+list** (what it tends to do each turn), **traits**, and a **sprite + color tint**. The summary at the top says
+in plain words what the enemy does, and at about which level it is a fair fight for your heroes.
+
+**Built-in enemies.** New games start with 74 enemies in 60 shapes. **Built-in…** opens a gallery of them:
+search by name or by what they do ("poison", "heals"), click one to read about it, and press **Add to my game**.
+It brings its skills and states along, and a troop to meet it in. **Add all that are missing** fills up a game
+from before there were so many. Nothing you made or changed is touched.
+
+Tick **This is a boss** for a wide health bar at the
+top of the battle and a bigger end. See [Battles & States](Battles-and-States#health-bars-and-bosses).
 
 ### Troops
 **Groups of enemies** that appear together in one battle. A fixed encounter or a random encounter
 always references a *troop*, not a single enemy. A troop can be one slime or a whole pack.
+The tab shows the group side by side, what it pays, and at about which level it is a fair fight. **Browse…**
+on a slot picks a member by its picture, and **Built-in…** has 62 ready groups, 13 of them boss fights.
+A troop can also have its own **screen effect** for the start of its battle, which is great for bosses.
 
 ### Animations
-**Battle animations**: effect timelines built from timed items — **painted effects** (sword slashes,
-fire, ice, lightning, healing light and more, each with its own color, size and length),
-**particle bursts** (with ring / rain / spiral emitter shapes), **flashes** (over a battler or the
-whole screen), **screen shake**, **sounds**, **source→target projectiles**, and **flipbooks**
-(icon-strip or image-sheet frame playback). Item start times are in ticks (60 per second); drag the
-chips on the timeline strip to retime them, and use the **preview arena** to play the animation with
-the exact runtime the game uses. Assign animations to **skills** and **weapons** (the *Battle
-animation* picker), or show one on the map with the **Play Animation** event command. A skill
-or weapon set to **(automatic)** picks a painted effect that fits its element, type and name. In
+Every game starts with **154 built-in battle animations**: blows and weapons, fire, ice and water, thunder
+and wind, earth and nature, light, shadow, stars and magic, help and protection, ailments, and feelings.
+Games made before there were so many get the missing ones the first time you open them. Animations you made
+or changed stay as they are, and a built-in one you delete stays deleted.
+
+**Choosing one.** Skills and weapons have a **Battle animation** list with a **Browse…** button beside it. It opens
+a gallery: point at a picture to see it move, click it to play it with its sounds, and press **Use this one**.
+The **Play Animation** event command has the same button, so animations work on the map too. A skill or weapon
+set to **(automatic)** picks a painted effect that fits its element, type and name.
+
+**The Animations tab.** The list above the entries shows one heading at a time. **Built-in…** opens the gallery
+to bring back a built-in animation you deleted, or to add a second copy that you can change. Type a **Heading**
+to sort your own animations.
+
+**Making your own.** An animation is a list of timed items:
+
+- **Painted effect**: one of 118, each with its own color, size and length. Two of them use pictures:
+  - **Flying bolt** goes from the attacker to the target. It can be made of magic, fire, ice, water, thunder,
+    wind, earth, poison, holy or dark light, or of a picture such as a throwing knife.
+  - **Flying pictures** shows any of 63 painted pictures, or any icon of your game. Choose how they move (fall,
+    float up, burst out, circle, be thrown, pop up) and how many there are.
+- **Particles**, **Flash** (over a battler or the whole screen), **Shake**, **Sound** and **Projectile**.
+- **Flipbook**: your own sprite sheet or a row of icons, played frame by frame.
+
+Start times are in ticks (60 per second). Drag the chips on the timeline to change them. The **Preview** plays the
+animation exactly as the game does, with **Slow motion**, **Repeat** and **Three targets** if you want them. In
 battle the damage number appears when the painted effect lands, not when the whole timeline ends.
 
 ### Common Events
@@ -68,9 +96,9 @@ For reusable conversations, branching dialogue, and command-driven cutscenes, us
 **Tools ▸ Dialogue & Cutscenes** workspace. See [Dialogue & Cutscenes](Dialogue-and-Cutscenes).
 
 ### States
-Status effects: poison, stun, regen, and the like. Each state has a **per-turn HP change (%)**, an
-**action restriction**, a **duration**, whether it's **removed after battle**, and colors/icons.
-Skills and items reference states to inflict or cure them. See
+Status effects: 128 ready-made ones, from Poison and Frozen to Haste, Barrier and Doom, under
+headings. A summary says in plain words what a state does while you change it. Skills, items and
+events give or cure states; **Browse…** beside a state list shows them all. See
 [Battles & States](Battles-and-States#states).
 
 ### Switches
@@ -97,17 +125,23 @@ Game-wide presentation and rules. This tab is worth a careful look:
 | Setting | Effect |
 |---|---|
 | **Game Title** | Shown to players; used as the export filename |
-| **Screen width / height** | The game's resolution |
-| **UI area size & screen scale** | How big the playfield and interface are |
+| **Screen shape, game width / height** | The game's resolution. Pick a classic or widescreen shape, or type your own size |
+| **In a bigger window** | **Fill the window** (never stretched, bars where the shapes differ), **Fill it and show more at the sides** (a wider window shows more of the map instead of bars), **Whole steps** (2×, 3×: every pixel a perfect square), or **Stop at a set size** |
+| **Start in full screen** | Exported games fill the screen from the player's first key press or click |
+| **UI area size** | Keeps message windows and menus inside a smaller area in the middle of the screen |
 | **Message & menu fonts, font size** | Typography for all windows |
 | **Window color & opacity** | The shared color and transparency of Show Text boxes and menus |
 | **System sounds & music themes** | Remappable cursor/confirm/cancel sounds and default music |
 | **Battle view** | **Side view** (animated party sprites) or classic **front view** |
 | **Battle system** | **Turn-based**, **ATB** (active-time gauges), or **CTB** (turn-order timeline) — see [Battles & States](Battles-and-States#the-three-battle-systems) |
+| **Enemy health bars** | **Always shown**, **After the first hit**, or **Never** — see [Battles & States](Battles-and-States#health-bars-and-bosses) |
+| **Call out weak and resisted hits** | Shows WEAK! or RESISTED over a hit when its element matters |
+| **Screen effects & victory screen** | How the map gives way to a battle and comes back, with a preview, and the screen that counts up the rewards — see [Battles & States](Battles-and-States#screen-effects-into-battle-and-back) |
 | **Eight-direction movement** | Optionally combine horizontal + vertical input into diagonal tile steps without allowing corner-cutting |
 | **Party followers** | Party members trail the leader on the map |
 | **Minimap** | Corner minimap + quest-tracker HUD in play (M / gamepad Select toggles; per-map opt-out in Map Properties) |
 | **Vehicles** | Boat / ship / airship sprites and starting docks — see [Maps & Tiles](Maps-and-Tiles#movement-upgrades) |
+| **Characters and props on 3D maps** | Under *Screen*: cure squashed trees and people. Four ways to show flat pictures, for characters, the player and props. See [Building in 3D](Building-in-3D#trees-and-people-look-squashed) |
 | **Title screen & battle background** | Under *Screen*: pick a picture for the title, and what battles look like. *Automatic* matches the ground the party stands on |
 | **Start transparent** | Begin with the player sprite hidden (great for intro cutscenes) |
 | **Party, gold, currency name** | Starting party, starting money, and what you call money |

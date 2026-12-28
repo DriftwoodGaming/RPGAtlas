@@ -24,7 +24,7 @@ const PROJECT_FILE: &str = "game.rpgatlas";
 // in-place assets/ README if the child deletes it (H4·C).
 pub(crate) const ASSETS_DIR: &str = "assets";
 const ASSET_SUBDIRS: [&str; 6] = ["characters", "facesets", "enemies", "tilesets", "pictures", "audio"];
-pub(crate) const ASSETS_README_NAME: &str = "READ ME — how to add assets.txt";
+pub(crate) const ASSETS_README_NAME: &str = "READ ME — use import-assets instead.txt";
 const ATLAS_DIR: &str = ".atlas";
 const LIBRARY_FILE: &str = "library.json";
 const CACHE_DIR: &str = "cache";
@@ -34,10 +34,28 @@ const RECENTS_FILE: &str = "projects.json";
 const RECENTS_CAP: usize = 12;
 const BACKUPS_KEPT: usize = 5;
 
-/// The per-project `assets/` README (gate amendment 2): an **in-place** rewrite of
-/// the app-data inbox README. It must NOT promise "moved into Imported" — per §7 a
-/// project's asset files are never moved, renamed, or deleted by the engine.
+/// The note in a game's `assets/` folder. People add art through `import-assets/`;
+/// this folder is the game's own store.
 pub(crate) const ASSETS_README: &str = "\
+RPGAtlas — your game's own copies\r\n\
+=================================\r\n\
+\r\n\
+RPGAtlas looks after this folder. It holds the copies of your pictures and\r\n\
+sounds that your game uses, so please leave them here.\r\n\
+\r\n\
+Want to add your own art or music? Use the import-assets folder, right next to\r\n\
+this one:\r\n\
+\r\n\
+  1. In RPGAtlas, choose Tools, then Open import-assets Folder.\r\n\
+  2. Paste your files into the folder that fits.\r\n\
+  3. Go back to RPGAtlas. That's it!\r\n";
+
+/// The note older versions put there. It sent people to this folder to add art, so
+/// it is swapped for the new one, as long as nobody changed it.
+pub(crate) const OLD_ASSETS_README_NAME: &str = "READ ME — how to add assets.txt";
+const OLD_PICTURES_LINE: &str =
+    "  pictures\\    Title screens, battle backgrounds and story pictures (PNG).\r\n";
+const OLD_ASSETS_README: &str = "\
 RPGAtlas — your game's pictures and sounds\r\n\
 ==========================================\r\n\
 \r\n\
@@ -59,6 +77,11 @@ or zip it up to share — and everything comes along.\r\n\
 \r\n\
 Tip: adding the same file twice is harmless — RPGAtlas notices it is already\r\n\
 here and skips it.\r\n";
+
+/// Is this the old note, just as RPGAtlas wrote it?
+pub(crate) fn is_old_assets_readme(text: &str) -> bool {
+    text == OLD_ASSETS_README || text == OLD_ASSETS_README.replace(OLD_PICTURES_LINE, "")
+}
 
 /// Scaffolded `.gitignore` (§1.3): a convenience for kids who version-control their
 /// game. `.atlas/library.json` is intentionally kept (it carries tags/slicer meta);
@@ -374,8 +397,7 @@ mod tests {
         let lib = std::fs::read_to_string(croot.join(".atlas/library.json")).unwrap();
         assert_eq!(lib, "[]");
         let readme = std::fs::read_to_string(croot.join("assets").join(ASSETS_README_NAME)).unwrap();
-        assert!(readme.contains("STAY right here"));
-        assert!(!readme.contains("Imported")); // gate amendment 2: no inbox wording
+        assert!(readme.contains("import-assets")); // it sends people to the drop folder
 
         std::fs::remove_dir_all(&parent).ok();
     }

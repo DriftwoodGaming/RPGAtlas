@@ -18,7 +18,7 @@ Each dialogue asset has a conversation tree made from four node types:
 
 Use **Speakers…** to define the names and default portraits shared by the asset. A line can override
 the portrait without changing the speaker. Voice cues can use built-in effects or imported audio
-from the Asset Browser; referenced portraits and audio are included automatically when the game is
+from your `import-assets` folder; referenced portraits and audio are included automatically when the game is
 exported.
 
 The tree begins at the card marked **START**. Select any card to edit it, make it the start node,

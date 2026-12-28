@@ -10,6 +10,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { DataDefaults, RA } from "../editor-state";
+import { offerNewBuiltIns } from "../animation-library";
+import { offerNewStates } from "../state-library";
 import { validateProject } from "../../shared/schema";
 import { FALLBACK_FOLDER_NAME } from "../../shared/project-name";
 import type { TemplateId } from "../../shared/project-templates";
@@ -48,5 +50,8 @@ export function buildTemplateDocument(templateId: TemplateId, displayName: strin
   // The folder leaf is sanitized separately; the document carries the child's
   // original chosen name as the game's display title.
   doc.system.title = title;
-  return validateProject(RA.migrateProject(doc), "load");
+  RA.migrateProject(doc);
+  offerNewStates(doc, RA.defaultStates());
+  offerNewBuiltIns(doc, RA.stockAnimations()); // the sample game was made before some of them
+  return validateProject(doc, "load");
 }

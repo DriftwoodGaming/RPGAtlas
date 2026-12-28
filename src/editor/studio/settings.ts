@@ -17,7 +17,7 @@ import { openMapProps } from "../map-editor/map-list";
 import { heightsOf } from "../map-editor/painting";
 import { openEventEditor } from "../event-editor/event-editor";
 import {
-  quickChest, quickDoor, quickGift, quickHealingCrystal, quickInnkeeper, quickLockedDoor, quickMonster, quickQuestGiver,
+  quickBoss, quickChest, quickDoor, quickGift, quickHealingCrystal, quickInnkeeper, quickLockedDoor, quickMonster, quickQuestGiver,
   quickSavePoint, quickShopkeeper, quickSign, quickTransfer, quickVillager,
 } from "../event-editor/quick-events";
 import { renderObjectsPanel } from "../advanced/adv-objects";
@@ -30,9 +30,12 @@ import { boundsOf, nudge, trimPaint } from "../../shared/build-edit";
 import { faceTile, type Face } from "../../shared/build-mesh";
 import { MOODS, currentMood, withMood } from "../../shared/moods";
 import type { Hd2dConfig, MapPiece, PieceKind } from "../../shared/schema";
+import { BILLBOARDS, propBillboard } from "../../shared/billboard";
+import { followGame, WAY_NAME } from "../billboard-choice";
 import { chooseTile } from "./choose-tile";
 import { openHeightPicture } from "./height-image";
 import { editPieces, ensurePieces, pickLamp, selected } from "./pieces";
+import { openProperties } from "./piece-props";
 import { STUDIO_ICONS } from "./studio-icons";
 import { onStudio, ST, studioChanged, taskOf } from "./studio-state";
 
@@ -96,6 +99,7 @@ function forPieces(list: MapPiece[]) {
     btn("Duplicate", "copy", () => runAct("build-duplicate")), btn("Delete", "trash", () => runAct("build-delete"), "danger"),
     list.every((q) => q.kind === "light") ? null : btn("Turn", "turn", () => runAct("build-turn")), btn(locked ? "Unlock" : "Lock", locked ? "unlock" : "lock", () => editPieces("Lock pieces", () => { for (const q of selected()) if (locked) delete q.locked; else q.locked = true; })),
     one ? null : btn("Group", "group", () => runAct("build-group")), list.some((q) => q.group) ? btn("Ungroup", "ungroup", () => runAct("build-ungroup")) : null,
+    btn("Properties…", "settings", openProperties, "wide"),
     btn("Save to My Pieces…", "star", () => runAct("build-save"), "wide")));
   if (locked) { root.appendChild(note("Locked: it cannot be moved or changed by accident.")); return; }
   if (one) {
@@ -120,6 +124,8 @@ function forPieces(list: MapPiece[]) {
       ? [swatch(p, "t", "top", p.kind === "roof" ? "Roof" : "Top"), swatch(p, "s", "front", "Front"), swatch(p, "e", "side", "Sides")]
       : [swatch(p, "s", "front", "Picture")])));
     if (p.kind === "prop") root.appendChild(tick("One big picture", !!p.stretch, (v) => all("Change picture", (q) => { if (v) q.stretch = true; else delete q.stretch; })));
+    if (p.kind === "prop") root.appendChild(pick("How it is shown", p.billboard || "", [["", followGame(propBillboard(S.proj.system))], ...BILLBOARDS.map((b): [string, string] => [b, WAY_NAME[b]])],
+      (v) => all("Change how it is shown", (q) => { if (v) q.billboard = v as "turn"; else delete q.billboard; })));
     if (p.paint) root.appendChild(btn("Clear painted squares", "", () => all("Clear paint", (q) => { delete q.paint; })));
   }
   if (list.some((q) => q.kind === "light" || q.light)) {
@@ -206,6 +212,8 @@ function forLight(m: any) {
   root.appendChild(slide("Dark corners", strength(hd.vignette, 0.5), 0, 1, 0.05, true, (v) => tweak((x) => { x.vignette = v; })));
   root.appendChild(head("Camera in the game"));
   root.appendChild(slide("Tilt", Number(hd.tilt) || 50, 25, 89, 1, true, (v) => tweak((x) => { x.tilt = v; }), (v) => v + "°"));
+  root.appendChild(pick("Past the edge of the map", hd.edge || "", [["", "Show the sky"], ["black", "Plain black"], ["fill", "Never show it"]], (v) => editLook("Past the edge of the map", (x) => { if (v) x.edge = v as "fill"; else delete x.edge; })));
+  if (hd.edge === "fill") root.appendChild(note("The camera looks from far away and stops at the edges, like RPG Maker. Rooms smaller than the screen sit in the middle, on black. Press Play to see it."));
   root.appendChild(slide("Blur far away", strength(hd.dof, 0.6), 0, 1, 0.05, true, (v) => tweak((x) => { x.dof = v; })));
   const more = h("details", { class: "set-more", ...(moreLight ? { open: "" } : {}), ontoggle(e: any) { moreLight = e.target.open; } }, h("summary", null, t("More effects")));
   const on = (label: string, key: string) => more.appendChild(tick(label, !!hd[key], (v) => editLook(label, (x) => { (x as any)[key] = v; })));
@@ -219,7 +227,7 @@ function forLight(m: any) {
 const QUICK: [string, (c: any) => void][] = [
   ["Transfer", quickTransfer], ["Door", quickDoor], ["Locked Door", quickLockedDoor], ["Sign", quickSign], ["Chest", quickChest],
   ["Villager", quickVillager], ["Shopkeeper", quickShopkeeper], ["Innkeeper", quickInnkeeper], ["Gift NPC", quickGift], ["Quest Giver", quickQuestGiver],
-  ["Monster", quickMonster], ["Save Point", quickSavePoint], ["Healing Crystal", quickHealingCrystal],
+  ["Monster", quickMonster], ["Boss", quickBoss], ["Save Point", quickSavePoint], ["Healing Crystal", quickHealingCrystal],
 ];
 function forEvents() {
   const ev = S.selectedEvent;

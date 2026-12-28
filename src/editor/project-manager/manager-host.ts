@@ -77,6 +77,8 @@ export interface ManagerHost {
   assetWriteCache(root: string, hash: string, dataBase64: string): Promise<void>;
   /** Delete a cache blob (best-effort; never touches an in-place assets/ file). */
   assetDeleteCache(root: string, hash: string): Promise<void>;
+  /** Move an `assets/<type>/` file to `.atlas/removed/` (taken out of the game). */
+  assetSetAside(root: string, relPath: string): Promise<void>;
   /** Cheap snapshot of every known file under `assets/<type>/` (no bytes) — H4·B. */
   assetsScan(root: string): Promise<ScannedFile[]>;
   /** Re-create the in-place `assets/` README if the child deleted it (H4·C). */
@@ -187,6 +189,7 @@ const realManagerHost: ManagerHost = {
   assetReplace: (root, relPath, dataBase64) => projectHost.assetReplace(root, relPath, dataBase64),
   assetWriteCache: (root, hash, dataBase64) => projectHost.assetWriteCache(root, hash, dataBase64),
   assetDeleteCache: (root, hash) => projectHost.assetDeleteCache(root, hash),
+  assetSetAside: (root, relPath) => projectHost.assetSetAside(root, relPath),
   assetsScan: (root) => projectHost.assetsScan(root),
   ensureAssetsReadme: (root) => projectHost.ensureAssetsReadme(root),
   importEnsure: (root) => projectHost.importEnsure(root),

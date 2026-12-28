@@ -30,8 +30,11 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   /* --ui-scale: the player's Text Size option (Phase 7) over the author size */
   font-size: calc(var(--font-size) * var(--ui-scale, 1));
 }
-#glcanvas { position: absolute; inset: 0; z-index: 0; image-rendering: pixelated; }
-#gamecanvas { position: absolute; inset: 0; z-index: 1; image-rendering: pixelated; }
+/* 100%: a canvas may hold more pixels than the game's own size (engine/screen.ts). */
+#glcanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; image-rendering: pixelated; }
+#gamecanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; image-rendering: pixelated; }
+.stage-small > canvas { image-rendering: auto !important; }
+.mouse-idle, .mouse-idle * { cursor: none !important; }
 /* map-side battle-animation layer (Phase 5 playAnim): over the canvas, under the UI */
 .map-fx { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
 .uilayer { position: absolute; inset: 0; pointer-events: none; }
@@ -691,6 +694,12 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .battle-hurry .input-glyph, .cmd-back .input-glyph { height: 20px; margin: 0; }
 .battlewin.asking .battle-hurry { visibility: hidden; }
 .battlewin.hurried .battle-hurry { color: #ffd86a; }
+/* The effect between the map and a battle (battle-cut.ts), over everything but
+   the fader. */
+.battle-cut { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 80; pointer-events: none; }
+/* The fight is over: messages and health make room for the rewards. */
+.battle-top, .battle-strip { transition: opacity 0.25s; }
+.battlewin.over .battle-top, .battlewin.over .battle-strip { opacity: 0; }
 .battlewin.shake { animation: shake 0.3s; }
 @keyframes shake {
   20% { transform: translateX(-6px); } 40% { transform: translateX(5px); }
@@ -712,17 +721,68 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); white-space: nowrap;
   font-size: 12px; line-height: 16px; color: #eef2ff; text-shadow: 0 1px 2px #000, 0 0 4px #000;
 }
-.battler-states { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; }
-.floating .battler-states { bottom: calc(100% + 16px); }
+/* Over a fighter's head, from the bottom up: health, states, and the arrow of
+   whoever is aimed at. --grow and --hover follow the body as it changes size or
+   leaves the ground; --tuck keeps it all clear of the messages. */
+.battler-top {
+  position: absolute; z-index: 3; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--tall, 100%) * var(--grow, 1) + var(--hover, 0px) + 5px - var(--tuck, 0px));
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  transition: bottom 0.4s ease-out;
+}
+.battler-top > * { flex: none; }
+.battler-states { white-space: nowrap; }
+.battler-states:empty { display: none; }
+.floating { --hover: 18px; }
+.enemy-bat, .enemy-wasp, .enemy-imp, .enemy-hawk, .enemy-harpy, .enemy-phoenix { --hover: 23px; }
+.enemy-ghost, .enemy-crystal, .enemy-eye, .enemy-jellyfish, .enemy-piranha, .enemy-tome, .enemy-blade, .enemy-wisp { --hover: 20px; }
+.enemy-reaper { --hover: 9px; }
+.look-big { --grow: 1.32; }
+.look-small { --grow: 0.58; }
+.actor-spr.dead { --grow: 0.45; }
+
+/* ---- health bars (battle-bars.ts): the loss is seen twice, first in the bar,
+   then in the pale part that follows it ---- */
+.foe-hp {
+  position: relative; display: block; box-sizing: border-box; height: 9px; width: clamp(54px, var(--thick, 80px) * 0.8, 116px);
+  border: 1px solid rgba(6,8,18,0.9); border-radius: 5px; overflow: hidden; pointer-events: none;
+  background: rgba(8,10,20,0.78); box-shadow: 0 0 0 1px rgba(225,232,255,0.5), 0 1px 3px 1px rgba(0,0,0,0.6);
+  transition: opacity 0.3s;
+}
+.foe-hp[hidden] { display: none; }
+.foe-hp i { position: absolute; inset: 0 auto 0 0; width: var(--hp, 100%); }
+.foe-lag { background: #fff3cf; transition: width 0.55s ease-in 0.4s; }
+.foe-fill { background: linear-gradient(rgba(255,255,255,0.34), rgba(255,255,255,0) 55%, rgba(0,0,0,0.2)), var(--hp-color, #58c46a); transition: width 0.16s ease-out, background-color 0.3s; }
+.foe-hp.mid .foe-fill { background-color: #e6b93c; }
+.foe-hp.low .foe-fill { background-color: #e2523f; }
+#stage.color-assist .foe-hp .foe-fill { background-color: var(--hp-color, #e69f00); }
+/* "After the first hit": out of sight until then, but there to aim by. */
+.foe-hp.quiet { opacity: 0; }
+.targeted .foe-hp.quiet { opacity: 1; }
+/* A boss: the name, its states and a bar as wide as the messages. */
+.boss-row {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 3px 6px; margin: 7px 10px 0;
+  transition: opacity 0.6s 0.7s;
+}
+.boss-row b { font-size: 15px; line-height: 18px; color: #ffe2a8; text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 8px #000; }
+.boss-row .foe-hp { grid-column: 1 / -1; width: 100%; height: 14px; border-radius: 7px; }
+.boss-row.gone { opacity: 0; }
+/* A line in a list of fighters to pick from. */
+.foe-pick { display: flex; align-items: center; gap: 8px; }
+.foe-pick > span:first-child { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foe-pick .foe-hp { flex: 0 0 72px; }
+.foe-pick .cnt { float: none; flex: 0 0 auto; min-width: 2.4em; margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Standing people breathe from the chest: it swells a little, the head rides on
    it, and the legs stay still. The three parts always move together. */
 .part-chest { animation: breathe-chest 3s ease-in-out infinite; }
 .part-head { animation: breathe-head 3s ease-in-out infinite; }
+/* Nearly beaten: short of breath. */
+.weary .part-chest, .weary .part-head { animation-duration: 1.2s; }
 @keyframes breathe-chest { 50% { transform: scale(1.03, 1.05); } }
 @keyframes breathe-head { 50% { transform: translateY(var(--rise, -1px)); } }
 
-/* The Float state (or any state with "Floats in battle" ticked). */
+/* The Float state (or any state that looks like it: "Floats"). */
 .floating .battler-body { animation: battler-float 1.7s ease-in-out infinite; }
 .floating .battler-shadow { transform: scale(0.72); opacity: 0.65; }
 @keyframes battler-float {
@@ -730,16 +790,32 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   50% { transform: translateY(-18px); }
 }
 
+/* Looks a state can give a fighter. They use scale, rotate and translate, so they
+   add to whatever the body is doing already; --look is their tint. */
+.battler-body { filter: var(--look, none); transform-origin: 50% 100%; }
+.look-small .battler-body, .look-small .battler-shadow { scale: 0.55; }
+.look-big .battler-body { scale: 1.3; }
+.look-big .battler-shadow { scale: 1.25; }
+.look-ghost { --look: brightness(1.2); }
+.look-ghost .battler-body { opacity: 0.42; }
+.look-ice { --look: grayscale(0.7) brightness(1.15) sepia(1) hue-rotate(155deg) saturate(2.6); }
+.look-stone { --look: grayscale(1) contrast(0.82) brightness(0.9); }
+.look-glow { --look: drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 9px var(--glow)); }
+.look-sway .battler-body { animation: look-sway 1.8s ease-in-out infinite; }
+@keyframes look-sway { 0%, 100% { rotate: -5deg; } 50% { rotate: 5deg; } }
+.look-shiver .battler-body { animation: look-shiver 0.16s linear infinite; }
+@keyframes look-shiver { 0%, 100% { translate: -1.5px 0; } 50% { translate: 1.5px 0; } }
+
 /* Fighters that cannot act (Stun, Sleep, Frozen) hold perfectly still. */
-.held .battler-body { filter: drop-shadow(0 0 3px var(--held)) drop-shadow(0 0 7px var(--held)); }
+.held .battler-body { filter: var(--look, brightness(1)) drop-shadow(0 0 3px var(--held)) drop-shadow(0 0 7px var(--held)); }
 .held:not(.flash) canvas { animation-play-state: paused !important; }
 
 .enemy-spr canvas { animation: enemy-breathe 2.6s ease-in-out infinite; }
-.enemy-slime canvas, .enemy-shroom canvas { animation-name: enemy-squish; animation-duration: 1.65s; }
-.enemy-wolf canvas, .enemy-serpent canvas { animation-name: enemy-prowl; animation-duration: 1.8s; }
+.enemy-slime canvas, .enemy-shroom canvas, .enemy-kingslime canvas, .enemy-toad canvas, .enemy-bomb canvas, .enemy-snail canvas { animation-name: enemy-squish; animation-duration: 1.65s; }
+.enemy-wolf canvas, .enemy-serpent canvas, .enemy-boar canvas, .enemy-scorpion canvas, .enemy-lizardman canvas { animation-name: enemy-prowl; animation-duration: 1.8s; }
 /* Winged and ghostly enemies hover; their shadow stays on the ground. */
-.enemy-bat canvas, .enemy-wasp canvas, .enemy-imp canvas { animation-name: enemy-hover; animation-duration: 1.25s; }
-.enemy-ghost canvas, .enemy-crystal canvas, .enemy-eye canvas { animation-name: enemy-float; animation-duration: 2.4s; }
+.enemy-bat canvas, .enemy-wasp canvas, .enemy-imp canvas, .enemy-hawk canvas, .enemy-harpy canvas, .enemy-phoenix canvas { animation-name: enemy-hover; animation-duration: 1.25s; }
+.enemy-ghost canvas, .enemy-crystal canvas, .enemy-eye canvas, .enemy-jellyfish canvas, .enemy-piranha canvas, .enemy-tome canvas, .enemy-blade canvas, .enemy-wisp canvas, .enemy-reaper canvas { animation-name: enemy-float; animation-duration: 2.4s; }
 @keyframes enemy-breathe { 50% { transform: scale(.99, 1.025); } }
 @keyframes enemy-squish {
   0%, 100% { transform: scale(1.02,.96); }
@@ -756,25 +832,37 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 @keyframes enemy-prowl { 50% { transform: scale(1.015, .985) skewX(-.8deg); } }
 
 /* Who is being aimed at, and whose turn it is to choose. */
-.targeted::after, .actor-spr.choosing::after {
-  content: ""; position: absolute; z-index: 3; left: 50%; bottom: calc(100% + 4px); margin-left: -10px;
+.targeted > .battler-top::before, .actor-spr.choosing > .battler-top::before {
+  content: ""; flex: none;
   border: 10px solid transparent; border-top: 14px solid #ffd86a; border-bottom: 0;
   filter: drop-shadow(0 2px 2px rgba(0,0,0,0.8)); animation: aim-bob 0.7s ease-in-out infinite;
 }
-.actor-spr.choosing:not(.targeted)::after { border-top-color: #9ab8f0; }
-.floating.targeted::after, .floating.choosing::after { bottom: calc(100% + 20px); }
-/* Leave the names of any states readable below the arrow. */
-.targeted:has(.battler-states > *)::after, .choosing:has(.battler-states > *)::after { bottom: calc(100% + 22px); }
-.floating:has(.battler-states > *)::after { bottom: calc(100% + 38px); }
+.actor-spr.choosing:not(.targeted) > .battler-top::before { border-top-color: #9ab8f0; }
 .targeted { cursor: pointer; }
-.targeted .battler-body { filter: brightness(1.25); }
+.targeted .battler-body { filter: var(--look, brightness(1)) brightness(1.25); }
 @keyframes aim-bob { 50% { transform: translateY(5px); } }
 
-.enemy-spr.dead { opacity: 0; transform: translateY(20px); }
+/* The bar runs empty before the beaten enemy sinks away. */
+.enemy-spr.dead { opacity: 0; transform: translateY(20px); transition-delay: 0.28s; }
+.enemy-spr.dead.falling, .battlewin.side .enemy-spr.dead.falling { opacity: 1; transform: none; }
 /* Project Compass M3·C: hidden troop members (appear mid-battle) & escapees */
 .enemy-spr.hiddenmem { display: none; }
 .enemy-spr.fled { opacity: 0.12; filter: grayscale(1); }
+/* Getting ready for a big attack, and stepping onto the field in mid battle. */
+.enemy-spr.readying::before {
+  content: ""; position: absolute; left: 50%; bottom: 0; width: 92%; height: 70%; translate: -50% 8%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255,176,64,.55), rgba(255,96,32,.2) 60%, transparent); animation: gather 0.7s ease-in-out infinite;
+}
+@keyframes gather { 50% { scale: 1.18; opacity: 0.55; } }
+.enemy-spr.joining { animation: joining 0.45s ease-out; }
+@keyframes joining { from { opacity: 0; translate: 0 -26px; } }
 .enemy-spr.flash canvas { animation: eflash 0.35s; }
+/* Knocked back by a hit: away from the heroes, or into the picture. */
+.enemy-spr.flash { animation: knocked 0.3s ease-out; }
+.battlewin { --knock: 0 -4px; --knock-far: 0 -9px; }
+.battlewin.side { --knock: -7px 0; --knock-far: -18px 0; }
+.enemy-spr.flash.heavy { --knock: var(--knock-far); }
+@keyframes knocked { 0%, 100% { translate: 0 0; } 25% { translate: var(--knock); } }
 @keyframes eflash {
   0%, 60% { filter: brightness(3); }
   30% { filter: brightness(0.4); }
@@ -807,10 +895,25 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   border: 1px solid; border-radius: 5px; background: rgba(0,0,0,0.4); font-size: 11px;
 }
 .state-chip .icon-sprite { transform: scale(0.6); margin: -6px; }
+/* Turns left, on states that count down for all to see (Doom). */
+.state-turns { margin-left: 3px; font-style: normal; font-weight: 700; color: #fff; }
+.state-chip { position: relative; }
+.state-chip .state-turns { position: absolute; right: 1px; bottom: -1px; margin: 0; font-size: 12px; line-height: 13px; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 2px #000; }
 .brow.choosing { background: rgba(90,130,220,0.32); }
 .brow.targeted { background: rgba(255,216,106,0.24); }
-.brow.targeted::after { display: none; }
-.brow.low .bnum { color: #ffb35c; }
+.brow.low .browrow + .bvital .bnum { color: #ffb35c; }
+.brow.low .browrow + .bvital .bar { animation: low-hp 1.1s ease-in-out infinite; }
+@keyframes low-hp { 50% { box-shadow: 0 0 0 2px rgba(255,110,80,0.75); } }
+.brow.struck { animation: struck 0.45s ease-out; }
+@keyframes struck { 0%, 35% { background: rgba(255,80,60,0.5); } }
+.bar-fill.sliding { transition: width 0.35s ease-out; }
+/* Stats that are up or down for a few turns. */
+.buff-tag { align-self: center; padding: 0 4px; border-radius: 5px; font-size: 11px; font-weight: 700; line-height: 17px; white-space: nowrap; background: rgba(0,0,0,0.5); }
+.buff-tag.up { color: #8ff2ad; }
+.buff-tag.down { color: #ff9f8c; }
+.battler-top .buff-tag, .boss-row .buff-tag { margin-left: 4px; }
+#stage.color-assist .buff-tag.up { color: #7cc8f5; }
+#stage.color-assist .buff-tag.down { color: #ffb347; }
 .brow.dead { color: #c06a6a; }
 .cmdwin { left: 16px; top: auto; bottom: 150px; transform: none; min-width: 170px; }
 .targetwin { left: 50%; top: 38%; }
@@ -830,6 +933,66 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .battledock .menu-list { max-height: 108px; }
 .battledock .menu-list li { min-height: 34px; padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; }
 .battledock .win-help { white-space: normal; }
+
+/* ---------- after a won battle (scenes/victory.ts) ---------- */
+.victorywin {
+  inset: 0; margin: auto; width: min(94%, 50em); height: fit-content; max-height: calc(100% - 20px);
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 10px; line-height: 1.35;
+  container-type: inline-size; animation: vic-open 0.3s ease-out;
+}
+@keyframes vic-open { from { opacity: 0; translate: 0 18px; } }
+.vic-title {
+  flex: none; text-align: center; font-size: 1.9em; font-weight: 800; letter-spacing: 0.04em; line-height: 1.2;
+  color: var(--ui-accent, #ffd86a); text-shadow: 0 2px 0 rgba(0,0,0,0.45), 0 0 18px rgba(255,200,80,0.35);
+}
+.vic-body { flex: 0 1 auto; min-height: 0; overflow: hidden auto; display: grid; gap: 12px; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; }
+.vic-heroes, .vic-items { display: grid; gap: 7px; align-content: start; }
+.vic-hero, .vic-loot { padding: 8px 10px; border-radius: 8px; background: rgba(5,8,20,0.42); border: 1px solid rgba(170,190,240,0.16); }
+.vic-hero { display: flex; gap: 11px; align-items: flex-start; transition: border-color 0.3s, background 0.3s; }
+.vic-hero.up { border-color: var(--ui-accent, #ffd86a); background: rgba(255,200,80,0.1); }
+.vic-hero.fallen .vic-main { opacity: 0.6; }
+.vic-hero .aface { width: 52px; height: 52px; }
+.vic-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.vic-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 1px 8px; }
+.vic-top b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vic-gain { margin-left: auto; color: var(--up); font-weight: 700; white-space: nowrap; }
+.vic-hero.fallen .vic-gain { color: #ff8f7a; }
+.vic-up { display: none; padding: 0 8px; border-radius: 9px; font-size: 0.82em; font-weight: 800; color: #2a1c00; background: var(--ui-accent, #ffd86a); }
+.vic-hero.up .vic-up { display: inline-block; animation: vic-pop 0.4s ease-out; }
+@keyframes vic-pop { 0% { scale: 0.4; } 60% { scale: 1.18; } }
+.vic-bar { height: 11px; border-radius: 6px; overflow: hidden; background: rgba(0,0,0,0.5); border: 1px solid rgba(170,190,240,0.3); }
+.vic-bar i { display: block; height: 100%; background: linear-gradient(#ffe89a, #e9a93a); }
+.vic-next, .vic-have { font-size: 0.86em; color: #b8c2dc; font-variant-numeric: tabular-nums; }
+.vic-better { opacity: 0; transition: opacity 0.35s; display: flex; flex-wrap: wrap; gap: 1px 11px; font-size: 0.9em; color: #d5def5; }
+.vic-hero.grown .vic-better { opacity: 1; }
+.vic-better b { color: var(--up); }
+.vic-skill { flex-basis: 100%; color: var(--ui-muted, #9adcff); }
+.vic-loot { min-width: 0; }
+.vic-loot > .mn-heading { margin-top: 0; }
+.vic-money { display: flex; align-items: baseline; gap: 5px; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.vic-sum { font-size: 1.3em; font-weight: 700; color: var(--ui-accent, #ffd86a); }
+.vic-item { display: flex; align-items: center; flex-wrap: wrap; gap: 0 5px; opacity: 0; translate: -14px 0; transition: opacity 0.22s, translate 0.22s ease-out; }
+.vic-item.in { opacity: 1; translate: 0 0; }
+.vic-have { margin-left: auto; }
+.vic-foot { flex: none; display: flex; justify-content: center; min-height: 26px; color: #c9d3ec; }
+.vic-foot { gap: 26px; }
+.vic-more { display: none; align-items: center; gap: 6px; }
+.victorywin.long .vic-more { display: flex; }
+.vic-more .input-glyph { height: 1.6em; margin: 0; }
+.vic-go { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.vic-go .input-glyph { height: 1.6em; margin: 0; }
+.victorywin.counted .vic-go { color: var(--ui-accent, #ffd86a); }
+.vic-hero.idle .vic-gain { color: #b8c2dc; font-weight: 400; }
+/* Four heroes stand two by two, with the rewards below them. */
+.victorywin.many .vic-body { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.victorywin.many .vic-heroes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.victorywin.many .vic-hero { padding: 6px 9px; gap: 9px; }
+.victorywin.many .vic-hero .aface { width: 42px; height: 42px; }
+.victorywin.many .vic-loot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 24px; align-items: start; }
+.victorywin.many .vic-loot > .mn-heading { grid-column: 1 / -1; }
+.victorywin.many .vic-money { grid-column: 1; }
+.victorywin.many .vic-items { grid-column: 2; grid-row: 2 / span 9; grid-template-columns: repeat(auto-fill, minmax(14em, 1fr)); gap: 3px 22px; }
+@container (max-width: 33em) { .vic-body { grid-template-columns: minmax(0, 1fr); } }
 
 /* states (poison / stun / regen) */
 .state-tag {
@@ -899,14 +1062,18 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .fx-number {
   width: auto !important; height: auto !important; white-space: nowrap;
   color: #fff; background: transparent !important; box-shadow: none !important;
-  font: 900 20px/1 var(--font-menu, "Segoe UI", sans-serif);
+  -webkit-text-stroke: 3px rgba(12,10,24,0.85); paint-order: stroke fill;
+  font: 900 21px/1 var(--font-menu, "Segoe UI", sans-serif);
   letter-spacing: .5px; text-shadow: 0 2px 2px #000, 0 0 7px #000;
 }
 .fx-number-damage { color: #fff1d0; }
-.fx-number-crit { color: #ffe263; font-size: 25px; }
+.fx-number-crit { color: #ffe263; font-size: 27px; }
 .fx-number-heal { color: #8ff2ad; }
 .fx-number-state { color: #d8b6ff; font-size: 15px; }
-.fx-number-death { color: #d8deef; font-size: 16px; letter-spacing: 2px; }
+.fx-number-death { color: #fff; font-size: 18px; letter-spacing: 2px; }
+.fx-number-weak { color: #ffb14a; font-size: 16px; letter-spacing: 1px; }
+.fx-number-resist { color: #a9c6f5; font-size: 15px; letter-spacing: 1px; }
+.fx-number-combo { color: #8fe3ff; font-size: 17px; white-space: pre !important; }
 
 /* animation-player extras (Phase 5): flashes keep their inline shape; a
    flipbook is a visible frame holder (it never runs a Web Animation, so it
@@ -987,9 +1154,11 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 
 @media (prefers-reduced-motion: reduce) {
   .enemy-spr canvas, .actor-spr canvas { animation: none; }
+  .look-sway .battler-body, .look-shiver .battler-body { animation: none; }
   .floating .battler-body { animation: none; transform: translateY(-15px); }
-  .targeted::after, .actor-spr.choosing::after { animation: none; }
-  .battlewin.shake { animation: none; }
+  .battler-top::before, .brow.low .bar { animation: none !important; }
+  .enemy-spr.flash, .enemy-spr.joining, .enemy-spr.readying::before { animation: none; }
+  .battlewin.shake, .victorywin, .vic-hero.up .vic-up { animation: none; }
   .actor-spr.acting, .enemy-spr.acting { transform: none; }
   .quest-hud.flash { animation: none; }
 }
@@ -997,9 +1166,11 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
    preference (option OR media query) onto #stage, so "On" works even when
    the OS setting is off — same rules as the media query above. */
 #stage.reduced-motion .enemy-spr canvas, #stage.reduced-motion .actor-spr canvas { animation: none; }
+#stage.reduced-motion .look-sway .battler-body, #stage.reduced-motion .look-shiver .battler-body { animation: none; }
 #stage.reduced-motion .floating .battler-body { animation: none; transform: translateY(-15px); }
-#stage.reduced-motion .targeted::after, #stage.reduced-motion .actor-spr.choosing::after { animation: none; }
-#stage.reduced-motion .battlewin.shake { animation: none; }
+#stage.reduced-motion .battler-top::before, #stage.reduced-motion .brow.low .bar { animation: none !important; }
+#stage.reduced-motion .enemy-spr.flash, #stage.reduced-motion .enemy-spr.joining, #stage.reduced-motion .enemy-spr.readying::before { animation: none; }
+#stage.reduced-motion .battlewin.shake, #stage.reduced-motion .victorywin, #stage.reduced-motion .vic-hero.up .vic-up { animation: none; }
 #stage.reduced-motion .actor-spr.acting, #stage.reduced-motion .enemy-spr.acting { transform: none; }
 #stage.reduced-motion .quest-hud.flash { animation: none; }
 

@@ -5,14 +5,10 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { Assets, RA, TILE, editorState as S } from "../editor-state";
+import { RA, TILE, editorState as S } from "../editor-state";
 import { h, sel, field, dbOpts } from "../dom";
 import { modal } from "../modals";
-import { drawLayerCell } from "../../shared/autotile-draw";
-import { hasBuild } from "../../shared/blocks";
-import { drawPiecesFlat } from "../../shared/build-flat";
-import { layerView } from "../../shared/layer-view";
-import { poseOf } from "../../shared/event-page";
+import { paintFlatEvent, paintFlatMap } from "../map-editor/flat-map";
 
   // ============================ visual location picker ============================
   // Shows the chosen map; click a tile to set a destination. cb({ mapId, x, y }).
@@ -32,22 +28,11 @@ import { poseOf } from "../../shared/event-page";
       ground.width = m.width * PS; ground.height = m.height * PS;
       const g = ground.getContext("2d")!;
       g.setTransform(PS / TILE, 0, 0, PS / TILE, 0, 0);
-      g.imageSmoothingEnabled = false;
-      g.fillStyle = "#15151d"; g.fillRect(0, 0, m.width * TILE, m.height * TILE);
-      for (const layer of layerView(m)) {
-        const arr = layer.role ? m.layers[layer.role] : layer.data;
-        if (!arr || !layer.visible) continue;
-        g.globalAlpha = layer.opacity;
-        for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) drawLayerCell(g, arr, m.width, m.height, x, y, x * TILE, y * TILE, TILE, Assets.drawTile);
-      }
-      g.globalAlpha = 1;
-      // Houses, trees and other 3D pieces, seen from straight above.
-      if (hasBuild(m)) drawPiecesFlat(g, m.build.pieces, TILE, Assets.drawTile);
+      paintFlatMap(g, m);
       for (const ev of m.events) { // faint event markers and characters for orientation
         g.fillStyle = "rgba(120,200,255,0.20)";
         g.fillRect(ev.x * TILE + 3, ev.y * TILE + 3, TILE - 6, TILE - 6);
-        const page = ev.pages && ev.pages[0], who = page && page.charset ? Assets.charsetIndex(page.charset) : -1;
-        if (who >= 0) Assets.drawChar(g, who, page.dir || 0, poseOf(page) ?? 1, ev.x * TILE, ev.y * TILE - 6);
+        paintFlatEvent(g, ev);
       }
       return ground;
     }

@@ -32,6 +32,7 @@ import { removeUI, showList, UIStack } from "../ui-stack.js";
 import { openCmdSession, SUPERSEDED, type CmdSession } from "./battle-cmd-session.js";
 import { numberInputScene, nameInputScene, selectItemScene } from "./input-scenes.js";
 import { buildLoadout } from "./battle-coop.js";
+import { barHtml, barMode } from "./battle-bars.js";
 import { showScrollText } from "./presentation-runtime.js";
 import { frameWait } from "./map.js";
 import { Shop } from "./shop.js";
@@ -191,7 +192,10 @@ async function pickEnemyTarget(d: BattleCmdDirective, sess: CmdSession): Promise
   if (live.length === 1) return live[0].i;
   const i = await sessList(
     sess,
-    live.map((e) => ({ label: e.name + "  (HP " + e.hp + ")" })),
+    live.map((e) => ({
+      html: '<span class="foe-pick"><span>' + esc(e.name) + "</span>" +
+        (barMode(ctx.proj.system.enemyHp) === "never" ? "" : barHtml(e.hp, e.mhp) + '<span class="cnt">' + e.hp + "</span>") + "</span>",
+    })),
     { className: "targetwin" },
   );
   return i < 0 ? null : live[i].i;

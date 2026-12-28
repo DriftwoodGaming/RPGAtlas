@@ -25,8 +25,14 @@ export const ctx: any = {
   // screen size (overridden at boot from system.screenWidth/Height)
   SCREEN_W: 0,
   SCREEN_H: 0,
+  // How far a game shown wider than its own size (screen.ts) starts to the left
+  // of it, in game pixels. Pictures an author placed by hand move over by this.
+  wideShift: 0,
   // scene flags
   scene: "boot", // boot | title | map | battle | gameover
+  // While a battle screen effect plays, the canvas keeps showing the map as the
+  // player knows it, although the scene is "battle" (scenes/battle-cut.ts).
+  holdMap: false,
   menuOpen: false,
   playtestMode: false, // editor-launched ?playtest only; always false in exports
   // camera / shake / flash scalars (written by interpreter command handlers)
@@ -121,6 +127,9 @@ Object.defineProperty(ctx, "blockingRun", {
     else defaultWorld.blocking.clear();
   },
 });
+
+/** The scene the canvas draws: the current one, or the map for a screen effect. */
+export const seenScene = (): string => (ctx.holdMap ? "map" : ctx.scene);
 
 /** Late-bound engine functions (refreshAllPages, openMenu, Battle, Plugins,
  *  gameOver, toTitle). Modules that would need an upward/cyclic import call

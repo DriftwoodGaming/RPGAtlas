@@ -75,7 +75,7 @@ animated A1 water, fences, walls, roofs):
   tiling obviously.
 - **Pattern completion** fills in shapes you didn't draw by mirroring/rotating the ones you did.
 
-The Studio needs an image sheet to work from — see [The Asset Browser](The-Asset-Browser) for
+The Studio needs an image sheet to work from — see [Adding Your Own Art](Adding-Your-Own-Art-and-Music) for
 importing one. (The built-in procedural tiles don't use sheets, which is why the sample project's
 showcase map points you here instead of shipping a terrain.)
 

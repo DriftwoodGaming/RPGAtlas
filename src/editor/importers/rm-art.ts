@@ -350,7 +350,7 @@ export async function bringInArt(
   for (const what of new Set(lost)) {
     report.lines.push({
       area: "Art and sound", kind: "partial", what: "some " + what, count: lost.filter((x) => x === what).length,
-      detail: "their files weren't in the project folder (or couldn't be read), so add them with the Asset Browser",
+      detail: "their files weren't in the project folder (or couldn't be read), so paste them into your game's import-assets folder",
     });
   }
   Object.assign(report.summary, brought);

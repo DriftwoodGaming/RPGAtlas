@@ -58,6 +58,10 @@ If your change affects what the app ships (`src/`, `js/`, `css/`, `img/`, `index
 `src-tauri/` or `Atlas_Quest.json`), also run `npm run package:exe`, try the change in the real app, and
 include the new `RPGAtlas-Desktop.exe`. If you can't build it, say so in the pull request and we will.
 
+If you changed built-in art, run `npm run art:sheet`. It paints every effect picture, painted effect, built-in
+animation and monster onto big sheets in `art-sheets/`, so you can look them over, and it tells you about
+pictures that are empty, cut off or slow. Add a name to see less: `npm run art:sheet -- effects frost`.
+
 If you changed a guide in `wiki/`, run `node scripts/build-docs-site.mjs` too.
 
 ## Sending your change

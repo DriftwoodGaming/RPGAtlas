@@ -16,6 +16,8 @@ import {
   G, actorClass, actorEffCarrier, actorFormulaFacade, addInv, canActorEquip, canDualWield,
   dbFor, invCount, learnedSkills, param, skillBlocked, skillMpCost, skillPowerRate,
 } from "../state/game-state.js";
+import { useItemStates } from "../state/item-states.js";
+import { endsState, takesStates } from "../../shared/state-rules.js";
 import { statName } from "./trait-text.js";
 
 // ------------------------------------------------------------------ stats
@@ -183,12 +185,22 @@ export function usesTp(): boolean {
     (p.items || []).some((it: any) => it && it.gainTp);
 }
 
-const curesState = (s: any): boolean => !!s.stateId && s.stateOp === "remove";
+const stateOf = (id: any): any => RA.byId(ctx.proj.states || [], Number(id));
+/** The states this would take from `target`. */
+function curedBy(eff: any, target: any): number[] {
+  if (!takesStates(eff)) return [];
+  return (target.states || []).map((st: any) => Number(st && st.id != null ? st.id : st)).filter(endsState(eff, stateOf));
+}
+/** Does it give a state for the road (Quiet Steps), one that wears off by walking? */
+function givesRoadState(s: any): boolean {
+  const d = !takesStates(s) && s.stateId && stateOf(s.stateId);
+  return !!d && Number(d.stepsToRemove) > 0 && !d.removeAtEnd;
+}
 /** Healing spells work in the menu. One that heals nothing (Levitate) has no
  *  use outside a battle. */
 export function worksInMenu(s: any): boolean {
   if (s.type !== "heal") return false;
-  return !(String(s.formula || "").trim() === "0" && !s.power && !s.powerPct) || curesState(s);
+  return !(String(s.formula || "").trim() === "0" && !s.power && !s.powerPct) || (takesStates(s) && s.stateOp !== "dispel") || givesRoadState(s);
 }
 /** Why this hero cannot cast the skill right now, or "". */
 export function castProblem(a: any, s: any): string {
@@ -229,7 +241,7 @@ export function spellEffect(a: any, s: any, target: any, roll: (n: number) => nu
   }
   const mp = s.dmgType === "mp" ? amount : 0;
   const hp = (mp ? 0 : amount) + (s.powerPct ? Math.floor((param(target, "mhp") * s.powerPct) / 100) : 0);
-  return { hp, mp, revives: !!s.revive, cures: curesState(s) ? [Number(s.stateId)] : [], extra: false };
+  return { hp, mp, revives: !!s.revive, cures: curedBy(s, target), extra: givesRoadState(s) };
 }
 
 /** What an item does for `target`, for the preview; useItemOn does the real thing. */
@@ -243,8 +255,8 @@ export function itemEffect(it: any, target: any): Effect {
   const mp = (Number(it.mp) || 0) + Math.floor((param(target, "mmp") * (it.mpPct || 0)) / 100);
   return {
     hp: Math.floor(flat * rec), mp: Math.floor(mp * rec), revives: !!it.revive,
-    cures: curesState(it) ? [Number(it.stateId)] : [],
-    extra: !!((it.stateId && it.stateOp !== "remove") || (it.buffs || []).length || (it.grow || []).length ||
+    cures: curedBy(it, target),
+    extra: !!((it.stateId && !takesStates(it)) || (it.buffs || []).length || (it.grow || []).length ||
       (it.learn || []).length || it.gainTp),
   };
 }
@@ -277,7 +289,6 @@ export function castFromMenu(a: any, s: any, targets: any[]): void {
   for (const t of targets) {
     const e = spellEffect(a, s, t, rnd);
     Object.assign(t, vitalsAfter(e, t));
-    if (e.cures.length && t.states)
-      t.states = t.states.filter((st: any) => !e.cures.includes(st && st.id != null ? st.id : st));
+    if (e.cures.length || e.extra) useItemStates(s, t, rnd);
   }
 }

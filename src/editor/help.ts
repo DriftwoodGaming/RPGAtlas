@@ -9,7 +9,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { PATCH_NOTES } from "../../js/patch-notes.js?v=112";
+import { PATCH_NOTES } from "../../js/patch-notes.js?v=122";
 import { editorI18n } from "./editor-state";
 import { $, h, field } from "./dom";
 import { modal } from "./modals";
@@ -105,7 +105,8 @@ export function openHelp() {
 <h3>Atlas Studio</h3>
 <ul>
 <li>The tabs along the top are the five jobs: <b>Ground</b>, <b>Build</b>, <b>Events</b>, <b>Light</b> and <b>Rules</b>. <kbd>Tab</kbd> goes to the next one.</li>
-<li><b>Build</b>: pick a block, roof or prop in the Library, then click or drag on the map. Click a piece to select it, drag to move it, pull the round handles to resize it. <kbd>R</kbd> turns, <kbd>Page Up</kbd>/<kbd>Page Down</kbd> lift and lower, <kbd>Ctrl+D</kbd> copies, <kbd>Ctrl+G</kbd> groups.</li>
+<li><b>Build</b>: pick a block, roof or prop in the Library, then click or drag on the map. Click a piece to select it, drag to move it, pull the round handles to resize it. <kbd>R</kbd> turns, <kbd>Page Up</kbd>/<kbd>Page Down</kbd> lift and lower, <kbd>Ctrl+D</kbd> copies, <kbd>Ctrl+G</kbd> groups. <b>Right-click</b> a piece, here or in the Outline, for everything else you can do with it.</li>
+<li><b>Squashed trees or people?</b> Choose how flat pictures are shown in Database, System, Screen. <b>Face the screen</b> keeps their shape.</li>
 <li><b>Moving around</b>: the wheel zooms, dragging with the right or middle button moves the map, <kbd>Home</kbd> shows all of it. <kbd>F2</kbd> switches between Flat and 3D.</li>
 <li><b>Heroes</b> walk on top of what you build. They climb slopes, stairs and ladders, and steep edges stop them.</li>
 <li><b>Light</b>: one click on a mood sets light, fog, weather and color. Lamps and pieces can show only by day or only at night.</li>
@@ -140,8 +141,8 @@ export function openHelp() {
 <li><b>States</b>: poison / stun / regen-style battle effects, inflicted or cured by skills.</li>
 <li><b>Plugin Manager</b>: project-embedded JavaScript that runs at game boot, with map-load and per-frame hooks.</li>
 <li><b>Character Generator</b>: build original walking sprites; they appear in every sprite picker.</li>
-<li><b>Resource Manager</b>: browse every generated tile/character/battler and export PNGs.</li>
-<li><b>Your own art and sound</b>: bring files in with the <b>Asset Browser</b> (Tools menu). They are kept in your game's folder.</li>
+<li><b>Resource Manager</b>: look through the art you brought in, add an art pack, or save any built-in tile, character or battler as a PNG.</li>
+<li><b>Your own art and sound</b>: choose <b>Tools ▸ Open import-assets Folder…</b> and paste your files into the folder that fits. They come into your game by themselves.</li>
 </ul>
 <h3>Coming from RPG Maker MZ / MV?</h3>
 <ul>

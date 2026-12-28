@@ -37,6 +37,7 @@ export const STANDALONE_EXPORT_FILES = [
   "js/art-tiles-things.js",
   "js/art-people.js",
   "js/art-battlers.js",
+  "js/art-monsters.js",
   "js/assets.js",
   "js/sound-core.js",
   "js/sound-effects.js",

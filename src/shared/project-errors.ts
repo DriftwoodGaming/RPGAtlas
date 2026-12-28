@@ -62,12 +62,3 @@ const COPY: Record<ProjectErrorCode, ErrorCopy> = {
 export function projectErrorCopy(code: ProjectErrorCode): ErrorCopy {
   return COPY[code] ?? COPY.IO;
 }
-
-/** Gate amendment 4: the `MISSING_ASSET` copy is declared FINAL in §6 but is a
- *  per-asset STATE, not a command-error code (so it is kept out of the union
- *  above). It lives here — tested now — so H4 renders §6's final copy from tested
- *  code rather than re-authoring it. Shown inline in the Asset Browser (H4). */
-export const MISSING_ASSET_COPY: ErrorCopy = {
-  title: "A picture or sound is missing",
-  body: "Put the file back in your assets folder to bring it home. Your game is safe in the meantime.",
-};

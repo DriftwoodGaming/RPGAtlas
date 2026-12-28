@@ -246,7 +246,13 @@ export function collectRefs(p: any): ProjectRef[] {
     if (ce.trigger && ce.trigger !== "none") add("switch", ce.switchId, "Common event condition", { waits: true });
   }
   const traits = (list: any) => {
-    for (const t of arr(list)) if (t && t.type === "state") add("state", String(t.key).replace("attack:", ""), "Trait");
+    for (const t of arr(list)) {
+      if (!t) continue;
+      const key = String(t.key), after = key.slice(key.indexOf(":") + 1);
+      if (t.type === "state") add("state", after, "Trait");
+      else if (t.type === "skill" && /^(add|seal):/.test(key)) add("skill", after, "Trait");
+      else if (key === "fallSkill" || key === "attackSkill") add("skill", t.value, "Trait");
+    }
   };
   for (const a of arr(p.actors)) {
     place = dbPlace("actor", a);
@@ -271,11 +277,12 @@ export function collectRefs(p: any): ProjectRef[] {
     }
   for (const w of arr(p.weapons)) { place = dbPlace("weapon", w); add("animation", w.animationId, "Animation"); traits(w.traits); }
   for (const a of arr(p.armors)) { place = dbPlace("armor", a); traits(a.traits); }
-  for (const s of arr(p.states)) { place = dbPlace("state", s); traits(s.traits); }
+  for (const s of arr(p.states)) { place = dbPlace("state", s); traits(s.traits); add("state", s.becomes, "Turns into"); for (const id of arr(s.replaces)) add("state", id, "Replaces"); }
   for (const e of arr(p.enemies)) {
     place = dbPlace("enemy", e);
     for (const a of arr(e.actions)) {
-      add("skill", a.skillId, "Enemy action");
+      if (a.act === "call") add("enemy", a.enemyId, "Calls for help");
+      if (!a.act) add("skill", a.skillId, "Enemy action");
       const c = a.cond || {};
       if (c.kind === "switch") add("switch", c.switchId, "Enemy action condition", { waits: true });
       if (c.kind === "stateSelf") add("state", c.stateId, "Enemy action condition");

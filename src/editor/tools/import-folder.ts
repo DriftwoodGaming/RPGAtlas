@@ -23,15 +23,15 @@ import { toast } from "../toast";
 import { MAX_CUSTOM_ICONS } from "../icon-import";
 import { deleteAutotile, importAutotileSheet, syncAutotileRegistry } from "../autotile-store";
 import { cellName } from "../importers/sheet-math";
-import { loadImage, toBlob } from "../importers/import-wizard";
+import { asepriteItems, loadImage, toBlob } from "../importers/import-wizard";
 import {
-  IMPORT_ROOT, animationGrid, autotileCell, characterLayout, countLine, faceBoxes, isGroundSheet,
-  planImport, sheetTiles, sizeHint, tileCell, walkHint,
-  type Box, type ImportBook, type ImportFile, type ImportKind, type ImportRecord, type Mask, type SortedFile,
+  IMPORT_ROOT, animationGrid, autotileCell, characterLayout, countLine, faceBoxes, finishedNotes, isGroundSheet,
+  lostItsCopy, planImport, sheetTiles, sizeHint, tileCell, walkHint,
+  type Box, type ImportBook, type ImportFile, type ImportKind, type ImportRecord, type KeptArt, type Mask, type SortedFile,
 } from "../importers/import-rules";
 import {
-  importAssets, libraryAvailable, libraryImageEntries, libraryMetas, replaceAsset, sha256Hex, slugName,
-  type ImportItem,
+  importAssets, libraryAvailable, libraryCatalog, libraryImageEntries, libraryMetas, replaceAsset, restoreAsset,
+  rewriteAssetKey, sha256Hex, slugName, usedAssetKeys, type ImportItem,
 } from "../../shared/asset-library";
 import type { AssetMeta } from "../../shared/services";
 import { notifyAssetsChanged, withAssetLock } from "./project-scan";
@@ -45,6 +45,8 @@ interface FolderHost {
   /** null = there is no such folder here. */
   scan(): Promise<ImportFile[] | null>;
   read(relPath: string): Promise<Blob | null>;
+  /** The files that are in the game's own assets/ folder. */
+  copies(): Promise<Set<string>>;
   readBook(): Promise<ImportBook>;
   writeBook(book: ImportBook): Promise<void>;
   reveal(): Promise<void>;
@@ -78,6 +80,7 @@ function gameFolder(root: string): FolderHost {
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       return new Blob([bytes], { type: MIME[extOf(rel)] || "" });
     },
+    copies: async () => new Set((await host.assetsScan(root)).map((f) => f.relPath)),
     readBook: async () => parseBook(await host.importBookRead(root)),
     writeBook: (book) => host.importBookWrite(root, JSON.stringify(book)),
     reveal: () => host.importReveal(root),
@@ -192,9 +195,26 @@ async function openPicture(file: SortedFile, blob: Blob, clear: boolean): Promis
   return { sheet, w, h, mask: { w, h, on }, blob: redo ? await toBlob(sheet) : blob };
 }
 
-async function prepare(file: SortedFile, blob: Blob): Promise<Prepared> {
+/** A picture saved from Aseprite with its .json beside it: the frames and their
+ *  names come from there. Null when there is no such file. */
+async function fromAseprite(file: SortedFile, blob: Blob, read: FolderHost["read"]): Promise<Prepared | null> {
+  const json = await read(file.relPath.replace(/\.[a-z0-9]+$/i, ".json"));
+  if (!json) return null;
+  try {
+    const [sheet] = await asepriteItems(new File([json], file.fileName.replace(/\.[a-z0-9]+$/i, ".json")), new File([blob], file.fileName, { type: blob.type }));
+    return { pieces: [{ part: "", blob: sheet.blob, name: slugName(file.fileName), type: "characters", meta: sheet.meta }] };
+  } catch {
+    return null; // some other kind of .json: the picture speaks for itself
+  }
+}
+
+async function prepare(file: SortedFile, blob: Blob, read: FolderHost["read"]): Promise<Prepared> {
   const kind: ImportKind = file.folder.id;
   const name = slugName(file.fileName);
+  if (kind === "animations") {
+    const tagged = await fromAseprite(file, blob, read);
+    if (tagged) return tagged;
+  }
   if (file.folder.audio) {
     const said = /(^|[^a-z])(me|jingle|fanfare|victory)([^a-z]|$)/i.test(file.relPath);
     return { pieces: [{ part: "", blob, name, type: "audio", kind: kind === "music" ? "bgm" : kind === "ambience" ? "bgs" : said ? "me" : "se" }] };
@@ -351,21 +371,33 @@ async function storeAutotiles(what: { sheet: HTMLCanvasElement; name: string }, 
 }
 
 /** Bring in the pieces of one file. A piece we know keeps its name and only gets
- *  its new look; one the person deleted from the library stays deleted. */
-async function storePieces(file: SortedFile, pieces: Piece[], rec: ImportRecord): Promise<number> {
+ *  its new look. A piece whose copy was lost gets a new copy under the same name,
+ *  so whatever uses it is whole again. One the person removed stays removed, until
+ *  the file itself changes. */
+async function storePieces(
+  file: SortedFile, pieces: Piece[], rec: ImportRecord, kept: KeptArt, changed: boolean,
+): Promise<{ added: number; back: number }> {
   const metas = libraryMetas();
+  const allRemoved = changed && !Object.values(rec.parts).some((key) => kept.known.has(String(key)));
   const byPart = new Map<string, AssetMeta>();
   for (const m of metas) if (m.meta && m.meta.importRel === file.relPath) byPart.set(m.meta.part || "", m);
   const fresh: Piece[] = [];
+  let back = 0;
   for (const piece of pieces) {
     const knownKey = rec.parts[piece.part];
-    const old = byPart.get(piece.part) || (knownKey ? metas.find((m) => m.key === knownKey) : undefined);
+    const hash = await sha256Hex(piece.blob);
+    const old = byPart.get(piece.part) || (knownKey ? metas.find((m) => m.key === knownKey) : undefined) ||
+      // The same picture, or one of that name, went missing from assets/ (perhaps it was moved here).
+      metas.find((m) => m.type === piece.type && kept.lost.has(m.key) && (m.hash === hash || m.name === piece.name));
     if (old) {
       rec.parts[piece.part] = old.key;
-      if (old.hash !== await sha256Hex(piece.blob)) await replaceAsset(old.key, piece.blob, piece.meta);
-    } else if (!knownKey) fresh.push(piece);
+      const extra = { ...piece.meta, importRel: file.relPath, part: piece.part };
+      if (kept.lost.has(old.key)) { await restoreAsset(old.key, piece.blob, extra); kept.lost.delete(old.key); back++; }
+      else if (old.hash !== hash) await replaceAsset(old.key, piece.blob, piece.meta);
+    } else if (!knownKey || allRemoved) fresh.push(piece);
+    else if (lostItsCopy(knownKey, kept)) { fresh.push({ ...piece, name: String(knownKey).replace(/^asset:[^/]+\//, "") }); back++; }
   }
-  if (!fresh.length) return 0;
+  if (!fresh.length) return { added: 0, back };
   const tags = file.inside.map((dir) => dir.toLowerCase());
   const sheetName = file.fileName.replace(/\.[a-z0-9]+$/i, "").toLowerCase();
   const items: ImportItem[] = fresh.map((piece) => ({
@@ -375,9 +407,13 @@ async function storePieces(file: SortedFile, pieces: Piece[], rec: ImportRecord)
   }));
   const before = new Set(metas.map((m) => m.key));
   const made = await importAssets(items);
-  fresh.forEach((piece, i) => { rec.parts[piece.part] = made[i].key; });
-  // Battle backgrounds and other pictures share one type; the folder decides.
-  return new Set(made.filter((m) => !before.has(m.key)).map((m) => m.key)).size;
+  fresh.forEach((piece, i) => {
+    const was = rec.parts[piece.part];
+    if (was && was !== made[i].key) rewriteAssetKey(S.proj, String(was), made[i].key);
+    rec.parts[piece.part] = made[i].key;
+  });
+  const added = new Set(made.filter((m) => !before.has(m.key)).map((m) => m.key)).size;
+  return { added: Math.max(0, added - back), back };
 }
 
 // ---------------------------------------------------------------------------
@@ -387,6 +423,8 @@ async function storePieces(file: SortedFile, pieces: Piece[], rec: ImportRecord)
 export interface ImportResult {
   added: number;
   updated: number;
+  /** Files whose copy the game had lost, now put back. */
+  back: number;
   problems: { relPath: string; why: string }[];
 }
 
@@ -396,7 +434,8 @@ export function importProblems(): ImportResult["problems"] { return problemsNow;
 
 const failures = new Map<string, number>(); // relPath → tries (it may still be copying)
 
-async function lookOnce(): Promise<ImportResult | null> {
+/** `thorough` also checks that the game still has its copy of everything. */
+async function lookOnce(thorough: boolean): Promise<ImportResult | null> {
   const host = folderHost();
   if (!host || !isEditorBooted() || !libraryAvailable()) return null;
   let files: ImportFile[] | null;
@@ -405,18 +444,28 @@ async function lookOnce(): Promise<ImportResult | null> {
 
   const book = await host.readBook();
   const bookFor = (file: SortedFile) => (inProject(file) ? projectBook() : book);
-  const plan = planImport(files, (file) => bookFor(file)[file.relPath]);
+  const metas = libraryMetas();
+  const kept: KeptArt = { known: new Set(metas.map((m) => m.key)), lost: new Set(), used: () => used ||= usedAssetKeys(S.proj, libraryCatalog()) };
+  let used: Set<string> | undefined;
+  const findLost = async () => {
+    const copies = await host.copies().catch(() => null);
+    if (copies) for (const m of metas) if (m.relPath && !copies.has(m.relPath)) kept.lost.add(m.key);
+  };
+  if (thorough) await findLost();
+  const plan = planImport(files, (file) => bookFor(file)[file.relPath], thorough ? kept : undefined);
+  if (!thorough && plan.todo.length) await findLost();
   const counts: Partial<Record<ImportKind, number>> = {};
   const count = (kind: ImportKind, n: number) => { if (n) counts[kind] = (counts[kind] || 0) + n; };
   const news: string[] = []; // problems worth a message now
   const problems = plan.problems.slice();
-  let updated = 0, bookChanged = false, art = false, icons = false, terrain = false, projectChanged = false;
+  let updated = 0, back = 0, bookChanged = false, art = false, icons = false, terrain = false, projectChanged = false;
 
   const refuse = (file: ImportFile, why: string, into: ImportBook) => {
     news.push(file.relPath + " — " + why);
     into[file.relPath] = { size: file.size, mtime: file.mtimeMs, hash: "", parts: into[file.relPath]?.parts || {}, bad: why };
     bookChanged = true;
   };
+  if (thorough) for (const rel of finishedNotes(book, files, kept.known)) { delete book[rel]; bookChanged = true; }
   const sizes = new Map(files.map((f) => [f.relPath, f]));
   for (const p of plan.problems) {
     const file = sizes.get(p.relPath)!;
@@ -432,8 +481,10 @@ async function lookOnce(): Promise<ImportResult | null> {
       const blob = await host.read(file.relPath);
       if (!blob || !blob.size) continue; // gone again, or still being copied
       const hash = await sha256Hex(blob);
-      if (known && known.hash === hash) { into[file.relPath] = { ...known, ...stamp }; bookChanged = true; continue; }
-      const ready = await prepare(file, blob);
+      const changed = !known || known.hash !== hash;
+      const lost = !!known && Object.values(known.parts).some((key) => lostItsCopy(key, kept));
+      if (known && !changed && !lost) { into[file.relPath] = { ...known, ...stamp }; bookChanged = true; continue; }
+      const ready = await prepare(file, blob, host.read);
       const rec: ImportRecord = { ...stamp, hash, parts: { ...(known ? known.parts : {}) } };
       const isNew = !known || !Object.keys(known.parts).length;
       let note = ready.note;
@@ -446,11 +497,12 @@ async function lookOnce(): Promise<ImportResult | null> {
         count("autotiles", await storeAutotiles(ready.autotiles, rec));
         terrain = projectChanged = true;
       } else {
-        const n = await storePieces(file, ready.pieces, rec);
-        count(file.folder.id, file.folder.id === "tilesets" ? Math.min(1, n) : n);
+        const res = await storePieces(file, ready.pieces, rec, kept, changed);
+        count(file.folder.id, file.folder.id === "tilesets" ? Math.min(1, res.added) : res.added);
+        if (res.back) back++;
         if (!file.folder.audio) art = true;
       }
-      if (!isNew) updated++;
+      if (!isNew && changed) updated++;
       if (note) news.push(file.fileName + " " + note);
       into[file.relPath] = rec;
       bookChanged = true;
@@ -479,26 +531,27 @@ async function lookOnce(): Promise<ImportResult | null> {
   if (bookChanged) {
     try { await host.writeBook(book); } catch (e) { console.warn("[import-assets] could not save the note", e); }
   }
-  if (added || updated || news.length) {
+  if (added || updated || back || news.length) {
     notifyAssetsChanged();
-    announce(countLine(counts), updated, news);
+    announce(countLine(counts), updated, back, news);
   }
-  return { added, updated, problems };
+  return { added, updated, back, problems };
 }
 
-function announce(added: string, updated: number, news: string[]): void {
+function announce(added: string, updated: number, back: number, news: string[]): void {
   const lines: string[] = [];
   if (added) lines.push("Added " + added + ".");
   if (updated) lines.push("Updated " + updated + (updated === 1 ? " file" : " files") + " you changed.");
+  if (back) lines.push("Put back " + back + (back === 1 ? " file" : " files") + " your game had lost.");
   const shown = news.slice(0, 4);
   if (news.length > shown.length) shown.push("…and " + (news.length - shown.length) + " more.");
   toast({
-    title: added || updated ? "Your new files are ready" : "Some files need a little help",
+    title: added || updated || back ? "Your new files are ready" : "Some files need a little help",
     lines: lines.concat(shown),
     stay: news.length > 0,
     action: {
       label: "Show Me",
-      run() { void import("./asset-browser").then((m) => m.openAssetBrowser()); },
+      run() { void import("./resource-manager").then((m) => m.openResourceManager("mine")); },
     },
   });
 }
@@ -506,11 +559,11 @@ function announce(added: string, updated: number, news: string[]): void {
 let looking = false;
 /** Look at the folder now. Calls that come while it is busy are simply skipped:
  *  the next look is only seconds away. */
-export async function runImportFolder(): Promise<ImportResult | null> {
+export async function runImportFolder(thorough = true): Promise<ImportResult | null> {
   if (looking) return null;
   looking = true;
   try {
-    return await withAssetLock(lookOnce);
+    return await withAssetLock(() => lookOnce(thorough));
   } finally {
     looking = false;
   }
@@ -528,11 +581,11 @@ export function watchImportFolder(): void {
   window.addEventListener("pointerdown", () => { held = true; }, true);
   window.addEventListener("pointerup", () => { held = false; }, true);
   window.addEventListener("pointercancel", () => { held = false; }, true);
-  const look = () => { if (!document.hidden && !held && folderHost()) void runImportFolder(); };
+  const look = (thorough = true) => { if (!document.hidden && !held && folderHost()) void runImportFolder(thorough); };
   window.addEventListener("focus", () => { held = false; look(); });
-  document.addEventListener("visibilitychange", look);
-  setInterval(() => { if (performance.now() - typed > 1500) look(); }, 4000);
+  document.addEventListener("visibilitychange", () => look());
+  setInterval(() => { if (performance.now() - typed > 1500) look(false); }, 4000);
   const root = openFolderRoot();
-  if (root) void activeManagerHost().importEnsure(root).catch(() => {}).then(look);
+  if (root) void activeManagerHost().importEnsure(root).catch(() => {}).then(() => look());
   else look();
 }

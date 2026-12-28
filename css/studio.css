@@ -160,6 +160,8 @@ body.ui-studio .chip.sel { background: var(--hover-2); color: var(--gold); }
 .out-row { display: flex; align-items: center; gap: 5px; height: 27px; padding-right: 3px; border-radius: 6px; cursor: default; }
 .out-row:hover { background: var(--hover); }
 .out-row.sel { background: var(--accent); color: #fff; }
+.out-row.found { animation: out-found 1.6s ease-out; }
+@keyframes out-found { 0%, 60% { box-shadow: inset 0 0 0 2px var(--gold); } 100% { box-shadow: inset 0 0 0 2px transparent; } }
 .out-pic { display: flex; color: var(--text-dim); }
 .out-row.sel .out-pic { color: #fff; }
 .out-pic svg { width: 15px; height: 15px; }
@@ -231,3 +233,10 @@ body.ui-studio .quick button.sel { background: rgba(255,216,106,0.16); box-shado
   .stage-corner .stage-chip { display: none; }
 }
 @media (max-height: 760px) { .rail-btn { height: 40px; } }
+
+/* Properties of 3D pieces (piece-props.ts) */
+.props-modal { width: min(720px, 94vw); }
+.piece-props fieldset.plain { min-width: 0; margin: 0; padding: 0; border: 0; }
+.piece-props fieldset:disabled { opacity: 0.5; }
+.piece-props .swatch { font-size: 14px; }
+.way-card.way-wide { display: grid; grid-template-columns: minmax(180px, 260px) 1fr; gap: 14px; align-items: start; }

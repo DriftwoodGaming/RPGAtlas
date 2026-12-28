@@ -9,8 +9,10 @@ import { RA } from "./deps.js";
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-export function styleStage(stage: HTMLElement, uiLayer: HTMLElement, s: any): { width: number; height: number } {
-  const width = clamp(Math.floor(Number(s.screenWidth) || 816), 384, 3840);
+/** Size a stage and centre its UI area. `width` is for a game shown wider than
+ *  its own size (shared/screen-fit.ts "wide"). */
+export function sizeStage(stage: HTMLElement, uiLayer: HTMLElement, s: any, width?: number): { width: number; height: number } {
+  width = width || clamp(Math.floor(Number(s.screenWidth) || 816), 384, 3840);
   const height = clamp(Math.floor(Number(s.screenHeight) || 624), 288, 2160);
   stage.style.width = width + "px";
   stage.style.height = height + "px";
@@ -24,6 +26,11 @@ export function styleStage(stage: HTMLElement, uiLayer: HTMLElement, s: any): { 
     uiLayer.style.width = w + "px";
     uiLayer.style.height = h + "px";
   }
+  return { width, height };
+}
+
+export function styleStage(stage: HTMLElement, uiLayer: HTMLElement, s: any): { width: number; height: number } {
+  const { width, height } = sizeStage(stage, uiLayer, s);
   const set = (name: string, value: any) => stage.style.setProperty(name, String(value));
   set("--font-text", s.fontText || '"Segoe UI", system-ui, sans-serif');
   set("--font-menu", s.fontMenu || s.fontText || '"Segoe UI", system-ui, sans-serif');

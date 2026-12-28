@@ -224,9 +224,9 @@ emits one report line. Re-importing after a phase ships picks up the real transl
 | MZ/MV | Atlas | Disp. | Notes |
 |---|---|:--:|---|
 | `id`,`name`,`iconIndex` | `id`,`name`,`icon` | `=` | |
-| `restriction` (0–4) | `restrict` (`none`/`act`) | `≈ M1·A` | 0→none; 1/2/3 (attack enemy/anyone/ally) → `act`+report; 4 (can't move) → `act`. |
+| `restriction` (0–4) | `restrict` (`none`/`foe`/`any`/`ally`/`act`) | `= M1·A` | 0→none; 1/2/3 (attack enemy/anyone/ally) → `foe`/`any`/`ally` (real since the state library; `act`+report before); 4 (can't move) → `act`. |
 | `motion`/`overlay` (SV) | — | `−` | SV; report. |
-| `autoRemovalTiming`+`minTurns`+`maxTurns` | `minTurns`/`maxTurns`/`removeAtEnd` | `= M1·A` | timing 2 (turn end) → `removeAtEnd:true`. |
+| `autoRemovalTiming`+`minTurns`+`maxTurns` | `minTurns`/`maxTurns`/`removeAtEnd` | `= M1·A` | timing 2 (turn end) → `removeAtEnd:true`; timing 0 (none) → `forever:true`. |
 | `stepsToRemove`/`removeByWalking` | — | `+ M3·B` | walk-off states → `+ M3·B`; M1 report. |
 | `removeByDamage`+`chanceByDamage` | — | `+ M3·B` | damage-removal → §6; M1 report. |
 | `removeByRestriction`,`removeAtBattleEnd` | — | `+ M3·B` | state timing set, §5. |

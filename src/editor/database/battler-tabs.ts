@@ -1,18 +1,21 @@
 /* RPGAtlas — src/editor/database/battler-tabs.ts
    The stat-driven Database tabs: Actors, Classes (with traits & learnings),
-   Skills, Enemies, and States. All built on the shared listFormTab scaffold.
+   and Skills (Enemies are in enemies-tab.ts). All built on the shared listFormTab scaffold.
    Verbatim move from the editor monolith (Phase 1 Stage C, Package 3):
    logic unchanged, closure vars routed through editor-state.ts.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { sizeButton } from "../char-size";
 import { Assets, RA, editorState as S } from "../editor-state";
-import { characterSel, enemySel } from "../art-picker";
+import { characterSel } from "../art-picker";
 import {
-  h, tIn, nIn, sel, chk, field, row, tick, ticks, dbOpts,
-  elementSelOpts, skillTypeSelOpts, switchOpts, typeSelOpts,
+  h, tIn, nIn, sel, chk, field, row, tick, dbOpts,
+  elementSelOpts, skillTypeSelOpts,
 } from "../dom";
 import { touch } from "../persistence";
+import { animationPicker } from "./animation-gallery";
+import { stateOps, statePicker } from "./state-gallery";
 import { getFormula, parseFormula } from "../../shared/formula";
 import {
   STAT_KEYS, listFormTab, nameRefresher, iconPickerField,
@@ -31,7 +34,8 @@ export const actorsTab = () => listFormTab({
       if (ci >= 0) { preview.appendChild(Assets.faceCanvas(ci)); }
     }
     box.appendChild(row(field("Name", nameRefresher(e, redrawList)), field("Class", sel(e, "classId", dbOpts(S.proj.classes))), field("Initial level", nIn(e, "level", 1, 99))));
-    box.appendChild(row(field("Sprite", characterSel(e, "charset", rp, true)), preview));
+    const size = sizeButton(() => e.charset, rp);
+    box.appendChild(row(field("Sprite", characterSel(e, "charset", () => { rp(); size.refresh(); }, true)), field("Size", size.control), preview));
     if (e.row !== "back") e.row = "front";
     box.appendChild(row(field("Initial weapon", sel(e, "weaponId", dbOpts(S.proj.weapons, "(none)"))),
       field("Initial armor", sel(e, "armorId", dbOpts(S.proj.armors, "(none)"))),
@@ -157,7 +161,7 @@ export const skillsTab = () => listFormTab({
         field("TP gained", nIn(e, "gainTp", 0, 100))));
       p.appendChild(row(field("Scope", sel(e, "scope", [
         { v: "enemy", l: "One enemy" }, { v: "enemies", l: "All enemies" },
-        { v: "ally", l: "One ally" }, { v: "allies", l: "All allies" }])),
+        { v: "ally", l: "One ally" }, { v: "allies", l: "All allies" }, { v: "self", l: "Only the user" }])),
         tick("Revives fallen ally", chk(e, "revive")),
         // M3·C: the MZ escape effect — a "Smoke Bomb" style skill.
         tick("Escapes the battle", chk(e, "escapeBattle"))));
@@ -170,7 +174,7 @@ export const skillsTab = () => listFormTab({
       if (e.hits == null) e.hits = 1;
       if (e.commonEventId == null) e.commonEventId = 0;
       p.appendChild(row(
-        field("Battle animation", sel(e, "animationId", dbOpts(S.proj.animations || [], "(automatic)"))),
+        field("Battle animation", animationPicker(e, "animationId", "(automatic)")),
         field("Hits", nIn(e, "hits", 1, 8)),
         field("After-use common event", sel(e, "commonEventId", dbOpts(S.proj.commonEvents || [], "(none)")))));
       return p;
@@ -182,8 +186,11 @@ export const skillsTab = () => listFormTab({
       if (!e.stateOp) e.stateOp = "add";
       if (e.stateChance == null) e.stateChance = 100;
       p.appendChild(h("div", { class: "subhead", style: "margin-top:0" }, "State effect (optional)"));
-      p.appendChild(row(field("Effect", sel(e, "stateOp", [{ v: "add", l: "Add state" }, { v: "remove", l: "Remove state" }])),
-        field("State", sel(e, "stateId", dbOpts(S.proj.states, "(none)"))),
+      const stateField = field("State", statePicker(e, "stateId", "(none)"));
+      const whichState = () => { stateField.hidden = e.stateOp === "cure" || e.stateOp === "dispel"; };
+      whichState();
+      p.appendChild(row(field("Effect", sel(e, "stateOp", stateOps("Add state", "Remove state"), () => whichState())),
+        stateField,
         field("Chance %", nIn(e, "stateChance", 0, 100))));
       p.appendChild(h("div", { class: "dim" }, "Damage: physical = power + 2·ATK − 1.2·DEF · magical = power + 2·MAT − 1.5·MDF · heal = power + 1.2·MAT. The state effect rolls per target hit (see the States tab)."));
       // Damage preview (Stage E "formula fields"): plug in a reference attacker
@@ -412,221 +419,3 @@ export function extraEffectsEditor(e: any) {
   redraw();
   return wrap;
 }
-
-export const enemiesTab = () => listFormTab({
-  kind: "enemies",
-  list: () => S.proj.enemies,
-  blank: () => ({ id: 0, name: "Enemy", sprite: "slime", color: "#5aa84f",
-    stats: { mhp: 30, atk: 10, def: 6, mat: 5, mdf: 5, agi: 6 }, exp: 10, gold: 10, actions: [{ skillId: 0, weight: 5 }] }),
-  form(e: any, box: any, redrawList: any) {
-    // Post-1.0 UX: identity row (name/sprite/color/preview) stays on top;
-    // stats & rewards and the AI action table live on sub-tabs.
-    const preview = h("span", { class: "enemy-preview" });
-    function rp() {
-      preview.innerHTML = "";
-      preview.appendChild(Assets.enemyCanvas(e.sprite, e.color, 96));
-    }
-    const colorIn = h("input", { type: "color", value: e.color || "#5aa84f", oninput(ev2: any) { e.color = ev2.target.value; touch(); rp(); } });
-    // Category tag (Types tab planning list) — organisational only, 0 = none.
-    if (e.categoryId == null) e.categoryId = 0;
-    box.appendChild(row(field("Name", nameRefresher(e, redrawList)),
-      field("Sprite", enemySel(e, "sprite", rp)),
-      field("Color", colorIn),
-      field("Category", sel(e, "categoryId", typeSelOpts("enemyCategories", "(none)"))), preview));
-    box.appendChild(subTabs("enemies", [
-      { label: "Stats & rewards", build: buildStats },
-      { label: "Actions (AI)", build: buildActions },
-      // M3·B: enemies carry their own traits (element/state rates, counters…).
-      { label: "Traits", build: () => traitsEditor(e, "No traits. This enemy uses the engine's normal rules.") },
-    ]));
-    rp();
-    return;
-
-    function buildStats() {
-      const p = h("div");
-      const st = h("div", { class: "frow" });
-      for (const k of ["mhp", "atk", "def", "mat", "mdf", "agi", "luk"]) st.appendChild(field(k.toUpperCase(), nIn(e.stats, k, 0, 99999)));
-      p.appendChild(st);
-      p.appendChild(row(field("EXP reward", nIn(e, "exp", 0)), field("Gold reward", nIn(e, "gold", 0))));
-      // Multi-currency wallet: flat per-victory payouts on top of the gold
-      // above. No roll — every defeat pays every row.
-      p.appendChild(h("div", { class: "subhead" }, "Currency rewards"));
-      const cbox = h("div", { class: "minilist" });
-      function redrawC() {
-        cbox.innerHTML = "";
-        (e.currencyRewards || []).forEach((r: any, i: any) => {
-          cbox.appendChild(h("div", { class: "minirow" },
-            sel(r, "currencyId", typeSelOpts("currencyTypes")),
-            h("span", null, "×"), nIn(r, "amount", 1, 9999999),
-            h("button", { class: "mini", onclick() {
-              e.currencyRewards.splice(i, 1);
-              if (!e.currencyRewards.length) delete e.currencyRewards;
-              touch(); redrawC();
-            } }, "✕")));
-        });
-        cbox.appendChild(h("button", { class: "mini", onclick() {
-          // Default a new row to the first wallet currency (Gems in a fresh
-          // project) — the classic gold field above already covers id 1.
-          const list = RA.typeList(S.proj, "currencyTypes");
-          const first = list.find((t: any) => t.id > 1) || list[0];
-          (e.currencyRewards || (e.currencyRewards = [])).push({ currencyId: first ? first.id : 1, amount: 1 });
-          touch(); redrawC();
-        } }, "+ add currency"));
-      }
-      redrawC();
-      p.appendChild(cbox);
-      p.appendChild(h("div", { class: "dim" },
-        "Paid every time this enemy is defeated, on top of the gold above — e.g. a dragon that always leaves 2 Gems."));
-      // M3·C: victory drops — each row is one "1 in N" roll on defeat.
-      p.appendChild(h("div", { class: "subhead" }, "Drops"));
-      const dbox = h("div", { class: "minilist" });
-      const dropArr = (kind: any) =>
-        kind === "weapon" ? S.proj.weapons : kind === "armor" ? S.proj.armors : S.proj.items;
-      function redrawD() {
-        dbox.innerHTML = "";
-        (e.drops || []).forEach((d: any, i: any) => {
-          const entry = h("span");
-          entry.appendChild(sel(d, "id", dbOpts(dropArr(d.kind))));
-          dbox.appendChild(h("div", { class: "minirow" },
-            sel(d, "kind", [{ v: "item", l: "Item" }, { v: "weapon", l: "Weapon" }, { v: "armor", l: "Armor" }], () => {
-              const arr = dropArr(d.kind);
-              d.id = arr.length ? arr[0].id : 0;
-              touch(); redrawD();
-            }),
-            entry,
-            h("span", null, "1 in"), nIn(d, "denominator", 1, 1000),
-            h("button", { class: "mini", onclick() {
-              e.drops.splice(i, 1);
-              if (!e.drops.length) delete e.drops;
-              touch(); redrawD();
-            } }, "✕")));
-        });
-        dbox.appendChild(h("button", { class: "mini", onclick() {
-          (e.drops || (e.drops = [])).push({ kind: "item", id: S.proj.items.length ? S.proj.items[0].id : 1, denominator: 2 });
-          touch(); redrawD();
-        } }, "+ add drop"));
-      }
-      redrawD();
-      p.appendChild(dbox);
-      p.appendChild(h("div", { class: "dim" }, "Each drop is rolled when this enemy is defeated — “1 in 2” lands about half the time."));
-      return p;
-    }
-
-    function buildActions() {
-      const p = h("div");
-      const abox = h("div", { class: "minilist" });
-      // Per-action condition (Phase 5): rows whose condition fails drop out of
-      // the weighted roll that turn. "(always)" = pre-Phase-5 behavior.
-      function condKindOpts() {
-        const o: any = [
-          { v: "always", l: "(always)" },
-          { v: "turn", l: "Turn a + b·x" },
-          { v: "hpBelow", l: "HP ≤ %" },
-          { v: "hpAbove", l: "HP ≥ %" },
-          { v: "random", l: "Chance %" },
-          { v: "stateSelf", l: "Has state" },
-          // M3·C refinements (MZ MP / party level / switch conditions).
-          { v: "mpBelow", l: "MP ≤ %" },
-          { v: "partyLevel", l: "Party level ≥" },
-          { v: "switch", l: "Switch ON" },
-        ];
-        o.stringValues = true;
-        return o;
-      }
-      function condFields(a: any): any {
-        const wrap = h("span", { class: "cond-fields" });
-        const cond = a.cond;
-        if (!cond || cond.kind === "always") return wrap;
-        if (cond.kind === "turn") {
-          wrap.appendChild(h("span", null, "a")); wrap.appendChild(nIn(cond, "a", 0, 999));
-          wrap.appendChild(h("span", null, "+ b·x")); wrap.appendChild(nIn(cond, "b", 0, 999));
-        } else if (cond.kind === "stateSelf") {
-          wrap.appendChild(sel(cond, "stateId", dbOpts(S.proj.states)));
-        } else if (cond.kind === "partyLevel") {
-          wrap.appendChild(nIn(cond, "a", 1, 99));
-        } else if (cond.kind === "switch") {
-          wrap.appendChild(sel(cond, "switchId", switchOpts()));
-        } else {
-          wrap.appendChild(nIn(cond, "pct", 0, 100)); wrap.appendChild(h("span", null, "%"));
-        }
-        return wrap;
-      }
-      function redrawA() {
-        abox.innerHTML = "";
-        (e.actions || []).forEach((a: any, i: any) => {
-          const kindHolder = { v: (a.cond && a.cond.kind) || "always" };
-          abox.appendChild(h("div", { class: "minirow" },
-            sel(a, "skillId", [{ v: 0, l: "(basic attack)" }].concat(dbOpts(S.proj.skills))),
-            h("span", null, "weight"), nIn(a, "weight", 1, 99),
-            h("span", null, "if"),
-            sel(kindHolder, "v", condKindOpts(), (kind: any) => {
-              if (kind === "always") delete a.cond;
-              else if (kind === "turn") a.cond = { kind, a: 1, b: 0 };
-              else if (kind === "stateSelf") a.cond = { kind, stateId: S.proj.states[0] ? S.proj.states[0].id : 1 };
-              else if (kind === "partyLevel") a.cond = { kind, a: 5 };
-              else if (kind === "switch") a.cond = { kind, switchId: 1 };
-              else a.cond = { kind, pct: 50 };
-              touch(); redrawA();
-            }),
-            condFields(a),
-            h("button", { class: "mini", onclick() { e.actions.splice(i, 1); touch(); redrawA(); } }, "✕")));
-        });
-        abox.appendChild(h("button", { class: "mini", onclick() {
-          e.actions = e.actions || [];
-          e.actions.push({ skillId: 0, weight: 1 });
-          touch(); redrawA();
-        } }, "+ add action"));
-      }
-      redrawA();
-      p.appendChild(h("div", { class: "dim" }, "Each turn the enemy picks one action by weight among the rows whose condition holds."));
-      p.appendChild(abox);
-      return p;
-    }
-  },
-});
-
-export const statesTab = () => listFormTab({
-  kind: "states",
-  list: () => S.proj.states,
-  blank: () => ({ id: 0, name: "State", icon: 12, color: "#a050d8", restrict: "none", hpTurn: 0, minTurns: 2, maxTurns: 4, removeAtEnd: true }),
-  form(e: any, box: any, redrawList: any) {
-    const colorIn = h("input", { type: "color", value: e.color || "#a050d8", oninput(ev2: any) { e.color = ev2.target.value; touch(); } });
-    box.appendChild(row(field("Name", nameRefresher(e, redrawList)), iconPickerField(e, redrawList), field("Color", colorIn)));
-    box.appendChild(subTabs("states", [
-      { label: "General", build: buildGeneral },
-      { label: "Removal", build: buildRemoval },
-      // M3·B: states can carry traits while active (Silence/Blind-style).
-      { label: "Traits", build: () => traitsEditor(e, "No traits. This state only does what General says.") },
-    ]));
-
-    function buildGeneral() {
-      const p = h("div");
-      p.appendChild(row(field("Restriction", sel(e, "restrict", [{ v: "none", l: "None" }, { v: "act", l: "Cannot act" }])),
-        field("HP per turn %", nIn(e, "hpTurn", -100, 100)),
-        field("Min turns", nIn(e, "minTurns", 1, 99)), field("Max turns", nIn(e, "maxTurns", 1, 99))));
-      // "Floats" is looks only: absent on every state that keeps its feet down.
-      const motion = {
-        get floats() { return e.motion === "float"; },
-        set floats(on: boolean) { if (on) e.motion = "float"; else delete e.motion; },
-      };
-      p.appendChild(ticks(tick("Floats in battle", chk(motion, "floats"), "The fighter hovers above the ground while the state lasts. Everyone else stands and breathes.")));
-      p.appendChild(h("div", { class: "dim" }, "Negative HP per turn deals damage each round (poison); positive restores (regen). “Cannot act” makes the battler skip its turns (stun). States are inflicted or cured by skills and items — set that on their tabs. Full recovery cures all states."));
-      return p;
-    }
-
-    function buildRemoval() {
-      // M3·B: the MZ state-timing set — battle end, walking, damage, restriction.
-      const p = h("div");
-      if (e.stepsToRemove == null) e.stepsToRemove = 0;
-      if (e.removeByDamage == null) e.removeByDamage = 0;
-      p.appendChild(ticks(
-        tick("Removed after battle", chk(e, "removeAtEnd"), "The state ends when the battle does."),
-        tick("Removed when stunned", chk(e, "removeByRestriction"), "Sheds the state the moment a cannot-act state lands.")));
-      p.appendChild(row(
-        field("Steps to walk it off (0 = never)", nIn(e, "stepsToRemove", 0, 9999)),
-        field("Chance % removed when hit (0 = never)", nIn(e, "removeByDamage", 0, 100))));
-      p.appendChild(h("div", { class: "dim" }, "“Steps to walk it off” cures the state after that many map steps. “Removed when hit” rolls each time the battler takes HP damage."));
-      return p;
-    }
-  },
-});

@@ -83,7 +83,7 @@ export function openAudioManager() {
         grid(...Sfx.AMBIENCE.map((s: any) => aroundButton(s.key, s.label))),
       ]) },
       { label: "Your own audio", build: page(() => [
-        note(own.length ? "Audio you added to this project." : "Nothing here yet. Drop OGG, MP3 or WAV files on Tools ▸ Asset Browser to add them."),
+        note(own.length ? "Audio you added to this project." : "Nothing here yet. Choose Tools ▸ Open import-assets Folder… and paste OGG, MP3 or WAV files into music, ambience or sounds."),
         grid(...own.map(ownButton)),
       ]) },
     ]),

@@ -75,6 +75,8 @@ export function convertSystem(sys: RmSystem, report: ImportReport): SystemConver
     // M3·C: imported games keep RPG Maker's battle pacing — preemptive/
     // surprise rolls on random encounters and the MZ escape ratio.
     mzBattleFlow: true,
+    // RPG Maker zooms in on the hero and flashes on the way into a battle.
+    battleTransition: { start: "rush" },
     // M3·B: the TP gauge flag (and one of the TP-mechanics activators).
     ...(sys.optDisplayTp ? { displayTp: true } : {}),
     // M4·A: damage-floor / map-slip lethality (absent = HP floors at 1).

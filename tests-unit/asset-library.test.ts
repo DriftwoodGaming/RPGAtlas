@@ -20,7 +20,9 @@ import {
   initAssetLibrary,
   libraryMetas,
   parseAssetKey,
-  removeAsset,
+  removeAssets,
+  discardAssets,
+  restoreAsset,
   renameAsset,
   rewriteAssetKey,
   slugName,
@@ -232,7 +234,9 @@ describe("rename rewriting", () => {
     expect(proj.assets.tiles["asset:tilesets/magma"]).toBe(41);
     expect(proj.assets.tiles["asset:tilesets/lava"]).toBeUndefined();
 
+    (proj.assets as any).charSizes = { "asset:characters/hero": 1.5 };
     rewriteAssetKey(proj, "asset:characters/hero", "asset:characters/lead");
+    expect((proj.assets as any).charSizes).toEqual({ "asset:characters/lead": 1.5 });
     expect(proj.actors[0].charset).toBe("asset:characters/lead");
     expect(proj.maps[0].events[0].pages[0].commands[0].then[0].face).toBe("asset:characters/lead");
   });
@@ -306,8 +310,25 @@ describe("embedded assets (file round-trip)", () => {
   });
   it("cleans up after a delete", async () => {
     await importAssets([{ blob: png("z"), name: "gone.png", type: "enemies" }], { probe: noProbe });
-    await removeAsset("asset:enemies/gone");
+    await removeAssets(["asset:enemies/gone"]);
     expect(libraryMetas()).toHaveLength(0);
     expect(store.metas.size).toBe(0);
+  });
+  it("restores lost bytes under the same key", async () => {
+    await importAssets([{ blob: png("old"), name: "hero.png", type: "characters", relPath: "assets/characters/hero.png" }], { probe: noProbe });
+    const meta = await restoreAsset("asset:characters/hero", png("new"), {}, { probe: noProbe });
+    expect(meta!.key).toBe("asset:characters/hero");
+    expect(meta!.relPath).toBeUndefined(); // the store picks the file again
+    expect(await (await store.get("asset:characters/hero"))!.text()).toBe("new");
+    expect(await restoreAsset("asset:characters/nobody", png("x"))).toBeNull();
+  });
+  it("discards through the store when it can move files, else just forgets", async () => {
+    await importAssets([{ blob: png("a"), name: "a.png", type: "enemies" }, { blob: png("b"), name: "b.png", type: "enemies" }], { probe: noProbe });
+    await discardAssets(["asset:enemies/a"]);
+    const seen: string[] = [];
+    (store as any).discard = async (keys: string[]) => { for (const key of keys) { seen.push(key); await store.remove(key); } };
+    await discardAssets(["asset:enemies/b"]);
+    expect(seen).toEqual(["asset:enemies/b"]);
+    expect(libraryMetas()).toHaveLength(0);
   });
 });

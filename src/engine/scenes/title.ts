@@ -26,6 +26,7 @@ import { seedZonePresence } from "./zone-runtime.js";
 import { optionsMenu } from "./menus.js";
 import { fadeTo } from "../message.js";
 import { render } from "../render-glue.js";
+import { fitStage, screenDetail } from "../screen.js";
 import { multiplayerEnabled, playTogether } from "../co-op.js";
 
 /** `start` overrides the System start position — the editor Console's
@@ -123,7 +124,7 @@ export async function showTitle(): Promise<void> {
   tw.appendChild(el("div", "title-sub", "made with RPGAtlas"));
   ctx.uiLayer.appendChild(tw);
   // decorative title backdrop on the canvas
-  drawTitleBackdrop();
+  fitStage(); // draws it, at today's window size
   while (true) {
     // The same slot list the Load menu builds (save.ts loadSlots) — including
     // the Autosave slot when the project uses it, so a game that only ever
@@ -166,10 +167,17 @@ export async function showTitle(): Promise<void> {
     }
   }
 }
+let titleImg: HTMLImageElement | null = null;
 /** The title picture: the project's own (Database > System) or the built-in
  *  sunrise valley, scaled to cover the screen. */
 function drawTitleBackdrop(): void {
   const g = ctx.g2d;
+  // In as many pixels as the screen really has, so a large picture stays sharp.
+  // The first drawing of the game itself puts the canvas back (render-glue.ts).
+  const detail = Math.max(1, Math.min(4, screenDetail()));
+  ctx.canvas.width = Math.round(ctx.SCREEN_W * detail);
+  ctx.canvas.height = Math.round(ctx.SCREEN_H * detail);
+  g.scale(ctx.canvas.width / ctx.SCREEN_W, ctx.canvas.height / ctx.SCREEN_H);
   const cover = (img: any, w: number, h: number, smooth: boolean) => {
     const k = Math.max(ctx.SCREEN_W / w, ctx.SCREEN_H / h);
     g.imageSmoothingEnabled = smooth;
@@ -182,11 +190,17 @@ function drawTitleBackdrop(): void {
     g.fillStyle = veil;
     g.fillRect(0, 0, ctx.SCREEN_W, ctx.SCREEN_H);
   };
+  const src = resolvePictureSrc(String(ctx.proj.system.titlePicture || ""));
+  if (src && titleImg && titleImg.complete && titleImg.naturalWidth && titleImg.dataset.of === src) {
+    cover(titleImg, titleImg.naturalWidth, titleImg.naturalHeight, true); // the window was resized
+    return;
+  }
   const scene = Assets.sceneCanvas("title");
   cover(scene, scene.width, scene.height, false);
-  const src = resolvePictureSrc(String(ctx.proj.system.titlePicture || ""));
-  if (!src) return;
-  const img = new Image();
-  img.onload = () => { if (ctx.scene === "title") cover(img, img.naturalWidth, img.naturalHeight, true); };
+  if (!src || (titleImg && titleImg.dataset.of === src && !titleImg.complete)) return;
+  const img = (titleImg = new Image());
+  img.dataset.of = src;
+  img.onload = () => { if (ctx.scene === "title") drawTitleBackdrop(); };
   img.src = src;
 }
+fns.drawTitle = drawTitleBackdrop;

@@ -34,6 +34,8 @@ export interface ProjectAssetHost {
   assetReplace(root: string, relPath: string, dataBase64: string): Promise<void>;
   assetWriteCache(root: string, hash: string, dataBase64: string): Promise<void>;
   assetDeleteCache(root: string, hash: string): Promise<void>;
+  /** Move an assets/ file to `.atlas/removed/`. A file that is gone is fine. */
+  assetSetAside(root: string, relPath: string): Promise<void>;
 }
 
 const EXT_BY_MIME: Record<string, string> = {
@@ -175,6 +177,20 @@ export class ProjectAssetStore implements AssetStore {
     this.index = this.index.filter((m) => m.key !== key);
     await this.writeIndex();
     await this.dropCache(meta);
+  }
+
+  async discard(keys: string[]): Promise<void> {
+    await this.ensureIndex();
+    const doomed = new Set(keys);
+    // Tiles cut from a sheet in assets/tilesets share it; it goes with the last one.
+    const fileOf = (m: AssetMeta): string | undefined => m.relPath || (m.meta && m.meta.sourceRel);
+    const gone = this.index.filter((m) => doomed.has(m.key));
+    this.index = this.index.filter((m) => !doomed.has(m.key));
+    const kept = new Set(this.index.map(fileOf));
+    const files = new Set(gone.map(fileOf).filter((file): file is string => !!file && !kept.has(file)));
+    for (const file of files) await this.host.assetSetAside(this.root, file);
+    await this.writeIndex();
+    for (const meta of gone) await this.dropCache(meta);
   }
 
   // Only cache blobs are ever deleted, and only when no other entry shares the hash.

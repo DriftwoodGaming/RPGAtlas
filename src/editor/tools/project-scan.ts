@@ -1,7 +1,8 @@
 /* RPGAtlas — src/editor/tools/project-scan.ts
-   Auto-discovery of the project's assets/ folder (Project Harbor, Phase H4·B). This is
-   the headline: paste a PNG into assets/tilesets, alt-tab back to the editor, and it's
-   there. Runs on project open, on window focus, and via the Asset Browser's Scan button.
+   Auto-discovery of the project's assets/ folder (Project Harbor, Phase H4·B), the
+   game's own store. People add art through import-assets/ (import-folder.ts), but a
+   file put straight in here is still found. Runs on project open, on window focus, and
+   via Look Again in the Resource Manager.
 
    The plan (new / changed / missing) is the pure planScan (src/shared/asset-scan.ts);
    here we do the reading, hashing, and importing. New files route through the SAME import
@@ -56,7 +57,7 @@ export function currentMissingKeys(): Set<string> {
   return missingKeys;
 }
 
-/** Subscribe to "the project library changed by a scan" (the Asset Browser refreshes). */
+/** Subscribe to "the project library changed by a scan" (open lists refresh). */
 export function onProjectAssetsChanged(cb: () => void): () => void {
   listeners.add(cb);
   return () => listeners.delete(cb);

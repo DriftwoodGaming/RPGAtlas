@@ -1,15 +1,16 @@
 /* RPGAtlas — src/editor/tools/resource-manager.ts
-   The Resource Manager modal: browse every generated tile / character / enemy /
-   icon and export PNGs.
-   Verbatim move from the editor monolith (Phase 1 Stage C, Package 3):
-   logic unchanged, closure vars routed through editor-state.ts.
+   The Resource Manager modal: the art you brought in, the art packs, and every
+   built-in tile / character / enemy / icon, which can be saved as PNGs.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Assets, editorState as S } from "../editor-state";
 import { h } from "../dom";
 import { modal } from "../modals";
-import { subTabs } from "../database/shared";
+import { openOnSubTab, subTabs } from "../database/shared";
+import { fitPicture } from "../picture-fit";
+import { buildArtPacks } from "./art-packs";
+import { buildMyArt } from "./my-art";
 
 function downloadCanvas(c: any, name: any) {
   const a = document.createElement("a");
@@ -26,7 +27,8 @@ function copyCanvas(src: any, scale?: any) {
   g.drawImage(src, 0, 0, c.width, c.height);
   return c;
 }
-export function openResourceManager() {
+/** `start` = "mine" opens it on the art you brought in. */
+export function openResourceManager(start?: "mine") {
   let win: any = null;
   function resCell(canvas: any, name: any, dlName: any, dlCanvas?: any) {
     return h("div", { class: "res-cell" },
@@ -35,6 +37,8 @@ export function openResourceManager() {
       h("button", { type: "button", class: "mini", title: "Save this picture as a PNG file", onclick() { downloadCanvas(dlCanvas || canvas, dlName); } }, "PNG"));
   }
   const tabs = [
+    { label: "Your Art", build: buildMyArt },
+    { label: "Art Packs", build: buildArtPacks },
     { label: "Tiles", build() {
       const grid = h("div", { class: "res-grid" });
       Assets.tiles.forEach((t: any, i: any) => {
@@ -50,7 +54,7 @@ export function openResourceManager() {
     { label: "Characters", build() {
       const grid = h("div", { class: "res-grid" });
       Assets.charsets.forEach((cs: any, i: any) => {
-        grid.appendChild(resCell(copyCanvas(Assets.charFrameCanvas(i, 0, 1), 2),
+        grid.appendChild(resCell(fitPicture(Assets.charFrameCanvas(i, 0, 1), 104, 104, { most: 2 }),
           cs.name + (cs.custom ? " ★" : ""), "char-" + cs.key, Assets.charSheetCanvas(i)));
       });
       return h("div", null,
@@ -69,18 +73,20 @@ export function openResourceManager() {
     } },
     { label: "Icons", build() {
       const grid = h("div", { class: "res-grid" });
-      for (let i = 0; i < Assets.ICON_COUNT; i++) {
+      const ids = Assets.iconIds();
+      for (const i of ids) {
         grid.appendChild(resCell(copyCanvas(Assets.iconCanvas(i), 2),
           "Icon " + i, "icon-" + String(i).padStart(2, "0"), Assets.iconCanvas(i)));
       }
       const added = Assets.ICON_COUNT - Assets.BASE_ICON_COUNT;
       return h("div", null,
         h("div", { class: "dim", style: "margin-bottom:8px" },
-          Assets.BASE_ICON_COUNT + " built-in icons" + (added ? " plus " + added + " added to this project" : "") +
+          (ids.length - added) + " built-in icons" + (added ? " plus " + added + " added to this project" : "") +
           ". Assign them anywhere the Database shows Choose Icon."),
         grid);
     } },
   ];
+  if (start) openOnSubTab("resources", 0);
   win = modal({
     title: "Resource Manager",
     wide: true,

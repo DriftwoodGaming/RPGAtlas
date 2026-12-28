@@ -204,7 +204,16 @@ export interface SystemData {
   screenHeight: number;
   uiWidth: number;
   uiHeight: number;
+  /** How the game fills a window bigger than itself (shared/screen-fit.ts). */
+  screenFit?: "fit" | "wide" | "whole" | "limit";
+  /** Biggest size when screenFit is "limit". */
   screenScale: number;
+  /** How flat pictures are shown on 3D maps (shared/billboard.ts), for everyone
+   *  without a choice of their own. Absent = they stand in the world. `player`
+   *  (with friends and other players online) falls back to `characters`. */
+  billboard?: { props?: Billboard; characters?: Billboard; player?: Billboard };
+  /** Players start in full screen, from their first key press or click. */
+  startFullscreen?: boolean;
   fontText: string;
   fontMenu: string;
   fontSize: number;
@@ -269,6 +278,16 @@ export interface SystemData {
   /** Title screen picture: an asset key, a built-in "atlas:scene/…" or a URL.
    *  Absent = the built-in sunrise valley. */
   titlePicture?: string;
+  /** The screen effects between the map and a battle
+   *  (shared/battle-transitions.ts). Whatever is absent takes its default. */
+  battleTransition?: { start?: string; end?: string; speed?: "fast" | "normal" | "slow"; sound?: boolean };
+  /** false = victories are told line by line; absent = the victory screen. */
+  victoryScreen?: boolean;
+  /** When enemies show a health bar: absent = always, "hurt" = once they lost
+   *  some (and while aimed at), "never" = not at all, not even as a number. */
+  enemyHp?: "always" | "hurt" | "never";
+  /** false = nothing calls out a hit that an enemy is weak against or resists. */
+  hitWords?: boolean;
   // ---- post-1.1 (MZ System options that finally have an Atlas home) ----
   /** Autosave (MZ optAutosave): the game writes the dedicated Autosave slot
    *  after map transfers and won random battles. Absent/false = off. */
@@ -369,7 +388,7 @@ export interface ClassDef {
   learnings?: Learning[];
 }
 
-export type SkillScope = "enemy" | "enemies" | "ally" | "allies" | string;
+export type SkillScope = "enemy" | "enemies" | "ally" | "allies" | "self" | string;
 
 export interface Skill {
   id: number;
@@ -385,7 +404,9 @@ export interface Skill {
   element?: string;
   stateId?: number;
   stateChance?: number;
-  stateOp?: "add" | "remove" | string;
+  /** What happens to states: "add" (default) or "remove" the one in `stateId`,
+   *  "cure" every bad one, or "dispel" every good one. */
+  stateOp?: "add" | "remove" | "cure" | "dispel" | string;
   /** Battle animation played on use (Phase 5). Absent = the legacy
    *  painted effect its element or name asks for (battle-effects.ts). */
   animationId?: number;
@@ -466,7 +487,9 @@ export interface StateDef {
   name: string;
   icon?: number;
   color?: string;
-  restrict?: "none" | "act" | string;
+  /** Who decides what the fighter does: "act" = can't act at all; "foe", "any",
+   *  "ally" = attacks by itself (the other side, anyone, its own side). */
+  restrict?: "none" | "act" | "foe" | "any" | "ally" | string;
   hpTurn?: number;
   minTurns?: number;
   maxTurns?: number;
@@ -480,12 +503,53 @@ export interface StateDef {
   removeByDamage?: number;
   /** Shed when a restricting ("can't act") state lands on the battler. */
   removeByRestriction?: boolean;
-  /** How the battler moves while the state is on them. "float" lifts them off
-   *  the ground; absent = they stand and breathe as usual. Looks only. */
-  motion?: "float";
+  /** How the battler looks while the state is on them (STATE_LOOKS in
+   *  state-rules.ts): "float" lifts them off the ground, "stone" turns them grey...
+   *  Absent = they stand and breathe as usual. Looks only. */
+  motion?: string;
   /** Trait rows active while the state is on the battler (MZ state traits —
    *  how Silence/Blind work). Joined with the class/enemy traits. */
   traits?: Trait[];
+  // ---- the state library (all optional; the rules are in state-rules.ts) ----
+  /** Heading in the editor's lists (STATE_GROUPS). Organisational only. */
+  group?: string;
+  /** Good to have? Decides what "cure every bad state" and "remove every good
+   *  state" take. Absent = judged by what the state does (isGoodState). */
+  good?: boolean;
+  /** One line for the player, shown in the Status menu. */
+  desc?: string;
+  /** How often `restrict` takes hold, in % of turns. Absent = always. */
+  restrictChance?: number;
+  /** Element of the damage each turn, so resistances count. Absent = poison for
+   *  state 1, else magic (for party members only, as ever). */
+  element?: string;
+  /** Damage of these elements ends the state (fire melts Frozen). */
+  endedBy?: string[];
+  /** States that go away when this one lands (Haste ends Slow). */
+  replaces?: number[];
+  /** Turns don't count down: it lasts until cured or removed some other way. */
+  forever?: boolean;
+  /** "Cure every bad state" and "remove every good state" leave it alone. */
+  stays?: boolean;
+  /** Chance % each turn that every friend catches it too. */
+  spread?: number;
+  /** Soaks up damage worth this % of max HP, then breaks. */
+  absorb?: number;
+  /** A blow that would end the fighter leaves them this % of max HP, once. */
+  lastStand?: number;
+  /** HP change in % of max HP when the time runs out; -100 or less = they fall. */
+  endHp?: number;
+  /** State they get when this one's time runs out (Frozen after Chilled). */
+  becomes?: number;
+  /** Painted effect shown when it lands (a key of EFFECTS, battle-effects.ts). */
+  effect?: string;
+  /** Show the turns left on its icon. */
+  showTurns?: boolean;
+  /** Own lines when it lands, when it decides a turn, and when it ends; "{name}"
+   *  stands for the fighter. Absent = the standard lines (stateLine). */
+  msgAdd?: string;
+  msgHeld?: string;
+  msgEnd?: string;
 }
 
 export interface Item {
@@ -518,7 +582,7 @@ export interface Item {
    *  vocabulary as the Skill fields. */
   stateId?: number;
   stateChance?: number;
-  stateOp?: "add" | "remove" | string;
+  stateOp?: "add" | "remove" | "cure" | "dispel" | string;
   /** TP granted to the user (MZ effect 13). */
   gainTp?: number;
   /** Buff/debuff effects (MZ 31–34). */
@@ -565,7 +629,8 @@ export interface Armor {
 export interface EnemyActionCond {
   kind:
     | "always" | "turn" | "hpBelow" | "hpAbove" | "random" | "stateSelf"
-    | "mpBelow" | "partyLevel" | "switch" | string;
+    | "mpBelow" | "partyLevel" | "switch"
+    | "friendHurt" | "heroHurt" | "alone" | "notAlone" | string;
   /** turn: fires on turn a + b·x (b=0: exactly turn a).
    *  partyLevel: valid while the highest party level ≥ a (M3·C). */
   a?: number;
@@ -582,6 +647,18 @@ export interface EnemyAction {
   skillId: number;
   weight: number;
   cond?: EnemyActionCond;
+  /** Something other than a skill or a plain attack; "call" brings `enemyId` in. */
+  act?: "guard" | "wait" | "flee" | "call";
+  enemyId?: number;
+  /** At most this often in one battle. Absent/0 = as often as it likes. */
+  times?: number;
+  /** Whom it picks: the hero with the least HP, the most HP, the most Magic, or one
+   *  without the skill's state. Absent = by chance. */
+  aim?: "weak" | "strong" | "magic" | "fresh";
+  /** Spends a turn getting ready, so players can see it coming. */
+  ready?: boolean | number;
+  /** Said first; {name} is the enemy's name. */
+  say?: string;
 }
 
 /** One victory-loot row (MZ dropItems, Project Compass M3·C): a 1-in-
@@ -622,6 +699,9 @@ export interface Enemy {
    *  ability doubles only the classic `gold` field, never these rows.
    *  Absent/empty = the exact pre-wallet rewards. */
   currencyRewards?: CurrencyReward[];
+  /** A boss: a wide health bar at the top, a first line with its name, and a
+   *  bigger end. Changes nothing about how strong it is. */
+  boss?: boolean;
 }
 
 /** A troop battle-event page condition (Phase 5). An empty cond never fires. */
@@ -655,6 +735,8 @@ export interface Troop {
   /** 0-based member slots hidden at battle start (MZ `hidden`, M3·C) —
    *  revealed by the Enemy Appear command. Absent = everyone starts visible. */
   hiddenSlots?: number[];
+  /** Its own screen effect when the battle starts; absent = the System tab's. */
+  transition?: string;
 }
 
 // ============================================================================
@@ -688,8 +770,11 @@ export interface AnimItem {
   /** A painted effect: a key of EFFECTS in battle-effects.ts ("fire", "slash"…).
    *  Uses `color`, `scale` and `duration` (absent = its own length). */
   effect?: string;
-  /** What a "bolt" effect is made of: "fire", "ice", "arrow", "dark", "magic". */
+  /** What a "bolt" effect is made of: "fire", "ice", "arrow", "dark", "magic"… or,
+   *  for "pictures", which one: a key of ART in effect-art.ts, or "icon:12". */
   of?: string;
+  /** "pictures" only: how they move (MOTIONS in effects-aid.ts); `count` = how many. */
+  motion?: string;
   // -- flash --
   opacity?: number; // 0..1
   // -- shake (same units as the `shake` command) --
@@ -723,6 +808,8 @@ export interface BattleAnimation {
   name: string;
   /** Default anchor for items without their own `anchor`. */
   target: "target" | "source" | "screen";
+  /** Heading it is listed under ("Fire", "Ailments"…); free text, absent = none. */
+  group?: string;
   items: AnimItem[];
 }
 
@@ -1616,7 +1703,9 @@ export interface EventPage {
   /** Which of the three pictures to hold while standing still (a pulled lever,
    *  an open door). Absent/"" = the usual: people stand, objects keep moving. */
   pose?: 0 | 1 | 2 | "";
-  moveType?: "fixed" | "random" | string;
+  moveType?: "fixed" | "random" | "chase" | string;
+  /** Movement "chase": from how many tiles away it notices the player (absent = 5). */
+  chaseRange?: number;
   /** Wander leash (post-2.0): how many tiles this event may stray from the
    *  spot it was placed on, in any direction. Bounds both the random walk and
    *  a chasing Action-Combat enemy, so a guard stays at its post instead of
@@ -1625,6 +1714,9 @@ export interface EventPage {
   maxDistance?: number;
   trigger?: "action" | "touch" | "auto" | "parallel" | string;
   priority?: "below" | "same" | "above" | string;
+  /** How the picture is shown in 3D. Absent = as the game does it
+   *  (system.billboard.characters). */
+  billboard?: Billboard;
   through?: boolean;
   combat?: ActionCombat;
   commands: AnyCommand[];
@@ -1803,7 +1895,16 @@ export interface Hd2dConfig {
   weather?: string;
   /** Soft blob shadows under characters (Stage E). */
   dropShadows?: boolean;
+  /** What the game shows past the edges of the map. Absent = the fog color, like
+   *  a sky; "black" = plain black; "fill" = nothing, the camera looks from far
+   *  away and stops at the edges (rooms smaller than the screen sit on black). */
+  edge?: "black" | "fill";
 }
+
+/** How a flat picture is shown in the 3D view (src/shared/billboard.ts): standing
+ *  in the world, turned to face the camera, squarely facing the screen, or that
+ *  and always the same size. */
+export type Billboard = "stand" | "turn" | "screen" | "same";
 
 /** What a 3D map piece is (Atlas Studio). */
 export type PieceKind =
@@ -1844,6 +1945,9 @@ export interface MapPiece {
   when?: "day" | "night";
   /** Shines in the dark. */
   glow?: boolean;
+  /** Props: how the picture is shown in 3D. Absent = as the game does it
+   *  (system.billboard.props). */
+  billboard?: Billboard;
   /** Carries a light source. */
   light?: { color: string; radius: number };
   /** Pieces sharing a group select and move together. */
@@ -2135,6 +2239,8 @@ export interface ProjectAssets {
   tiles: Record<string, any>;
   /** Project-owned 32×32 PNG data URLs appended after the 128 built-in icons. */
   icons: string[];
+  /** How big characters are drawn, by picture key. Absent = 1, one tile wide. */
+  charSizes?: Record<string, number>;
   /** File-save embedding only — see EmbeddedAsset. */
   external?: EmbeddedAsset[];
   [k: string]: any;

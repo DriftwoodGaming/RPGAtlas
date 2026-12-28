@@ -211,7 +211,7 @@ export function finishCoopBattle(coop: CoopSession, result: "win" | "lose" | "es
         states: (b.states || [])
           .filter((st: any) => {
             const d = stateDef(st && st.id);
-            return d && !d.removeAtEnd;
+            return d && !d.removeAtEnd && !st.stays;
           })
           .map((st: any) => ({ id: st.id, turns: st.turns })),
       })),

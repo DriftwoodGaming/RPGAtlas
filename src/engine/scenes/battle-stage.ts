@@ -133,9 +133,10 @@ export function dressFighter(wrap: any, source: any, scale: number, kind: "perso
   shadow.style.width = shadowW + "px";
   shadow.style.left = ((ink.left + ink.right) / 2) * scale - shadowW / 2 + "px";
   const body = make("div", "battler-body");
-  body.style.setProperty("--feet-x", ((ink.left + ink.right) / 2) * scale + "px");
-  body.style.setProperty("--thick", (ink.right - ink.left) * scale + "px");
-  body.style.setProperty("--tall", (ink.bottom - ink.top) * scale + "px");
+  // The size of the painted figure, for whatever is placed around it (play.css).
+  wrap.style.setProperty("--feet-x", ((ink.left + ink.right) / 2) * scale + "px");
+  wrap.style.setProperty("--thick", (ink.right - ink.left) * scale + "px");
+  wrap.style.setProperty("--tall", (ink.bottom - ink.top) * scale + "px");
   const part = (cls: string, from: number, to: number) => {
     const c = copyOf(source);
     c.className = cls;

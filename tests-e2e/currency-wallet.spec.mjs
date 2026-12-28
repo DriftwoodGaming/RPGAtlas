@@ -123,7 +123,7 @@ test.describe("multi-currency wallet", () => {
         async () => {
           const done = await page.evaluate(() => window.__battleResult);
           if (done) return done;
-          if (await page.locator(".cmdwin, .targetwin").count()) {
+          if (await page.locator(".cmdwin, .targetwin, .victorywin").count()) {
             await page.keyboard.press("Enter");
           }
           return null;

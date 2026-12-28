@@ -11,6 +11,7 @@ import { h, tIn, sel, nIn, field, dbOpts, elementSelOpts } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
 import { flashStatus } from "../map-editor/status";
+import { lazyPicture } from "../lazy-picture";
 import { addProjectIcons } from "../icon-import";
 import { openEventSearcher, usedNote } from "../tools/event-searcher";
 import { REF_LISTS, type RefKind } from "../../shared/project-refs";
@@ -63,14 +64,17 @@ function traitKeyOptions(t: any) {
     const opts: any = elementSelOpts();
     const base = opts.slice();
     for (const e of base) opts.push({ v: "attack:" + e.v, l: "Attack element: " + e.l });
+    for (const e of base) opts.push({ v: "absorb:" + e.v, l: "Healed by: " + e.l });
     opts.stringValues = true;
     return opts;
   }
   if (t.type === "state") {
-    const opts: any = dbOpts(S.proj.states);
-    const base = opts.slice();
-    for (const s of base) opts.push({ v: "resist:" + s.v, l: "Resist: " + s.l });
-    for (const s of base) opts.push({ v: "attack:" + s.v, l: "Inflict on attack: " + s.l });
+    const base = dbOpts(S.proj.states);
+    const opts: any = base.map((s: any) => ({ ...s, group: "Chance to catch it" }));
+    for (const s of base) opts.push({ v: "resist:" + s.v, l: "Resist: " + s.l, group: "Never catches it" });
+    for (const s of base) opts.push({ v: "attack:" + s.v, l: "Inflict on attack: " + s.l, group: "Its attacks can cause it" });
+    for (const s of base) opts.push({ v: "touch:" + s.v, l: "Hitting it can cause: " + s.l, group: "Hitting it up close can cause it" });
+    for (const s of base) opts.push({ v: "start:" + s.v, l: "Starts battles with: " + s.l, group: "Has it in every battle" });
     opts.stringValues = true;
     return opts;
   }
@@ -104,9 +108,11 @@ function traitKeyOptions(t: any) {
 function traitValueLabel(t: any) {
   const key = String(t.key || "");
   if (t.type === "param") return key.startsWith("debuff:") ? "Debuff chance %" : "Stat rate %";
-  if (t.type === "element") return key.startsWith("attack:") ? "(always on)" : "Damage taken %";
+  if (t.type === "element") return key.startsWith("attack:") ? "(always on)" : key.startsWith("absorb:") ? "% of the damage heals" : "Damage taken %";
   if (t.type === "state") {
     if (key.startsWith("resist:")) return "(immune)";
+    if (key.startsWith("start:")) return "(always on)";
+    if (key.startsWith("touch:")) return "Chance %";
     if (key.startsWith("attack:")) return "Inflict chance %";
     return "Infliction chance %";
   }
@@ -147,8 +153,8 @@ export function traitsEditor(e: any, emptyNote: string) {
       if (t.type === "equip" && !key.includes(":")) {
         const db = t.key === "armor" ? S.proj.armors : S.proj.weapons;
         valueControl = field("Allowed item", sel(t, "value", dbOpts(db, "(none)")));
-      } else if (t.type === "special" && t.key === "attackSkill") {
-        // Attack-skill trait: the value is a skill id, not a percent.
+      } else if (t.type === "special" && (t.key === "attackSkill" || t.key === "fallSkill")) {
+        // The value of these is a skill id, not a percent.
         valueControl = field("Skill", sel(t, "value", dbOpts(S.proj.skills)));
       } else if (traitValueLabel(t).startsWith("(")) {
         // Presence-only rows (grants, seals, locks, resists): keep value 100.
@@ -207,6 +213,8 @@ export function traitsEditor(e: any, emptyNote: string) {
 // fresh on every activation — the same contract as the main dbTabs show().
 const subTabMemory = new Map<string, number>();
 
+/** The next time these tabs are built, start on this one. */
+export function openOnSubTab(key: string, index: number) { subTabMemory.set(key, index); }
 export function subTabs(key: string, tabs: Array<{ label: string; build: () => any }>) {
   const bar = h("div", { class: "dbsubtabs" });
   const body = h("div", { class: "dbsubbody" });
@@ -230,7 +238,9 @@ const REF_KIND_OF = Object.fromEntries(
   Object.entries(REF_LISTS).map(([kind, meta]) => [meta.list, kind])) as Record<string, RefKind | undefined>;
 
 export function listFormTab(spec: any) {
-  // spec: {list(), blank(), form(e, box), kind?, reorderable?, allowEmpty?}
+  // spec: {list(), blank(), form(e, box), kind?, reorderable?, allowEmpty?,
+  //        groupOf?(e): its heading, for a "show only" list; extra?(show): more buttons;
+  //        pictureOf?(e): {key, paint()}, a small picture painted when its row is seen}
   // Stage E upgrades: a search box filters the list; per-row checkboxes drive
   // multi-select bulk actions (Bulk Edit / Duplicate / Copy / Delete); Copy/
   // Paste use a cross-project clipboard keyed by `spec.kind`.
@@ -241,10 +251,11 @@ export function listFormTab(spec: any) {
   const formEl = h("div", { class: "dbform" });
   const bulkBar = h("div", { class: "dbbulk", style: "display:none" });
   let cur: any = null;
-  let filter = "";
+  let filter = "", group = "";
   const checked = new Set<any>();
 
   function matches(e: any) {
+    if (group && spec.groupOf(e) !== group) return false;
     if (!filter) return true;
     const q = filter.toLowerCase();
     return String(e.id).includes(q) || String(e.name || "").toLowerCase().includes(q);
@@ -275,10 +286,11 @@ export function listFormTab(spec: any) {
     put(r.name, String(e.name || "—"));
     r.li.className = e === cur ? "sel" : "";
     r.box.checked = checked.has(e);
-    const iconAt = e.icon == null ? null : e.icon + "/" + Assets.ICON_COUNT;
+    const pic = spec.pictureOf ? spec.pictureOf(e) : null;
+    const iconAt = pic ? pic.key : e.icon == null ? null : e.icon + "/" + Assets.ICON_COUNT;
     if (iconAt !== r.iconAt) {
       if (r.icon) r.icon.remove();
-      r.icon = e.icon == null ? null : Assets.iconSpan(e.icon, "db-entry-icon");
+      r.icon = pic ? lazyPicture("db-entry-pic", pic.paint) : e.icon == null ? null : Assets.iconSpan(e.icon, "db-entry-icon");
       if (r.icon) r.li.insertBefore(r.icon, r.name);
       r.iconAt = iconAt;
     }
@@ -291,13 +303,29 @@ export function listFormTab(spec: any) {
     const rows = shown.map(rowFor);
     if (!shown.length) {
       rows.push(h("li", { class: "db-empty dim" },
-        filter ? "No entries match “" + filter + "”." : "No entries yet."));
+        filter ? "No entries match “" + filter + "”." : group ? "Nothing under this heading." : "No entries yet."));
     }
     if (rows.length !== current.length || rows.some((li: any, i: number) => li !== current[i])) {
       listEl.replaceChildren(...rows);
       current = rows;
     }
+    redrawGroups();
     redrawBulk();
+  }
+  // The headings in use, as a "show only" list above the entries.
+  const groupBox = spec.groupOf ? h("select", { class: "db-group", title: "Show only one kind", "aria-label": "Show only one kind",
+    onchange(e: any) { group = e.target.value; redrawList(); } }) : null;
+  let groupsShown = "";
+  function redrawGroups() {
+    if (!groupBox) return;
+    const counts = new Map<string, number>();
+    for (const e of spec.list()) { const g = spec.groupOf(e); counts.set(g, (counts.get(g) || 0) + 1); }
+    const names = spec.groupOrder([...counts.keys()]), id = JSON.stringify(names.map((g: string) => [g, counts.get(g)]));
+    if (id === groupsShown) return;
+    groupsShown = id;
+    if (group && !counts.has(group)) { group = ""; queueMicrotask(redrawList); }
+    groupBox.replaceChildren(h("option", { value: "" }, "All (" + spec.list().length + ")"), ...names.map((g: string) => h("option", { value: g }, g + " (" + counts.get(g) + ")")));
+    groupBox.value = group;
   }
   function redrawForm() {
     formEl.innerHTML = "";
@@ -395,6 +423,7 @@ export function listFormTab(spec: any) {
     h("button", { onclick() {
       const e = spec.blank();
       e.id = RA.nextId(spec.list());
+      if (group) { group = ""; groupBox.value = ""; }
       spec.list().push(e);
       cur = e; touch(); redrawList(); redrawForm();
     } }, "+ New"),
@@ -409,6 +438,7 @@ export function listFormTab(spec: any) {
         touch(); redrawList(); redrawForm();
       });
     } }, "Delete"),
+    ...(spec.extra ? spec.extra((e: any) => { if (e) { cur = e; group = ""; if (groupBox) groupBox.value = ""; } redrawList(); redrawForm(); const li = listEl.querySelector("li.sel"); if (li) li.scrollIntoView({ block: "nearest" }); }) : []),
     ...(refKind ? [h("button", { class: "mini db-uses", title: "See everywhere the selected entry is used",
       onclick() { if (cur) openEventSearcher(refKind, cur.id); } }, "Where used?")] : []),
     // Reorder buttons go last so on narrow toolbars they wrap onto their own
@@ -438,7 +468,7 @@ export function listFormTab(spec: any) {
   openOnEntry = null;
   redrawList(); redrawForm();
   requestAnimationFrame(() => { const li = listEl.querySelector("li.sel"); if (li) li.scrollIntoView({ block: "nearest" }); });
-  wrap.appendChild(h("div", { class: "dbside" }, search, btns, bulkBar, listEl));
+  wrap.appendChild(h("div", { class: "dbside" }, search, groupBox, btns, bulkBar, listEl));
   wrap.appendChild(formEl);
   return wrap;
 }
@@ -471,6 +501,10 @@ export function iconPickerField(entry: any, redrawList: any) {
   return h("div", { class: "fld icon-field" }, h("span", null, "Icon"), button);
 }
 
+/** A small button showing icon `current`; it opens the wall of icons. */
+export const iconPickerFor = (current: number, onPick: (index: number) => void) =>
+  h("button", { type: "button", class: "icon-pick-button", title: "Choose Icon", onclick(ev: any) { ev.preventDefault(); openIconPicker(current, onPick); } }, Assets.iconSpan(current, "icon-preview"));
+
 /** The wall of icons, with a button to add your own. `onAdded` hears about the
  *  first of the new ones; the wall stays open so it can be picked. */
 export function openIconPicker(current: number, onPick: (index: number) => void, onAdded?: (index: number) => void) {
@@ -497,7 +531,7 @@ export function openIconPicker(current: number, onPick: (index: number) => void,
   });
   function renderGrid() {
     grid.innerHTML = "";
-    for (let i = 0; i < Assets.ICON_COUNT; i++) {
+    for (const i of Assets.iconIds()) {
       grid.appendChild(h("button", {
         class: "icon-choice" + (i === current ? " sel" : ""),
         title: "Icon " + i,

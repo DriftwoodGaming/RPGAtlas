@@ -54,6 +54,9 @@ function makeHost() {
     async assetDeleteCache(_root, hash) {
       cache.delete(hash);
     },
+    async assetSetAside(_root, relPath) {
+      files.delete(relPath);
+    },
   };
   return { host, index, files, cache };
 }
@@ -134,6 +137,25 @@ describe("ProjectAssetStore", () => {
     await store.remove(whole.key);
     expect(files.has("assets/characters/hero.png")).toBe(true); // file survives (contract §7)
     expect(await store.list()).toHaveLength(0); // but the index entries are gone
+  });
+
+  it("discard moves the file away too, and a cut sheet only with its last tile", async () => {
+    const { host, files } = makeHost();
+    const store = new ProjectAssetStore(ROOT, host);
+    const whole = meta({ key: "asset:characters/hero", mime: "image/png" });
+    await store.put(whole, blob([1]));
+    files.set("assets/tilesets/town.png", { data: "", mtimeMs: 1 });
+    const tile = (i: number) => meta({
+      key: "asset:tilesets/town-" + i, type: "tilesets", name: "town-" + i, hash: "h" + i,
+      meta: { cellPos: { row: 0, col: i }, sourceRel: "assets/tilesets/town.png" },
+    });
+    await store.putMany([{ meta: tile(0), blob: blob([2]) }, { meta: tile(1), blob: blob([3]) }]);
+
+    await store.discard([whole.key, "asset:tilesets/town-0"]);
+    expect([...files.keys()]).toEqual(["assets/tilesets/town.png"]);
+    await store.discard(["asset:tilesets/town-1"]);
+    expect(files.size).toBe(0);
+    expect(await store.list()).toHaveLength(0);
   });
 
   it("putMany writes every blob but persists the index exactly once", async () => {

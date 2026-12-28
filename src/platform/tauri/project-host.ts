@@ -129,6 +129,9 @@ export const projectHost = {
   assetDeleteCache(root: string, hash: string): Promise<void> {
     return call<void>("project_asset_delete_cache", { root, hash });
   },
+  assetSetAside(root: string, relPath: string): Promise<void> {
+    return call<void>("project_asset_set_aside", { root, relPath });
+  },
   async assetsScan(root: string): Promise<ScannedFile[]> {
     const json = await call<string>("project_assets_scan", { root });
     const parsed = JSON.parse(json || "[]");

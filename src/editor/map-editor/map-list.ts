@@ -758,6 +758,7 @@ import { NEW_TEXT } from "../../shared/show-text";
       lut: typeof hd.lut === "string" ? hd.lut : "",
       dayNight: !!hd.dayNight,
       timeOfDay: hd.timeOfDay == null ? "" : String(hd.timeOfDay),
+      edge: hd.edge || "",
     };
     const fogColorIn = h("input", { type: "color", value: hdW.fogColor,
       oninput(e: any) { hdW.fogColor = e.target.value; } });
@@ -800,7 +801,11 @@ import { NEW_TEXT } from "../../shared/show-text";
       { label: "HD-2D", build: () => h("div", null,
         group("3D view",
           ticks(tick("Enabled", chk(hdW, "enabled"), "Draw this map in 3D. Off gives the classic top-down look.")),
-          row(field("Camera tilt (25–89°)", nIn(hdW, "tilt", 25, 89)), field("Ambient light (0–2)", nIn(hdW, "ambient", 0, 2, 0.05)))),
+          row(field("Camera tilt (25–89°)", nIn(hdW, "tilt", 25, 89)), field("Ambient light (0–2)", nIn(hdW, "ambient", 0, 2, 0.05)),
+            field("Past the edge of the map", sel(hdW, "edge", [
+              { v: "", l: "Show the sky (fog color)" }, { v: "black", l: "Plain black" }, { v: "fill", l: "Never show it" },
+            ]))),
+          hint("“Never show it” looks from far away and stops at the map's edges, like RPG Maker. Rooms smaller than the screen sit on black.")),
         group("Lights and shadows", ticks(
           tick("Point lights", chk(hdW, "lights"), "Lamps and torches light up what is around them."),
           tick("Point-light shadows", chk(hdW, "pointShadows"), "The 4 nearest lights cast shadows."),
@@ -883,6 +888,7 @@ import { NEW_TEXT } from "../../shared/show-text";
             dropShadows: hdW.dropShadows,
             aces: hdW.aces, fxaa: hdW.fxaa, ssao: keep(hd.ssao, hdW.ssao), vignette: keep(hd.vignette, hdW.vignette),
             ...(hd.sun ? { sun: hd.sun } : {}),
+            ...(hdW.edge ? { edge: hdW.edge } : {}),
             lut: hdW.lut || "",
             dayNight: hdW.dayNight,
             timeOfDay: String(hdW.timeOfDay).trim() === ""

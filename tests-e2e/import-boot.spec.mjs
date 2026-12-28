@@ -96,7 +96,7 @@ test.describe("imported projects — playtest, battle, save/load", () => {
             // M3·A: the imported battle plays honestly, so the troop-page
             // message ("The slimes wobble…") really opens — dismiss it like
             // a player. The same Enter driver walks the command menus.
-            if (await page.locator(".cmdwin, .targetwin, .msgwin").count()) await page.keyboard.press("Enter");
+            if (await page.locator(".cmdwin, .targetwin, .msgwin, .victorywin").count()) await page.keyboard.press("Enter");
             return null;
           },
           { timeout: 90_000, intervals: [250] },

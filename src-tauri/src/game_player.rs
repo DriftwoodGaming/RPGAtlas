@@ -14,20 +14,13 @@ const WINDOW: &str = "game";
 
 /// Runs before the game page. Hides Tauri's bridge, so the engine behaves as it
 /// does in every other export, and turns off the browser's own shortcuts: F5
-/// would throw away the player's progress. F11 and Alt+Enter fill the screen.
+/// would throw away the player's progress. (F11 and Alt+Enter are the game's own:
+/// src/engine/screen.ts.)
 const PAGE_SETUP: &str = r#"
 (() => {
   try { delete window.__TAURI__; } catch { window.__TAURI__ = undefined; }
   const blocked = new Set(["r", "p", "f", "g", "j", "s", "u", "o", "h", "+", "-", "=", "0"]);
   addEventListener("keydown", (e) => {
-    if (e.key === "F11" || (e.altKey && e.key === "Enter")) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (e.repeat) return;
-      if (document.fullscreenElement) document.exitFullscreen();
-      else document.documentElement.requestFullscreen().catch(() => {});
-      return;
-    }
     if (["F3", "F5", "F7"].includes(e.key) || ((e.ctrlKey || e.metaKey) && blocked.has(e.key.toLowerCase()))
       || (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight"))) e.preventDefault();
   }, true);
@@ -71,6 +64,7 @@ fn open_window(app: &tauri::App, info: &GameInfo) -> tauri::Result<()> {
         .use_https_scheme(true)
         .initialization_script(PAGE_SETUP)
         .build()?;
+    crate::browser_ui::quiet(&window);
     // A game made for a bigger screen than this one still has to fit on it.
     if let Ok(Some(monitor)) = window.current_monitor() {
         let screen = monitor.size().to_logical::<f64>(monitor.scale_factor());

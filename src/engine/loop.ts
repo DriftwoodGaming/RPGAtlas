@@ -41,6 +41,7 @@ import { active } from "./net/active.js";
 import { clientTick } from "./scenes/map.js";
 import { render } from "./render-glue.js";
 import { addPlayTime } from "./state/play-time.js";
+import { watchFrame } from "./screen.js";
 import { perfActive, perfSample } from "./perf-hud.js";
 
 /** The fixed game-logic tick length. Owned here — the loop defines the
@@ -77,6 +78,7 @@ async function step(now: number): Promise<void> {
   if (ctx.loopLast === 0) ctx.loopLast = now; // first frame: establish baseline, no delta
   ctx.loopAcc += now - ctx.loopLast;
   if (ctx.scene !== "title") addPlayTime(Math.min(now - ctx.loopLast, 250));
+  watchFrame(now - ctx.loopLast);
   ctx.loopLast = now;
   if (ctx.loopAcc > 250) ctx.loopAcc = 250; // clamp after a stall / tab switch (avoid spiral)
   // Perf overlay (Phase 7): time the update+render work only while visible.
