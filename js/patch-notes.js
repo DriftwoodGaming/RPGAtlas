@@ -5,6 +5,22 @@
 export const PATCH_NOTES = [
   {
     date: "December 28, 2026",
+    title: "Atlas Quest, chapter two: a boat and a sea to explore",
+    summary:
+      "The sample game is about twice as long: climb the lighthouse, fight the Gloom at the very top, then sail away to a new village.",
+    items: [
+      "The lighthouse has an inside now: a ground floor, a stairwell with three lanterns to light, the keeper's loft and the lamp at the top, where the Gloom is waiting.",
+      "Lighting the lamp no longer ends the game. Captain Jory gives you a boat, and you sail the Lantern Sea, a world map with islands and treasure.",
+      "Whirlpools keep you out of the far, harder waters until you have helped the village of Bellhaven ring its Tide Bell again.",
+      "Also new: Echo Grotto, Palm Key, two side quests, a fourth hero, 9 enemies, and better weapons and armor.",
+      "Atlas Quest now opens in Large widescreen (1280 x 720), and its people and props face the screen, so nobody looks squashed. Its older maps have been tidied up too.",
+      "For your own maps: an event in the water now stops a boat or a ship and can start when you sail into it. Pick the new Whirlpool or Great Bell picture for one.",
+      "Water no longer shows a line of foam along the edge of a 3D map whose picture stops at the map's edge.",
+      "Projects you made earlier from the Atlas Quest sample stay as they are. Make a new game from the sample to play chapter two.",
+    ],
+  },
+  {
+    date: "December 28, 2026",
     version: "2.10.0",
     title: "RPGAtlas 2.10.0, now with a soundtrack",
     summary:

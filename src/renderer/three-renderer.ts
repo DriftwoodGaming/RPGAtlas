@@ -1732,9 +1732,12 @@ export function createThreeRenderer(): any {
     const tx1 = Math.min(mapW, (ch.x + ch.w) / TILE),
       ty1 = Math.min(mapH, (ch.y + ch.h) / TILE);
     const ground = map.layers && map.layers.ground;
-    const isWater = (tx: number, ty: number) =>
-      !!ground && tx >= 0 && ty >= 0 && tx < mapW && ty < mapH &&
-      isWaterTile(TID(ground[ty * mapW + tx]));
+    // Where the view stops at the map's edge, the water seems to go on past it.
+    const goesOn = !!(map.hd2d && map.hd2d.edge === "fill");
+    const isWater = (tx: number, ty: number) => {
+      if (goesOn) { tx = Math.min(mapW - 1, Math.max(0, tx)); ty = Math.min(mapH - 1, Math.max(0, ty)); }
+      return !!ground && tx >= 0 && ty >= 0 && tx < mapW && ty < mapH && isWaterTile(TID(ground[ty * mapW + tx]));
+    };
     // foam at corners that touch any non-water tile
     const foamAt = (cx: number, cy: number) =>
       isWater(cx - 1, cy - 1) && isWater(cx, cy - 1) && isWater(cx - 1, cy) && isWater(cx, cy) ? 0 : 1;

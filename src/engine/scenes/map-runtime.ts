@@ -1009,7 +1009,9 @@ export function playerStepPassable(nx: any, ny: any): boolean {
   // them over a table). Map bounds still hold — off-map is never a tile.
   if (G.player && G.player.routeThrough) return true;
   if (developerThroughActive()) return true;
-  if (G.vehicle) return vehicleCanPass(G.vehicle, nx, ny);
+  // A boat or ship is stopped by whatever stands in its way (a whirlpool, another
+  // boat); an airship flies over it.
+  if (G.vehicle) return vehicleCanPass(G.vehicle, nx, ny) && (G.vehicle === "airship" || !blockingEventAt(nx, ny));
   if (G.player && !stepLevel(G.player.x, G.player.y, nx, ny)) return false;
   return tilePassable(nx, ny) && !blockingEventAt(nx, ny);
 }
@@ -1065,6 +1067,15 @@ export function vehicleDrawables(): any[] {
     });
   }
   return out;
+}
+/** What a boat or ship has right in front of it: an event in the way, on the water
+ *  or on the landing place. Nothing on foot, and nothing up in an airship. */
+export function eventOffTheBow(trigger: "action" | "touch"): any {
+  const p = G.player;
+  if (!p || !G.vehicle || G.vehicle === "airship") return undefined;
+  const [dx, dy] = DIRD[p.dir] || [0, 0];
+  const rt = blockingEventAt(p.x + dx, p.y + dy);
+  return rt && rt.page.trigger === trigger && rt.page.commands.length ? rt : undefined;
 }
 /** Board (facing or standing on a vehicle) / disembark on the action key.
  *  Returns true when the press was consumed by a vehicle. */
