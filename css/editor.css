@@ -2150,3 +2150,7 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 .abs-intro .bind-glyph { display: inline-block; height: 22px; width: auto; margin: 0 2px; vertical-align: middle; }
 .abs-style { display: grid; grid-template-columns: 110px 150px minmax(0, 1fr); gap: 12px; align-items: center; margin: 7px 0; }
 @media (max-width: 1000px) { .foe-form { grid-template-columns: 1fr; } .foe-side { position: static; order: -1; max-width: 300px; } }
+
+/* Ready-made Switch and Gate: how the picture looks shut and open. */
+.quick-looks { display: inline-flex; align-items: flex-end; gap: 10px; }
+.voice-listen { margin-right: 8px; }

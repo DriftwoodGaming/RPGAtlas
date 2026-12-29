@@ -11,14 +11,23 @@
 
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { MapMaker, page, gone, step, say, tell, se, wait, sw, self, go, give, ask, iff, flash, shake, balloon, steps, savePoint, chest, sign, copy, stock, root, print, numberTiles, DOWN, LEFT, RIGHT, UP } from "./sample-kit.mjs";
+import { MapMaker, page, gone, step, say, tell, se, wait, sw, self, go, give, ask, iff, flash, shake, balloon, steps, savePoint, chest, sign, lever, barrier, lockedDoor, VOICES, copy, stock, root, print, numberTiles, DOWN, LEFT, RIGHT, UP } from "./sample-kit.mjs";
 
 const project = copy(stock);
-const S = { intro: 1, dummies: 2, popper: 3, fern: 4, bridge: 5, pepper: 6, forest: 7, lever: 8, key: 9, talk: 10, won: 11, ending: 12, keep: 13, hint: 14 };
+const S = { intro: 1, dummies: 2, popper: 3, fern: 4, bridge: 5, pepper: 6, forest: 7, lever: 8, key: 9, talk: 10, won: 11, ending: 12, keep: 13, hint: 14, withered: 15 };
 const V = { dummies: 1, hearts: 2 };
 const M = { yard: 1, meadow: 2, wood: 3, keep: 4, throne: 5, dawn: 6 };
 const Q = { king: 1 };
-const HILDA = "Captain Hilda";
+const HILDA = "Captain Hilda", KING = "The Thorn King";
+const GATE = ["gate_left", "gate_right"];
+
+// Everyone has a sound of their own while their words appear.
+Object.assign(VOICES, {
+  "": { voice: "talk_type", voiceVary: 6 },
+  [HILDA]: { voicePitch: 84, voiceVary: 8 }, Fern: { voicePitch: 122 }, Pepper: { voicePitch: 142, voiceVary: 24 },
+  Bo: { voice: "talk_deep", voicePitch: 105 }, Bram: { voicePitch: 72, voiceVary: 6 }, Farmer: { voicePitch: 90 }, Girl: { voice: "talk_small", voicePitch: 104 },
+  Dog: { voice: "off" }, Grandma: { voice: "talk_old", voicePitch: 112 }, [KING]: { voice: "talk_monster", voicePitch: 74, voiceVary: 18 },
+});
 
 // ------------------------------- the database -------------------------------
 const named = (list, name) => {
@@ -81,8 +90,6 @@ const WALK = {
   Boneguard: "skeleton", Shardling: "mon_crystal", "Horned Beetle": "mon_beetle", "Straw Dummy": "mon_scarecrow", "Seed Popper": "mon_pumpkin", "Bridge Orb": "orb", "Pocket Rat": "mon_rat",
   "Thorn Heart": "mon_plant", "Rusty Guard": "mon_clockwork", "The Key Keeper": "dark_knight", "The Thorn King": "mon_treant",
 };
-/** Something in the way until a switch is ON. */
-const barrier = (m, name, charset, spots, switchId, ...lines) => { for (const [x, y] of spots) m.event(name, x, y, page(charset, [tell(...lines)], { trigger: "touch" }), gone({ switchId })); };
 /** Words for whoever opens the map in the editor. Nobody meets them while playing. */
 const note = (m, ...lines) => m.event("NOTE: read me in the editor", 0, 0, page("", lines.map((l) => tell(l)), { priority: "below", through: true }));
 const exit = (m, name, spots, mapId, x, y, dir, cond) => { for (const [ex, ey, dx = 0, dy = 0] of spots) m.event(name, ex, ey, step([go(mapId, x + dx, y + dy, dir)], cond)); };
@@ -94,11 +101,15 @@ function yard(id, dawn) {
   m.blob("clover", 8, 13, 5, 3).blob("meadow", 28, 12, 5, 3).blob("flowers", 29, 26, 4, 2).blob("meadow", 8, 5, 5, 3).blob("clover", 28, 4, 5, 3);
   m.road("path", [[17, 0], [17, 29]], 2);
   m.ground("straw", 11, 19, 14, 4).keep(10, 18, 16, 6).ground("dirt", 13, 9, 10, 7).keep(12, 9, 12, 8).keep(15, 1, 6, 7);
+  // A footpath to each front door, and nothing in front of them.
+  m.road("path", [[4, 22], [4, 24], [16, 24]], 1).road("path", [[29, 21], [29, 24], [19, 24]], 1).keep(2, 22, 8, 3).keep(27, 21, 5, 3).keep(13, 28, 10, 2).keep(24, 28, 5, 2);
 
   // Three hedges cross the whole map, each with one gate.
   for (const y of [17, 8, 2]) m.block("wall_hedge", "wall_hedge", 0, y, 17, 1, 1, { name: "Hedge" }).block("wall_hedge", "wall_hedge", 19, y, 17, 1, 1, { name: "Hedge" });
   m.put("smithy", 3, 19).put("house-log", 27, 18);
   m.prop("weapon_rack", 12, 18).prop("armor_stand", 23, 18).prop("archery_target", 24, 18).prop("flagpole", 15, 25).prop("bunting", 20, 18).prop("bench_wood", 21, 26).prop("barrel", 10, 25).prop("crate_stack", 24, 25);
+  lockedDoor(m, "Smithy door", 4, 21, "The door is firmly locked.", "\"Shop outside. Swords inside. Hands off.\"");
+  lockedDoor(m, "Lodge door", 29, 20, "The door is firmly locked.", "Somebody inside is snoring.");
   m.props("hay_bale", [11, 18], [22, 18]).props("lantern_post", [16, 27], [19, 27], [16, 7], [19, 7]).props("fence_log", [12, 9], [23, 9]).prop("hay_roll", 13, 15).prop("pumpkin", 22, 15).prop("pumpkin", 21, 9).prop("pumpkin", 14, 9);
 
   if (dawn) {
@@ -114,7 +125,7 @@ function yard(id, dawn) {
       { t: "access", kind: "menu", enabled: true }, sw(S.ending),
     ], { trigger: "auto", priority: "below", through: true }), gone({ switchId: S.ending }));
     m.event(HILDA, 17, 22, page("knight", [say(HILDA, "Rest a little, Warden. You earned it.")]));
-    m.event("Bo", 14, 24, page("blacksmith", [say("Bo", "You bent my best sword on a TREE?", "...I'm so proud.")], { dir: RIGHT }));
+    m.event("Bo", 14, 23, page("blacksmith", [say("Bo", "You bent my best sword on a TREE?", "...I'm so proud.")], { dir: RIGHT }));
     for (const [name, who, x, y, line] of [["Farmer", "farmer", 20, 23, "My cabbages have stopped biting! Thank you!"], ["Girl", "girl", 22, 22, "I want to be a Warden too!"], ["Dog", "dog", 13, 21, "Woof!"], ["Grandma", "grandma", 21, 25, "In my day we did it without dodging, dear."]])
       m.event(name, x, y, page(who, [say(name, line)], { dir: DOWN }));
     exit(m, "To the meadow", [[17, 0], [18, 0, 1]], M.meadow, 8, 28, UP);
@@ -137,23 +148,23 @@ function yard(id, dawn) {
     const last = [{ t: "var", id: V.dummies, op: "add", val: 1 }, iff({ kind: "var", id: V.dummies, cmp: ">=", val: 3 },
       [sw(S.dummies), se("door"), say(HILDA, "That will teach them! The gate is open.", "Walk north, and read the sign.")])];
     for (const [x, y] of [[14, 21], [17, 20], [21, 21]]) enemy(m, "Straw Dummy", x, y, { commands: last });
-    barrier(m, "Training Gate", "door_wood", [[17, 17], [18, 17]], S.dummies, "The gate stays shut until all three", "dummies have had enough.");
+    barrier(m, "Training Gate", GATE, [[17, 17], [18, 17]], S.dummies, ["The gate stays shut until all three", "dummies have had enough."]);
 
     // The second lesson: a popper that spits seeds straight at whoever comes near.
     sign(m, 20, 15, "Hold \\input[guard] to guard: you only take a little from the front.", "Guard \\c[2]at the last moment\\c[0] and the seed flies right back!");
     enemy(m, "Seed Popper", 17, 10, { commands: [sw(S.popper), done(0), se("door"), tell("The Seed Popper gives up with a small, sad pop.", "The second gate is open.")] });
-    barrier(m, "Second Gate", "door_wood", [[17, 8], [18, 8]], S.popper, "\"Beat the Seed Popper first.\"", "Someone has drawn a pumpkin on the gate.");
+    barrier(m, "Second Gate", GATE, [[17, 8], [18, 8]], S.popper, ["\"Beat the Seed Popper first.\"", "Someone has drawn a pumpkin on the gate."]);
     m.event("Fern", 19, 4,
       page("ranger", [
         say("Fern", "There you are! I'm Fern. I'll come along,", "my arrows reach where your sword doesn't."),
         { t: "party", op: "add", actorId: 2 }, se("levelup"), tell("Fern joined the party!"),
         say("Fern", "Press \\input[switchHero] and I take the lead. Press it again", "to change back. We fight beside each other either way."),
-        say("Fern", "And press \\input[dodge] to jump out of the way.", "The boars in the meadow are \\c[2]very\\c[0] direct."), sw(S.fern),
+        say("Fern", "And press \\input[dodge] to jump out of the way.", "The boars in the meadow are \\c[2]very\\c[0] direct."), sw(S.fern), se("door"),
       ], { dir: DOWN }),
       gone({ switchId: S.fern }));
-    barrier(m, "Third Gate", "door_wood", [[17, 2], [18, 2]], S.fern, "Fern is waving. She wants a word", "before you leave.");
+    barrier(m, "Third Gate", GATE, [[17, 2], [18, 2]], S.fern, ["Fern is waving. She wants a word", "before you leave."]);
     const wares = [{ kind: "item", id: 1 }, { kind: "item", id: 3 }, { kind: "item", id: 5 }, { kind: "weapon", id: 107 }, { kind: "weapon", id: 125 }, { kind: "armor", id: 145 }, { kind: "armor", id: 133 }];
-    m.event("Bo's Forge", 8, 26, page("blacksmith", [say("Bo", "Swords, shields, potions. All sharp.", "Except the potions."), { t: "shop", goods: wares }]));
+    m.event("Bo's Forge", 7, 22, page("blacksmith", [say("Bo", "Swords, shields, potions. All sharp.", "Except the potions."), { t: "shop", goods: wares }]));
     m.event("Bram", 24, 23, page("guard", [say("Bram", "Skills and potions sit on \\input[quick1] to \\input[quick4].", "Choose them under \\c[2]Quick Slots\\c[0] in the menu (\\input[cancel])."), say("Bram", "In a fight there's no time to read a menu.", "Trust me. I tried.")], { dir: LEFT }));
     exit(m, "To the meadow", [[17, 0], [18, 0, 1]], M.meadow, 8, 28, UP);
   }
@@ -190,7 +201,7 @@ function meadow() {
   // The orb on the far bank.
   sign(m, 22, 12, "The bridge is closed by order of a very old wizard.", "\"To put out my flames, touch my orb.\" (It's across the water.)");
   enemy(m, "Bridge Orb", 31, 10, { commands: [sw(S.bridge), done(1), se("magic"), flash("#8ff0ff", 24), tell("The orb rings like a bell,", "and the flames on the bridge go out.")] });
-  barrier(m, "Bridge Flames", "flame", [[27, 13], [27, 14]], S.bridge, "Much too hot. The \\c[2]orb\\c[0] across the river glows", "in the same color. Could an arrow reach it?");
+  barrier(m, "Bridge Flames", "flame", [[27, 13], [27, 14]], S.bridge, ["Much too hot. The \\c[2]orb\\c[0] across the river glows", "in the same color. Could an arrow reach it?"], { play: "fade" });
   const hint = [say("Fern", "See that orb? A sword won't reach it.", "Let me take the lead: \\input[switchHero], stand across from it, \\input[attack]."), sw(S.hint)];
   for (const y of [13, 14]) m.event("Fern's hint", 24, y, step(hint), gone({ switchId: S.hint }), gone({ switchId: S.bridge }));
 
@@ -231,7 +242,7 @@ function wood() {
 
   const heart = (x, y) => enemy(m, "Thorn Heart", x, y, { commands: [se("magic"), flash("#c89aff", 24), { t: "var", id: V.hearts, op: "add", val: 1 }, done(2),
     iff({ kind: "var", id: V.hearts, cmp: ">=", val: 3 },
-      [sw(S.forest), shake(4, 50), se("rumble"), tell("Far away, something creaks and folds up.", "The \\c[2]Thorn Gate\\c[0] in the north is open!")],
+      [sw(S.forest), shake(4, 50), se("rumble"), tell("The last heart goes quiet. A shiver runs through the wood.", "The \\c[2]Thorn Gate\\c[0] in the north has lost its strength!")],
       [tell("The heart goes quiet. \\v[2] of 3.")])] });
   // West: things that hide.
   heart(9, 7);
@@ -243,9 +254,9 @@ function wood() {
   enemy(m, "Goblin Archer", 37, 9); enemy(m, "Goblin Archer", 43, 12); enemy(m, "Goblin Sneak", 33, 12);
   chest(m, 44, 8, give(named("weapons", "Steel Crossbow").id, 1, "weapon"));
   // South: a pack.
-  heart(24, 34);
+  heart(24, 32);
   enemy(m, "Dusk Wolf", 21, 30, { own: { power: 85 } }); enemy(m, "Dusk Wolf", 27, 31, { own: { power: 85 } });
-  chest(m, 28, 34, give(named("weapons", "Iron Sword").id, 1, "weapon"), give(1, 2));
+  chest(m, 28, 32, give(named("weapons", "Iron Sword").id, 1, "weapon"), give(1, 2));
   // On the way.
   enemy(m, "Slime", 6, 21, { gone: "back", back: 60 }); enemy(m, "Slime", 14, 18, { gone: "back", back: 60 }); enemy(m, "Wasp", 33, 20);
   enemy(m, "Pocket Rat", 38, 27); chest(m, 42, 28, give(3, 2), give(5, 2));
@@ -253,7 +264,14 @@ function wood() {
 
   // The gate.
   m.block("moss_ground", "cavewall_moss", 0, 3, 23, 2, 2).block("moss_ground", "cavewall_moss", 25, 3, 23, 2, 2);
-  barrier(m, "Thorn Gate", "mon_plant", [[23, 4], [24, 4]], S.forest, "Living thorns, as thick as your arm.", "\\v[2] of 3 Thorn Hearts have been destroyed.");
+  // Without its hearts it waits for somebody to come close, so that they see it wither.
+  const wither = [sw(S.withered), se("rumble"), shake(3, 40), wait(60), tell("The thorns turn gray, curl up and are gone.")];
+  for (const x of [23, 24]) {
+    m.event("Thorn Gate", x, 4, page("thorn_wall", [tell("Living thorns, as thick as your arm.", "\\v[2] of 3 Thorn Hearts have been destroyed.")], { trigger: "touch" }),
+      page("thorn_wall", wither, { cond: { switchId: S.forest }, trigger: "touch" }),
+      page("thorn_wall", [], { cond: { switchId: S.withered }, through: true, play: "openGone", ticks: 100 }));
+    m.event("Close to the gate", x, 7, gone(), step(wither, { switchId: S.forest }), gone({ switchId: S.withered }));
+  }
   exit(m, "To the keep", [[23, 1], [24, 1, 1]], M.keep, 16, 31, UP);
   m.ground("dirt", 23, 0, 2, 7).keep(22, 0, 4, 9).props("thorns", [21, 6], [26, 6]).props("roots", [20, 5], [27, 5]);
   m.keep(5, 7, 9, 10).keep(33, 7, 12, 7).keep(19, 28, 12, 7).keep(20, 15, 14, 7).keep(36, 25, 8, 5).keep(3, 17, 4, 5);
@@ -274,7 +292,7 @@ function keep() {
   const m = new MapMaker(M.keep, "The Old Keep", 34, 34, "flagstone", { music: "ost:torches-down", ambience: [{ key: "builtin:cave", vol: 0.4 }] }).look("cave", { tilt: 50, ambient: 0.95 });
   note(m, "Guards return to their post when the player gets away. Rusty Guards patrol and can't be pushed. Shardlings are Turrets. Beetles charge.",
     "The Key Keeper's commands run when he is beaten: that is how an enemy can carry a key.");
-  halls(m, [[13, 26, 8, 6], [16, 32, 2, 2], [16, 22, 2, 4], [9, 13, 16, 9], [2, 14, 6, 7], [8, 17, 1, 2], [26, 14, 6, 7], [25, 17, 1, 2], [16, 10, 2, 3], [11, 4, 12, 6], [16, 0, 2, 4]], "obsidian_floor", "wall_stone_mossy", 2);
+  halls(m, [[13, 26, 8, 6], [16, 32, 2, 2], [16, 22, 2, 4], [9, 13, 16, 9], [2, 14, 6, 7], [8, 17, 1, 2], [26, 14, 6, 7], [25, 17, 1, 2], [16, 10, 2, 3], [11, 4, 12, 6], [16, 0, 2, 4]], "cavefloor", "wall_stone_mossy", 2);
   m.ground("carpet_green", 16, 0, 2, 32).ground("cobble_moss", 2, 14, 6, 7).ground("cobble_moss", 26, 14, 6, 7).ground("stone_overgrown", 11, 13, 4, 3).ground("stone_overgrown", 19, 19, 5, 3);
   for (const [x, y] of [[13, 26], [20, 26], [9, 13], [24, 13], [15, 21], [18, 21], [11, 4], [22, 4], [2, 14], [31, 14]]) m.prop("brazier", x, y, glow("#ff9a4a"));
   for (const [x, y] of [[12, 16], [21, 16], [12, 19], [21, 19]]) m.prop("pillar_broken", x, y);
@@ -288,19 +306,19 @@ function keep() {
   enemy(m, "Rusty Guard", 5, 17, { own: { idle: "updown", roam: 2 } });
   enemy(m, "Horned Beetle", 28, 16, { own: { power: 80 } });
   enemy(m, "The Key Keeper", 29, 18, { dir: LEFT, commands: [se("item"), give(1, 2), sw(S.key), tell("The Key Keeper salutes, and falls to pieces.", "You found the \\c[2]Keep Key\\c[0] and two Potions!")] });
-  m.event("Lever", 3, 15, page("lever", [se("lever"), sw(S.lever), se("fire"), tell("Something hisses in the middle hall.", "The flames in front of the north door are out!")]), page("lever", [tell("The lever is already down.")], { cond: { switchId: S.lever }, dir: LEFT }));
-  barrier(m, "Keep Flames", "flame", [[16, 12], [17, 12]], S.lever, "Far too hot. A pipe runs from the flames", "to the \\c[2]west wing\\c[0].");
-  for (const x of [16, 17]) m.event("Keep Door", x, 10,
-    page("door_wood", [se("knock"), tell("Locked. The \\c[2]Key Keeper\\c[0] in the east wing", "has the key, and he isn't the sharing kind.")], { trigger: "touch" }),
-    page("door_wood", [se("door"), done(3), sw(S.keep)], { cond: { switchId: S.key }, trigger: "touch" }),
-    gone({ switchId: S.keep }));
-  chest(m, 4, 20, give(named("weapons", "Steel Spear").id, 1, "weapon"), give(3, 1));
-  chest(m, 31, 19, give(named("armors", "Steel Helm").id, 1, "armor"));
+  lever(m, 3, 15, [sw(S.lever), wait(24), se("fire"), tell("Something hisses in the middle hall.", "The flames in front of the north gate are out!")], { switchId: S.lever }, "The lever is already down.");
+  barrier(m, "Keep Flames", "flame", [[16, 12], [17, 12]], S.lever, ["Far too hot. A pipe runs from the flames", "to the \\c[2]west wing\\c[0]."], { play: "fade" });
+  for (const x of [16, 17]) m.event("Keep Gate", x, 10,
+    page("gate_iron", [se("knock"), tell("Locked. The \\c[2]Key Keeper\\c[0] in the east wing", "has the key, and he isn't the sharing kind.")], { trigger: "touch" }),
+    page("gate_iron", [se("unlock"), sw(S.keep), done(3), wait(20), se("rumble"), wait(70)], { cond: { switchId: S.key }, trigger: "touch" }),
+    page("gate_iron", [], { cond: { switchId: S.keep }, through: true, play: "openGone", ticks: 90 }));
+  chest(m, 3, 18, give(named("weapons", "Steel Spear").id, 1, "weapon"), give(3, 1));
+  chest(m, 31, 17, give(named("armors", "Steel Helm").id, 1, "armor"));
 
   // A quiet room before the storm.
   savePoint(m, 13, 7);
   chest(m, 20, 6, give(named("weapons", "Flame Sword").id, 1, "weapon"));
-  chest(m, 21, 8, give(1, 3), give(3, 2));
+  chest(m, 22, 7, give(1, 3), give(3, 2));
   sign(m, 19, 4, "The Flame Sword unleashes fire by itself.", "Kings made of wood dislike it very much.");
   m.event("Fern's advice", 16, 8, step([say("Fern", "He's in there. When the ground turns \\c[10]red\\c[0],", "don't be standing on it."), self()]), gone({ selfSw: "A" }));
   m.event("Fern's advice", 17, 8, step([say("Pepper", "And if I fall over, go on with somebody else.", "Then poke me with a Potion. Afterwards."), self()]), gone({ selfSw: "A" }));
@@ -318,7 +336,7 @@ function throne() {
   for (const [x, y] of [[3, 3], [22, 3], [3, 17], [22, 17]]) m.prop("brazier", x, y, glow("#ff9a4a", 260));
   for (const [x, y] of [[6, 7], [19, 7], [6, 14], [19, 14]]) m.prop("pillar_broken", x, y);
   m.props("thorns", [3, 10], [22, 10], [8, 3], [17, 3]).props("mushrooms_glow", [5, 3, glow("#7af0ff")], [20, 3, glow("#7af0ff")]).prop("throne", 13, 3);
-  const N = "The Thorn King";
+  const N = KING;
   for (const x of [12, 13]) m.event("The talk", x, 14, page("", [
     { t: "music", key: "none" }, say(N, "SO MANY LITTLE BOOTS.", "ALWAYS STEPPING ON MY ROOTS."), balloon("player", 1),
     say("Fern", "We could just... walk around you?"), say(N, "NO."), say("Pepper", "Worth a try."), { t: "save" }, sw(S.talk),
@@ -329,7 +347,7 @@ function throne() {
   ], { cond: { switchId: S.talk } }), combat: { enabled: true, enemyId: named("enemies", N).id, rewards: true, runs: true, gone: "ever", own: { sight: 16, leash: 0, walls: false } } };
   m.event(N, 13, 7, page("mon_treant", [tell("He hasn't noticed you yet.")]), fight, gone({ switchId: S.won }));
   // Nobody leaves in the middle of it.
-  for (const x of [12, 13]) m.event("Roots", x, 18, gone(), page("mon_plant", [tell("Roots have closed the way out.")], { cond: { switchId: S.talk }, trigger: "touch" }), gone({ switchId: S.won }));
+  for (const x of [12, 13]) m.event("Roots", x, 18, gone(), page("thorn_wall", [tell("Thorns have closed the way out.")], { cond: { switchId: S.talk }, trigger: "touch", play: "close", ticks: 60 }), page("thorn_wall", [], { cond: { switchId: S.won }, through: true, play: "openGone" }));
   exit(m, "To the keep", [[12, 21], [13, 21, 1]], M.keep, 16, 1, DOWN);
   return m.map;
 }
@@ -341,16 +359,17 @@ Object.assign(project.system, {
   followers: true, autosave: true, minimap: false, eightDirectionMovement: true, abs: { helpers: true },
   screenWidth: 1280, screenHeight: 720, billboard: { characters: "screen", props: "screen" },
   switches: list({ [S.intro]: "Story has begun", [S.dummies]: "Dummies beaten", [S.popper]: "Seed Popper beaten", [S.fern]: "Fern has joined", [S.bridge]: "Bridge flames are out", [S.pepper]: "Pepper has joined",
-    [S.forest]: "Thorn Gate is open", [S.lever]: "Keep flames are out", [S.key]: "Have the Keep Key", [S.talk]: "Talked to the King", [S.won]: "King defeated", [S.ending]: "Ending seen", [S.keep]: "Keep door is open", [S.hint]: "Heard about the orb" }),
+    [S.forest]: "Thorn Gate is open", [S.lever]: "Keep flames are out", [S.key]: "Have the Keep Key", [S.talk]: "Talked to the King", [S.won]: "King defeated", [S.ending]: "Ending seen", [S.keep]: "Keep gate is open", [S.withered]: "Thorn Gate has withered", [S.hint]: "Heard about the orb" }),
   variables: list({ [V.dummies]: "Dummies beaten", [V.hearts]: "Thorn Hearts destroyed" }),
 });
+project.system.textSound = { se: "talk", pitch: 100, vary: 14, vol: 60 };
 project.system.music = { title: "ost:where-the-map-ends", battle: "ost:crossed-blades" };
 // The quest list sits in the corner the health display leaves free.
 project.system.hudDesign = { enabled: true, widgets: [{ id: "quests", type: "quests", x: 74, y: 2, w: 24, h: 26, visible: true, label: "", questLimit: 1 }] };
 project.maps = [yard(M.yard, false), meadow(), wood(), keep(), throne(), yard(M.dawn, true)];
 project.mapFolders = [];
 project.commonEvents = [];
-project.assets.charSizes = { mon_treant: 2.2, dark_knight: 1.3, mon_clockwork: 1.2, ...(project.assets.charSizes || {}) };
+project.assets.charSizes = { sheep: 1.5, mon_treant: 2.2, dark_knight: 1.3, mon_clockwork: 1.2, ...(project.assets.charSizes || {}) };
 numberTiles(project);
 
 writeFileSync(join(root, "Thornwood.json"), print(project, "") + "\n");

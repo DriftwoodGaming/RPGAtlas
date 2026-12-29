@@ -59,6 +59,7 @@ export async function renderDirective(d: Directive): Promise<DirectiveReplyValue
           position: d.pos == null ? undefined : MESSAGE_POS_NAMES.indexOf(d.pos),
           shrinkWidth: d.shrinkWidth,
           shrinkHeight: d.shrinkHeight,
+          voice: d.voice, voicePitch: d.voicePitch, voiceVary: d.voiceVary,
         }];
         await ctx.showMessage(...said);
         justSaid = said;

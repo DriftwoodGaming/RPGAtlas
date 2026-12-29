@@ -10,7 +10,7 @@
    GPL-3.0-or-later (see LICENSE). */
 
 export function chapterTwo(kit) {
-  const { MapMaker, project, T, S, V, Q, M, ITEM, TROOP, DOWN, LEFT, RIGHT, UP, DOOR, room, innCounter,
+  const { lever, barrier, MapMaker, project, T, S, V, Q, M, ITEM, TROOP, DOWN, LEFT, RIGHT, UP, DOOR, room, innCounter,
     page, gone, step, say, tell, se, wait, sw, self, go, give, gold, ask, iff, on, flash, shake, balloon, fight, savePoint, chest, sign, creature,
     put, stats, troop, blankQuest, goal, icon, BOSS, LAST_BOSS } = kit;
 
@@ -382,8 +382,8 @@ export function chapterTwo(kit) {
     sign(m, 15, 22, "Scratched into the rock:", "\"EAST tide opens the gate.\"", "\"WEST tide feeds the cook.\"");
 
     // East: the lever that lifts the gate.
-    m.event("Lever", 32, 16, page("lever", [se("lever"), wait(20), shake(4, 40), se("rumble"), sw(S.grotto), tell("Behind you, something heavy grinds open.", "The way north is clear!")]), page("lever", [tell("It won't move again. It doesn't need to.")], { cond: { switchId: S.grotto }, dir: LEFT }));
-    for (const x of [17, 18]) m.event("Gate of Water", x, 15, page("portal", [tell("A gate of spinning water. You can see yourself in it,", "looking puzzled.")], SOLID), gone({ switchId: S.grotto }));
+    lever(m, 32, 16, [self(), wait(24), shake(4, 40), se("rumble"), sw(S.grotto), tell("Behind you, something heavy grinds open.", "The way north is clear!")], { selfSw: "A" }, "It won't move again. It doesn't need to.");
+    barrier(m, "Gate of Water", "portal", [[17, 15], [18, 15]], S.grotto, ["A gate of spinning water. You can see yourself in it,", "looking puzzled."], { play: "fade" });
     creature(m, "Drowned Sailors", "zombie", 30, 22, TROOP.sailors, 2); creature(m, "Tide Spirit", "mon_elemental", 28, 17, TROOP.spirits, 1);
     chest(m, 31, 25, give(9, 1, "armor"));
     // West: moon clams.

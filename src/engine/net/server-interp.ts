@@ -29,6 +29,7 @@ import "./headless-env.js";
 
 import { RA } from "../../shared/deps.js";
 import { animDurationTicks } from "../../shared/anim-player.js";
+import { playTicks } from "../../shared/picture-play.js";
 import { defaultWorld } from "../state/default-world.js";
 import { ctx } from "../state/engine-context.js";
 import { Interp } from "../interpreter/interp.js";
@@ -56,6 +57,7 @@ const HOLD_TICKS: Record<string, (c: any) => number> = {
   tintPic: (c) => (c.wait ? frames(c) : 0),
   scrollMap: (c) => (c.wait !== false ? (defaultWorld.scrollTween as any).total : 0),
   balloon: (c) => (c.wait ? 64 : 0),
+  openEvent: (c) => (c.wait !== false ? playTicks(c.ticks) : 0),
   cameraZoom: frames,
   // In a battle ("enemy") the server resolves each round at once and the client
   // paces it, so there is nothing to wait for.

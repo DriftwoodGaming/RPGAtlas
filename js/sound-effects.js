@@ -11,7 +11,7 @@
 // A named builder, not an inline one: sfx.js hands its source to a background worker.
 function buildSoundEffects() {
   const { stage, mtof } = SoundCore;
-  const GROUPS = ["Menus", "Items & doors", "World", "Fighting", "Magic", "Creatures & signals"];
+  const GROUPS = ["Menus", "Items & doors", "World", "Fighting", "Magic", "Creatures & signals", "Talking"];
 
   // Struck materials: [ratio, level, seconds to fade].
   const GLASS = [[1, 1, 0.5], [2.76, 0.45, 0.3], [5.4, 0.25, 0.16], [8.9, 0.1, 0.08]];
@@ -204,6 +204,16 @@ function buildSoundEffects() {
     ["heartbeat", "Heartbeat", 5, () => { const s = stage(0.75); thump(s, 0, 48, 1.3, 0.16); thump(s, 0.2, 42, 1, 0.2); return s.done({ level: -17, hp: 24 }); }],
     ["tick", "Clock tick", 5, () => stage(0.12).ring({ f: 1900, vol: 0.8, parts: WOOD }).noise({ dur: 0.006, hp: 3000, vol: 0.6 }).done({ level: -25 }), { drift: 0.02 }],
     ["whistle", "Whistle", 5, () => stage(0.75).tone({ dur: 0.2, f: 1250, to: 1900, a: 0.03, k: 0.5, vol: 0.7 }).tone({ at: 0.2, dur: 0.36, f: 1900, to: 1480, a: 0.02, k: 0.8, vol: 0.7, vib: [6, 25] }).noise({ dur: 0.55, bp: 1900, q: 6, vol: 0.2, k: 0.8 }).done({ level: -21, room: SMALL })],
+
+    // ---------------- talking: very short and soft, many in a row ----------------
+    ["talk", "Soft voice", 6, () => stage(0.075).tone({ dur: 0.06, f: 300, to: 285, shape: "tri", a: 0.008, k: 2.5, rel: 0.02, lp: 1700, vol: 0.8 }).tone({ dur: 0.05, f: 600, to: 570, a: 0.008, k: 3, vol: 0.2 }).done({ level: -25 })],
+    ["talk_deep", "Deep voice", 6, () => stage(0.095).tone({ dur: 0.08, f: 128, to: 118, shape: "saw", a: 0.01, k: 2.2, rel: 0.025, lp: 900, vol: 0.8 }).tone({ dur: 0.07, f: 256, a: 0.01, k: 2.5, vol: 0.35 }).done({ level: -23 })],
+    ["talk_small", "Small voice", 6, () => stage(0.06).tone({ dur: 0.045, f: 690, to: 760, a: 0.006, k: 2.5, rel: 0.015, vol: 0.7 }).tone({ dur: 0.04, f: 1380, to: 1500, a: 0.006, k: 4, vol: 0.12 }).done({ level: -27 })],
+    ["talk_old", "Creaky voice", 6, () => stage(0.085).tone({ dur: 0.07, f: 205, to: 180, shape: "saw", a: 0.008, k: 2, rel: 0.02, bp: 780, q: 1.1, vib: [42, 90], vol: 0.9 }).done({ level: -25 })],
+    ["talk_robot", "Robot", 6, () => stage(0.07).tone({ dur: 0.055, f: 220, shape: "pulse", a: 0.003, k: 1.2, rel: 0.012, fm: [2.01, 1.6, 0.05], lp: 2400, vol: 0.7 }).done({ level: -27 })],
+    ["talk_monster", "Growly voice", 6, () => stage(0.11).tone({ dur: 0.095, f: 82, to: 70, shape: "saw", a: 0.012, k: 1.8, rel: 0.03, drive: 2, lp: 620, uni: [2, 24], vol: 0.9 }).noise({ dur: 0.08, a: 0.012, bp: 420, q: 1, vol: 0.25 }).done({ level: -22 })],
+    ["talk_type", "Typewriter", 6, (n) => stage(0.07, n).ring({ f: 2300, vol: 0.5, parts: WOOD }).noise({ dur: 0.012, a: 0.001, hp: 2200, vol: 0.8 }).tone({ dur: 0.03, f: 190, to: 120, vol: 0.4 }).done({ level: -27 }), { takes: 3 }],
+    ["talk_bubble", "Bubbles", 6, () => stage(0.07).tone({ dur: 0.055, f: 420, to: 900, a: 0.008, k: 2, rel: 0.015, vol: 0.8 }).done({ level: -26 })],
   ];
 
   const byKey = new Map(LIST.map((row) => [row[0], row]));

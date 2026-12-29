@@ -281,7 +281,8 @@
   "vehicles": {"boat":{"charset":"boat","mapId":0,"x":0,"y":0,"music":"ost:above-the-weather"}},
   "autosave": true,
   "hudDesign": {"enabled":true,"widgets":[{"id":"quests","type":"quests","x":70,"y":2,"w":28,"h":32,"visible":true,"label":"","questLimit":3}]},
-  "billboard": {"characters":"screen","props":"screen"}
+  "billboard": {"characters":"screen","props":"screen"},
+  "textSound": {"se":"talk","pitch":100,"vary":14,"vol":60}
  },
  "animations": [
   {
@@ -6765,7 +6766,9 @@
     {
      "cond": {"enemyHpBelow":{"index":0,"pct":50}},
      "span": "battle",
-     "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Stone Guardian","text":"Y O U   A R E   S T R O N G .\nG O O D ."}]
+     "commands": [
+      {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Stone Guardian","text":"Y O U   A R E   S T R O N G .\nG O O D .","voice":"talk_monster","voicePitch":66,"voiceVary":6}
+     ]
     }
    ],
    "music": "ost:the-iron-regent"
@@ -6779,8 +6782,8 @@
      "cond": {"enemyHpBelow":{"index":0,"pct":50}},
      "span": "battle",
      "commands": [
-      {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"The Gloom","text":"Put... that... out!"},
-      {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"It's shrinking! Keep going!"}
+      {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"The Gloom","text":"Put... that... out!","voice":"talk_monster","voicePitch":84,"voiceVary":30},
+      {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"It's shrinking! Keep going!","voicePitch":128,"voiceVary":18}
      ]
     }
    ],
@@ -6808,8 +6811,8 @@
      "cond": {"enemyHpBelow":{"index":0,"pct":50}},
      "span": "battle",
      "commands": [
-      {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"The bell... I remember... the bell..."},
-      {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"It's working! The shadow is coming loose!"}
+      {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"The bell... I remember... the bell...","voice":"talk_bubble","voicePitch":58,"voiceVary":24},
+      {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"It's working! The shadow is coming loose!","voicePitch":128,"voiceVary":18}
      ]
     }
    ],
@@ -6823,7 +6826,7 @@
     {
      "cond": {"enemyHpBelow":{"index":0,"pct":50}},
      "span": "battle",
-     "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Old Inky turns a very cross shade of purple."}]
+     "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Old Inky turns a very cross shade of purple.","voice":"talk_type","voiceVary":6}]
     }
    ],
    "music": "ost:the-iron-regent"
@@ -6865,7 +6868,10 @@
        "priority": "below",
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"se","name":"knock"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Nobody answers. Elder Rowan is out in the square."}]
+       "commands": [
+        {"t":"se","name":"knock"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Nobody answers. Elder Rowan is out in the square.","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -6925,7 +6931,7 @@
        "priority": "below",
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"It is quiet inside. Bren must be out for a walk."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"It is quiet inside. Bren must be out for a walk.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -6945,7 +6951,7 @@
        "priority": "below",
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"It is quiet inside. Bren must be out for a walk."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"It is quiet inside. Bren must be out for a walk.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -6968,7 +6974,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":1,"op":"add","val":2},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[1] ×2!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[1] ×2!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -6982,7 +6988,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -7003,8 +7009,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\\c[2]VILLAGE NEWS\\c[0]\nThe lighthouse at Driftwood Shore is still dark.\nBoats are asked to stay in harbour."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Lost: one ginger cat. Answers to Biscuit.\nOr to the sound of a biscuit tin."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\\c[2]VILLAGE NEWS\\c[0]\nThe lighthouse at Driftwood Shore is still dark.\nBoats are asked to stay in harbour.","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Lost: one ginger cat. Answers to Biscuit.\nOr to the sound of a biscuit tin.","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -7026,7 +7032,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fenn","text":"Fish bite better when the lighthouse is lit.\nThey like to see what they're eating."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fenn","text":"Fish bite better when the lighthouse is lit.\nThey like to see what they're eating.","voicePitch":90}
        ]
       }
      ]
@@ -7048,7 +7054,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Cluck."}]
+       "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Cluck.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -7068,7 +7074,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Odell","text":"Big pumpkins this year. Small carrots.\nThe rabbits and I have an understanding."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Odell","text":"Big pumpkins this year. Small carrots.\nThe rabbits and I have an understanding.","voicePitch":76}
+       ]
       }
      ]
     },
@@ -7094,15 +7102,15 @@
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","background":1,"position":1,"text":"For a hundred years, one lamp has watched over\n\\c[2]Driftwood Shore\\c[0] and guided every boat home."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","background":1,"position":1,"text":"Last night, for the first time,\nthe lighthouse went dark."},
         {"t":"move","target":"player","steps":["up","up","up"],"wait":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"\\n[1]! Good, you're awake.\nThe lighthouse has lost its crystal, and a fog\nis creeping inland. Nobody dares to sail."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"There is only one place to find another:\n\\c[2]Whispering Cave\\c[0], beyond the woods to the north.\nBring back a crystal, and we can light the lamp."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Then I'm coming too. You swing the sword,\nI'll bring the fireballs."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"\\n[1]! Good, you're awake.\nThe lighthouse has lost its crystal, and a fog\nis creeping inland. Nobody dares to sail.","voice":"talk_old","voicePitch":88},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"There is only one place to find another:\n\\c[2]Whispering Cave\\c[0], beyond the woods to the north.\nBring back a crystal, and we can light the lamp.","voice":"talk_old","voicePitch":88},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Then I'm coming too. You swing the sword,\nI'll bring the fireballs.","voicePitch":128,"voiceVary":18},
         {"t":"party","op":"add","actorId":2},
         {"t":"se","name":"levelup"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Mira joined the party!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Mira joined the party!","voice":"talk_type","voiceVary":6},
         {"t":"questStart","questId":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"Walk with \\input[up] \\input[down] \\input[left] \\input[right], and hold \\input[dash] to run.\nPress \\input[ok] to talk or look at things,\nand \\input[cancel] to open your menu."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"Speak to people before you set off.\nAnd ask Bren by the chapel to join you.\nEvery party needs a healer."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"Walk with \\input[up] \\input[down] \\input[left] \\input[right], and hold \\input[dash] to run.\nPress \\input[ok] to talk or look at things,\nand \\input[cancel] to open your menu.","voice":"talk_old","voicePitch":88},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"Speak to people before you set off.\nAnd ask Bren by the chapel to join you.\nEvery party needs a healer.","voice":"talk_old","voicePitch":88},
         {"t":"access","kind":"menu","enabled":true},
         {"t":"switch","id":1,"val":true}
        ]
@@ -7137,7 +7145,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"The woods are straight up the north road."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"The woods are straight up the north road.","voice":"talk_old","voicePitch":88}
+       ]
       },
       {
        "name": "",
@@ -7150,7 +7160,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"Follow the road north, through the woods.\nThree old \\c[2]rune stones\\c[0] keep the cave shut.\nTouch all three and it will open."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"Follow the road north, through the woods.\nThree old \\c[2]rune stones\\c[0] keep the cave shut.\nTouch all three and it will open.","voice":"talk_old","voicePitch":88}
        ]
       },
       {
@@ -7164,7 +7174,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"You found a crystal? Wonderful!\nTake it through the cave to the shore.\nThe lighthouse stands on the eastern cliff."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"You found a crystal? Wonderful!\nTake it through the cave to the shore.\nThe lighthouse stands on the eastern cliff.","voice":"talk_old","voicePitch":88}
        ]
       },
       {
@@ -7190,7 +7200,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"A boat of your own! Your grandmother would\nhave been out of the door before breakfast."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"A boat of your own! Your grandmother would\nhave been out of the door before breakfast.","voice":"talk_old","voicePitch":88}
        ]
       }
      ]
@@ -7244,7 +7254,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Bren","text":"Off to Whispering Cave? With no healer?\nThat's brave. Or silly. Often it's both."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Bren","text":"Off to Whispering Cave? With no healer?\nThat's brave. Or silly. Often it's both.","voicePitch":86},
         {
          "t": "choices",
          "options": ["Come with us!","Not yet"],
@@ -7252,10 +7262,10 @@
           [
            {"t":"party","op":"add","actorId":3},
            {"t":"se","name":"levelup"},
-           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Bren joined the party!\nBren can \\c[2]Heal\\c[0] in battle and from the menu."},
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Bren joined the party!\nBren can \\c[2]Heal\\c[0] in battle and from the menu.","voice":"talk_type","voiceVary":6},
            {"t":"selfsw","key":"A","val":true}
           ],
-          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Bren","text":"I'll be right here. I packed sandwiches."}]
+          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Bren","text":"I'll be right here. I packed sandwiches.","voicePitch":86}]
          ]
         }
        ]
@@ -7291,7 +7301,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Poppy","text":"Potions, bread and one slightly dented shield!\nEverything an adventurer needs."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Poppy","text":"Potions, bread and one slightly dented shield!\nEverything an adventurer needs.","voicePitch":134},
         {
          "t": "shop",
          "goods": [
@@ -7325,8 +7335,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Guard Tam","text":"There are slimes in the woods. You can see them\ncoming, so walk around them if you're tired."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Guard Tam","text":"Or don't! Each fight makes you stronger."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Guard Tam","text":"There are slimes in the woods. You can see them\ncoming, so walk around them if you're tired.","voice":"talk_deep","voicePitch":116},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Guard Tam","text":"Or don't! Each fight makes you stronger.","voice":"talk_deep","voicePitch":116}
        ]
       },
       {
@@ -7340,7 +7350,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Guard Tam","text":"The fog has gone. I can see all the way\nto the hills. I didn't know we had hills!"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Guard Tam","text":"The fog has gone. I can see all the way\nto the hills. I didn't know we had hills!","voice":"talk_deep","voicePitch":116}
        ]
       }
      ]
@@ -7362,13 +7372,16 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Two \\c[2]dusk wolves\\c[0] came down with the fog.\nThey've made their den past the river,\nright beside a rune stone."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Two \\c[2]dusk wolves\\c[0] came down with the fog.\nThey've made their den past the river,\nright beside a rune stone.","voicePitch":94},
         {
          "t": "choices",
          "options": ["We'll chase them off","Sounds scary"],
          "branches": [
-          [{"t":"questStart","questId":3},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Good. Come and see me when it's done."}],
-          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"It is. Come back if you change your mind."}]
+          [
+           {"t":"questStart","questId":3},
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Good. Come and see me when it's done.","voicePitch":94}
+          ],
+          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"It is. Come back if you change your mind.","voicePitch":94}]
          ]
         }
        ]
@@ -7384,7 +7397,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Cross the bridge, then look to the south-east.\nSave your strength for them."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Cross the bridge, then look to the south-east.\nSave your strength for them.","voicePitch":94}
        ]
       },
       {
@@ -7398,7 +7411,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Not a howl all morning! Here, you earned this."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Not a howl all morning! Here, you earned this.","voicePitch":94},
         {"t":"questComplete","questId":3}
        ]
       },
@@ -7412,7 +7425,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"The road is safe again. Good hunting."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"The road is safe again. Good hunting.","voicePitch":94}]
       },
       {
        "name": "",
@@ -7437,13 +7450,16 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Two \\c[2]dusk wolves\\c[0] came down with the fog.\nThey've made their den past the river,\nright beside a rune stone."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Two \\c[2]dusk wolves\\c[0] came down with the fog.\nThey've made their den past the river,\nright beside a rune stone.","voicePitch":94},
         {
          "t": "choices",
          "options": ["We'll chase them off","Sounds scary"],
          "branches": [
-          [{"t":"questStart","questId":3},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Good. Come and see me when it's done."}],
-          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"It is. Come back if you change your mind."}]
+          [
+           {"t":"questStart","questId":3},
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Good. Come and see me when it's done.","voicePitch":94}
+          ],
+          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"It is. Come back if you change your mind.","voicePitch":94}]
          ]
         }
        ]
@@ -7459,7 +7475,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Cross the bridge, then look to the south-east.\nSave your strength for them."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Cross the bridge, then look to the south-east.\nSave your strength for them.","voicePitch":94}
        ]
       },
       {
@@ -7473,7 +7489,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Not a howl all morning! Here, you earned this."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Not a howl all morning! Here, you earned this.","voicePitch":94},
         {"t":"questComplete","questId":3}
        ]
       },
@@ -7487,7 +7503,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"The road is safe again. Good hunting."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"The road is safe again. Good hunting.","voicePitch":94}]
       }
      ]
     },
@@ -7509,8 +7525,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Have you seen my cat? He's ginger and round\nand his name is Biscuit."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"He chased a glowing bug into the woods\nand he won't come home!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Have you seen my cat? He's ginger and round\nand his name is Biscuit.","voice":"talk_small","voicePitch":88},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"He chased a glowing bug into the woods\nand he won't come home!","voice":"talk_small","voicePitch":88},
         {"t":"questStart","questId":4},
         {"t":"balloon","target":"this","balloonId":6,"wait":true}
        ]
@@ -7526,7 +7542,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Biscuit likes shiny things.\nAnd naps. Mostly naps."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Biscuit likes shiny things.\nAnd naps. Mostly naps.","voice":"talk_small","voicePitch":88}
+       ]
       },
       {
        "name": "",
@@ -7539,7 +7557,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"BISCUIT! You're back!\nThank you, thank you, thank you!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"BISCUIT! You're back!\nThank you, thank you, thank you!","voice":"talk_small","voicePitch":88},
         {"t":"questComplete","questId":4},
         {"t":"balloon","target":"this","balloonId":4,"wait":true}
        ]
@@ -7555,7 +7573,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Biscuit says thank you too.\nHe says it by sitting on my head."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Biscuit says thank you too.\nHe says it by sitting on my head.","voice":"talk_small","voicePitch":88}
+       ]
       },
       {
        "name": "",
@@ -7581,8 +7601,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Have you seen my cat? He's ginger and round\nand his name is Biscuit."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"He chased a glowing bug into the woods\nand he won't come home!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Have you seen my cat? He's ginger and round\nand his name is Biscuit.","voice":"talk_small","voicePitch":88},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"He chased a glowing bug into the woods\nand he won't come home!","voice":"talk_small","voicePitch":88},
         {"t":"questStart","questId":4},
         {"t":"balloon","target":"this","balloonId":6,"wait":true}
        ]
@@ -7598,7 +7618,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Biscuit likes shiny things.\nAnd naps. Mostly naps."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Biscuit likes shiny things.\nAnd naps. Mostly naps.","voice":"talk_small","voicePitch":88}
+       ]
       },
       {
        "name": "",
@@ -7611,7 +7633,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"BISCUIT! You're back!\nThank you, thank you, thank you!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"BISCUIT! You're back!\nThank you, thank you, thank you!","voice":"talk_small","voicePitch":88},
         {"t":"questComplete","questId":4},
         {"t":"balloon","target":"this","balloonId":4,"wait":true}
        ]
@@ -7627,7 +7649,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Biscuit says thank you too.\nHe says it by sitting on my head."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Biscuit says thank you too.\nHe says it by sitting on my head.","voice":"talk_small","voicePitch":88}
+       ]
       }
      ]
     },
@@ -7660,7 +7684,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Purrrrr."}]
+       "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Purrrrr.","voice":"talk_type","voiceVary":6}]
       },
       {
        "name": "",
@@ -7685,7 +7709,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Purrrrr."}]
+       "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Purrrrr.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -7706,7 +7730,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Grandma Wren","text":"When I was a girl I sailed by that lamp.\nBring it back, dears. Some of us have boats."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Grandma Wren","text":"When I was a girl I sailed by that lamp.\nBring it back, dears. Some of us have boats.","voice":"talk_old","voicePitch":124}
        ]
       }
      ]
@@ -7728,7 +7752,10 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Woof! It wags its whole body."}]
+       "commands": [
+        {"t":"se","name":"chirp"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Woof! It wags its whole body.","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -7773,7 +7800,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"North: the Whispering Woods\nWatch your step in the fog."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"North: the Whispering Woods\nWatch your step in the fog.","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -7839,7 +7868,7 @@
          "cond": {"kind":"switch","id":11,"val":true},
          "then": [{"t":"transfer","mapId":14,"x":5,"y":25,"dir":0}],
          "else": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The south road only goes to the sea,\nand nobody is sailing today."},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The south road only goes to the sea,\nand nobody is sailing today.","voice":"talk_type","voiceVary":6},
           {"t":"move","target":"player","steps":["up"],"wait":true}
          ]
         }
@@ -7869,7 +7898,7 @@
          "cond": {"kind":"switch","id":11,"val":true},
          "then": [{"t":"transfer","mapId":14,"x":5,"y":25,"dir":0}],
          "else": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The south road only goes to the sea,\nand nobody is sailing today."},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The south road only goes to the sea,\nand nobody is sailing today.","voice":"talk_type","voiceVary":6},
           {"t":"move","target":"player","steps":["up"],"wait":true}
          ]
         }
@@ -7893,7 +7922,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"South: the coast road\nIt is a long walk. Bring sandwiches."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"South: the coast road\nIt is a long walk. Bring sandwiches.","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     }
@@ -8309,7 +8340,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marlow","text":"Welcome to the Sleepy Lantern!\nA warm bed is 10 \\g, and breakfast is free."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marlow","text":"Welcome to the Sleepy Lantern!\nA warm bed is 10 \\g, and breakfast is free.","voice":"talk_deep","voicePitch":98},
         {
          "t": "choices",
          "options": ["Stay the night (10 G)","No, thank you"],
@@ -8325,17 +8356,19 @@
              {"t":"wait","frames":50},
              {"t":"heal","full":true},
              {"t":"tint","tone":[0,0,0,0],"frames":40,"wait":true},
-             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"You slept well. HP and MP are full again!"}
+             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"You slept well. HP and MP are full again!","voice":"talk_type","voiceVary":6}
             ],
             "else": [
-             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marlow","text":"Short of coins? Then the first night is on me."},
+             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marlow","text":"Short of coins? Then the first night is on me.","voice":"talk_deep","voicePitch":98},
              {"t":"se","name":"sleep"},
              {"t":"heal","full":true},
-             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"HP and MP are full again!"}
+             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"HP and MP are full again!","voice":"talk_type","voiceVary":6}
             ]
            }
           ],
-          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marlow","text":"The door is always open. The hinges are broken."}]
+          [
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marlow","text":"The door is always open. The hinges are broken.","voice":"talk_deep","voicePitch":98}
+          ]
          ]
         }
        ]
@@ -8358,7 +8391,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Lark","text":"I'm writing a song about the lighthouse.\nIt needs a better ending. No pressure."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Lark","text":"I'm writing a song about the lighthouse.\nIt needs a better ending. No pressure.","voicePitch":112,"voiceVary":26}
+       ]
       },
       {
        "name": "",
@@ -8370,7 +8405,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Lark","text":"\"And the lamp was lit, and the boats came home!\"\nSee? Much better ending."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Lark","text":"\"And the lamp was lit, and the boats came home!\"\nSee? Much better ending.","voicePitch":112,"voiceVary":26}
+       ]
       },
       {
        "name": "",
@@ -8382,7 +8419,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Lark","text":"A bell that stills the sea? Oh, that's good.\nThat's a second verse!"}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Lark","text":"A bell that stills the sea? Oh, that's good.\nThat's a second verse!","voicePitch":112,"voiceVary":26}
+       ]
       }
      ]
     },
@@ -8403,8 +8442,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"I heard something in the fog last night.\nNot the wind. Something \\c[2]hungry\\c[0], that eats light."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"It didn't like Mira's lantern one bit.\nFire and holy light, that's what I'd use."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"I heard something in the fog last night.\nNot the wind. Something \\c[2]hungry\\c[0], that eats light.","voice":"talk_deep","voicePitch":94},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"It didn't like Mira's lantern one bit.\nFire and holy light, that's what I'd use.","voice":"talk_deep","voicePitch":94}
        ]
       },
       {
@@ -8549,8 +8588,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Tilda","text":"Oh, hello! Forgive me if I don't get up.\nThis fog has given me a terrible cough."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Tilda","text":"Could you bring me a \\c[2]Potion\\c[0]?\nPoppy sells them in the square."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Tilda","text":"Oh, hello! Forgive me if I don't get up.\nThis fog has given me a terrible cough.","voicePitch":118},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Tilda","text":"Could you bring me a \\c[2]Potion\\c[0]?\nPoppy sells them in the square.","voicePitch":118},
         {"t":"questStart","questId":2}
        ]
       },
@@ -8569,11 +8608,13 @@
          "t": "if",
          "cond": {"kind":"item","itemKind":"item","id":1,"count":1,"cmp":">="},
          "then": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Tilda","text":"Is that for me? You're very kind.\nAhh. I can breathe again!"},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Tilda","text":"Is that for me? You're very kind.\nAhh. I can breathe again!","voicePitch":118},
           {"t":"questComplete","questId":2},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Tilda","text":"Take these. My sister was a mage,\nand I only use them as paperweights."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Tilda","text":"Take these. My sister was a mage,\nand I only use them as paperweights.","voicePitch":118}
          ],
-         "else": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Tilda","text":"One Potion, if you please. Poppy sells them\nat her stall in the square."}]
+         "else": [
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Tilda","text":"One Potion, if you please. Poppy sells them\nat her stall in the square.","voicePitch":118}
+         ]
         }
        ]
       },
@@ -8587,7 +8628,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Tilda","text":"Good as new! Go carefully out there."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Tilda","text":"Good as new! Go carefully out there.","voicePitch":118}]
       }
      ]
     },
@@ -8607,7 +8648,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A soft bed with a patchwork quilt."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A soft bed with a patchwork quilt.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -8721,8 +8762,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Sorrel","text":"Rest at my fire if you like. The crystal there\nwill remember how far you've come."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Sorrel","text":"Three rune stones: one on the mossy cliff,\none in the fairy glade, one by the wolves' den."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Sorrel","text":"Rest at my fire if you like. The crystal there\nwill remember how far you've come.","voicePitch":116,"voiceVary":4},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Sorrel","text":"Three rune stones: one on the mossy cliff,\none in the fairy glade, one by the wolves' den.","voicePitch":116,"voiceVary":4}
        ]
       }
      ]
@@ -8769,7 +8810,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Moss has grown over the letters.\nYou brush it away."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Moss has grown over the letters.\nYou brush it away.","voice":"talk_type","voiceVary":6},
         {"t":"se","name":"magic"},
         {"t":"flash","color":"#8ff0ff","opacity":0.9,"duration":24,"wait":true},
         {"t":"var","id":1,"op":"add","val":1},
@@ -8782,9 +8823,9 @@
           {"t":"switch","id":2,"val":true},
           {"t":"shake","power":4,"speed":6,"duration":50,"wait":true},
           {"t":"se","name":"rumble"},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Far away, something heavy moves.\n\\c[2]Whispering Cave\\c[0] is open!"}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Far away, something heavy moves.\n\\c[2]Whispering Cave\\c[0] is open!","voice":"talk_type","voiceVary":6}
          ],
-         "else": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rune glows. \\v[1] of 3 are awake."}]
+         "else": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rune glows. \\v[1] of 3 are awake.","voice":"talk_type","voiceVary":6}]
         }
        ]
       },
@@ -8798,7 +8839,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rune hums happily."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rune hums happily.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -8821,7 +8862,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":2,"op":"add","val":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[2]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[2]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -8835,7 +8876,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -8856,7 +8897,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Tiny lights dance around the stone.\nThey seem to be waiting for you."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Tiny lights dance around the stone.\nThey seem to be waiting for you.","voice":"talk_type","voiceVary":6},
         {"t":"se","name":"magic"},
         {"t":"flash","color":"#8ff0ff","opacity":0.9,"duration":24,"wait":true},
         {"t":"var","id":1,"op":"add","val":1},
@@ -8869,9 +8910,9 @@
           {"t":"switch","id":2,"val":true},
           {"t":"shake","power":4,"speed":6,"duration":50,"wait":true},
           {"t":"se","name":"rumble"},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Far away, something heavy moves.\n\\c[2]Whispering Cave\\c[0] is open!"}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Far away, something heavy moves.\n\\c[2]Whispering Cave\\c[0] is open!","voice":"talk_type","voiceVary":6}
          ],
-         "else": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rune glows. \\v[1] of 3 are awake."}]
+         "else": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rune glows. \\v[1] of 3 are awake.","voice":"talk_type","voiceVary":6}]
         }
        ]
       },
@@ -8885,7 +8926,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rune hums happily."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rune hums happily.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -8905,7 +8946,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A round ginger cat is asleep on the moss.\nIt looks far too comfortable to move."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A round ginger cat is asleep on the moss.\nIt looks far too comfortable to move.","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
@@ -8919,9 +8962,9 @@
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"balloon","target":"this","balloonId":4,"wait":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"Biscuit?\" The cat opens one eye."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"Biscuit?\" The cat opens one eye.","voice":"talk_type","voiceVary":6},
         {"t":"se","name":"chirp"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Biscuit climbs into your backpack\nand goes straight back to sleep."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Biscuit climbs into your backpack\nand goes straight back to sleep.","voice":"talk_type","voiceVary":6},
         {"t":"questAdvanceObj","questId":4,"objIndex":0,"amount":1},
         {"t":"selfsw","key":"A","val":true}
        ]
@@ -8957,7 +9000,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Claw marks cover the stone,\nbut the letters still shine."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Claw marks cover the stone,\nbut the letters still shine.","voice":"talk_type","voiceVary":6},
         {"t":"se","name":"magic"},
         {"t":"flash","color":"#8ff0ff","opacity":0.9,"duration":24,"wait":true},
         {"t":"var","id":1,"op":"add","val":1},
@@ -8970,9 +9013,9 @@
           {"t":"switch","id":2,"val":true},
           {"t":"shake","power":4,"speed":6,"duration":50,"wait":true},
           {"t":"se","name":"rumble"},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Far away, something heavy moves.\n\\c[2]Whispering Cave\\c[0] is open!"}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Far away, something heavy moves.\n\\c[2]Whispering Cave\\c[0] is open!","voice":"talk_type","voiceVary":6}
          ],
-         "else": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rune glows. \\v[1] of 3 are awake."}]
+         "else": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rune glows. \\v[1] of 3 are awake.","voice":"talk_type","voiceVary":6}]
         }
        ]
       },
@@ -8986,7 +9029,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rune hums happily."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rune hums happily.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -9075,7 +9118,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":2,"op":"add","val":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[2]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[2]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -9089,7 +9132,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -9130,7 +9173,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A curtain of pale light hums across the path.\nThree empty circles are carved into the ground.\n\\v[1] of them are glowing."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A curtain of pale light hums across the path.\nThree empty circles are carved into the ground.\n\\v[1] of them are glowing.","voice":"talk_type","voiceVary":6}
        ]
       },
       {
@@ -9164,7 +9207,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A curtain of pale light hums across the path.\nThree empty circles are carved into the ground.\n\\v[1] of them are glowing."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A curtain of pale light hums across the path.\nThree empty circles are carved into the ground.\n\\v[1] of them are glowing.","voice":"talk_type","voiceVary":6}
        ]
       },
       {
@@ -9197,7 +9240,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"WHISPERING CAVE\nPlease wake the stones before entering."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"WHISPERING CAVE\nPlease wake the stones before entering.","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -9418,7 +9463,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":5,"op":"add","val":3},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[5] ×3!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[5] ×3!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -9432,7 +9477,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -9455,7 +9500,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":3,"op":"add","val":2},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[3] ×2!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[3] ×2!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -9469,7 +9514,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -9489,7 +9534,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"South: Meridian Village\nNorth: the old camp\nEast: over the river to Whispering Cave"}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"South: Meridian Village\nNorth: the old camp\nEast: over the river to Whispering Cave","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -10052,11 +10099,11 @@
          "then": [
           {"t":"switch","id":3,"val":true},
           {"t":"se","name":"fire"},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"With a long hiss, the flames go out.\nThe way north is open!"}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"With a long hiss, the flames go out.\nThe way north is open!","voice":"talk_type","voiceVary":6}
          ],
          "else": [
           {"t":"se","name":"fire"},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"One of the flames grows smaller.\nThere must be another lever."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"One of the flames grows smaller.\nThere must be another lever.","voice":"talk_type","voiceVary":6}
          ]
         }
        ]
@@ -10065,13 +10112,15 @@
        "name": "",
        "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"A","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
        "charset": "lever",
-       "dir": 1,
+       "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
        "priority": "same",
        "through": false,
+       "play": "open",
+       "playTicks": 24,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lever is already down."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lever is already down.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -10101,11 +10150,11 @@
          "then": [
           {"t":"switch","id":3,"val":true},
           {"t":"se","name":"fire"},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"With a long hiss, the flames go out.\nThe way north is open!"}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"With a long hiss, the flames go out.\nThe way north is open!","voice":"talk_type","voiceVary":6}
          ],
          "else": [
           {"t":"se","name":"fire"},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"One of the flames grows smaller.\nThere must be another lever."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"One of the flames grows smaller.\nThere must be another lever.","voice":"talk_type","voiceVary":6}
          ]
         }
        ]
@@ -10114,13 +10163,15 @@
        "name": "",
        "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"A","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
        "charset": "lever",
-       "dir": 1,
+       "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
        "priority": "same",
        "through": false,
+       "play": "open",
+       "playTicks": 24,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lever is already down."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lever is already down.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -10140,17 +10191,21 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Much too hot to walk through.\nTwo pipes lead away, one west and one east."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Much too hot to walk through.\nTwo pipes lead away, one west and one east.","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
        "cond": {"switchId":3,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
+       "charset": "flame",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
-       "priority": "below",
+       "priority": "same",
        "through": true,
+       "play": "fade",
+       "playTicks": 90,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
@@ -10172,17 +10227,21 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Much too hot to walk through.\nTwo pipes lead away, one west and one east."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Much too hot to walk through.\nTwo pipes lead away, one west and one east.","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
        "cond": {"switchId":3,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
+       "charset": "flame",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
-       "priority": "below",
+       "priority": "same",
        "through": true,
+       "play": "fade",
+       "playTicks": 90,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
@@ -10339,7 +10398,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":4,"op":"add","val":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[4]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[4]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -10353,7 +10412,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -10377,7 +10436,7 @@
         {"t":"se","name":"chest"},
         {"t":"item","kind":"armor","id":2,"op":"add","val":1},
         {"t":"gold","op":"add","val":80},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\armor[2] and \\gold[80]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\armor[2] and \\gold[80]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -10391,7 +10450,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -10436,7 +10495,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Whoever carved this was in a hurry:\n\"It wakes when you touch the crystal.\""}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Whoever carved this was in a hurry:\n\"It wakes when you touch the crystal.\"","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -10457,7 +10518,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The crystal sings, very softly.\nIt sounds like the sea."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The crystal sings, very softly.\nIt sounds like the sea.","voice":"talk_type","voiceVary":6},
         {
          "t": "choices",
          "options": ["Take the crystal","Get ready first"],
@@ -10466,23 +10527,23 @@
            {"t":"music","theme":"none"},
            {"t":"shake","power":6,"speed":6,"duration":60,"wait":true},
            {"t":"se","name":"roar"},
-           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Stone Guardian","text":"W H O   T A K E S   T H E   L I G H T ?"},
-           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"It's only borrowing! For a lighthouse!"},
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Stone Guardian","text":"W H O   T A K E S   T H E   L I G H T ?","voice":"talk_monster","voicePitch":66,"voiceVary":6},
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"It's only borrowing! For a lighthouse!","voicePitch":128,"voiceVary":18},
            {
             "t": "battle",
             "troopId": 15,
             "escape": false,
             "lose": false,
             "onWin": [
-             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Stone Guardian","text":"A lamp. For the lost.\nThen take it, little ones, and keep it bright."},
+             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Stone Guardian","text":"A lamp. For the lost.\nThen take it, little ones, and keep it bright.","voice":"talk_monster","voicePitch":66,"voiceVary":6},
              {"t":"se","name":"holy"},
              {"t":"flash","color":"#ffffff","opacity":0.9,"duration":40,"wait":true},
              {"t":"item","kind":"item","id":9,"op":"add","val":1},
              {"t":"switch","id":4,"val":true},
              {"t":"questSetObj","questId":1,"objIndex":1,"value":1},
-             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"You hold the \\c[2]\\item[9]\\c[0]!"},
+             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"You hold the \\c[2]\\item[9]\\c[0]!","voice":"talk_type","voiceVary":6},
              {"t":"music","theme":"ost:torches-down"},
-             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"I can smell the sea. There's a way out,\nto the east!"}
+             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"I can smell the sea. There's a way out,\nto the east!","voicePitch":128,"voiceVary":18}
             ]
            }
           ],
@@ -10501,7 +10562,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"An empty stone bowl. It still feels warm."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"An empty stone bowl. It still feels warm.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -10562,7 +10623,7 @@
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Fog rolls in from the sea. It feels cold.\nBetter find that crystal before going on."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Fog rolls in from the sea. It feels cold.\nBetter find that crystal before going on.","voice":"talk_type","voiceVary":6},
         {"t":"move","target":"player","steps":["left"],"wait":true}
        ]
       },
@@ -10609,7 +10670,7 @@
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Fog rolls in from the sea. It feels cold.\nBetter find that crystal before going on."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Fog rolls in from the sea. It feels cold.\nBetter find that crystal before going on.","voice":"talk_type","voiceVary":6},
         {"t":"move","target":"player","steps":["left"],"wait":true}
        ]
       },
@@ -10799,7 +10860,7 @@
        "priority": "below",
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A sign reads: GONE FISHING."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A sign reads: GONE FISHING.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -10819,7 +10880,10 @@
        "priority": "below",
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"se","name":"knock"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"We're not coming out until it's light!\""}]
+       "commands": [
+        {"t":"se","name":"knock"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"We're not coming out until it's light!\"","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -10841,12 +10905,12 @@
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"wait","frames":20},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"There it is. No light at all."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"There it is. No light at all.","voicePitch":128,"voiceVary":18},
         {"t":"scrollMap","dir":"right","distance":22,"speed":5,"wait":true},
         {"t":"wait","frames":30},
         {"t":"se","name":"ghost"},
         {"t":"scrollMap","dir":"left","distance":22,"speed":6,"wait":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Something is waiting at the top of that tower.\nLet's talk to whoever is still outside."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Something is waiting at the top of that tower.\nLet's talk to whoever is still outside.","voicePitch":128,"voiceVary":18},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -10881,9 +10945,9 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"You carry a crystal! Oh, thank the tides.\nI am Isolde. I kept that lamp for thirty years."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"The \\c[2]Gloom\\c[0] came up out of the deep and drank\nthe light. Now it sits at the very top,\ncurled around my empty lamp."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"My door is open. Climb the tower, and rest at\nthe crystal in my loft before the last stairs.\nIt hates fire and holy light."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"You carry a crystal! Oh, thank the tides.\nI am Isolde. I kept that lamp for thirty years.","voice":"talk_old","voicePitch":120},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"The \\c[2]Gloom\\c[0] came up out of the deep and drank\nthe light. Now it sits at the very top,\ncurled around my empty lamp.","voice":"talk_old","voicePitch":120},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"My door is open. Climb the tower, and rest at\nthe crystal in my loft before the last stairs.\nIt hates fire and holy light.","voice":"talk_old","voicePitch":120}
        ]
       }
      ]
@@ -10905,7 +10969,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Poppy","text":"Surprised to see me? I took the long way round.\nA good merchant goes where the trouble is."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Poppy","text":"Surprised to see me? I took the long way round.\nA good merchant goes where the trouble is.","voicePitch":134},
         {
          "t": "shop",
          "goods": [
@@ -10940,7 +11004,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Fisherman","text":"Forty years, and never a night this dark.\nEven the fish are bumping into things."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Fisherman","text":"Forty years, and never a night this dark.\nEven the fish are bumping into things.","voice":"talk_old","voicePitch":76}
        ]
       }
      ]
@@ -10961,7 +11025,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Nell","text":"I'm not scared. I'm just standing\nvery close to this lantern."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Nell","text":"I'm not scared. I'm just standing\nvery close to this lantern.","voice":"talk_small","voicePitch":108}
+       ]
       }
      ]
     },
@@ -11075,7 +11141,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":6,"op":"add","val":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[6]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[6]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -11089,7 +11155,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -11112,7 +11178,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":7,"op":"add","val":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[7]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[7]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -11126,7 +11192,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -11149,7 +11215,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":2,"op":"add","val":2},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[2] ×2!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[2] ×2!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -11163,7 +11229,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -11434,7 +11500,7 @@
        "priority": "below",
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A sign reads: GONE FISHING."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A sign reads: GONE FISHING.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -11454,7 +11520,10 @@
        "priority": "below",
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"se","name":"knock"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"They've all run down to the beach!"}]
+       "commands": [
+        {"t":"se","name":"knock"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"They've all run down to the beach!","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -11478,14 +11547,14 @@
         {"t":"access","kind":"menu","enabled":false},
         {"t":"music","theme":"ost:the-long-way-home"},
         {"t":"wait","frames":60},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"It's lit. Look at it. It's \\{lit\\}!"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Fisherman","text":"Boats! There, on the water!\nThey're coming home!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"It's lit. Look at it. It's \\{lit\\}!","voice":"talk_old","voicePitch":120},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Fisherman","text":"Boats! There, on the water!\nThey're coming home!","voice":"talk_old","voicePitch":76},
         {"t":"balloon","target":"player","balloonId":1,"wait":true},
         {"t":"scrollMap","dir":"right","distance":9,"speed":3,"wait":true},
         {"t":"wait","frames":70},
         {"t":"scrollMap","dir":"left","distance":9,"speed":4,"wait":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"A hundred years from now, someone will ask\nwho lit the lamp again. And they'll be told:"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"It was \\c[2]\\n[1]\\c[0], and Mira, and their friends."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"A hundred years from now, someone will ask\nwho lit the lamp again. And they'll be told:","voice":"talk_old","voicePitch":88},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"It was \\c[2]\\n[1]\\c[0], and Mira, and their friends.","voice":"talk_old","voicePitch":88},
         {"t":"questComplete","questId":1},
         {"t":"scrollText","speed":2,"text":"ATLAS QUEST\nThe Light of Driftwood Shore\n\n\nThe boats came home that morning,\nevery single one.\n\nTilda baked. Pip brought Biscuit.\nLark finally finished the song.\n\nAnd the Gloom?\nSome say a scrap of it is still down there,\nin the deep, afraid of one small lamp.\n\n\nEND OF CHAPTER ONE"},
         {"t":"music","theme":"none"},
@@ -11493,22 +11562,24 @@
         {"t":"shake","power":5,"speed":6,"duration":70,"wait":true},
         {"t":"se","name":"rumble"},
         {"t":"balloon","target":"player","balloonId":1,"wait":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Fisherman","text":"What was THAT?"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Fisherman","text":"What was THAT?","voice":"talk_old","voicePitch":76},
         {"t":"scrollMap","dir":"down","distance":5,"speed":4,"wait":true},
         {"t":"se","name":"water"},
         {"t":"wait","frames":80},
         {"t":"scrollMap","dir":"up","distance":5,"speed":5,"wait":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"Whirlpools! Out past the boats!\nThe lamp is lit, but the sea has not settled."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"So. Breakfast first, or adventure first?"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"Whirlpools! Out past the boats!\nThe lamp is lit, but the sea has not settled.","voice":"talk_old","voicePitch":120},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"So. Breakfast first, or adventure first?","voicePitch":128,"voiceVary":18},
         {
          "t": "choices",
          "options": ["Breakfast","Adventure"],
          "branches": [
-          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Best idea you've had all day.\nBring the toast. We're going to the pier."}],
-          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"I'll eat on the way."}]
+          [
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Best idea you've had all day.\nBring the toast. We're going to the pier.","voicePitch":128,"voiceVary":18}
+          ],
+          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"I'll eat on the way.","voicePitch":128,"voiceVary":18}]
          ]
         },
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"Captain Jory is down on the \\c[2]pier\\c[0].\nIf anyone understands this sea, it's Jory."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"Captain Jory is down on the \\c[2]pier\\c[0].\nIf anyone understands this sea, it's Jory.","voice":"talk_old","voicePitch":88},
         {"t":"access","kind":"menu","enabled":true},
         {"t":"switch","id":9,"val":true},
         {"t":"music","theme":"ost:the-promise-we-kept"},
@@ -11545,7 +11616,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"Never saw the sea spin like that."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"Never saw the sea spin like that.","voice":"talk_deep","voicePitch":94}]
       },
       {
        "name": "",
@@ -11558,16 +11629,16 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"You lit the lamp. I owe you every sunrise\nI've got left. And now I need a sailor."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"Those whirlpools? There's a cure. The \\c[2]Tide Bell\\c[0]\nof \\c[2]Bellhaven\\c[0], over to the east.\nWhen it rings, the sea lies down and sleeps."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"But I haven't heard it for three nights."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"You lit the lamp. I owe you every sunrise\nI've got left. And now I need a sailor.","voice":"talk_deep","voicePitch":94},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"Those whirlpools? There's a cure. The \\c[2]Tide Bell\\c[0]\nof \\c[2]Bellhaven\\c[0], over to the east.\nWhen it rings, the sea lies down and sleeps.","voice":"talk_deep","voicePitch":94},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"But I haven't heard it for three nights.","voice":"talk_deep","voicePitch":94},
         {"t":"balloon","target":"player","balloonId":2,"wait":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"So take the \\c[2]Minnow\\c[0]. She's small, she's quick,\nand she only leaks when it rains."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"So take the \\c[2]Minnow\\c[0]. She's small, she's quick,\nand she only leaks when it rains.","voice":"talk_deep","voicePitch":94},
         {"t":"se","name":"levelup"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"You have a boat: the \\c[2]Minnow\\c[0]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"You have a boat: the \\c[2]Minnow\\c[0]!","voice":"talk_type","voiceVary":6},
         {"t":"switch","id":11,"val":true},
         {"t":"questStart","questId":5},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"Step up to her and press \\input[ok] to set sail.\nTo go ashore, steer at dry land and press\n\\input[ok] again. Off you go!"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"Step up to her and press \\input[ok] to set sail.\nTo go ashore, steer at dry land and press\n\\input[ok] again. Off you go!","voice":"talk_deep","voicePitch":94}
        ]
       },
       {
@@ -11581,7 +11652,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"Bellhaven is due east, past the little islands.\nKeep away from the reef they call the Teeth."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"Bellhaven is due east, past the little islands.\nKeep away from the reef they call the Teeth.","voice":"talk_deep","voicePitch":94}
        ]
       },
       {
@@ -11595,7 +11666,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"I heard it! Clear across the water, I heard it!\nThe whole sea is yours now. Bring me back a shell."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"I heard it! Clear across the water, I heard it!\nThe whole sea is yours now. Bring me back a shell.","voice":"talk_deep","voicePitch":94}
        ]
       }
      ]
@@ -11616,7 +11687,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A small blue boat. The name on the side\nsays \\c[2]MINNOW\\c[0]."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A small blue boat. The name on the side\nsays \\c[2]MINNOW\\c[0].","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
@@ -11753,7 +11826,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"I'll polish that crystal every day.\nCome and climb the stairs any time."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"I'll polish that crystal every day.\nCome and climb the stairs any time.","voice":"talk_old","voicePitch":120}
+       ]
       }
      ]
     },
@@ -11773,7 +11848,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"I walked all night to see this.\nMy knees will complain. My eyes won't."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"I walked all night to see this.\nMy knees will complain. My eyes won't.","voice":"talk_old","voicePitch":88}
+       ]
       },
       {
        "name": "",
@@ -11805,7 +11882,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Fisherman","text":"Best morning in forty years."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Fisherman","text":"Best morning in forty years.","voice":"talk_old","voicePitch":76}]
       }
      ]
     },
@@ -11825,7 +11902,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Nell","text":"I wasn't scared at all.\nWell. Only until I saw you."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Nell","text":"I wasn't scared at all.\nWell. Only until I saw you.","voice":"talk_small","voicePitch":108}
+       ]
       }
      ]
     },
@@ -11846,7 +11925,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Poppy","text":"Everything is half price today!\nNo, sorry. Everything is the same price.\nBut I'm smiling."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Poppy","text":"Everything is half price today!\nNo, sorry. Everything is the same price.\nBut I'm smiling.","voicePitch":134},
         {"t":"shop","goods":[{"kind":"item","id":1},{"kind":"item","id":2},{"kind":"item","id":3}]}
        ]
       }
@@ -11868,7 +11947,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"No fog, no wolves. I might take up fishing."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"No fog, no wolves. I might take up fishing.","voicePitch":94}]
       },
       {
        "name": "",
@@ -11913,7 +11992,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Can Biscuit live in the lighthouse?\nHe's very good at sitting near lamps."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Can Biscuit live in the lighthouse?\nHe's very good at sitting near lamps.","voice":"talk_small","voicePitch":88}
+       ]
       },
       {
        "name": "",
@@ -11958,7 +12039,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Purrrrr."}]
+       "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Purrrrr.","voice":"talk_type","voiceVary":6}]
       },
       {
        "name": "",
@@ -12355,9 +12436,9 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The keeper's notebook lies open."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"Ground floor: keep it swept.\"\n\"Stairwell: keep ALL THREE lanterns burning.\nShadows gather on the steps if you don't.\""},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"Loft: tea.\""}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The keeper's notebook lies open.","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"Ground floor: keep it swept.\"\n\"Stairwell: keep ALL THREE lanterns burning.\nShadows gather on the steps if you don't.\"","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"Loft: tea.\"","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -12414,7 +12495,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":1,"op":"add","val":3},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[1] ×3!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[1] ×3!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -12428,7 +12509,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -12588,21 +12669,23 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A cold storm lantern."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A cold storm lantern.","voice":"talk_type","voiceVary":6},
         {"t":"se","name":"fire"},
         {"t":"flash","color":"#ffd890","opacity":0.9,"duration":16,"wait":true},
         {"t":"var","id":3,"op":"add","val":1},
         {"t":"selfsw","key":"A","val":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"One little spark is all it takes."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"One little spark is all it takes.","voicePitch":128,"voiceVary":18},
         {
          "t": "if",
          "cond": {"kind":"var","id":3,"cmp":">=","val":3},
          "then": [
           {"t":"se","name":"holy"},
           {"t":"switch","id":10,"val":true},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"All three lanterns burn.\nThe curtain of shadow on the stairs melts away!"}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"All three lanterns burn.\nThe curtain of shadow on the stairs melts away!","voice":"talk_type","voiceVary":6}
          ],
-         "else": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The shadow on the stairs shivers.\n\\v[3] of 3 lanterns are lit."}]
+         "else": [
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The shadow on the stairs shivers.\n\\v[3] of 3 lanterns are lit.","voice":"talk_type","voiceVary":6}
+         ]
         }
        ]
       },
@@ -12616,7 +12699,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lantern burns bright and steady."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lantern burns bright and steady.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -12637,21 +12720,23 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A cold storm lantern."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A cold storm lantern.","voice":"talk_type","voiceVary":6},
         {"t":"se","name":"fire"},
         {"t":"flash","color":"#ffd890","opacity":0.9,"duration":16,"wait":true},
         {"t":"var","id":3,"op":"add","val":1},
         {"t":"selfsw","key":"A","val":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"There. Much friendlier."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"There. Much friendlier.","voicePitch":128,"voiceVary":18},
         {
          "t": "if",
          "cond": {"kind":"var","id":3,"cmp":">=","val":3},
          "then": [
           {"t":"se","name":"holy"},
           {"t":"switch","id":10,"val":true},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"All three lanterns burn.\nThe curtain of shadow on the stairs melts away!"}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"All three lanterns burn.\nThe curtain of shadow on the stairs melts away!","voice":"talk_type","voiceVary":6}
          ],
-         "else": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The shadow on the stairs shivers.\n\\v[3] of 3 lanterns are lit."}]
+         "else": [
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The shadow on the stairs shivers.\n\\v[3] of 3 lanterns are lit.","voice":"talk_type","voiceVary":6}
+         ]
         }
        ]
       },
@@ -12665,7 +12750,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lantern burns bright and steady."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lantern burns bright and steady.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -12686,21 +12771,23 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A cold storm lantern."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A cold storm lantern.","voice":"talk_type","voiceVary":6},
         {"t":"se","name":"fire"},
         {"t":"flash","color":"#ffd890","opacity":0.9,"duration":16,"wait":true},
         {"t":"var","id":3,"op":"add","val":1},
         {"t":"selfsw","key":"A","val":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Fire is my favourite, you know."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Fire is my favourite, you know.","voicePitch":128,"voiceVary":18},
         {
          "t": "if",
          "cond": {"kind":"var","id":3,"cmp":">=","val":3},
          "then": [
           {"t":"se","name":"holy"},
           {"t":"switch","id":10,"val":true},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"All three lanterns burn.\nThe curtain of shadow on the stairs melts away!"}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"All three lanterns burn.\nThe curtain of shadow on the stairs melts away!","voice":"talk_type","voiceVary":6}
          ],
-         "else": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The shadow on the stairs shivers.\n\\v[3] of 3 lanterns are lit."}]
+         "else": [
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The shadow on the stairs shivers.\n\\v[3] of 3 lanterns are lit.","voice":"talk_type","voiceVary":6}
+         ]
         }
        ]
       },
@@ -12714,7 +12801,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lantern burns bright and steady."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lantern burns bright and steady.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -12735,8 +12822,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A curtain of shadow hangs over the stairs.\nIt is so cold that your breath freezes."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Three lanterns stand unlit around the room."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A curtain of shadow hangs over the stairs.\nIt is so cold that your breath freezes.","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Three lanterns stand unlit around the room.","voice":"talk_type","voiceVary":6}
        ]
       },
       {
@@ -12839,7 +12926,7 @@
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":3,"op":"add","val":2},
         {"t":"gold","op":"add","val":60},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[3] ×2 and \\gold[60]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[3] ×2 and \\gold[60]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -12853,7 +12940,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     }
@@ -12993,8 +13080,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The keeper's log, thirty years of it.\nThe last page is in a hurry:"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"It has gone to the top. It is drinking the lamp.\"\n\"FIRE makes it flinch. Holy light does too.\"\n\"If you are reading this: rest first. Then climb.\""}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The keeper's log, thirty years of it.\nThe last page is in a hurry:","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"It has gone to the top. It is drinking the lamp.\"\n\"FIRE makes it flinch. Holy light does too.\"\n\"If you are reading this: rest first. Then climb.\"","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -13028,7 +13115,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"Tea? The kettle has been busy all week.\nThe whole coast wants to see the lamp."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"Tea? The kettle has been busy all week.\nThe whole coast wants to see the lamp.","voice":"talk_old","voicePitch":120}
        ]
       }
      ]
@@ -13049,7 +13136,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Neatly made. The blanket has little boats on it."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Neatly made. The blanket has little boats on it.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -13072,7 +13159,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":2,"op":"add","val":2},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[2] ×2!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[2] ×2!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -13086,7 +13173,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -13223,7 +13310,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Fog, fog, and more fog."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Fog, fog, and more fog.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -13247,8 +13334,8 @@
         {"t":"music","theme":"none"},
         {"t":"shake","power":5,"speed":6,"duration":40,"wait":true},
         {"t":"se","name":"dark"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"The Gloom","text":"Another little light...\nHow \\c[3]delicious\\c[0]."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"That is a LOT of teeth."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"The Gloom","text":"Another little light...\nHow \\c[3]delicious\\c[0].","voice":"talk_monster","voicePitch":84,"voiceVary":30},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"That is a LOT of teeth.","voicePitch":128,"voiceVary":18},
         {
          "t": "battle",
          "troopId": 16,
@@ -13257,11 +13344,11 @@
          "onWin": [
           {"t":"se","name":"holy"},
           {"t":"flash","color":"#ffffff","opacity":0.9,"duration":60,"wait":true},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"The Gloom","text":"Too... bright..."},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"The Gloom","text":"Too... bright...","voice":"talk_monster","voicePitch":84,"voiceVary":30},
           {"t":"switch","id":5,"val":true},
           {"t":"questSetObj","questId":1,"objIndex":2,"value":1},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Gloom tears apart like mist\nand pours away over the railing, into the sea."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The lamp! Quick, while it's gone!"}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Gloom tears apart like mist\nand pours away over the railing, into the sea.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The lamp! Quick, while it's gone!","voicePitch":128,"voiceVary":18}
          ]
         }
        ]
@@ -13296,7 +13383,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Gloom is wrapped around the empty lamp.\nYou can't reach it."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Gloom is wrapped around the empty lamp.\nYou can't reach it.","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
@@ -13309,11 +13398,11 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The great lamp is empty and cold."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The great lamp is empty and cold.","voice":"talk_type","voiceVary":6},
         {"t":"item","kind":"item","id":9,"op":"sub","val":1},
         {"t":"se","name":"magic"},
         {"t":"wait","frames":30},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"It fits! Ready? Together. One, two..."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"It fits! Ready? Together. One, two...","voicePitch":128,"voiceVary":18},
         {"t":"music","theme":"none"},
         {"t":"se","name":"holy"},
         {"t":"flash","color":"#fff6c8","opacity":0.9,"duration":90,"wait":true},
@@ -13468,13 +13557,13 @@
         {"t":"access","kind":"menu","enabled":false},
         {"t":"wait","frames":50},
         {"t":"se","name":"magic"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"It works. Look how far it reaches!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"It works. Look how far it reaches!","voicePitch":128,"voiceVary":18},
         {"t":"move","target":"player","steps":["down","down"],"wait":true},
         {"t":"wait","frames":20},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"And there's the sun. Right on time."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"And there's the sun. Right on time.","voicePitch":128,"voiceVary":18},
         {"t":"balloon","target":"player","balloonId":4,"wait":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Down on the beach, tiny people are waving."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Come on. A hundred and twelve steps.\nLast one down makes breakfast!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Down on the beach, tiny people are waving.","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Come on. A hundred and twelve steps.\nLast one down makes breakfast!","voicePitch":128,"voiceVary":18},
         {"t":"access","kind":"menu","enabled":true},
         {"t":"selfsw","key":"A","val":true},
         {"t":"se","name":"stairs"},
@@ -13523,7 +13612,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Whispering Crystal hums in its cradle,\nwarm and steady."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Whispering Crystal hums in its cradle,\nwarm and steady.","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -13543,7 +13634,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Far to the east, white water turns in circles.\nBeyond it, islands. Lots of islands."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Far to the east, white water turns in circles.\nBeyond it, islands. Lots of islands.","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
@@ -13555,7 +13648,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The sea lies flat and blue, all the way out.\nYou can count the islands now."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The sea lies flat and blue, all the way out.\nYou can count the islands now.","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     }
@@ -13710,7 +13805,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Meridian Village"}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Meridian Village","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -13750,7 +13845,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"DRIFTWOOD HARBOUR\nEast: Bellhaven\nFar east: here be whirlpools"}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"DRIFTWOOD HARBOUR\nEast: Bellhaven\nFar east: here be whirlpools","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -13791,7 +13888,10 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The gull looks at you.\nIt looks at your lunch."}]
+       "commands": [
+        {"t":"se","name":"chirp"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The gull looks at you.\nIt looks at your lunch.","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -13812,8 +13912,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nIt is caught on the rocks, shining like a coin."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Pretty! I wonder what it's for?"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nIt is caught on the rocks, shining like a coin.","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Pretty! I wonder what it's for?","voicePitch":128,"voiceVary":18}
        ]
       },
       {
@@ -13827,13 +13927,13 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nIt is caught on the rocks, shining like a coin."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nIt is caught on the rocks, shining like a coin.","voice":"talk_type","voiceVary":6},
         {"t":"se","name":"coin"},
         {"t":"item","kind":"item","id":10,"op":"add","val":1},
         {"t":"var","id":4,"op":"add","val":1},
         {"t":"questAdvanceObj","questId":5,"objIndex":1,"amount":1},
         {"t":"selfsw","key":"A","val":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\c[2]\\item[10]\\c[0]! (\\v[4] of 3)"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\c[2]\\item[10]\\c[0]! (\\v[4] of 3)","voice":"talk_type","voiceVary":6}
        ]
       },
       {
@@ -13869,7 +13969,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":2,"op":"add","val":3},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[2] ×3!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[2] ×3!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -13883,7 +13983,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -13939,7 +14039,7 @@
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":11,"op":"add","val":1},
         {"t":"gold","op":"add","val":150},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[11] and \\gold[150]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[11] and \\gold[150]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -13953,7 +14053,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -13993,7 +14093,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"ECHO GROTTO\n(Echo Grotto) (echo grotto)"}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"ECHO GROTTO\n(Echo Grotto) (echo grotto)","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -14020,12 +14120,12 @@
          "t": "if",
          "cond": {"kind":"switch","id":12,"val":true},
          "then": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world.","voicePitch":128,"voiceVary":18}
          ],
          "else": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof.","voicePitch":128,"voiceVary":18}
          ]
         }
        ]
@@ -14067,12 +14167,12 @@
          "t": "if",
          "cond": {"kind":"switch","id":12,"val":true},
          "then": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world.","voicePitch":128,"voiceVary":18}
          ],
          "else": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof.","voicePitch":128,"voiceVary":18}
          ]
         }
        ]
@@ -14114,12 +14214,12 @@
          "t": "if",
          "cond": {"kind":"switch","id":12,"val":true},
          "then": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world.","voicePitch":128,"voiceVary":18}
          ],
          "else": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof.","voicePitch":128,"voiceVary":18}
          ]
         }
        ]
@@ -14161,12 +14261,12 @@
          "t": "if",
          "cond": {"kind":"switch","id":12,"val":true},
          "then": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world.","voicePitch":128,"voiceVary":18}
          ],
          "else": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof.","voicePitch":128,"voiceVary":18}
          ]
         }
        ]
@@ -14208,12 +14308,12 @@
          "t": "if",
          "cond": {"kind":"switch","id":12,"val":true},
          "then": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world.","voicePitch":128,"voiceVary":18}
          ],
          "else": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof.","voicePitch":128,"voiceVary":18}
          ]
         }
        ]
@@ -14255,12 +14355,12 @@
          "t": "if",
          "cond": {"kind":"switch","id":12,"val":true},
          "then": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world.","voicePitch":128,"voiceVary":18}
          ],
          "else": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof.","voicePitch":128,"voiceVary":18}
          ]
         }
        ]
@@ -14302,12 +14402,12 @@
          "t": "if",
          "cond": {"kind":"switch","id":12,"val":true},
          "then": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world.","voicePitch":128,"voiceVary":18}
          ],
          "else": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof.","voicePitch":128,"voiceVary":18}
          ]
         }
        ]
@@ -14349,12 +14449,12 @@
          "t": "if",
          "cond": {"kind":"switch","id":12,"val":true},
          "then": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world.","voicePitch":128,"voiceVary":18}
          ],
          "else": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof.","voicePitch":128,"voiceVary":18}
          ]
         }
        ]
@@ -14396,12 +14496,12 @@
          "t": "if",
          "cond": {"kind":"switch","id":12,"val":true},
          "then": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world.","voicePitch":128,"voiceVary":18}
          ],
          "else": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof.","voicePitch":128,"voiceVary":18}
          ]
         }
        ]
@@ -14443,12 +14543,12 @@
          "t": "if",
          "cond": {"kind":"switch","id":12,"val":true},
          "then": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world.","voicePitch":128,"voiceVary":18}
          ],
          "else": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof.","voicePitch":128,"voiceVary":18}
          ]
         }
        ]
@@ -14490,12 +14590,12 @@
          "t": "if",
          "cond": {"kind":"switch","id":12,"val":true},
          "then": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world.","voicePitch":128,"voiceVary":18}
          ],
          "else": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof.","voicePitch":128,"voiceVary":18}
          ]
         }
        ]
@@ -14537,12 +14637,12 @@
          "t": "if",
          "cond": {"kind":"switch","id":12,"val":true},
          "then": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water pulls the Minnow round and round.\nYou will never get through while it spins.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"The Tide Bell first. Then the rest of the world.","voicePitch":128,"voiceVary":18}
          ],
          "else": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A whirlpool! The Minnow spins right round\nand is thrown back the way she came.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Not that way! Let's ask in \\c[2]Bellhaven\\c[0].\nIt's the island with the golden roof.","voicePitch":128,"voiceVary":18}
          ]
         }
        ]
@@ -14707,8 +14807,8 @@
        "pose": 1,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fenn","text":"Ahoy! Caught nothing but wet socks today."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fenn","text":"Some islands have chests on them.\nSteer right up to the sand and go ashore."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fenn","text":"Ahoy! Caught nothing but wet socks today.","voicePitch":90},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fenn","text":"Some islands have chests on them.\nSteer right up to the sand and go ashore.","voicePitch":90}
        ]
       },
       {
@@ -14722,7 +14822,7 @@
        "through": false,
        "pose": 1,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fenn","text":"Flat as a pond! Even the socks have gone."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fenn","text":"Flat as a pond! Even the socks have gone.","voicePitch":90}]
       }
      ]
     },
@@ -14763,7 +14863,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Something very large looks up at you\nwith one very large eye."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Something very large looks up at you\nwith one very large eye.","voice":"talk_type","voiceVary":6},
         {
          "t": "choices",
          "options": ["Say hello","Back away slowly"],
@@ -14771,7 +14871,7 @@
           [
            {"t":"se","name":"roar"},
            {"t":"shake","power":5,"speed":6,"duration":40,"wait":true},
-           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Slip","text":"I don't think it speaks boat!"},
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Slip","text":"I don't think it speaks boat!","voicePitch":106},
            {
             "t": "battle",
             "troopId": 31,
@@ -14779,7 +14879,7 @@
             "lose": false,
             "onWin": [
              {"t":"selfsw","key":"A","val":true},
-             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Old Inky gives you a long look,\nblows one bubble, and sinks out of sight."}
+             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Old Inky gives you a long look,\nblows one bubble, and sinks out of sight.","voice":"talk_type","voiceVary":6}
             ]
            }
           ],
@@ -14823,7 +14923,7 @@
         {"t":"item","kind":"weapon","id":12,"op":"add","val":1},
         {"t":"item","kind":"armor","id":11,"op":"add","val":1},
         {"t":"item","kind":"item","id":8,"op":"add","val":2},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[12], \\armor[11] and \\item[8] ×2!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[12], \\armor[11] and \\item[8] ×2!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -14837,7 +14937,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -14858,8 +14958,8 @@
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A door of blue ice, with no handle.\nBehind it, something enormous is snoring."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Let's not. Not today, anyway."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A door of blue ice, with no handle.\nBehind it, something enormous is snoring.","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Let's not. Not today, anyway.","voicePitch":128,"voiceVary":18}
        ]
       }
      ]
@@ -14881,8 +14981,8 @@
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rock is far too hot to climb.\nA sign says: \"COME BACK IN CHAPTER THREE\"."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Who writes these signs?"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rock is far too hot to climb.\nA sign says: \"COME BACK IN CHAPTER THREE\".","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Who writes these signs?","voicePitch":128,"voiceVary":18}
        ]
       }
      ]
@@ -15330,7 +15430,7 @@
        "pose": 1,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A bell as big as a cottage.\nThere is nothing inside to strike it with,\nand its rope has rotted through."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A bell as big as a cottage.\nThere is nothing inside to strike it with,\nand its rope has rotted through.","voice":"talk_type","voiceVary":6}
        ]
       },
       {
@@ -15345,7 +15445,7 @@
        "pose": 1,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The new rope gleams like honey."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The new rope gleams like honey.","voice":"talk_type","voiceVary":6},
         {
          "t": "choices",
          "options": ["Ring the Tide Bell","Not yet"],
@@ -15368,14 +15468,14 @@
            {"t":"switch","id":17,"val":true},
            {"t":"se","name":"splash"},
            {"t":"wait","frames":80},
-           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"One by one, the whirlpools slow down,\nand stop, and are only water."},
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"One by one, the whirlpools slow down,\nand stop, and are only water.","voice":"talk_type","voiceVary":6},
            {"t":"scrollMap","dir":"right","distance":16,"speed":5,"wait":true},
            {"t":"music","theme":"ost:the-promise-we-kept"},
-           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"Oh, listen to it! Listen to it!"},
-           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"We should do this for a living."},
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"Oh, listen to it! Listen to it!","voice":"talk_deep","voicePitch":128},
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"We should do this for a living.","voicePitch":128,"voiceVary":18},
            {"t":"questComplete","questId":5},
            {"t":"scrollText","speed":2,"text":"ATLAS QUEST\nThe Silent Bell\n\n\nThat evening Bellhaven had soup, songs,\nand a very long argument about\nwho had pulled the rope the hardest.\n\nOld Barnacle came to listen.\nHe stayed until the last note.\n\n\nMade with RPGAtlas,\nusing only art, music and 3D pieces\nthat come with it.\n\nOpen this game in the editor\nto see how every part works.\nThen make your own.\n\n\nEND OF CHAPTER TWO\n\nThe sea is open now.\nGo and see what's out there!"},
-           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The whirlpools in the reef are gone.\nYou can sail the whole \\c[2]Lantern Sea\\c[0]!"},
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The whirlpools in the reef are gone.\nYou can sail the whole \\c[2]Lantern Sea\\c[0]!","voice":"talk_type","voiceVary":6},
            {"t":"access","kind":"menu","enabled":true},
            {"t":"music","theme":"ost:lanterns-on-market-street"},
            {"t":"save"}
@@ -15398,7 +15498,7 @@
        "commands": [
         {"t":"se","name":"bell"},
         {"t":"wait","frames":40},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The note rolls out over the quiet sea."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The note rolls out over the quiet sea.","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -15439,7 +15539,10 @@
        "priority": "below",
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"se","name":"knock"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Somebody inside is snoring in time\nwith the waves."}]
+       "commands": [
+        {"t":"se","name":"knock"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Somebody inside is snoring in time\nwith the waves.","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -15459,7 +15562,10 @@
        "priority": "below",
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"se","name":"knock"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A note says: \"At the beach. Obviously.\""}]
+       "commands": [
+        {"t":"se","name":"knock"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A note says: \"At the beach. Obviously.\"","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -15479,7 +15585,10 @@
        "priority": "below",
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"se","name":"knock"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"If that's the bell, it's three days late!\""}]
+       "commands": [
+        {"t":"se","name":"knock"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"If that's the bell, it's three days late!\"","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -15501,7 +15610,7 @@
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"wait","frames":20},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Bellhaven! It's... very quiet.\nShouldn't there be a bell?"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Bellhaven! It's... very quiet.\nShouldn't there be a bell?","voicePitch":128,"voiceVary":18},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -15536,12 +15645,12 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"Visitors! By boat! Through THAT sea!\nI'm Marnie. I keep the Tide Bell."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"It has kept these waters calm for longer\nthan anyone can count. Then, three nights ago,\na great wave came right up the hill."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"It rotted the rope and carried off the bell's\ntongue, the part that swings and goes \\c[2]BONG\\c[0]."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"Visitors! By boat! Through THAT sea!\nI'm Marnie. I keep the Tide Bell.","voice":"talk_deep","voicePitch":128},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"It has kept these waters calm for longer\nthan anyone can count. Then, three nights ago,\na great wave came right up the hill.","voice":"talk_deep","voicePitch":128},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"It rotted the rope and carried off the bell's\ntongue, the part that swings and goes \\c[2]BONG\\c[0].","voice":"talk_deep","voicePitch":128},
         {"t":"balloon","target":"this","balloonId":7,"wait":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"I can weave a new rope from \\c[2]sea silk\\c[0], if you\nfind me three bundles. It washes up on beaches\nand rocks. Look for something \\c[2]sparkling\\c[0]."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"And the tongue... young Slip says they saw who\ntook it. Slip is by the well. Ask nicely."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"I can weave a new rope from \\c[2]sea silk\\c[0], if you\nfind me three bundles. It washes up on beaches\nand rocks. Look for something \\c[2]sparkling\\c[0].","voice":"talk_deep","voicePitch":128},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"And the tongue... young Slip says they saw who\ntook it. Slip is by the well. Ask nicely.","voice":"talk_deep","voicePitch":128},
         {"t":"switch","id":12,"val":true},
         {"t":"questSetObj","questId":5,"objIndex":0,"value":1}
        ]
@@ -15565,7 +15674,7 @@
            "t": "if",
            "cond": {"kind":"switch","id":15,"val":true},
            "then": [
-            {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"The silk AND the tongue! Stand back.\nI have been waiting three days to do this."},
+            {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"The silk AND the tongue! Stand back.\nI have been waiting three days to do this.","voice":"talk_deep","voicePitch":128},
             {"t":"item","kind":"item","id":10,"op":"sub","val":3},
             {"t":"item","kind":"item","id":11,"op":"sub","val":1},
             {"t":"tint","tone":[-255,-255,-255,0],"frames":30,"wait":true},
@@ -15577,10 +15686,10 @@
             {"t":"wait","frames":30},
             {"t":"tint","tone":[0,0,0,0],"frames":30,"wait":true},
             {"t":"switch","id":16,"val":true},
-            {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"There. The best rope I ever made.\nYou brought it all home, so \\c[2]you\\c[0] ring it.\nUp the steps, and pull hard!"}
+            {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"There. The best rope I ever made.\nYou brought it all home, so \\c[2]you\\c[0] ring it.\nUp the steps, and pull hard!","voice":"talk_deep","voicePitch":128}
            ],
            "else": [
-            {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"Three bundles! I'll start weaving at once.\nNow it only needs its tongue.\nEcho Grotto is on the island to the south-east."}
+            {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"Three bundles! I'll start weaving at once.\nNow it only needs its tongue.\nEcho Grotto is on the island to the south-east.","voice":"talk_deep","voicePitch":128}
            ]
           }
          ],
@@ -15588,10 +15697,12 @@
           {
            "t": "if",
            "cond": {"kind":"switch","id":15,"val":true},
-           "then": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"You found the tongue! Oh, it's hardly dented!\nAll we need now is the silk."}],
+           "then": [
+            {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"You found the tongue! Oh, it's hardly dented!\nAll we need now is the silk.","voice":"talk_deep","voicePitch":128}
+           ],
            "else": []
           },
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"You have \\v[4] of 3 bundles of sea silk.\nTry the lookout, the south beach,\nand \\c[2]Gull Rock\\c[0], the little island to the north."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"You have \\v[4] of 3 bundles of sea silk.\nTry the lookout, the south beach,\nand \\c[2]Gull Rock\\c[0], the little island to the north.","voice":"talk_deep","voicePitch":128}
          ]
         }
        ]
@@ -15606,7 +15717,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"Go on. Up the steps. You should be the one\nto ring it."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"Go on. Up the steps. You should be the one\nto ring it.","voice":"talk_deep","voicePitch":128}
+       ]
       },
       {
        "name": "",
@@ -15618,7 +15731,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"Listen to that. Nothing but little waves.\nSail anywhere you like, friends."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"Listen to that. Nothing but little waves.\nSail anywhere you like, friends.","voice":"talk_deep","voicePitch":128}
+       ]
       }
      ]
     },
@@ -15638,7 +15753,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Slip","text":"Didn't do it. Wasn't there.\nWhat are we talking about?"}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Slip","text":"Didn't do it. Wasn't there.\nWhat are we talking about?","voicePitch":106}]
       },
       {
        "name": "",
@@ -15651,8 +15766,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Slip","text":"The bell's tongue? I saw it all! A \\c[2]giant turtle\\c[0]\nwith barnacles like dinner plates.\nPicked it up and swam off, \\c[2]south-east\\c[0]."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Slip","text":"Into Echo Grotto. I'd have chased it,\nbut I'm one person and it's a small boat's worth\nof turtle."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Slip","text":"The bell's tongue? I saw it all! A \\c[2]giant turtle\\c[0]\nwith barnacles like dinner plates.\nPicked it up and swam off, \\c[2]south-east\\c[0].","voicePitch":106},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Slip","text":"Into Echo Grotto. I'd have chased it,\nbut I'm one person and it's a small boat's worth\nof turtle.","voicePitch":106},
         {
          "t": "choices",
          "options": ["Come with us, Slip!","Thanks for the tip"],
@@ -15660,10 +15775,10 @@
           [
            {"t":"party","op":"add","actorId":4},
            {"t":"se","name":"levelup"},
-           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Slip joined the party!\nSlip is quick, and hits twice as hard on a good day."},
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Slip joined the party!\nSlip is quick, and hits twice as hard on a good day.","voice":"talk_type","voiceVary":6},
            {"t":"selfsw","key":"A","val":true}
           ],
-          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Slip","text":"I'll be here. Not stealing anything."}]
+          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Slip","text":"I'll be here. Not stealing anything.","voicePitch":106}]
          ]
         }
        ]
@@ -15699,7 +15814,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Coral","text":"Everything here fell off a ship.\nI didn't push it. Much."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Coral","text":"Everything here fell off a ship.\nI didn't push it. Much.","voicePitch":124},
         {
          "t": "shop",
          "goods": [
@@ -15736,7 +15851,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hake","text":"Fresh fish! Well. Friday's fish.\nNobody has been out since the sea went mad."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hake","text":"Fresh fish! Well. Friday's fish.\nNobody has been out since the sea went mad.","voicePitch":110}
+       ]
       },
       {
        "name": "",
@@ -15748,7 +15865,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hake","text":"Fresh fish! REALLY fresh! Look, it's blinking!"}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hake","text":"Fresh fish! REALLY fresh! Look, it's blinking!","voicePitch":110}]
       }
      ]
     },
@@ -15769,13 +15886,13 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Kell","text":"\\c[2]Jellyfish\\c[0], right where we haul the boats in!\nThree of the wobbly things. I've been stung\nin places I can't mention."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Kell","text":"\\c[2]Jellyfish\\c[0], right where we haul the boats in!\nThree of the wobbly things. I've been stung\nin places I can't mention.","voicePitch":84},
         {
          "t": "choices",
          "options": ["We'll clear them out","Ouch. Good luck"],
          "branches": [
-          [{"t":"questStart","questId":6},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Kell","text":"You're a hero. Mind your ankles."}],
-          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Kell","text":"I'll just stand here, then. On tiptoe."}]
+          [{"t":"questStart","questId":6},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Kell","text":"You're a hero. Mind your ankles.","voicePitch":84}],
+          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Kell","text":"I'll just stand here, then. On tiptoe.","voicePitch":84}]
          ]
         }
        ]
@@ -15790,7 +15907,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Kell","text":"In the shallows, just south of here.\nThree of them. Fire upsets them."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Kell","text":"In the shallows, just south of here.\nThree of them. Fire upsets them.","voicePitch":84}
+       ]
       },
       {
        "name": "",
@@ -15803,7 +15922,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Kell","text":"Not a wobble left! Take this.\nI was saving it for my wedding,\nbut I'd rather have my ankles."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Kell","text":"Not a wobble left! Take this.\nI was saving it for my wedding,\nbut I'd rather have my ankles.","voicePitch":84},
         {"t":"questComplete","questId":6}
        ]
       },
@@ -15817,7 +15936,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Kell","text":"First paddle in a week. Lovely."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Kell","text":"First paddle in a week. Lovely.","voicePitch":84}]
       }
      ]
     },
@@ -15838,8 +15957,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Grandpa Finn","text":"Past the reef there's an island with a palm\nhut on it. Best coconuts in the world."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Grandpa Finn","text":"Past THAT there's ice, and fire, and Old Inky.\nYou'll want a few more levels for Old Inky."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Grandpa Finn","text":"Past the reef there's an island with a palm\nhut on it. Best coconuts in the world.","voice":"talk_old","voicePitch":80},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Grandpa Finn","text":"Past THAT there's ice, and fire, and Old Inky.\nYou'll want a few more levels for Old Inky.","voice":"talk_old","voicePitch":80}
        ]
       }
      ]
@@ -15862,8 +15981,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Dot","text":"The whirlpools make a noise like the bath\nwhen you pull out the plug."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Dot","text":"I think somebody pulled out the plug."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Dot","text":"The whirlpools make a noise like the bath\nwhen you pull out the plug.","voice":"talk_small","voicePitch":96},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Dot","text":"I think somebody pulled out the plug.","voice":"talk_small","voicePitch":96}
        ]
       },
       {
@@ -15877,7 +15996,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Dot","text":"Somebody put the plug back in!"}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Dot","text":"Somebody put the plug back in!","voice":"talk_small","voicePitch":96}]
       }
      ]
     },
@@ -15898,7 +16017,10 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The cat has opinions about the fish stall."}]
+       "commands": [
+        {"t":"se","name":"chirp"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The cat has opinions about the fish stall.","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -15919,8 +16041,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\\c[2]BELLHAVEN\\c[0]\nRing times: sunrise, noon and sunset.\n(Crossed out: \"until further notice\")"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Drowsy Gull: soup of the day is OFF.\nAsk Olly why. Bring a handkerchief."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\\c[2]BELLHAVEN\\c[0]\nRing times: sunrise, noon and sunset.\n(Crossed out: \"until further notice\")","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Drowsy Gull: soup of the day is OFF.\nAsk Olly why. Bring a handkerchief.","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -15941,7 +16063,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Out past the reef, the sea is full of\nslow white circles. There is no way through."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Out past the reef, the sea is full of\nslow white circles. There is no way through.","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
@@ -15953,7 +16077,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Blue water, all the way to the snow\non that little island in the north."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Blue water, all the way to the snow\non that little island in the north.","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -15974,8 +16100,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nThe wind has blown it all the way up here."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Pretty! I wonder what it's for?"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nThe wind has blown it all the way up here.","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Pretty! I wonder what it's for?","voicePitch":128,"voiceVary":18}
        ]
       },
       {
@@ -15989,13 +16115,13 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nThe wind has blown it all the way up here."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nThe wind has blown it all the way up here.","voice":"talk_type","voiceVary":6},
         {"t":"se","name":"coin"},
         {"t":"item","kind":"item","id":10,"op":"add","val":1},
         {"t":"var","id":4,"op":"add","val":1},
         {"t":"questAdvanceObj","questId":5,"objIndex":1,"amount":1},
         {"t":"selfsw","key":"A","val":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\c[2]\\item[10]\\c[0]! (\\v[4] of 3)"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\c[2]\\item[10]\\c[0]! (\\v[4] of 3)","voice":"talk_type","voiceVary":6}
        ]
       },
       {
@@ -16029,8 +16155,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nThe last tide left it on the sand."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Pretty! I wonder what it's for?"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nThe last tide left it on the sand.","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Pretty! I wonder what it's for?","voicePitch":128,"voiceVary":18}
        ]
       },
       {
@@ -16044,13 +16170,13 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nThe last tide left it on the sand."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nThe last tide left it on the sand.","voice":"talk_type","voiceVary":6},
         {"t":"se","name":"coin"},
         {"t":"item","kind":"item","id":10,"op":"add","val":1},
         {"t":"var","id":4,"op":"add","val":1},
         {"t":"questAdvanceObj","questId":5,"objIndex":1,"amount":1},
         {"t":"selfsw","key":"A","val":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\c[2]\\item[10]\\c[0]! (\\v[4] of 3)"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\c[2]\\item[10]\\c[0]! (\\v[4] of 3)","voice":"talk_type","voiceVary":6}
        ]
       },
       {
@@ -16185,7 +16311,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":7,"op":"add","val":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[7]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[7]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -16199,7 +16325,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -16244,7 +16370,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Welcome to BELLHAVEN\nPopulation: 14, and a turtle"}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Welcome to BELLHAVEN\nPopulation: 14, and a turtle","voice":"talk_type","voiceVary":6}]
       }
      ]
     }
@@ -16516,7 +16642,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pearl","text":"Welcome to the Drowsy Gull! Mind the gull.\nA warm bed is 10 \\g, and breakfast is free."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pearl","text":"Welcome to the Drowsy Gull! Mind the gull.\nA warm bed is 10 \\g, and breakfast is free.","voicePitch":102},
         {
          "t": "choices",
          "options": ["Stay the night (10 G)","No, thank you"],
@@ -16532,17 +16658,17 @@
              {"t":"wait","frames":50},
              {"t":"heal","full":true},
              {"t":"tint","tone":[0,0,0,0],"frames":40,"wait":true},
-             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"You slept well. HP and MP are full again!"}
+             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"You slept well. HP and MP are full again!","voice":"talk_type","voiceVary":6}
             ],
             "else": [
-             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pearl","text":"Short of coins? Then the first night is on me."},
+             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pearl","text":"Short of coins? Then the first night is on me.","voicePitch":102},
              {"t":"se","name":"sleep"},
              {"t":"heal","full":true},
-             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"HP and MP are full again!"}
+             {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"HP and MP are full again!","voice":"talk_type","voiceVary":6}
             ]
            }
           ],
-          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pearl","text":"Sleep is free on the beach, but it's sandy."}]
+          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pearl","text":"Sleep is free on the beach, but it's sandy.","voicePitch":102}]
          ]
         }
        ]
@@ -16566,13 +16692,16 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Olly","text":"Soup of the day? There IS no soup of the day!\nYou can't make moonlight chowder without a\n\\c[2]moon clam\\c[0], and they only grow in Echo Grotto."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Olly","text":"Soup of the day? There IS no soup of the day!\nYou can't make moonlight chowder without a\n\\c[2]moon clam\\c[0], and they only grow in Echo Grotto.","voice":"talk_deep","voicePitch":104},
         {
          "t": "choices",
          "options": ["We'll bring you one","We're not hungry"],
          "branches": [
-          [{"t":"questStart","questId":7},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Olly","text":"You will? Look for the west cave, where it glows."}],
-          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Olly","text":"*sniff*"}]
+          [
+           {"t":"questStart","questId":7},
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Olly","text":"You will? Look for the west cave, where it glows.","voice":"talk_deep","voicePitch":104}
+          ],
+          [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Olly","text":"*sniff*","voice":"talk_deep","voicePitch":104}]
          ]
         }
        ]
@@ -16592,14 +16721,14 @@
          "t": "if",
          "cond": {"kind":"item","itemKind":"item","id":12,"count":1,"cmp":">="},
          "then": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Olly","text":"A MOON CLAM! Look at it GLOW!\nSit! Sit! Everyone gets a bowl!"},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Olly","text":"A MOON CLAM! Look at it GLOW!\nSit! Sit! Everyone gets a bowl!","voice":"talk_deep","voicePitch":104},
           {"t":"se","name":"water"},
           {"t":"heal","full":true},
           {"t":"questComplete","questId":7},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"It tastes like the sea on a summer night.\nHP and MP are full again!"}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"It tastes like the sea on a summer night.\nHP and MP are full again!","voice":"talk_type","voiceVary":6}
          ],
          "else": [
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Olly","text":"Moon clams glow blue. West side of the grotto.\nThe tide wheel decides which way you can go."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Olly","text":"Moon clams glow blue. West side of the grotto.\nThe tide wheel decides which way you can go.","voice":"talk_deep","voicePitch":104}
          ]
         }
        ]
@@ -16615,9 +16744,9 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Olly","text":"Soup of the day is ON! Tell EVERYONE!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Olly","text":"Soup of the day is ON! Tell EVERYONE!","voice":"talk_deep","voicePitch":104},
         {"t":"heal","full":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A bowl on the house. HP and MP are full!"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A bowl on the house. HP and MP are full!","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -16638,7 +16767,10 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The gull is, in fact, drowsy."}]
+       "commands": [
+        {"t":"se","name":"chirp"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The gull is, in fact, drowsy.","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -16659,8 +16791,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Salt","text":"That turtle's no thief. Old Barnacle has lived\nin the grotto since before the bell was cast."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Salt","text":"Something's got into him. Something \\c[2]dark\\c[0].\nCame washing in on the tide, the very morning\nyour lighthouse lit up again."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Salt","text":"That turtle's no thief. Old Barnacle has lived\nin the grotto since before the bell was cast.","voice":"talk_old","voicePitch":70},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Salt","text":"Something's got into him. Something \\c[2]dark\\c[0].\nCame washing in on the tide, the very morning\nyour lighthouse lit up again.","voice":"talk_old","voicePitch":70}
        ]
       }
      ]
@@ -16788,7 +16920,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A great bronze wheel. The water listens to it."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A great bronze wheel. The water listens to it.","voice":"talk_type","voiceVary":6},
         {
          "t": "choices",
          "options": ["Turn it","Leave it"],
@@ -16798,7 +16930,7 @@
            {"t":"shake","power":3,"speed":6,"duration":40,"wait":true},
            {"t":"se","name":"water"},
            {"t":"switch","id":13,"val":true},
-           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The tide swings round with a roar.\nThe \\c[2]west\\c[0] passage is calm. The east is not!"}
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The tide swings round with a roar.\nThe \\c[2]west\\c[0] passage is calm. The east is not!","voice":"talk_type","voiceVary":6}
           ],
           []
          ]
@@ -16816,7 +16948,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A great bronze wheel. The water listens to it."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A great bronze wheel. The water listens to it.","voice":"talk_type","voiceVary":6},
         {
          "t": "choices",
          "options": ["Turn it back","Leave it"],
@@ -16826,7 +16958,7 @@
            {"t":"shake","power":3,"speed":6,"duration":40,"wait":true},
            {"t":"se","name":"water"},
            {"t":"switch","id":13,"val":false},
-           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The tide swings round with a roar.\nThe \\c[2]east\\c[0] passage is calm. The west is not!"}
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The tide swings round with a roar.\nThe \\c[2]east\\c[0] passage is calm. The west is not!","voice":"talk_type","voiceVary":6}
           ],
           []
          ]
@@ -16851,7 +16983,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water spins so hard that you can't cross.\nSomething in this hall must control it."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water spins so hard that you can't cross.\nSomething in this hall must control it.","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
@@ -16895,7 +17029,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water spins so hard that you can't cross.\nSomething in this hall must control it."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water spins so hard that you can't cross.\nSomething in this hall must control it.","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -16915,7 +17051,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water spins so hard that you can't cross.\nSomething in this hall must control it."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water spins so hard that you can't cross.\nSomething in this hall must control it.","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
@@ -16959,7 +17097,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water spins so hard that you can't cross.\nSomething in this hall must control it."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water spins so hard that you can't cross.\nSomething in this hall must control it.","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -16979,7 +17119,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Scratched into the rock:\n\"EAST tide opens the gate.\"\n\"WEST tide feeds the cook.\""}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Scratched into the rock:\n\"EAST tide opens the gate.\"\n\"WEST tide feeds the cook.\"","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -17001,24 +17143,27 @@
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"lever"},
-        {"t":"wait","frames":20},
+        {"t":"selfsw","key":"A","val":true},
+        {"t":"wait","frames":24},
         {"t":"shake","power":4,"speed":6,"duration":40,"wait":true},
         {"t":"se","name":"rumble"},
         {"t":"switch","id":14,"val":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Behind you, something heavy grinds open.\nThe way north is clear!"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Behind you, something heavy grinds open.\nThe way north is clear!","voice":"talk_type","voiceVary":6}
        ]
       },
       {
        "name": "",
-       "cond": {"switchId":14,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"A","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
        "charset": "lever",
-       "dir": 1,
+       "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
        "priority": "same",
        "through": false,
+       "play": "open",
+       "playTicks": 24,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"It won't move again. It doesn't need to."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"It won't move again. It doesn't need to.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -17038,17 +17183,21 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A gate of spinning water. You can see yourself in it,\nlooking puzzled."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A gate of spinning water. You can see yourself in it,\nlooking puzzled.","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
        "cond": {"switchId":14,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
+       "charset": "portal",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
-       "priority": "below",
+       "priority": "same",
        "through": true,
+       "play": "fade",
+       "playTicks": 90,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
@@ -17070,17 +17219,21 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A gate of spinning water. You can see yourself in it,\nlooking puzzled."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A gate of spinning water. You can see yourself in it,\nlooking puzzled.","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
        "cond": {"switchId":14,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
+       "charset": "portal",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
-       "priority": "below",
+       "priority": "same",
        "through": true,
+       "play": "fade",
+       "playTicks": 90,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
@@ -17171,7 +17324,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"armor","id":9,"op":"add","val":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\armor[9]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\armor[9]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -17185,7 +17338,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -17206,10 +17359,10 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A clam the size of a hat, glowing softly blue."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A clam the size of a hat, glowing softly blue.","voice":"talk_type","voiceVary":6},
         {"t":"se","name":"coin"},
         {"t":"item","kind":"item","id":12,"op":"add","val":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found a \\c[2]\\item[12]\\c[0]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found a \\c[2]\\item[12]\\c[0]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -17279,7 +17432,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":10,"op":"add","val":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[10]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[10]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -17293,7 +17446,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -17316,7 +17469,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":7,"op":"add","val":2},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[7] ×2!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[7] ×2!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -17330,7 +17483,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -17444,7 +17597,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":2,"op":"add","val":3},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[2] ×3!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[2] ×3!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -17458,7 +17611,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -17482,10 +17635,10 @@
         {"t":"music","theme":"none"},
         {"t":"shake","power":5,"speed":6,"duration":50,"wait":true},
         {"t":"se","name":"rumble"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"NO... MORE... BELLS..."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"The dark one says... be quiet.\nBe quiet, and let the sea spin..."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Look at the shadow on his shell!\nThat's a piece of the \\c[2]Gloom\\c[0]!"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"He isn't bad. He's got something horrible\nstuck to him. Let's knock it off!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"NO... MORE... BELLS...","voice":"talk_bubble","voicePitch":58,"voiceVary":24},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"The dark one says... be quiet.\nBe quiet, and let the sea spin...","voice":"talk_bubble","voicePitch":58,"voiceVary":24},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Look at the shadow on his shell!\nThat's a piece of the \\c[2]Gloom\\c[0]!","voicePitch":128,"voiceVary":18},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"He isn't bad. He's got something horrible\nstuck to him. Let's knock it off!","voicePitch":128,"voiceVary":18},
         {
          "t": "battle",
          "troopId": 30,
@@ -17494,15 +17647,15 @@
          "onWin": [
           {"t":"se","name":"holy"},
           {"t":"flash","color":"#ffffff","opacity":0.9,"duration":50,"wait":true},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The scrap of shadow peels away, hisses,\nand pops like a bubble."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"...Oh. Oh dear. What have I been doing?"},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"I liked that bell. I have listened to it\nfor four hundred years."},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"Here, little lights. Take its tongue home.\nAnd tell Marnie an old fool is sorry."},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The scrap of shadow peels away, hisses,\nand pops like a bubble.","voice":"talk_type","voiceVary":6},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"...Oh. Oh dear. What have I been doing?","voice":"talk_bubble","voicePitch":58,"voiceVary":24},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"I liked that bell. I have listened to it\nfor four hundred years.","voice":"talk_bubble","voicePitch":58,"voiceVary":24},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"Here, little lights. Take its tongue home.\nAnd tell Marnie an old fool is sorry.","voice":"talk_bubble","voicePitch":58,"voiceVary":24},
           {"t":"se","name":"coin"},
           {"t":"item","kind":"item","id":11,"op":"add","val":1},
           {"t":"switch","id":15,"val":true},
           {"t":"questSetObj","questId":5,"objIndex":2,"value":1},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"You have the \\c[2]\\item[11]\\c[0]!"},
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"You have the \\c[2]\\item[11]\\c[0]!","voice":"talk_type","voiceVary":6},
           {"t":"music","theme":"ost:torches-down"}
          ]
         }
@@ -17518,7 +17671,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"So peaceful in here now.\nI shall listen for the bell."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"So peaceful in here now.\nI shall listen for the bell.","voice":"talk_bubble","voicePitch":58,"voiceVary":24}
+       ]
       },
       {
        "name": "",
@@ -17530,7 +17685,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"BONG, it went. Did you hear it?\nAhh. I slept like a stone."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"BONG, it went. Did you hear it?\nAhh. I slept like a stone.","voice":"talk_bubble","voicePitch":58,"voiceVary":24}
+       ]
       }
      ]
     },
@@ -17726,9 +17883,9 @@
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A sign: \"GONE SWIMMING. COCONUTS ON SHELF.\""},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A sign: \"GONE SWIMMING. COCONUTS ON SHELF.\"","voice":"talk_type","voiceVary":6},
         {"t":"heal","full":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"You help yourself to one.\nHP and MP are full again!"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"You help yourself to one.\nHP and MP are full again!","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -17750,8 +17907,8 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Poppy","text":"Before you ask: I have a cousin with a boat."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Poppy","text":"Best goods for the best sailors!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Poppy","text":"Before you ask: I have a cousin with a boat.","voicePitch":134},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Poppy","text":"Best goods for the best sailors!","voicePitch":134},
         {
          "t": "shop",
          "goods": [
@@ -17792,9 +17949,9 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Barnaby","text":"Don't rescue me! I've only just got comfortable."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Barnaby","text":"North of here it snows. South of here it smokes.\nThose are stories for another day."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Barnaby","text":"But the reef ring to the south-east? \\c[2]Old Inky\\c[0]\nsits on a treasure there. Be strong, bring potions,\nand bring somebody who likes thunder."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Barnaby","text":"Don't rescue me! I've only just got comfortable.","voicePitch":80},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Barnaby","text":"North of here it snows. South of here it smokes.\nThose are stories for another day.","voicePitch":80},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Barnaby","text":"But the reef ring to the south-east? \\c[2]Old Inky\\c[0]\nsits on a treasure there. Be strong, bring potions,\nand bring somebody who likes thunder.","voicePitch":80}
        ]
       }
      ]
@@ -17815,7 +17972,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Lani","text":"The reef serpents used to be shy.\nGo round them if you can!"}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Lani","text":"The reef serpents used to be shy.\nGo round them if you can!","voicePitch":130}]
       }
      ]
     },
@@ -17838,7 +17995,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":4,"op":"add","val":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[4]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[4]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -17852,7 +18009,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -17875,7 +18032,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"gold","op":"add","val":300},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\gold[300]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\gold[300]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -17889,7 +18046,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },

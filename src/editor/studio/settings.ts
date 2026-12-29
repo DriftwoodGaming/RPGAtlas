@@ -23,6 +23,7 @@ import {
   quickBoss, quickChest, quickDoor, quickGift, quickHealingCrystal, quickInnkeeper, quickLockedDoor, quickMapEnemy, quickMonster, quickQuestGiver,
   quickSavePoint, quickShopkeeper, quickSign, quickTransfer, quickVillager,
 } from "../event-editor/quick-events";
+import { quickGate, quickSwitch } from "../event-editor/quick-switch";
 import { renderObjectsPanel } from "../advanced/adv-objects";
 import { renderLayerProps } from "../advanced/adv-layers";
 import { advState } from "../advanced/adv-state";
@@ -228,7 +229,7 @@ function forLight(m: any) {
 
 // ============================ events ============================
 const QUICK: [string, (c: any) => void][] = [
-  ["Transfer", quickTransfer], ["Door", quickDoor], ["Locked Door", quickLockedDoor], ["Sign", quickSign], ["Chest", quickChest],
+  ["Transfer", quickTransfer], ["Door", quickDoor], ["Locked Door", quickLockedDoor], ["Gate", quickGate], ["Switch", quickSwitch], ["Sign", quickSign], ["Chest", quickChest],
   ["Villager", quickVillager], ["Shopkeeper", quickShopkeeper], ["Innkeeper", quickInnkeeper], ["Gift NPC", quickGift], ["Quest Giver", quickQuestGiver],
   ["Monster", quickMonster], ["Boss", quickBoss], ["Map Enemy", quickMapEnemy], ["Save Point", quickSavePoint], ["Healing Crystal", quickHealingCrystal],
 ];

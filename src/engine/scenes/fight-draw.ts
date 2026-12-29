@@ -10,6 +10,7 @@
 import { Assets } from "../../shared/deps.js";
 import { outline, reachOf, type Shape } from "../../shared/fight-shapes.js";
 import { facingOf } from "../../shared/fight-shapes.js";
+import { turnOfWeapon } from "../../shared/weapon-aim.js";
 import { clamp } from "../util.js";
 import { ctx } from "../state/engine-context.js";
 import { G } from "../state/game-state.js";
@@ -104,14 +105,16 @@ function drawStroke(g: any, ground: GroundPlacer, px: number, py: number): void 
     g.stroke();
     tip = base + (k < 0 ? -1.4 : 0);
   } else if (s) tip = base - 1.4;
-  // The weapon itself, in the hero's hand. Its picture points to the upper right.
+  // The weapon itself, in the hero's hand, turned the way it strikes.
   if (weapon && weapon.icon != null) {
     const shoots = !s, r = shoots ? 0.5 : Math.min(1, out + 0.12);
     const at = spot(ground, px + Math.cos(tip) * r, py + Math.sin(tip) * r, WAIST), more = spot(ground, px + Math.cos(tip) * (r + 0.4), py + Math.sin(tip) * (r + 0.4), WAIST);
     const size = TILE * 0.62 * at.k!;
     g.globalAlpha = 1;
     g.translate(at.x, at.y);
-    g.rotate(Math.atan2(more.y - at.y, more.x - at.x) + Math.PI / 4);
+    const { turn, flip } = turnOfWeapon(weapon, Math.atan2(more.y - at.y, more.x - at.x));
+    g.rotate(turn);
+    if (flip) g.scale(1, -1);
     g.drawImage(Assets.iconCanvas(weapon.icon), -size / 2, -size / 2, size, size);
   }
   g.restore();

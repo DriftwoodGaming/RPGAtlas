@@ -23,6 +23,7 @@ function createMessageSystem(deps) {
     getUiLayer,
     pushUI,
     removeUI,
+    voiceFor, // optional: (opts) => a function told what has just appeared, or null (text-sound.ts)
   } = deps;
 
   // Typewriter reveal speed (visible chars per 16ms tick), set from the Options menu's
@@ -183,9 +184,11 @@ function createMessageSystem(deps) {
       entry.rest.dataset.rest = entry.full.slice(n);
     }
 
+    const letters = nodes.map((entry) => (entry.icon ? " " : entry.full)).join("");
     return {
       total: count,
       controls,
+      textBetween: (from, to) => letters.slice(from, to),
       reveal(pos) {
         let remaining = pos;
         for (const entry of nodes) {
@@ -295,6 +298,9 @@ function createMessageSystem(deps) {
       let waitTick = 0;
       let btnWait = false;
       let fired = 0;
+      // The sound of the letters. Text that appears all at once, or that the player
+      // skips, makes none.
+      const talk = voiceFor && opts ? voiceFor(opts) : null;
 
       // Fire every control at or before the current position. A wait or
       // button-wait control pauses the reveal (returns true); instant toggles
@@ -318,9 +324,10 @@ function createMessageSystem(deps) {
         if (fireControls()) return; // paused on a wait / button control
         const nextIdx = fired < controls.length ? controls[fired].index : typewriter.total;
         const room = nextIdx - pos;
-        const stepSize = instant ? room : Math.min(revealStep, room);
+        const stepSize = instant ? room : Math.min(revealStep, room), was = pos;
         pos = Math.min(typewriter.total, pos + Math.max(0, stepSize));
         typewriter.reveal(pos);
+        if (talk && !instant && revealStep < 100) talk(typewriter.textBetween(was, pos));
         if (pos >= typewriter.total && fired >= controls.length) {
           typing = false;
           clearInterval(timer);

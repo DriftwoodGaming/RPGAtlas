@@ -1,6 +1,59 @@
 {
  "meta": {"engine":"rpgatlas","version":3,"builtinsSeeded":true,"animLibrary":154,"stateLibrary":128,"formatVersion":2},
- "plugins": [],
+ "plugins": [
+  {
+   "id": 1,
+   "key": "Atlas_Core",
+   "pluginId": "atlas.core",
+   "name": "Atlas_Core",
+   "version": "1.0.0",
+   "author": "RPGAtlas",
+   "description": "Shared library every other Atlas plugin builds on. Load first.",
+   "dependencies": [],
+   "on": true,
+   "builtin": true,
+   "code": "\r\n    /* Atlas_Core — shared library for RPGAtlas plugins. Load me FIRST.\r\n     * Exposes window.Atlas: a plugin registry plus common helpers (colour,\r\n     * easing, tweens, RNG) so other plugins don't each re-implement them. */\r\n    const CONFIG = {\r\n      // Palette for \\c[n] text codes (index 0 = default colour). Indices 0–9 are\r\n      // Atlas's own colours; 10–31 extend the range so \\C[n] codes imported from\r\n      // RPG Maker MZ/MV (which uses a 32-colour text palette) resolve to a sensible\r\n      // colour instead of falling back to white (Project Compass M2·B). \\c[#hex]\r\n      // always overrides the palette; out-of-range indices fall back to index 0.\r\n      palette: [\r\n        \"#ffffff\", \"#7ac8ff\", \"#ffd86a\", \"#ff8a8a\", \"#8fe0a8\", \"#c8a0ff\", \"#ff9a4a\", \"#9a9db4\", \"#20222e\", \"#3a5a9a\",\r\n        \"#ffb0a0\", \"#a0e0a0\", \"#a0c8ff\", \"#d8b0ff\", \"#ffe08a\", \"#8890a0\", \"#66d0e0\", \"#ff9ecb\", \"#7ad07a\", \"#c8b0ff\",\r\n        \"#ffd0a0\", \"#b0e8ff\", \"#ff9a9a\", \"#9ad8b0\", \"#ffe0b0\", \"#b8c0ff\", \"#ff8ad0\", \"#8ae0d0\", \"#ffcf6a\", \"#6a9ad8\",\r\n        \"#d0d4e0\", \"#5c6070\",\r\n      ],\r\n      defaultTransition: \"fade\",\r\n    };\r\n\r\n    if (window.Atlas && window.Atlas.version) {   // listed twice — just refresh refs\r\n      window.Atlas.atlas = atlas; window.Atlas.game = game;\r\n      return;\r\n    }\r\n    const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);\r\n    const Atlas = window.Atlas = {\r\n      version: \"1.0\",\r\n      atlas: atlas, game: game, config: CONFIG,\r\n      plugins: {},\r\n      state: { transition: CONFIG.defaultTransition, weather: \"none\", weatherPower: 5, map: null },\r\n      register(name, api) { this.plugins[name] = api || {}; return this.plugins[name]; },\r\n      has(name) { return !!this.plugins[name]; },\r\n      get(name) { return this.plugins[name]; },\r\n      util: {\r\n        clamp: clamp,\r\n        lerp(a, b, t) { return a + (b - a) * t; },\r\n        rand(a, b) { return a + Math.random() * (b - a); },\r\n        randInt(a, b) { return Math.floor(a + Math.random() * (b - a + 1)); },\r\n        easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; },\r\n        hexToRgb(h) {\r\n          h = String(h).replace(\"#\", \"\");\r\n          if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];\r\n          const n = parseInt(h, 16) || 0;\r\n          return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };\r\n        },\r\n        rgba(c, a) { const o = this.hexToRgb(c); return \"rgba(\" + o.r + \",\" + o.g + \",\" + o.b + \",\" + a + \")\"; },\r\n        color(i) { const p = CONFIG.palette; if (typeof i === \"string\" && i[0] === \"#\") return i; return p[(+i) | 0] || p[0]; },\r\n        // requestAnimationFrame tween over `ms`; calls step(k) for k in 0..1\r\n        tween(ms, step, done) {\r\n          return new Promise((res) => {\r\n            const t0 = performance.now();\r\n            (function frame(now) {\r\n              const k = ms <= 0 ? 1 : clamp((now - t0) / ms, 0, 1);\r\n              try { step(k); } catch (e) { console.error(e); }\r\n              if (k < 1) requestAnimationFrame(frame);\r\n              else { if (done) done(); res(); }\r\n            })(t0);\r\n          });\r\n        },\r\n      },\r\n    };\r\n    // Lets a Script event command do:  Atlas.transition = 'iris'\r\n    Object.defineProperty(Atlas, \"transition\", {\r\n      get() { return Atlas.state.transition; },\r\n      set(v) { Atlas.state.transition = v; },\r\n    });\r\n    atlas.onMapLoad((m) => { Atlas.state.map = m; });\r\n    window.Drift = Atlas; // legacy alias — Script commands from pre-rebrand projects\r\n    console.log(\"[Atlas] Core v\" + Atlas.version + \" ready\");\n"
+  },
+  {
+   "id": 2,
+   "key": "Atlas_TextCodes",
+   "pluginId": "atlas.text-codes",
+   "name": "Atlas_TextCodes",
+   "version": "1.0.0",
+   "author": "RPGAtlas",
+   "description": "Inline icons (\\i[n]), colour codes (\\c[n]) and BBCode in messages.",
+   "dependencies": ["atlas.core"],
+   "on": true,
+   "builtin": true,
+   "code": "\r\n    /* Atlas_TextCodes — rich text in Show Text / Show Choices.\r\n     *   \\i[n]      inline icon from the system icon sheet (0..63)\r\n     *   \\c[n]      colour by palette index (\\c[0] resets)\r\n     *   \\c[#f80]   colour by hex value\r\n     *   [color=#f80]..[/color]  [b]..[/b]  [i]..[/i]  [size=20]..[/size]\r\n     * Requires Atlas_Core (list it above this one). */\r\n    if (!window.Atlas) { console.warn(\"Atlas_TextCodes needs Atlas_Core enabled and listed first.\"); return; }\r\n    const Atlas = window.Atlas;\r\n\r\n    // \\c[..] changes colour until the next \\c[..]; \\c[0] / \\c[] resets.\r\n    function colorCodes(s) {\r\n      const parts = s.split(/\\\\c\\[([^\\]]*)\\]/g);\r\n      let out = parts[0], open = false;\r\n      for (let i = 1; i < parts.length; i += 2) {\r\n        const code = parts[i], text = parts[i + 1] || \"\";\r\n        if (open) { out += \"</span>\"; open = false; }\r\n        if (code !== \"\" && code !== \"0\") { out += '<span style=\"color:' + Atlas.util.color(code) + '\">'; open = true; }\r\n        out += text;\r\n      }\r\n      if (open) out += \"</span>\";\r\n      return out;\r\n    }\r\n    function iconCodes(s) {\r\n      return s.replace(/\\\\i\\[(\\d+)\\]/gi, (m, n) => atlas.Assets.iconHtml(n, \"msg-icon\"));\r\n    }\r\n    function bbcode(s) {\r\n      return s\r\n        .replace(/\\[color=([^\\]]+)\\]/gi, (m, c) => '<span style=\"color:' + (/^#?[0-9a-f]{3,8}$/i.test(c) ? (c[0] === \"#\" ? c : \"#\" + c) : c) + '\">')\r\n        .replace(/\\[\\/color\\]/gi, \"</span>\")\r\n        .replace(/\\[b\\]/gi, '<span style=\"font-weight:700\">').replace(/\\[\\/b\\]/gi, \"</span>\")\r\n        .replace(/\\[i\\]/gi, '<span style=\"font-style:italic\">').replace(/\\[\\/i\\]/gi, \"</span>\")\r\n        .replace(/\\[size=(\\d+)\\]/gi, (m, n) => '<span style=\"font-size:' + Math.max(8, Math.min(40, +n)) + 'px\">')\r\n        .replace(/\\[\\/size\\]/gi, \"</span>\");\r\n    }\r\n    // Message text arrives already HTML-escaped, so the markup above is safe.\r\n    atlas.onMessageText((s) => iconCodes(bbcode(colorCodes(s))));\r\n    Atlas.register(\"Atlas_TextCodes\", { iconCodes: iconCodes, colorCodes: colorCodes, bbcode: bbcode });\n"
+  },
+  {
+   "id": 3,
+   "key": "Atlas_Transitions",
+   "pluginId": "atlas.transitions",
+   "name": "Atlas_Transitions",
+   "version": "1.0.0",
+   "author": "RPGAtlas",
+   "description": "Transfer effects: fade, iris, curtain, slide.",
+   "dependencies": ["atlas.core"],
+   "on": true,
+   "builtin": true,
+   "code": "\r\n    /* Atlas_Transitions — transfer effects: 'fade', 'iris', 'curtain', 'slide'.\r\n     * Choose one from a Script event command:  Atlas.transition = 'iris'\r\n     * Requires Atlas_Core. */\r\n    if (!window.Atlas) { console.warn(\"Atlas_Transitions needs Atlas_Core.\"); return; }\r\n    const Atlas = window.Atlas, U = Atlas.util;\r\n    const CONFIG = { duration: 300, default: \"fade\" };\r\n    Atlas.state.transition = CONFIG.default;\r\n\r\n    const fader = atlas.fader;\r\n    function reset() { fader.style.transition = \"none\"; fader.style.clipPath = \"none\"; fader.style.transform = \"none\"; }\r\n    function done() { fader.style.transition = \"\"; fader.style.clipPath = \"none\"; fader.style.transform = \"none\"; }\r\n\r\n    const EFFECTS = {\r\n      fade: {\r\n        out(ms) { reset(); fader.style.opacity = \"0\"; return U.tween(ms, (k) => { fader.style.opacity = String(k); }); },\r\n        in(ms) { reset(); fader.style.opacity = \"1\"; return U.tween(ms, (k) => { fader.style.opacity = String(1 - k); }, done); },\r\n      },\r\n      iris: {\r\n        out(ms) { reset(); fader.style.opacity = \"1\"; return U.tween(ms, (k) => { fader.style.clipPath = \"circle(\" + (150 * k) + \"% at 50% 50%)\"; }); },\r\n        in(ms) { reset(); fader.style.opacity = \"1\"; fader.style.clipPath = \"circle(150% at 50% 50%)\"; return U.tween(ms, (k) => { fader.style.clipPath = \"circle(\" + (150 * (1 - k)) + \"% at 50% 50%)\"; }, () => { fader.style.opacity = \"0\"; done(); }); },\r\n      },\r\n      curtain: {\r\n        out(ms) { reset(); fader.style.opacity = \"1\"; fader.style.transformOrigin = \"top\"; return U.tween(ms, (k) => { fader.style.transform = \"scaleY(\" + k + \")\"; }); },\r\n        in(ms) { reset(); fader.style.opacity = \"1\"; fader.style.transformOrigin = \"bottom\"; return U.tween(ms, (k) => { fader.style.transform = \"scaleY(\" + (1 - k) + \")\"; }, () => { fader.style.opacity = \"0\"; done(); }); },\r\n      },\r\n      slide: {\r\n        out(ms) { reset(); fader.style.opacity = \"1\"; return U.tween(ms, (k) => { fader.style.transform = \"translateX(\" + (-100 + 100 * k) + \"%)\"; }); },\r\n        in(ms) { reset(); fader.style.opacity = \"1\"; return U.tween(ms, (k) => { fader.style.transform = \"translateX(\" + (100 * k) + \"%)\"; }, () => { fader.style.opacity = \"0\"; done(); }); },\r\n      },\r\n    };\r\n    atlas.setTransition({\r\n      out(ms) { return (EFFECTS[Atlas.state.transition] || EFFECTS.fade).out(ms || CONFIG.duration); },\r\n      in(ms) { return (EFFECTS[Atlas.state.transition] || EFFECTS.fade).in(ms || CONFIG.duration); },\r\n    });\r\n    Atlas.register(\"Atlas_Transitions\", { effects: EFFECTS, set(n) { Atlas.state.transition = n; } });\n"
+  },
+  {
+   "id": 4,
+   "key": "Atlas_Weather",
+   "pluginId": "atlas.weather",
+   "name": "Atlas_Weather",
+   "version": "1.0.0",
+   "author": "RPGAtlas",
+   "description": "Rain, storm, snow and fog overlays; per-map or scripted.",
+   "dependencies": ["atlas.core"],
+   "on": true,
+   "builtin": true,
+   "code": "\r\n    /* Atlas_Weather — ambient weather drawn over the map.\r\n     * Change it any time from a Script event command:\r\n     *     Atlas.weather('rain', 6)      // type, power 1..9\r\n     *     Atlas.weather('none')         // clear\r\n     * Types: 'rain', 'storm', 'snow', 'fog'. Or set per-map defaults below.\r\n     * Requires Atlas_Core. */\r\n    if (!window.Atlas) { console.warn(\"Atlas_Weather needs Atlas_Core.\"); return; }\r\n    const Atlas = window.Atlas, U = Atlas.util;\r\n    const CONFIG = {\r\n      start: \"none\",                      // weather when the game begins\r\n      power: 5,                           // default intensity 1..9\r\n      perMap: { 1: \"none\", 2: \"fog\", 3: \"none\" }, // map id -> weather on entering\r\n    };\r\n    const W = atlas.SCREEN_W, H = atlas.SCREEN_H;\r\n    let drops = [], flakes = [], fog = [], flash = 0, seeded = false;\r\n\r\n    function seed() {\r\n      drops = []; flakes = []; fog = [];\r\n      for (let i = 0; i < 170; i++) drops.push({ x: U.rand(0, W + 40), y: U.rand(0, H), v: U.rand(7, 11), len: U.rand(10, 18) });\r\n      for (let i = 0; i < 150; i++) flakes.push({ x: U.rand(0, W), y: U.rand(0, H), v: U.rand(0.5, 1.6), r: U.rand(1.2, 2.8), p: U.rand(0, 6.28) });\r\n      for (let i = 0; i < 6; i++) fog.push({ x: U.rand(0, W), y: U.rand(0, H), r: U.rand(120, 210), v: U.rand(0.1, 0.35) });\r\n      seeded = true;\r\n    }\r\n\r\n    Atlas.weather = function (type, power) {\r\n      Atlas.state.weather = type || \"none\";\r\n      if (power != null) Atlas.state.weatherPower = power;\r\n      if (!seeded) seed();\r\n    };\r\n    Atlas.state.weather = CONFIG.start;\r\n    Atlas.state.weatherPower = CONFIG.power;\r\n\r\n    atlas.onMapLoad((m) => {\r\n      if (m && CONFIG.perMap[m.id] !== undefined) Atlas.weather(CONFIG.perMap[m.id], CONFIG.power);\r\n    });\r\n\r\n    atlas.onRender((ctx, info) => {\r\n      const type = Atlas.state.weather;\r\n      if (!type || type === \"none\") return;\r\n      if (!seeded) seed();\r\n      const pw = U.clamp(Atlas.state.weatherPower || 5, 1, 9) / 5;\r\n      ctx.save();\r\n      if (type === \"rain\" || type === \"storm\") {\r\n        const n = Math.floor(drops.length * (type === \"storm\" ? 1 : 0.7) * pw);\r\n        ctx.strokeStyle = \"rgba(190,214,255,0.45)\";\r\n        ctx.lineWidth = type === \"storm\" ? 2 : 1.4;\r\n        for (let i = 0; i < n; i++) {\r\n          const d = drops[i];\r\n          ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.len * 0.4, d.y + d.len); ctx.stroke();\r\n          d.y += d.v * pw * (type === \"storm\" ? 1.4 : 1); d.x -= d.v * 0.3;\r\n          if (d.y > H) { d.y = -10; d.x = U.rand(0, W + 40); }\r\n        }\r\n        if (type === \"storm\") {\r\n          if (Math.random() < 0.006) flash = 6;\r\n          if (flash > 0) { ctx.fillStyle = \"rgba(220,230,255,\" + (flash / 12) + \")\"; ctx.fillRect(0, 0, W, H); flash--; }\r\n        }\r\n      } else if (type === \"snow\") {\r\n        const n = Math.floor(flakes.length * pw);\r\n        ctx.fillStyle = \"rgba(245,250,255,0.85)\";\r\n        for (let i = 0; i < n; i++) {\r\n          const f = flakes[i];\r\n          ctx.beginPath(); ctx.arc(f.x + Math.sin(info.t * 0.02 + f.p) * 6, f.y, f.r, 0, 6.2832); ctx.fill();\r\n          f.y += f.v * pw; if (f.y > H) { f.y = -4; f.x = U.rand(0, W); }\r\n        }\r\n      } else if (type === \"fog\") {\r\n        ctx.globalCompositeOperation = \"lighter\";\r\n        for (const c of fog) {\r\n          const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r);\r\n          g.addColorStop(0, \"rgba(150,160,180,\" + (0.10 * pw) + \")\");\r\n          g.addColorStop(1, \"rgba(150,160,180,0)\");\r\n          ctx.fillStyle = g;\r\n          ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832); ctx.fill();\r\n          c.x += c.v; if (c.x - c.r > W) c.x = -c.r;\r\n        }\r\n        ctx.globalCompositeOperation = \"source-over\";\r\n        ctx.fillStyle = \"rgba(150,160,180,\" + (0.12 * pw) + \")\";\r\n        ctx.fillRect(0, 0, W, H);\r\n      }\r\n      ctx.restore();\r\n    });\r\n\r\n    Atlas.register(\"Atlas_Weather\", { set: Atlas.weather, config: CONFIG });\n"
+  }
+ ],
  "quests": [
   {
    "id": 1,
@@ -33,9 +86,9 @@
  "dialogues": [],
  "tilesets": [{"id":1,"name":"Default","tileProps":{}}],
  "assets": {
-  "tiles": {"atlas:forest_floor.terrain":61,"atlas:meadow.terrain":62,"atlas:straw.terrain":70,"atlas:cobblestone.terrain":75,"atlas:flagstone.terrain":76,"atlas:carpet_green.terrain":88,"atlas:wall_log":93,"atlas:window_stone":94,"atlas:roof_slate":107,"atlas:roof_wood":108,"atlas:birch":125,"atlas:stump":129,"atlas:log":130,"atlas:bush_berry":131,"atlas:bush_flower":132,"atlas:fern.pass":134,"atlas:rock_moss":138,"atlas:rock_small.pass":140,"atlas:weapon_rack":157,"atlas:throne":158,"atlas:tent":175,"atlas:campfire":176,"atlas:anvil":179,"atlas:pillar_broken":181,"atlas:clover.terrain":187,"atlas:leaf_litter.terrain":190,"atlas:moss_ground.terrain":192,"atlas:lavender.terrain":197,"atlas:beach.terrain":205,"atlas:cobble_moss.terrain":244,"atlas:stone_overgrown.terrain":245,"atlas:obsidian_floor.terrain":254,"atlas:wall_cobble":279,"atlas:wall_stone_mossy":280,"atlas:wall_hedge":306,"atlas:shop_weapons":342,"atlas:cavewall_moss":355,"atlas:door_dark.pass":377,"atlas:fence_log":395,"atlas:oak":404,"atlas:maple":405,"atlas:tree_cursed":414,"atlas:pine_dark":418,"atlas:tree_hollow":425,"atlas:bush_dark":440,"atlas:tulips.pass":446,"atlas:daisies.pass":448,"atlas:poppies.pass":449,"atlas:thorns":462,"atlas:roots":463,"atlas:mushrooms_red":464,"atlas:mushrooms_glow":466,"atlas:grass_clump.pass":471,"atlas:bench_wood.pass":507,"atlas:flagpole":576,"atlas:bunting.pass":577,"atlas:crate_stack":589,"atlas:lantern_post":596,"atlas:hay_bale":606,"atlas:hay_roll":607,"atlas:pumpkin":608,"atlas:firewood":623,"atlas:coffin":626,"atlas:bone_pile":633,"atlas:skeleton":634,"atlas:brazier":636,"atlas:rubble":642,"atlas:armor_stand":657,"atlas:archery_target":659,"atlas:forge":662},
+  "tiles": {"atlas:forest_floor.terrain":61,"atlas:meadow.terrain":62,"atlas:straw.terrain":70,"atlas:cobblestone.terrain":75,"atlas:flagstone.terrain":76,"atlas:carpet_green.terrain":88,"atlas:wall_log":93,"atlas:window_stone":94,"atlas:roof_slate":107,"atlas:roof_wood":108,"atlas:birch":125,"atlas:stump":129,"atlas:log":130,"atlas:bush_berry":131,"atlas:bush_flower":132,"atlas:fern.pass":134,"atlas:rock_moss":138,"atlas:rock_small.pass":140,"atlas:weapon_rack":157,"atlas:throne":158,"atlas:tent":175,"atlas:campfire":176,"atlas:anvil":179,"atlas:pillar_broken":181,"atlas:clover.terrain":187,"atlas:leaf_litter.terrain":190,"atlas:moss_ground.terrain":192,"atlas:lavender.terrain":197,"atlas:beach.terrain":205,"atlas:cobble_moss.terrain":244,"atlas:stone_overgrown.terrain":245,"atlas:wall_cobble":279,"atlas:wall_stone_mossy":280,"atlas:wall_hedge":306,"atlas:shop_weapons":342,"atlas:cavewall_moss":355,"atlas:door_dark.pass":377,"atlas:fence_log":395,"atlas:oak":404,"atlas:maple":405,"atlas:tree_cursed":414,"atlas:pine_dark":418,"atlas:tree_hollow":425,"atlas:bush_dark":440,"atlas:tulips.pass":446,"atlas:daisies.pass":448,"atlas:poppies.pass":449,"atlas:thorns":462,"atlas:roots":463,"atlas:mushrooms_red":464,"atlas:mushrooms_glow":466,"atlas:grass_clump.pass":471,"atlas:bench_wood.pass":507,"atlas:flagpole":576,"atlas:bunting.pass":577,"atlas:crate_stack":589,"atlas:lantern_post":596,"atlas:hay_bale":606,"atlas:hay_roll":607,"atlas:pumpkin":608,"atlas:firewood":623,"atlas:coffin":626,"atlas:bone_pile":633,"atlas:skeleton":634,"atlas:brazier":636,"atlas:rubble":642,"atlas:armor_stand":657,"atlas:archery_target":659,"atlas:forge":662},
   "icons": [],
-  "charSizes": {"mon_treant":2.2,"dark_knight":1.3,"mon_clockwork":1.2}
+  "charSizes": {"sheep":1.5,"mon_treant":2.2,"dark_knight":1.3,"mon_clockwork":1.2}
  },
  "system": {
   "title": "Thornwood",
@@ -46,7 +99,7 @@
   "party": [1],
   "startGold": 100,
   "currency": "G",
-  "switches": ["Story has begun","Dummies beaten","Seed Popper beaten","Fern has joined","Bridge flames are out","Pepper has joined","Thorn Gate is open","Keep flames are out","Have the Keep Key","Talked to the King","King defeated","Ending seen","Keep door is open","Heard about the orb","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","",""],
+  "switches": ["Story has begun","Dummies beaten","Seed Popper beaten","Fern has joined","Bridge flames are out","Pepper has joined","Thorn Gate is open","Keep flames are out","Have the Keep Key","Talked to the King","King defeated","Ending seen","Keep gate is open","Heard about the orb","Thorn Gate has withered","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","",""],
   "variables": ["Dummies beaten","Thorn Hearts destroyed","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","",""],
   "startTransparent": false,
   "battleView": "side",
@@ -155,7 +208,8 @@
   "eightDirectionMovement": true,
   "hudDesign": {"enabled":true,"widgets":[{"id":"quests","type":"quests","x":74,"y":2,"w":24,"h":26,"visible":true,"label":"","questLimit":1}]},
   "vehicles": {},
-  "autosave": true
+  "autosave": true,
+  "textSound": {"se":"talk","pitch":100,"vary":14,"vol":60}
  },
  "animations": [
   {
@@ -7938,7 +7992,7 @@
    "music": "ost:morning-at-millbrook",
    "encounters": {"troops":[],"rate":0},
    "layers": {
-    "ground": [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,187,187,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,62,62,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,187,187,187,187,187,187,187,1,1,1,1,1,1,1,1,62,62,62,62,62,62,62,62,1,1,1,1,1,6,6,1,1,1,1,1,187,187,187,187,187,187,187,187,187,187,1,1,1,1,1,62,62,62,62,62,62,62,62,62,62,1,1,1,1,6,6,1,1,1,1,1,187,187,187,187,187,187,187,187,187,187,1,1,1,1,1,1,62,62,62,62,62,62,62,62,62,1,1,1,1,6,6,1,1,1,1,1,187,187,187,187,187,187,187,187,187,1,1,1,1,1,1,62,62,62,62,62,62,62,62,62,62,1,1,1,1,6,6,1,1,1,1,1,1,187,187,187,187,187,187,187,1,1,1,1,1,1,1,1,62,62,62,62,62,62,62,62,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,187,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,62,62,62,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4,4,4,4,4,4,4,4,4,4,1,1,1,1,62,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,187,187,1,1,1,1,4,4,4,4,4,4,4,4,4,4,1,1,62,62,62,62,62,62,62,1,1,1,1,1,1,1,1,1,187,187,187,187,187,187,187,1,4,4,4,4,4,4,4,4,4,4,62,62,62,62,62,62,62,62,62,62,1,1,1,1,1,1,1,187,187,187,187,187,187,187,187,187,4,4,4,4,4,4,4,4,4,4,1,62,62,62,62,62,62,62,62,62,62,1,1,1,1,1,187,187,187,187,187,187,187,187,187,187,4,4,4,4,4,4,4,4,4,4,1,62,62,62,62,62,62,62,62,62,1,1,1,1,1,1,1,187,187,187,187,187,187,187,187,187,4,4,4,4,4,4,4,4,4,4,1,62,62,62,62,62,62,62,62,1,1,1,1,1,1,1,1,187,187,187,187,187,187,187,187,1,4,4,4,4,4,4,4,4,4,4,1,1,1,1,1,62,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,187,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,70,70,70,70,70,70,70,70,70,70,70,70,70,70,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,70,70,70,70,70,70,70,70,70,70,70,70,70,70,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,70,70,70,70,70,70,70,70,70,70,70,70,70,70,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,70,70,70,70,70,70,70,70,70,70,70,70,70,70,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,2,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    "ground": [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,187,187,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,62,62,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,187,187,187,187,187,187,187,1,1,1,1,1,1,1,1,62,62,62,62,62,62,62,62,1,1,1,1,1,6,6,1,1,1,1,1,187,187,187,187,187,187,187,187,187,187,1,1,1,1,1,62,62,62,62,62,62,62,62,62,62,1,1,1,1,6,6,1,1,1,1,1,187,187,187,187,187,187,187,187,187,187,1,1,1,1,1,1,62,62,62,62,62,62,62,62,62,1,1,1,1,6,6,1,1,1,1,1,187,187,187,187,187,187,187,187,187,1,1,1,1,1,1,62,62,62,62,62,62,62,62,62,62,1,1,1,1,6,6,1,1,1,1,1,1,187,187,187,187,187,187,187,1,1,1,1,1,1,1,1,62,62,62,62,62,62,62,62,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,187,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,62,62,62,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4,4,4,4,4,4,4,4,4,4,1,1,1,1,62,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,187,187,1,1,1,1,4,4,4,4,4,4,4,4,4,4,1,1,62,62,62,62,62,62,62,1,1,1,1,1,1,1,1,1,187,187,187,187,187,187,187,1,4,4,4,4,4,4,4,4,4,4,62,62,62,62,62,62,62,62,62,62,1,1,1,1,1,1,1,187,187,187,187,187,187,187,187,187,4,4,4,4,4,4,4,4,4,4,1,62,62,62,62,62,62,62,62,62,62,1,1,1,1,1,187,187,187,187,187,187,187,187,187,187,4,4,4,4,4,4,4,4,4,4,1,62,62,62,62,62,62,62,62,62,1,1,1,1,1,1,1,187,187,187,187,187,187,187,187,187,4,4,4,4,4,4,4,4,4,4,1,62,62,62,62,62,62,62,62,1,1,1,1,1,1,1,1,187,187,187,187,187,187,187,187,1,4,4,4,4,4,4,4,4,4,4,1,1,1,1,1,62,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,187,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,70,70,70,70,70,70,70,70,70,70,70,70,70,70,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,70,70,70,70,70,70,70,70,70,70,70,70,70,70,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,70,70,70,70,70,70,70,70,70,70,70,70,70,70,1,1,1,1,6,1,1,1,1,1,1,1,1,1,1,6,1,1,1,1,1,1,70,70,70,70,70,70,70,70,70,70,70,70,70,70,1,1,1,1,6,1,1,1,1,1,1,1,1,1,1,6,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,6,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
     "decor": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
     "decor2": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
     "over": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
@@ -7950,6 +8004,52 @@
    "events": [
     {
      "id": 1,
+     "name": "Smithy door",
+     "x": 4,
+     "y": 21,
+     "pages": [
+      {
+       "name": "",
+       "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "touch",
+       "priority": "same",
+       "through": false,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": [
+        {"t":"se","name":"knock"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The door is firmly locked.\n\"Shop outside. Swords inside. Hands off.\"","voice":"talk_type","voiceVary":6}
+       ]
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "name": "Lodge door",
+     "x": 29,
+     "y": 20,
+     "pages": [
+      {
+       "name": "",
+       "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "touch",
+       "priority": "same",
+       "through": false,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": [
+        {"t":"se","name":"knock"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The door is firmly locked.\nSomebody inside is snoring.","voice":"talk_type","voiceVary":6}
+       ]
+      }
+     ]
+    },
+    {
+     "id": 3,
      "name": "NOTE: read me in the editor",
      "x": 0,
      "y": 0,
@@ -7965,15 +8065,15 @@
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"This yard teaches one thing at a time. Each gate waits for a switch."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The dummies and the Seed Popper are ordinary events with \"Enemy on the map\" switched on. Their commands run when they are beaten: they count, and the last one opens the gate."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"How an enemy behaves everywhere is set in Database > Enemies > On the map. One event can still differ: open it and press \"Change what it does...\"."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"This yard teaches one thing at a time. Each gate waits for a switch.","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The dummies and the Seed Popper are ordinary events with \"Enemy on the map\" switched on. Their commands run when they are beaten: they count, and the last one opens the gate.","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"How an enemy behaves everywhere is set in Database > Enemies > On the map. One event can still differ: open it and press \"Change what it does...\".","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
     },
     {
-     "id": 2,
+     "id": 4,
      "name": "Opening",
      "x": 0,
      "y": 1,
@@ -7992,10 +8092,10 @@
         {"t":"access","kind":"menu","enabled":false},
         {"t":"wait","frames":30},
         {"t":"move","target":"player","steps":["up","up"],"wait":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"\\n[1]! Late for your own trial.\nNever mind. The thorns won't wait, so neither will we."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"The \\c[2]Thornwood\\c[0] has woken up. Every night\nit creeps closer, and there's a King in the middle of it."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"But first, the basics. Those three straw dummies\nsaid something rude about your boots."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"Press \\input[attack] to strike. Press it again and again\nfor more strokes, and \\c[2]hold it\\c[0] for a strong one."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"\\n[1]! Late for your own trial.\nNever mind. The thorns won't wait, so neither will we.","voicePitch":84,"voiceVary":8},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"The \\c[2]Thornwood\\c[0] has woken up. Every night\nit creeps closer, and there's a King in the middle of it.","voicePitch":84,"voiceVary":8},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"But first, the basics. Those three straw dummies\nsaid something rude about your boots.","voicePitch":84,"voiceVary":8},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"Press \\input[attack] to strike. Press it again and again\nfor more strokes, and \\c[2]hold it\\c[0] for a strong one.","voicePitch":84,"voiceVary":8},
         {"t":"questStart","questId":1},
         {"t":"access","kind":"menu","enabled":true},
         {"t":"switch","id":1,"val":true}
@@ -8016,7 +8116,7 @@
      ]
     },
     {
-     "id": 3,
+     "id": 5,
      "name": "Captain Hilda",
      "x": 20,
      "y": 24,
@@ -8032,7 +8132,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"Strike with \\input[attack]. Hold it for a strong attack.\nThree dummies. Off you go!"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"Strike with \\input[attack]. Hold it for a strong attack.\nThree dummies. Off you go!","voicePitch":84,"voiceVary":8}
        ]
       },
       {
@@ -8046,7 +8146,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"Well struck! The gate is open.\nUp there you'll learn about \\c[2]not\\c[0] getting hit."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"Well struck! The gate is open.\nUp there you'll learn about \\c[2]not\\c[0] getting hit.","voicePitch":84,"voiceVary":8}
        ]
       },
       {
@@ -8060,13 +8160,13 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"Go north, through Clover Meadow.\nAnd listen to Fern. She sees everything."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"Go north, through Clover Meadow.\nAnd listen to Fern. She sees everything.","voicePitch":84,"voiceVary":8}
        ]
       }
      ]
     },
     {
-     "id": 4,
+     "id": 6,
      "name": "Straw Dummy",
      "x": 14,
      "y": 21,
@@ -8089,7 +8189,7 @@
          "then": [
           {"t":"switch","id":2,"val":true},
           {"t":"se","name":"door"},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"That will teach them! The gate is open.\nWalk north, and read the sign."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"That will teach them! The gate is open.\nWalk north, and read the sign.","voicePitch":84,"voiceVary":8}
          ],
          "else": []
         }
@@ -8098,7 +8198,7 @@
      ]
     },
     {
-     "id": 5,
+     "id": 7,
      "name": "Straw Dummy",
      "x": 17,
      "y": 20,
@@ -8121,7 +8221,7 @@
          "then": [
           {"t":"switch","id":2,"val":true},
           {"t":"se","name":"door"},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"That will teach them! The gate is open.\nWalk north, and read the sign."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"That will teach them! The gate is open.\nWalk north, and read the sign.","voicePitch":84,"voiceVary":8}
          ],
          "else": []
         }
@@ -8130,7 +8230,7 @@
      ]
     },
     {
-     "id": 6,
+     "id": 8,
      "name": "Straw Dummy",
      "x": 21,
      "y": 21,
@@ -8153,7 +8253,7 @@
          "then": [
           {"t":"switch","id":2,"val":true},
           {"t":"se","name":"door"},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"That will teach them! The gate is open.\nWalk north, and read the sign."}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"That will teach them! The gate is open.\nWalk north, and read the sign.","voicePitch":84,"voiceVary":8}
          ],
          "else": []
         }
@@ -8162,7 +8262,7 @@
      ]
     },
     {
-     "id": 7,
+     "id": 9,
      "name": "Training Gate",
      "x": 17,
      "y": 17,
@@ -8170,31 +8270,35 @@
       {
        "name": "",
        "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "door_wood",
+       "charset": "gate_left",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "touch",
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The gate stays shut until all three\ndummies have had enough."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The gate stays shut until all three\ndummies have had enough.","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
        "cond": {"switchId":2,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
+       "charset": "gate_left",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
-       "priority": "below",
+       "priority": "same",
        "through": true,
+       "play": "openGone",
+       "playTicks": 90,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
     },
     {
-     "id": 8,
+     "id": 10,
      "name": "Training Gate",
      "x": 18,
      "y": 17,
@@ -8202,31 +8306,35 @@
       {
        "name": "",
        "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "door_wood",
+       "charset": "gate_right",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "touch",
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The gate stays shut until all three\ndummies have had enough."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The gate stays shut until all three\ndummies have had enough.","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
        "cond": {"switchId":2,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
+       "charset": "gate_right",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
-       "priority": "below",
+       "priority": "same",
        "through": true,
+       "play": "openGone",
+       "playTicks": 90,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
     },
     {
-     "id": 9,
+     "id": 11,
      "name": "Sign",
      "x": 20,
      "y": 15,
@@ -8242,13 +8350,13 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Hold \\input[guard] to guard: you only take a little from the front.\nGuard \\c[2]at the last moment\\c[0] and the seed flies right back!"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Hold \\input[guard] to guard: you only take a little from the front.\nGuard \\c[2]at the last moment\\c[0] and the seed flies right back!","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
     },
     {
-     "id": 10,
+     "id": 12,
      "name": "Seed Popper",
      "x": 17,
      "y": 10,
@@ -8267,13 +8375,13 @@
         {"t":"switch","id":3,"val":true},
         {"t":"questAdvanceObj","questId":1,"objIndex":0,"amount":1},
         {"t":"se","name":"door"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Seed Popper gives up with a small, sad pop.\nThe second gate is open."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Seed Popper gives up with a small, sad pop.\nThe second gate is open.","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
     },
     {
-     "id": 11,
+     "id": 13,
      "name": "Second Gate",
      "x": 17,
      "y": 8,
@@ -8281,31 +8389,35 @@
       {
        "name": "",
        "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "door_wood",
+       "charset": "gate_left",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "touch",
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"Beat the Seed Popper first.\"\nSomeone has drawn a pumpkin on the gate."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"Beat the Seed Popper first.\"\nSomeone has drawn a pumpkin on the gate.","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
        "cond": {"switchId":3,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
+       "charset": "gate_left",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
-       "priority": "below",
+       "priority": "same",
        "through": true,
+       "play": "openGone",
+       "playTicks": 90,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
     },
     {
-     "id": 12,
+     "id": 14,
      "name": "Second Gate",
      "x": 18,
      "y": 8,
@@ -8313,31 +8425,35 @@
       {
        "name": "",
        "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "door_wood",
+       "charset": "gate_right",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "touch",
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"Beat the Seed Popper first.\"\nSomeone has drawn a pumpkin on the gate."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"Beat the Seed Popper first.\"\nSomeone has drawn a pumpkin on the gate.","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
        "cond": {"switchId":3,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
+       "charset": "gate_right",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
-       "priority": "below",
+       "priority": "same",
        "through": true,
+       "play": "openGone",
+       "playTicks": 90,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
     },
     {
-     "id": 13,
+     "id": 15,
      "name": "Fern",
      "x": 19,
      "y": 4,
@@ -8353,78 +8469,15 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"There you are! I'm Fern. I'll come along,\nmy arrows reach where your sword doesn't."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"There you are! I'm Fern. I'll come along,\nmy arrows reach where your sword doesn't.","voicePitch":122},
         {"t":"party","op":"add","actorId":2},
         {"t":"se","name":"levelup"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Fern joined the party!"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"Press \\input[switchHero] and I take the lead. Press it again\nto change back. We fight beside each other either way."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"And press \\input[dodge] to jump out of the way.\nThe boars in the meadow are \\c[2]very\\c[0] direct."},
-        {"t":"switch","id":4,"val":true}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Fern joined the party!","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"Press \\input[switchHero] and I take the lead. Press it again\nto change back. We fight beside each other either way.","voicePitch":122},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"And press \\input[dodge] to jump out of the way.\nThe boars in the meadow are \\c[2]very\\c[0] direct.","voicePitch":122},
+        {"t":"switch","id":4,"val":true},
+        {"t":"se","name":"door"}
        ]
-      },
-      {
-       "name": "",
-       "cond": {"switchId":4,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
-       "dir": 0,
-       "moveType": "fixed",
-       "trigger": "action",
-       "priority": "below",
-       "through": true,
-       "combat": {"enabled":false,"enemyId":0},
-       "commands": []
-      }
-     ]
-    },
-    {
-     "id": 14,
-     "name": "Third Gate",
-     "x": 17,
-     "y": 2,
-     "pages": [
-      {
-       "name": "",
-       "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "door_wood",
-       "dir": 0,
-       "moveType": "fixed",
-       "trigger": "touch",
-       "priority": "same",
-       "through": false,
-       "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Fern is waving. She wants a word\nbefore you leave."}]
-      },
-      {
-       "name": "",
-       "cond": {"switchId":4,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
-       "dir": 0,
-       "moveType": "fixed",
-       "trigger": "action",
-       "priority": "below",
-       "through": true,
-       "combat": {"enabled":false,"enemyId":0},
-       "commands": []
-      }
-     ]
-    },
-    {
-     "id": 15,
-     "name": "Third Gate",
-     "x": 18,
-     "y": 2,
-     "pages": [
-      {
-       "name": "",
-       "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "door_wood",
-       "dir": 0,
-       "moveType": "fixed",
-       "trigger": "touch",
-       "priority": "same",
-       "through": false,
-       "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Fern is waving. She wants a word\nbefore you leave."}]
       },
       {
        "name": "",
@@ -8442,9 +8495,77 @@
     },
     {
      "id": 16,
+     "name": "Third Gate",
+     "x": 17,
+     "y": 2,
+     "pages": [
+      {
+       "name": "",
+       "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "gate_left",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "touch",
+       "priority": "same",
+       "through": false,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Fern is waving. She wants a word\nbefore you leave.","voice":"talk_type","voiceVary":6}]
+      },
+      {
+       "name": "",
+       "cond": {"switchId":4,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "gate_left",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "action",
+       "priority": "same",
+       "through": true,
+       "play": "openGone",
+       "playTicks": 90,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": []
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "name": "Third Gate",
+     "x": 18,
+     "y": 2,
+     "pages": [
+      {
+       "name": "",
+       "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "gate_right",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "touch",
+       "priority": "same",
+       "through": false,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Fern is waving. She wants a word\nbefore you leave.","voice":"talk_type","voiceVary":6}]
+      },
+      {
+       "name": "",
+       "cond": {"switchId":4,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "gate_right",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "action",
+       "priority": "same",
+       "through": true,
+       "play": "openGone",
+       "playTicks": 90,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": []
+      }
+     ]
+    },
+    {
+     "id": 18,
      "name": "Bo's Forge",
-     "x": 8,
-     "y": 26,
+     "x": 7,
+     "y": 22,
      "pages": [
       {
        "name": "",
@@ -8457,7 +8578,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Bo","text":"Swords, shields, potions. All sharp.\nExcept the potions."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Bo","text":"Swords, shields, potions. All sharp.\nExcept the potions.","voice":"talk_deep","voicePitch":105},
         {
          "t": "shop",
          "goods": [
@@ -8475,7 +8596,7 @@
      ]
     },
     {
-     "id": 17,
+     "id": 19,
      "name": "Bram",
      "x": 24,
      "y": 23,
@@ -8491,14 +8612,14 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Bram","text":"Skills and potions sit on \\input[quick1] to \\input[quick4].\nChoose them under \\c[2]Quick Slots\\c[0] in the menu (\\input[cancel])."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Bram","text":"In a fight there's no time to read a menu.\nTrust me. I tried."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Bram","text":"Skills and potions sit on \\input[quick1] to \\input[quick4].\nChoose them under \\c[2]Quick Slots\\c[0] in the menu (\\input[cancel]).","voicePitch":72,"voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Bram","text":"In a fight there's no time to read a menu.\nTrust me. I tried.","voicePitch":72,"voiceVary":6}
        ]
       }
      ]
     },
     {
-     "id": 18,
+     "id": 20,
      "name": "To the meadow",
      "x": 17,
      "y": 0,
@@ -8518,7 +8639,7 @@
      ]
     },
     {
-     "id": 19,
+     "id": 21,
      "name": "To the meadow",
      "x": 18,
      "y": 0,
@@ -8538,7 +8659,7 @@
      ]
     },
     {
-     "id": 20,
+     "id": 22,
      "name": "Save Crystal",
      "x": 26,
      "y": 26,
@@ -8648,116 +8769,106 @@
      {"id":50,"kind":"prop","name":"Birch Tree","x":6,"y":29,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
      {"id":51,"kind":"prop","name":"Birch Tree","x":8,"y":29,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
      {"id":52,"kind":"prop","name":"Birch Tree","x":10,"y":29,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":53,"kind":"prop","name":"Birch Tree","x":12,"y":29,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":54,"kind":"prop","name":"Oak Tree","x":15,"y":29,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":55,"kind":"prop","name":"Birch Tree","x":19,"y":29,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":56,"kind":"prop","name":"Oak Tree","x":24,"y":29,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":57,"kind":"prop","name":"Red Maple","x":26,"y":29,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":58,"kind":"prop","name":"Red Maple","x":29,"y":29,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":59,"kind":"prop","name":"Oak Tree","x":31,"y":29,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":60,"kind":"prop","name":"Red Maple","x":33,"y":29,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":61,"kind":"prop","name":"Oak Tree","x":1,"y":6,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":62,"kind":"prop","name":"Red Maple","x":1,"y":7,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":63,"kind":"prop","name":"Birch Tree","x":0,"y":12,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":64,"kind":"prop","name":"Red Maple","x":0,"y":13,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":65,"kind":"prop","name":"Birch Tree","x":0,"y":14,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":66,"kind":"prop","name":"Oak Tree","x":0,"y":15,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":67,"kind":"prop","name":"Oak Tree","x":1,"y":18,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":68,"kind":"prop","name":"Red Maple","x":0,"y":19,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":69,"kind":"prop","name":"Birch Tree","x":1,"y":22,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":70,"kind":"prop","name":"Red Maple","x":0,"y":25,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":71,"kind":"prop","name":"Birch Tree","x":34,"y":6,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":72,"kind":"prop","name":"Birch Tree","x":34,"y":7,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":73,"kind":"prop","name":"Oak Tree","x":34,"y":9,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":74,"kind":"prop","name":"Birch Tree","x":34,"y":10,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":75,"kind":"prop","name":"Red Maple","x":34,"y":12,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":76,"kind":"prop","name":"Oak Tree","x":34,"y":14,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":77,"kind":"prop","name":"Oak Tree","x":34,"y":16,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":78,"kind":"prop","name":"Oak Tree","x":34,"y":18,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":79,"kind":"prop","name":"Red Maple","x":34,"y":19,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":80,"kind":"prop","name":"Red Maple","x":34,"y":21,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":81,"kind":"prop","name":"Red Maple","x":34,"y":22,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":82,"kind":"prop","name":"Birch Tree","x":34,"y":23,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":83,"kind":"prop","name":"Birch Tree","x":34,"y":24,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":84,"kind":"prop","name":"Oak Tree","x":34,"y":25,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":85,"kind":"prop","name":"Oak Tree","x":34,"y":26,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":86,"kind":"prop","name":"Oak Tree","x":34,"y":27,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":87,"kind":"prop","name":"Oak Tree","x":1,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":88,"kind":"prop","name":"Oak Tree","x":3,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":89,"kind":"prop","name":"Oak Tree","x":5,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":90,"kind":"prop","name":"Oak Tree","x":9,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":91,"kind":"prop","name":"Birch Tree","x":11,"y":1,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":92,"kind":"prop","name":"Oak Tree","x":13,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":93,"kind":"prop","name":"Oak Tree","x":21,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":94,"kind":"prop","name":"Oak Tree","x":23,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":95,"kind":"prop","name":"Red Maple","x":25,"y":1,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":96,"kind":"prop","name":"Oak Tree","x":27,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":97,"kind":"prop","name":"Red Maple","x":29,"y":1,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":98,"kind":"prop","name":"Oak Tree","x":32,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":99,"kind":"prop","name":"Oak Tree","x":1,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":100,"kind":"prop","name":"Oak Tree","x":4,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":101,"kind":"prop","name":"Oak Tree","x":7,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":102,"kind":"prop","name":"Birch Tree","x":12,"y":28,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":103,"kind":"prop","name":"Oak Tree","x":14,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":104,"kind":"prop","name":"Oak Tree","x":19,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":105,"kind":"prop","name":"Birch Tree","x":22,"y":28,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":106,"kind":"prop","name":"Birch Tree","x":24,"y":28,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":107,"kind":"prop","name":"Oak Tree","x":27,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":108,"kind":"prop","name":"Oak Tree","x":29,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":109,"kind":"prop","name":"Oak Tree","x":31,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":110,"kind":"prop","name":"Birch Tree","x":3,"y":4,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":111,"kind":"prop","name":"Oak Tree","x":3,"y":12,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":112,"kind":"prop","name":"Birch Tree","x":2,"y":15,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":113,"kind":"prop","name":"Oak Tree","x":3,"y":22,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":114,"kind":"prop","name":"Red Maple","x":2,"y":25,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":115,"kind":"prop","name":"Red Maple","x":2,"y":26,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":116,"kind":"prop","name":"Oak Tree","x":3,"y":27,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":117,"kind":"prop","name":"Oak Tree","x":32,"y":3,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":118,"kind":"prop","name":"Birch Tree","x":33,"y":5,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":119,"kind":"prop","name":"Oak Tree","x":32,"y":10,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":120,"kind":"prop","name":"Oak Tree","x":33,"y":11,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":121,"kind":"prop","name":"Oak Tree","x":32,"y":12,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":122,"kind":"prop","name":"Oak Tree","x":32,"y":20,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":123,"kind":"prop","name":"Oak Tree","x":32,"y":21,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":124,"kind":"prop","name":"Oak Tree","x":32,"y":22,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":125,"kind":"prop","name":"Oak Tree","x":32,"y":27,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":126,"kind":"prop","name":"Daisies","x":12,"y":3,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
-     {"id":127,"kind":"prop","name":"Fern","x":24,"y":3,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
-     {"id":128,"kind":"prop","name":"Berry Bush","x":21,"y":4,"z":0,"w":1,"d":1,"h":1,"front":131},
-     {"id":129,"kind":"prop","name":"Poppies","x":32,"y":4,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
-     {"id":130,"kind":"prop","name":"Daisies","x":9,"y":5,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
-     {"id":131,"kind":"prop","name":"Poppies","x":24,"y":5,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
-     {"id":132,"kind":"prop","name":"Flowering Bush","x":25,"y":5,"z":0,"w":1,"d":1,"h":1,"front":132},
-     {"id":133,"kind":"prop","name":"Fern","x":4,"y":6,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
-     {"id":134,"kind":"prop","name":"Flowering Bush","x":14,"y":6,"z":0,"w":1,"d":1,"h":1,"front":132},
-     {"id":135,"kind":"prop","name":"Poppies","x":25,"y":6,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
-     {"id":136,"kind":"prop","name":"Daisies","x":26,"y":6,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
-     {"id":137,"kind":"prop","name":"Poppies","x":6,"y":7,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
-     {"id":138,"kind":"prop","name":"Small Rocks","x":12,"y":7,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
-     {"id":139,"kind":"prop","name":"Daisies","x":13,"y":7,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
-     {"id":140,"kind":"prop","name":"Daisies","x":27,"y":7,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
-     {"id":141,"kind":"prop","name":"Poppies","x":30,"y":7,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
-     {"id":142,"kind":"prop","name":"Small Rocks","x":30,"y":9,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
-     {"id":143,"kind":"prop","name":"Flowering Bush","x":3,"y":11,"z":0,"w":1,"d":1,"h":1,"front":132},
-     {"id":144,"kind":"prop","name":"Fern","x":30,"y":11,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
-     {"id":145,"kind":"prop","name":"Fern","x":5,"y":12,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
-     {"id":146,"kind":"prop","name":"Small Rocks","x":32,"y":14,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
-     {"id":147,"kind":"prop","name":"Fern","x":25,"y":15,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
-     {"id":148,"kind":"prop","name":"Berry Bush","x":30,"y":15,"z":0,"w":1,"d":1,"h":1,"front":131},
-     {"id":149,"kind":"prop","name":"Small Rocks","x":8,"y":16,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
-     {"id":150,"kind":"prop","name":"Small Rocks","x":32,"y":19,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
-     {"id":151,"kind":"prop","name":"Small Rocks","x":26,"y":21,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
-     {"id":152,"kind":"prop","name":"Poppies","x":28,"y":21,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
-     {"id":153,"kind":"prop","name":"Fern","x":6,"y":22,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
-     {"id":154,"kind":"prop","name":"Bush","x":27,"y":22,"z":0,"w":1,"d":1,"h":1,"front":17},
-     {"id":155,"kind":"prop","name":"Daisies","x":25,"y":24,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
-     {"id":156,"kind":"prop","name":"Flowering Bush","x":28,"y":24,"z":0,"w":1,"d":1,"h":1,"front":132},
-     {"id":157,"kind":"prop","name":"Small Rocks","x":11,"y":25,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
-     {"id":158,"kind":"prop","name":"Flowering Bush","x":14,"y":25,"z":0,"w":1,"d":1,"h":1,"front":132},
-     {"id":159,"kind":"prop","name":"Berry Bush","x":10,"y":26,"z":0,"w":1,"d":1,"h":1,"front":131},
-     {"id":160,"kind":"prop","name":"Small Rocks","x":11,"y":26,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
-     {"id":161,"kind":"prop","name":"Fern","x":19,"y":26,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
-     {"id":162,"kind":"prop","name":"Flowering Bush","x":30,"y":27,"z":0,"w":1,"d":1,"h":1,"front":132}
+     {"id":53,"kind":"prop","name":"Oak Tree","x":29,"y":29,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":54,"kind":"prop","name":"Birch Tree","x":31,"y":29,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":55,"kind":"prop","name":"Red Maple","x":33,"y":29,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":56,"kind":"prop","name":"Oak Tree","x":1,"y":4,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":57,"kind":"prop","name":"Oak Tree","x":1,"y":9,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":58,"kind":"prop","name":"Red Maple","x":1,"y":10,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":59,"kind":"prop","name":"Oak Tree","x":1,"y":11,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":60,"kind":"prop","name":"Birch Tree","x":0,"y":14,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":61,"kind":"prop","name":"Red Maple","x":0,"y":15,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":62,"kind":"prop","name":"Birch Tree","x":0,"y":16,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":63,"kind":"prop","name":"Red Maple","x":0,"y":18,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":64,"kind":"prop","name":"Red Maple","x":1,"y":19,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":65,"kind":"prop","name":"Red Maple","x":0,"y":21,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":66,"kind":"prop","name":"Oak Tree","x":34,"y":3,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":67,"kind":"prop","name":"Birch Tree","x":34,"y":4,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":68,"kind":"prop","name":"Birch Tree","x":34,"y":7,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":69,"kind":"prop","name":"Oak Tree","x":34,"y":11,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":70,"kind":"prop","name":"Birch Tree","x":34,"y":12,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":71,"kind":"prop","name":"Red Maple","x":34,"y":14,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":72,"kind":"prop","name":"Oak Tree","x":34,"y":16,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":73,"kind":"prop","name":"Oak Tree","x":34,"y":18,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":74,"kind":"prop","name":"Oak Tree","x":34,"y":20,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":75,"kind":"prop","name":"Red Maple","x":34,"y":21,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":76,"kind":"prop","name":"Red Maple","x":34,"y":23,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":77,"kind":"prop","name":"Red Maple","x":34,"y":24,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":78,"kind":"prop","name":"Birch Tree","x":34,"y":25,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":79,"kind":"prop","name":"Birch Tree","x":34,"y":26,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":80,"kind":"prop","name":"Oak Tree","x":34,"y":27,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":81,"kind":"prop","name":"Oak Tree","x":1,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":82,"kind":"prop","name":"Oak Tree","x":3,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":83,"kind":"prop","name":"Oak Tree","x":5,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":84,"kind":"prop","name":"Oak Tree","x":7,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":85,"kind":"prop","name":"Oak Tree","x":9,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":86,"kind":"prop","name":"Oak Tree","x":13,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":87,"kind":"prop","name":"Birch Tree","x":21,"y":1,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":88,"kind":"prop","name":"Oak Tree","x":24,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":89,"kind":"prop","name":"Birch Tree","x":26,"y":1,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":90,"kind":"prop","name":"Birch Tree","x":28,"y":1,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":91,"kind":"prop","name":"Oak Tree","x":30,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":92,"kind":"prop","name":"Oak Tree","x":32,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":93,"kind":"prop","name":"Birch Tree","x":34,"y":1,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":94,"kind":"prop","name":"Oak Tree","x":1,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":95,"kind":"prop","name":"Oak Tree","x":5,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":96,"kind":"prop","name":"Oak Tree","x":8,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":97,"kind":"prop","name":"Oak Tree","x":11,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":98,"kind":"prop","name":"Birch Tree","x":29,"y":28,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":99,"kind":"prop","name":"Birch Tree","x":31,"y":28,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":100,"kind":"prop","name":"Oak Tree","x":34,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":101,"kind":"prop","name":"Oak Tree","x":3,"y":3,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":102,"kind":"prop","name":"Birch Tree","x":3,"y":5,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":103,"kind":"prop","name":"Oak Tree","x":3,"y":7,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":104,"kind":"prop","name":"Birch Tree","x":2,"y":12,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":105,"kind":"prop","name":"Oak Tree","x":3,"y":16,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":106,"kind":"prop","name":"Birch Tree","x":2,"y":25,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":107,"kind":"prop","name":"Oak Tree","x":3,"y":26,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":108,"kind":"prop","name":"Red Maple","x":32,"y":3,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":109,"kind":"prop","name":"Red Maple","x":32,"y":4,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":110,"kind":"prop","name":"Oak Tree","x":33,"y":5,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":111,"kind":"prop","name":"Oak Tree","x":32,"y":7,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":112,"kind":"prop","name":"Birch Tree","x":33,"y":9,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":113,"kind":"prop","name":"Red Maple","x":33,"y":13,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":114,"kind":"prop","name":"Oak Tree","x":32,"y":15,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":115,"kind":"prop","name":"Oak Tree","x":32,"y":18,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":116,"kind":"prop","name":"Red Maple","x":32,"y":21,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":117,"kind":"prop","name":"Red Maple","x":32,"y":22,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":118,"kind":"prop","name":"Oak Tree","x":32,"y":24,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":119,"kind":"prop","name":"Oak Tree","x":32,"y":25,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":120,"kind":"prop","name":"Daisies","x":5,"y":3,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
+     {"id":121,"kind":"prop","name":"Flowering Bush","x":6,"y":3,"z":0,"w":1,"d":1,"h":1,"front":132},
+     {"id":122,"kind":"prop","name":"Fern","x":28,"y":3,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
+     {"id":123,"kind":"prop","name":"Flowering Bush","x":24,"y":4,"z":0,"w":1,"d":1,"h":1,"front":132},
+     {"id":124,"kind":"prop","name":"Berry Bush","x":25,"y":4,"z":0,"w":1,"d":1,"h":1,"front":131},
+     {"id":125,"kind":"prop","name":"Poppies","x":6,"y":5,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
+     {"id":126,"kind":"prop","name":"Daisies","x":13,"y":5,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
+     {"id":127,"kind":"prop","name":"Poppies","x":28,"y":5,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
+     {"id":128,"kind":"prop","name":"Flowering Bush","x":29,"y":5,"z":0,"w":1,"d":1,"h":1,"front":132},
+     {"id":129,"kind":"prop","name":"Fern","x":8,"y":6,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
+     {"id":130,"kind":"prop","name":"Small Rocks","x":21,"y":6,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
+     {"id":131,"kind":"prop","name":"Poppies","x":29,"y":6,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
+     {"id":132,"kind":"prop","name":"Daisies","x":30,"y":6,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
+     {"id":133,"kind":"prop","name":"Poppies","x":10,"y":7,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
+     {"id":134,"kind":"prop","name":"Poppies","x":21,"y":7,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
+     {"id":135,"kind":"prop","name":"Daisies","x":22,"y":7,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
+     {"id":136,"kind":"prop","name":"Daisies","x":31,"y":7,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
+     {"id":137,"kind":"prop","name":"Fern","x":27,"y":9,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
+     {"id":138,"kind":"prop","name":"Small Rocks","x":4,"y":10,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
+     {"id":139,"kind":"prop","name":"Flowering Bush","x":7,"y":11,"z":0,"w":1,"d":1,"h":1,"front":132},
+     {"id":140,"kind":"prop","name":"Fern","x":4,"y":12,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
+     {"id":141,"kind":"prop","name":"Daisies","x":8,"y":12,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
+     {"id":142,"kind":"prop","name":"Fern","x":9,"y":12,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
+     {"id":143,"kind":"prop","name":"Berry Bush","x":24,"y":12,"z":0,"w":1,"d":1,"h":1,"front":131},
+     {"id":144,"kind":"prop","name":"Berry Bush","x":25,"y":13,"z":0,"w":1,"d":1,"h":1,"front":131},
+     {"id":145,"kind":"prop","name":"Poppies","x":27,"y":14,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
+     {"id":146,"kind":"prop","name":"Small Rocks","x":6,"y":15,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
+     {"id":147,"kind":"prop","name":"Fern","x":29,"y":15,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
+     {"id":148,"kind":"prop","name":"Bush","x":32,"y":19,"z":0,"w":1,"d":1,"h":1,"front":17},
+     {"id":149,"kind":"prop","name":"Berry Bush","x":14,"y":26,"z":0,"w":1,"d":1,"h":1,"front":131},
+     {"id":150,"kind":"prop","name":"Small Rocks","x":15,"y":26,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
+     {"id":151,"kind":"prop","name":"Fern","x":23,"y":26,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
+     {"id":152,"kind":"prop","name":"Small Rocks","x":13,"y":27,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"}
     ]
    },
    "ambience": [{"key":"builtin:forest","vol":0.35}],
@@ -8817,9 +8928,9 @@
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Slimes come back after a minute, so nobody can get stuck without experience. See \"When beaten\" in their events."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The orb across the river is an enemy with 1 HP that only an arrow can reach. When it is beaten its commands turn on a switch, and the flames on the bridge go out."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Pocket Rat has the character Coward: it runs, and pays well."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Slimes come back after a minute, so nobody can get stuck without experience. See \"When beaten\" in their events.","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The orb across the river is an enemy with 1 HP that only an arrow can reach. When it is beaten its commands turn on a switch, and the flames on the bridge go out.","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Pocket Rat has the character Coward: it runs, and pays well.","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -9001,7 +9112,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"CLOVER MEADOW\nSlimes: friendly from far away, hungry up close.\nPlease dodge responsibly. \\input[dodge]"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"CLOVER MEADOW\nSlimes: friendly from far away, hungry up close.\nPlease dodge responsibly. \\input[dodge]","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -9026,7 +9137,7 @@
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":119,"op":"add","val":1},
         {"t":"item","kind":"item","id":1,"op":"add","val":2},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[119] and \\item[1] ×2!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[119] and \\item[1] ×2!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -9040,7 +9151,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -9062,7 +9173,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The sheep looks at the chest, then at you.\nA \\c[2]spear\\c[0] reaches further than a sword, but it's narrow.\nHow does a sheep know that?"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The sheep looks at the chest, then at you.\nA \\c[2]spear\\c[0] reaches further than a sword, but it's narrow.\nHow does a sheep know that?","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -9084,7 +9195,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The bridge is closed by order of a very old wizard.\n\"To put out my flames, touch my orb.\" (It's across the water.)"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The bridge is closed by order of a very old wizard.\n\"To put out my flames, touch my orb.\" (It's across the water.)","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -9110,7 +9221,7 @@
         {"t":"questAdvanceObj","questId":1,"objIndex":1,"amount":1},
         {"t":"se","name":"magic"},
         {"t":"flash","color":"#8ff0ff","opacity":0.9,"duration":24,"wait":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The orb rings like a bell,\nand the flames on the bridge go out."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The orb rings like a bell,\nand the flames on the bridge go out.","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -9132,18 +9243,20 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Much too hot. The \\c[2]orb\\c[0] across the river glows\nin the same color. Could an arrow reach it?"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Much too hot. The \\c[2]orb\\c[0] across the river glows\nin the same color. Could an arrow reach it?","voice":"talk_type","voiceVary":6}
        ]
       },
       {
        "name": "",
        "cond": {"switchId":5,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
+       "charset": "flame",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
-       "priority": "below",
+       "priority": "same",
        "through": true,
+       "play": "fade",
+       "playTicks": 90,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
@@ -9166,18 +9279,20 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Much too hot. The \\c[2]orb\\c[0] across the river glows\nin the same color. Could an arrow reach it?"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Much too hot. The \\c[2]orb\\c[0] across the river glows\nin the same color. Could an arrow reach it?","voice":"talk_type","voiceVary":6}
        ]
       },
       {
        "name": "",
        "cond": {"switchId":5,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
+       "charset": "flame",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
-       "priority": "below",
+       "priority": "same",
        "through": true,
+       "play": "fade",
+       "playTicks": 90,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
@@ -9200,7 +9315,7 @@
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"See that orb? A sword won't reach it.\nLet me take the lead: \\input[switchHero], stand across from it, \\input[attack]."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"See that orb? A sword won't reach it.\nLet me take the lead: \\input[switchHero], stand across from it, \\input[attack].","voicePitch":122},
         {"t":"switch","id":14,"val":true}
        ]
       },
@@ -9247,7 +9362,7 @@
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"See that orb? A sword won't reach it.\nLet me take the lead: \\input[switchHero], stand across from it, \\input[attack]."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"See that orb? A sword won't reach it.\nLet me take the lead: \\input[switchHero], stand across from it, \\input[attack].","voicePitch":122},
         {"t":"switch","id":14,"val":true}
        ]
       },
@@ -9294,7 +9409,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"BOARS AHEAD\nWhen one lowers its head, step aside or \\input[dodge].\nA boar that hits something hard is dizzy for a while."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"BOARS AHEAD\nWhen one lowers its head, step aside or \\input[dodge].\nA boar that hits something hard is dizzy for a while.","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -9379,7 +9494,7 @@
         {"t":"se","name":"chest"},
         {"t":"item","kind":"armor","id":101,"op":"add","val":1},
         {"t":"item","kind":"item","id":1,"op":"add","val":2},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\armor[101] and \\item[1] ×2!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\armor[101] and \\item[1] ×2!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -9393,7 +9508,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -9688,8 +9803,8 @@
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Three Thorn Hearts keep the gate shut. Each is guarded by another character of enemy: Ambushers in the west, Archers in the north-east, Hunters that call each other in the south."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A heart is a Turret. When it is beaten its commands add 1 to a variable, and at 3 the gate opens."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Three Thorn Hearts keep the gate shut. Each is guarded by another character of enemy: Ambushers in the west, Archers in the north-east, Hunters that call each other in the south.","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A heart is a Turret. When it is beaten its commands add 1 to a variable, and at 3 the gate opens.","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -9776,12 +9891,12 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pepper","text":"Shh! I'm hiding from the mushrooms.\nThey look like dinner until you walk past them."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pepper","text":"The big gate up north listens to three\n\\c[2]Thorn Hearts\\c[0]. No hearts, no gate. Fire helps!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pepper","text":"Shh! I'm hiding from the mushrooms.\nThey look like dinner until you walk past them.","voicePitch":142,"voiceVary":24},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pepper","text":"The big gate up north listens to three\n\\c[2]Thorn Hearts\\c[0]. No hearts, no gate. Fire helps!","voicePitch":142,"voiceVary":24},
         {"t":"party","op":"add","actorId":3},
         {"t":"se","name":"levelup"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Pepper joined the party!"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pepper","text":"Fireball is on \\input[quick1] when I lead.\nStand back a little. Or a lot."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Pepper joined the party!","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pepper","text":"Fireball is on \\input[quick1] when I lead.\nStand back a little. Or a lot.","voicePitch":142,"voiceVary":24},
         {"t":"switch","id":6,"val":true}
        ]
       },
@@ -9827,9 +9942,9 @@
           {"t":"switch","id":7,"val":true},
           {"t":"shake","power":4,"speed":6,"duration":50,"wait":true},
           {"t":"se","name":"rumble"},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Far away, something creaks and folds up.\nThe \\c[2]Thorn Gate\\c[0] in the north is open!"}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The last heart goes quiet. A shiver runs through the wood.\nThe \\c[2]Thorn Gate\\c[0] in the north has lost its strength!","voice":"talk_type","voiceVary":6}
          ],
-         "else": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The heart goes quiet. \\v[2] of 3."}]
+         "else": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The heart goes quiet. \\v[2] of 3.","voice":"talk_type","voiceVary":6}]
         }
        ]
       }
@@ -9914,7 +10029,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":149,"op":"add","val":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[149]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[149]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -9928,7 +10043,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -9960,9 +10075,9 @@
           {"t":"switch","id":7,"val":true},
           {"t":"shake","power":4,"speed":6,"duration":50,"wait":true},
           {"t":"se","name":"rumble"},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Far away, something creaks and folds up.\nThe \\c[2]Thorn Gate\\c[0] in the north is open!"}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The last heart goes quiet. A shiver runs through the wood.\nThe \\c[2]Thorn Gate\\c[0] in the north has lost its strength!","voice":"talk_type","voiceVary":6}
          ],
-         "else": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The heart goes quiet. \\v[2] of 3."}]
+         "else": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The heart goes quiet. \\v[2] of 3.","voice":"talk_type","voiceVary":6}]
         }
        ]
       }
@@ -10047,7 +10162,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":187,"op":"add","val":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[187]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[187]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -10061,7 +10176,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -10069,7 +10184,7 @@
      "id": 16,
      "name": "Thorn Heart",
      "x": 24,
-     "y": 34,
+     "y": 32,
      "pages": [
       {
        "name": "",
@@ -10093,9 +10208,9 @@
           {"t":"switch","id":7,"val":true},
           {"t":"shake","power":4,"speed":6,"duration":50,"wait":true},
           {"t":"se","name":"rumble"},
-          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Far away, something creaks and folds up.\nThe \\c[2]Thorn Gate\\c[0] in the north is open!"}
+          {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The last heart goes quiet. A shiver runs through the wood.\nThe \\c[2]Thorn Gate\\c[0] in the north has lost its strength!","voice":"talk_type","voiceVary":6}
          ],
-         "else": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The heart goes quiet. \\v[2] of 3."}]
+         "else": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The heart goes quiet. \\v[2] of 3.","voice":"talk_type","voiceVary":6}]
         }
        ]
       }
@@ -10145,7 +10260,7 @@
      "id": 19,
      "name": "Chest",
      "x": 28,
-     "y": 34,
+     "y": 32,
      "pages": [
       {
        "name": "",
@@ -10161,7 +10276,7 @@
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":2,"op":"add","val":1},
         {"t":"item","kind":"item","id":1,"op":"add","val":2},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[2] and \\item[1] ×2!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[2] and \\item[1] ×2!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -10175,7 +10290,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -10279,7 +10394,7 @@
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":3,"op":"add","val":2},
         {"t":"item","kind":"item","id":5,"op":"add","val":2},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[3] ×2 and \\item[5] ×2!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[3] ×2 and \\item[5] ×2!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -10293,7 +10408,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -10314,7 +10429,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"THORNWOOD\nWest: mushrooms. North-east: goblins. South: wolves.\nStraight ahead: a nice camp fire."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"THORNWOOD\nWest: mushrooms. North-east: goblins. South: wolves.\nStraight ahead: a nice camp fire.","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -10328,18 +10443,60 @@
       {
        "name": "",
        "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "mon_plant",
+       "charset": "thorn_wall",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "touch",
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Living thorns, as thick as your arm.\n\\v[2] of 3 Thorn Hearts have been destroyed."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Living thorns, as thick as your arm.\n\\v[2] of 3 Thorn Hearts have been destroyed.","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
        "cond": {"switchId":7,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "thorn_wall",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "touch",
+       "priority": "same",
+       "through": false,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": [
+        {"t":"switch","id":15,"val":true},
+        {"t":"se","name":"rumble"},
+        {"t":"shake","power":3,"speed":6,"duration":40,"wait":true},
+        {"t":"wait","frames":60},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The thorns turn gray, curl up and are gone.","voice":"talk_type","voiceVary":6}
+       ]
+      },
+      {
+       "name": "",
+       "cond": {"switchId":15,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "thorn_wall",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "action",
+       "priority": "same",
+       "through": true,
+       "play": "openGone",
+       "playTicks": 100,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": []
+      }
+     ]
+    },
+    {
+     "id": 27,
+     "name": "Close to the gate",
+     "x": 23,
+     "y": 7,
+     "pages": [
+      {
+       "name": "",
+       "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
        "charset": "",
        "dir": 0,
        "moveType": "fixed",
@@ -10348,30 +10505,28 @@
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
-      }
-     ]
-    },
-    {
-     "id": 27,
-     "name": "Thorn Gate",
-     "x": 24,
-     "y": 4,
-     "pages": [
-      {
-       "name": "",
-       "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "mon_plant",
-       "dir": 0,
-       "moveType": "fixed",
-       "trigger": "touch",
-       "priority": "same",
-       "through": false,
-       "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Living thorns, as thick as your arm.\n\\v[2] of 3 Thorn Hearts have been destroyed."}]
       },
       {
        "name": "",
        "cond": {"switchId":7,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "touch",
+       "priority": "below",
+       "through": true,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": [
+        {"t":"switch","id":15,"val":true},
+        {"t":"se","name":"rumble"},
+        {"t":"shake","power":3,"speed":6,"duration":40,"wait":true},
+        {"t":"wait","frames":60},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The thorns turn gray, curl up and are gone.","voice":"talk_type","voiceVary":6}
+       ]
+      },
+      {
+       "name": "",
+       "cond": {"switchId":15,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
        "charset": "",
        "dir": 0,
        "moveType": "fixed",
@@ -10385,6 +10540,110 @@
     },
     {
      "id": 28,
+     "name": "Thorn Gate",
+     "x": 24,
+     "y": 4,
+     "pages": [
+      {
+       "name": "",
+       "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "thorn_wall",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "touch",
+       "priority": "same",
+       "through": false,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Living thorns, as thick as your arm.\n\\v[2] of 3 Thorn Hearts have been destroyed.","voice":"talk_type","voiceVary":6}
+       ]
+      },
+      {
+       "name": "",
+       "cond": {"switchId":7,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "thorn_wall",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "touch",
+       "priority": "same",
+       "through": false,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": [
+        {"t":"switch","id":15,"val":true},
+        {"t":"se","name":"rumble"},
+        {"t":"shake","power":3,"speed":6,"duration":40,"wait":true},
+        {"t":"wait","frames":60},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The thorns turn gray, curl up and are gone.","voice":"talk_type","voiceVary":6}
+       ]
+      },
+      {
+       "name": "",
+       "cond": {"switchId":15,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "thorn_wall",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "action",
+       "priority": "same",
+       "through": true,
+       "play": "openGone",
+       "playTicks": 100,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": []
+      }
+     ]
+    },
+    {
+     "id": 29,
+     "name": "Close to the gate",
+     "x": 24,
+     "y": 7,
+     "pages": [
+      {
+       "name": "",
+       "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "action",
+       "priority": "below",
+       "through": true,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": []
+      },
+      {
+       "name": "",
+       "cond": {"switchId":7,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "touch",
+       "priority": "below",
+       "through": true,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": [
+        {"t":"switch","id":15,"val":true},
+        {"t":"se","name":"rumble"},
+        {"t":"shake","power":3,"speed":6,"duration":40,"wait":true},
+        {"t":"wait","frames":60},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The thorns turn gray, curl up and are gone.","voice":"talk_type","voiceVary":6}
+       ]
+      },
+      {
+       "name": "",
+       "cond": {"switchId":15,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "action",
+       "priority": "below",
+       "through": true,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": []
+      }
+     ]
+    },
+    {
+     "id": 30,
      "name": "To the keep",
      "x": 23,
      "y": 1,
@@ -10404,7 +10663,7 @@
      ]
     },
     {
-     "id": 29,
+     "id": 31,
      "name": "To the keep",
      "x": 24,
      "y": 1,
@@ -10829,8 +11088,8 @@
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Guards return to their post when the player gets away. Rusty Guards patrol and can't be pushed. Shardlings are Turrets. Beetles charge."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Key Keeper's commands run when he is beaten: that is how an enemy can carry a key."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Guards return to their post when the player gets away. Rusty Guards patrol and can't be pushed. Shardlings are Turrets. Beetles charge.","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Key Keeper's commands run when he is beaten: that is how an enemy can carry a key.","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -10917,7 +11176,7 @@
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"OLD KEEP. Visiting hours: never.\nThe west wing holds the lever, the east wing the key."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"OLD KEEP. Visiting hours: never.\nThe west wing holds the lever, the east wing the key.","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -11042,7 +11301,7 @@
         {"t":"se","name":"item"},
         {"t":"item","kind":"item","id":1,"op":"add","val":2},
         {"t":"switch","id":9,"val":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Key Keeper salutes, and falls to pieces.\nYou found the \\c[2]Keep Key\\c[0] and two Potions!"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Key Keeper salutes, and falls to pieces.\nYou found the \\c[2]Keep Key\\c[0] and two Potions!","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -11066,21 +11325,24 @@
        "commands": [
         {"t":"se","name":"lever"},
         {"t":"switch","id":8,"val":true},
+        {"t":"wait","frames":24},
         {"t":"se","name":"fire"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Something hisses in the middle hall.\nThe flames in front of the north door are out!"}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Something hisses in the middle hall.\nThe flames in front of the north gate are out!","voice":"talk_type","voiceVary":6}
        ]
       },
       {
        "name": "",
        "cond": {"switchId":8,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
        "charset": "lever",
-       "dir": 1,
+       "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
        "priority": "same",
        "through": false,
+       "play": "open",
+       "playTicks": 24,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lever is already down."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lever is already down.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -11100,17 +11362,21 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Far too hot. A pipe runs from the flames\nto the \\c[2]west wing\\c[0]."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Far too hot. A pipe runs from the flames\nto the \\c[2]west wing\\c[0].","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
        "cond": {"switchId":8,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
+       "charset": "flame",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
-       "priority": "below",
+       "priority": "same",
        "through": true,
+       "play": "fade",
+       "playTicks": 90,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
@@ -11132,17 +11398,21 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Far too hot. A pipe runs from the flames\nto the \\c[2]west wing\\c[0]."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Far too hot. A pipe runs from the flames\nto the \\c[2]west wing\\c[0].","voice":"talk_type","voiceVary":6}
+       ]
       },
       {
        "name": "",
        "cond": {"switchId":8,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
+       "charset": "flame",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
-       "priority": "below",
+       "priority": "same",
        "through": true,
+       "play": "fade",
+       "playTicks": 90,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
@@ -11150,14 +11420,14 @@
     },
     {
      "id": 15,
-     "name": "Keep Door",
+     "name": "Keep Gate",
      "x": 16,
      "y": 10,
      "pages": [
       {
        "name": "",
        "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "door_wood",
+       "charset": "gate_iron",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "touch",
@@ -11166,30 +11436,39 @@
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"knock"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Locked. The \\c[2]Key Keeper\\c[0] in the east wing\nhas the key, and he isn't the sharing kind."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Locked. The \\c[2]Key Keeper\\c[0] in the east wing\nhas the key, and he isn't the sharing kind.","voice":"talk_type","voiceVary":6}
        ]
       },
       {
        "name": "",
        "cond": {"switchId":9,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "door_wood",
+       "charset": "gate_iron",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "touch",
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"se","name":"door"},{"t":"questAdvanceObj","questId":1,"objIndex":3,"amount":1},{"t":"switch","id":13,"val":true}]
+       "commands": [
+        {"t":"se","name":"unlock"},
+        {"t":"switch","id":13,"val":true},
+        {"t":"questAdvanceObj","questId":1,"objIndex":3,"amount":1},
+        {"t":"wait","frames":20},
+        {"t":"se","name":"rumble"},
+        {"t":"wait","frames":70}
+       ]
       },
       {
        "name": "",
        "cond": {"switchId":13,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
+       "charset": "gate_iron",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
-       "priority": "below",
+       "priority": "same",
        "through": true,
+       "play": "openGone",
+       "playTicks": 90,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
@@ -11197,14 +11476,14 @@
     },
     {
      "id": 16,
-     "name": "Keep Door",
+     "name": "Keep Gate",
      "x": 17,
      "y": 10,
      "pages": [
       {
        "name": "",
        "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "door_wood",
+       "charset": "gate_iron",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "touch",
@@ -11213,30 +11492,39 @@
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"knock"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Locked. The \\c[2]Key Keeper\\c[0] in the east wing\nhas the key, and he isn't the sharing kind."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Locked. The \\c[2]Key Keeper\\c[0] in the east wing\nhas the key, and he isn't the sharing kind.","voice":"talk_type","voiceVary":6}
        ]
       },
       {
        "name": "",
        "cond": {"switchId":9,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "door_wood",
+       "charset": "gate_iron",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "touch",
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"se","name":"door"},{"t":"questAdvanceObj","questId":1,"objIndex":3,"amount":1},{"t":"switch","id":13,"val":true}]
+       "commands": [
+        {"t":"se","name":"unlock"},
+        {"t":"switch","id":13,"val":true},
+        {"t":"questAdvanceObj","questId":1,"objIndex":3,"amount":1},
+        {"t":"wait","frames":20},
+        {"t":"se","name":"rumble"},
+        {"t":"wait","frames":70}
+       ]
       },
       {
        "name": "",
        "cond": {"switchId":13,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
+       "charset": "gate_iron",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
-       "priority": "below",
+       "priority": "same",
        "through": true,
+       "play": "openGone",
+       "playTicks": 90,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
@@ -11245,8 +11533,8 @@
     {
      "id": 17,
      "name": "Chest",
-     "x": 4,
-     "y": 20,
+     "x": 3,
+     "y": 18,
      "pages": [
       {
        "name": "",
@@ -11262,7 +11550,7 @@
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":120,"op":"add","val":1},
         {"t":"item","kind":"item","id":3,"op":"add","val":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[120] and \\item[3]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[120] and \\item[3]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -11276,7 +11564,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -11284,7 +11572,7 @@
      "id": 18,
      "name": "Chest",
      "x": 31,
-     "y": 19,
+     "y": 17,
      "pages": [
       {
        "name": "",
@@ -11299,7 +11587,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"armor","id":6,"op":"add","val":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\armor[6]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\armor[6]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -11313,7 +11601,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -11361,7 +11649,7 @@
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":7,"op":"add","val":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[7]!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\weapon[7]!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -11375,15 +11663,15 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
     {
      "id": 21,
      "name": "Chest",
-     "x": 21,
-     "y": 8,
+     "x": 22,
+     "y": 7,
      "pages": [
       {
        "name": "",
@@ -11399,7 +11687,7 @@
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":1,"op":"add","val":3},
         {"t":"item","kind":"item","id":3,"op":"add","val":2},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[1] ×3 and \\item[3] ×2!"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Found \\item[1] ×3 and \\item[3] ×2!","voice":"talk_type","voiceVary":6},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -11413,7 +11701,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty.","voice":"talk_type","voiceVary":6}]
       }
      ]
     },
@@ -11433,7 +11721,9 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Flame Sword unleashes fire by itself.\nKings made of wood dislike it very much."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Flame Sword unleashes fire by itself.\nKings made of wood dislike it very much.","voice":"talk_type","voiceVary":6}
+       ]
       }
      ]
     },
@@ -11454,7 +11744,7 @@
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"He's in there. When the ground turns \\c[10]red\\c[0],\ndon't be standing on it."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"He's in there. When the ground turns \\c[10]red\\c[0],\ndon't be standing on it.","voicePitch":122},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -11489,7 +11779,7 @@
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pepper","text":"And if I fall over, go on with somebody else.\nThen poke me with a Potion. Afterwards."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pepper","text":"And if I fall over, go on with somebody else.\nThen poke me with a Potion. Afterwards.","voicePitch":142,"voiceVary":24},
         {"t":"selfsw","key":"A","val":true}
        ]
       },
@@ -11551,28 +11841,28 @@
    "lights": [],
    "build": {
     "pieces": [
-     {"id":1,"kind":"block","name":"Wall","x":0,"y":0,"z":0,"w":16,"d":4,"h":2,"top":254,"front":280},
-     {"id":2,"kind":"block","name":"Wall","x":18,"y":0,"z":0,"w":16,"d":4,"h":2,"top":254,"front":280},
-     {"id":3,"kind":"block","name":"Wall","x":0,"y":4,"z":0,"w":11,"d":9,"h":2,"top":254,"front":280},
-     {"id":4,"kind":"block","name":"Wall","x":23,"y":4,"z":0,"w":11,"d":9,"h":2,"top":254,"front":280},
-     {"id":5,"kind":"block","name":"Wall","x":11,"y":10,"z":0,"w":5,"d":3,"h":2,"top":254,"front":280},
-     {"id":6,"kind":"block","name":"Wall","x":18,"y":10,"z":0,"w":5,"d":3,"h":2,"top":254,"front":280},
-     {"id":7,"kind":"block","name":"Wall","x":0,"y":13,"z":0,"w":9,"d":1,"h":2,"top":254,"front":280},
-     {"id":8,"kind":"block","name":"Wall","x":25,"y":13,"z":0,"w":9,"d":1,"h":2,"top":254,"front":280},
-     {"id":9,"kind":"block","name":"Wall","x":0,"y":14,"z":0,"w":2,"d":20,"h":2,"top":254,"front":280},
-     {"id":10,"kind":"block","name":"Wall","x":8,"y":14,"z":0,"w":1,"d":3,"h":2,"top":254,"front":280},
-     {"id":11,"kind":"block","name":"Wall","x":25,"y":14,"z":0,"w":1,"d":3,"h":2,"top":254,"front":280},
-     {"id":12,"kind":"block","name":"Wall","x":32,"y":14,"z":0,"w":2,"d":20,"h":2,"top":254,"front":280},
-     {"id":13,"kind":"block","name":"Wall","x":8,"y":19,"z":0,"w":1,"d":15,"h":2,"top":254,"front":280},
-     {"id":14,"kind":"block","name":"Wall","x":25,"y":19,"z":0,"w":1,"d":15,"h":2,"top":254,"front":280},
-     {"id":15,"kind":"block","name":"Wall","x":2,"y":21,"z":0,"w":6,"d":13,"h":2,"top":254,"front":280},
-     {"id":16,"kind":"block","name":"Wall","x":26,"y":21,"z":0,"w":6,"d":13,"h":2,"top":254,"front":280},
-     {"id":17,"kind":"block","name":"Wall","x":9,"y":22,"z":0,"w":7,"d":4,"h":2,"top":254,"front":280},
-     {"id":18,"kind":"block","name":"Wall","x":18,"y":22,"z":0,"w":7,"d":4,"h":2,"top":254,"front":280},
-     {"id":19,"kind":"block","name":"Wall","x":9,"y":26,"z":0,"w":4,"d":8,"h":2,"top":254,"front":280},
-     {"id":20,"kind":"block","name":"Wall","x":21,"y":26,"z":0,"w":4,"d":8,"h":2,"top":254,"front":280},
-     {"id":21,"kind":"block","name":"Wall","x":13,"y":32,"z":0,"w":3,"d":2,"h":2,"top":254,"front":280},
-     {"id":22,"kind":"block","name":"Wall","x":18,"y":32,"z":0,"w":3,"d":2,"h":2,"top":254,"front":280},
+     {"id":1,"kind":"block","name":"Wall","x":0,"y":0,"z":0,"w":16,"d":4,"h":2,"top":12,"front":280},
+     {"id":2,"kind":"block","name":"Wall","x":18,"y":0,"z":0,"w":16,"d":4,"h":2,"top":12,"front":280},
+     {"id":3,"kind":"block","name":"Wall","x":0,"y":4,"z":0,"w":11,"d":9,"h":2,"top":12,"front":280},
+     {"id":4,"kind":"block","name":"Wall","x":23,"y":4,"z":0,"w":11,"d":9,"h":2,"top":12,"front":280},
+     {"id":5,"kind":"block","name":"Wall","x":11,"y":10,"z":0,"w":5,"d":3,"h":2,"top":12,"front":280},
+     {"id":6,"kind":"block","name":"Wall","x":18,"y":10,"z":0,"w":5,"d":3,"h":2,"top":12,"front":280},
+     {"id":7,"kind":"block","name":"Wall","x":0,"y":13,"z":0,"w":9,"d":1,"h":2,"top":12,"front":280},
+     {"id":8,"kind":"block","name":"Wall","x":25,"y":13,"z":0,"w":9,"d":1,"h":2,"top":12,"front":280},
+     {"id":9,"kind":"block","name":"Wall","x":0,"y":14,"z":0,"w":2,"d":20,"h":2,"top":12,"front":280},
+     {"id":10,"kind":"block","name":"Wall","x":8,"y":14,"z":0,"w":1,"d":3,"h":2,"top":12,"front":280},
+     {"id":11,"kind":"block","name":"Wall","x":25,"y":14,"z":0,"w":1,"d":3,"h":2,"top":12,"front":280},
+     {"id":12,"kind":"block","name":"Wall","x":32,"y":14,"z":0,"w":2,"d":20,"h":2,"top":12,"front":280},
+     {"id":13,"kind":"block","name":"Wall","x":8,"y":19,"z":0,"w":1,"d":15,"h":2,"top":12,"front":280},
+     {"id":14,"kind":"block","name":"Wall","x":25,"y":19,"z":0,"w":1,"d":15,"h":2,"top":12,"front":280},
+     {"id":15,"kind":"block","name":"Wall","x":2,"y":21,"z":0,"w":6,"d":13,"h":2,"top":12,"front":280},
+     {"id":16,"kind":"block","name":"Wall","x":26,"y":21,"z":0,"w":6,"d":13,"h":2,"top":12,"front":280},
+     {"id":17,"kind":"block","name":"Wall","x":9,"y":22,"z":0,"w":7,"d":4,"h":2,"top":12,"front":280},
+     {"id":18,"kind":"block","name":"Wall","x":18,"y":22,"z":0,"w":7,"d":4,"h":2,"top":12,"front":280},
+     {"id":19,"kind":"block","name":"Wall","x":9,"y":26,"z":0,"w":4,"d":8,"h":2,"top":12,"front":280},
+     {"id":20,"kind":"block","name":"Wall","x":21,"y":26,"z":0,"w":4,"d":8,"h":2,"top":12,"front":280},
+     {"id":21,"kind":"block","name":"Wall","x":13,"y":32,"z":0,"w":3,"d":2,"h":2,"top":12,"front":280},
+     {"id":22,"kind":"block","name":"Wall","x":18,"y":32,"z":0,"w":3,"d":2,"h":2,"top":12,"front":280},
      {"id":23,"kind":"prop","name":"Brazier","x":13,"y":26,"z":0,"w":1,"d":1,"h":1,"front":636,"glow":true,"light":{"color":"#ff9a4a","radius":210}},
      {"id":24,"kind":"prop","name":"Brazier","x":20,"y":26,"z":0,"w":1,"d":1,"h":1,"front":636,"glow":true,"light":{"color":"#ff9a4a","radius":210}},
      {"id":25,"kind":"prop","name":"Brazier","x":9,"y":13,"z":0,"w":1,"d":1,"h":1,"front":636,"glow":true,"light":{"color":"#ff9a4a","radius":210}},
@@ -11656,8 +11946,8 @@
        "through": true,
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The King is one event with two pages. On the first he only stands there. The talk turns on a switch, and the second page is the enemy."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"His phases (helpers at 70%, rage at 40%) are in Database > Enemies > The Thorn King > On the map."}
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The King is one event with two pages. On the first he only stands there. The talk turns on a switch, and the second page is the enemy.","voice":"talk_type","voiceVary":6},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"His phases (helpers at 70%, rage at 40%) are in Database > Enemies > The Thorn King > On the map.","voice":"talk_type","voiceVary":6}
        ]
       }
      ]
@@ -11680,11 +11970,11 @@
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"music","key":"none"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"The Thorn King","text":"SO MANY LITTLE BOOTS.\nALWAYS STEPPING ON MY ROOTS."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"The Thorn King","text":"SO MANY LITTLE BOOTS.\nALWAYS STEPPING ON MY ROOTS.","voice":"talk_monster","voicePitch":74,"voiceVary":18},
         {"t":"balloon","target":"player","balloonId":1,"wait":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"We could just... walk around you?"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"The Thorn King","text":"NO."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pepper","text":"Worth a try."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"We could just... walk around you?","voicePitch":122},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"The Thorn King","text":"NO.","voice":"talk_monster","voicePitch":74,"voiceVary":18},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pepper","text":"Worth a try.","voicePitch":142,"voiceVary":24},
         {"t":"save"},
         {"t":"switch","id":10,"val":true}
        ]
@@ -11721,11 +12011,11 @@
        "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"music","key":"none"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"The Thorn King","text":"SO MANY LITTLE BOOTS.\nALWAYS STEPPING ON MY ROOTS."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"The Thorn King","text":"SO MANY LITTLE BOOTS.\nALWAYS STEPPING ON MY ROOTS.","voice":"talk_monster","voicePitch":74,"voiceVary":18},
         {"t":"balloon","target":"player","balloonId":1,"wait":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"We could just... walk around you?"},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"The Thorn King","text":"NO."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pepper","text":"Worth a try."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"We could just... walk around you?","voicePitch":122},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"The Thorn King","text":"NO.","voice":"talk_monster","voicePitch":74,"voiceVary":18},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pepper","text":"Worth a try.","voicePitch":142,"voiceVary":24},
         {"t":"save"},
         {"t":"switch","id":10,"val":true}
        ]
@@ -11760,7 +12050,7 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"He hasn't noticed you yet."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"He hasn't noticed you yet.","voice":"talk_type","voiceVary":6}]
       },
       {
        "name": "",
@@ -11777,9 +12067,9 @@
         {"t":"se","name":"rumble"},
         {"t":"shake","power":6,"speed":6,"duration":60,"wait":true},
         {"t":"flash","color":"#fff4c8","opacity":0.9,"duration":40,"wait":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"The Thorn King","text":"Oh. Is it... morning?\nI had the strangest dream. There were BOOTS."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"The Thorn King","text":"Oh. Is it... morning?\nI had the strangest dream. There were BOOTS.","voice":"talk_monster","voicePitch":74,"voiceVary":18},
         {"t":"questAdvanceObj","questId":1,"objIndex":4,"amount":1},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The thorns let go of the walls.\nSomewhere above, a bird begins to sing."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The thorns let go of the walls.\nSomewhere above, a bird begins to sing.","voice":"talk_type","voiceVary":6},
         {"t":"heal","full":true},
         {"t":"transfer","mapId":6,"x":17,"y":27,"dir":3}
        ]
@@ -11819,24 +12109,28 @@
       {
        "name": "",
        "cond": {"switchId":10,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "mon_plant",
+       "charset": "thorn_wall",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "touch",
        "priority": "same",
        "through": false,
+       "play": "close",
+       "playTicks": 60,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Roots have closed the way out."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Thorns have closed the way out.","voice":"talk_type","voiceVary":6}]
       },
       {
        "name": "",
        "cond": {"switchId":11,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
+       "charset": "thorn_wall",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
-       "priority": "below",
+       "priority": "same",
        "through": true,
+       "play": "openGone",
+       "playTicks": 45,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
@@ -11863,24 +12157,28 @@
       {
        "name": "",
        "cond": {"switchId":10,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "mon_plant",
+       "charset": "thorn_wall",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "touch",
        "priority": "same",
        "through": false,
+       "play": "close",
+       "playTicks": 60,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Roots have closed the way out."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Thorns have closed the way out.","voice":"talk_type","voiceVary":6}]
       },
       {
        "name": "",
        "cond": {"switchId":11,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
-       "charset": "",
+       "charset": "thorn_wall",
        "dir": 0,
        "moveType": "fixed",
        "trigger": "action",
-       "priority": "below",
+       "priority": "same",
        "through": true,
+       "play": "openGone",
+       "playTicks": 45,
        "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
@@ -11980,7 +12278,7 @@
    "music": "ost:the-promise-we-kept",
    "encounters": {"troops":[],"rate":0},
    "layers": {
-    "ground": [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,62,62,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,187,187,187,187,187,187,187,187,1,1,1,1,1,1,1,1,1,62,62,62,62,62,62,62,62,1,1,1,1,6,6,1,1,1,1,1,187,187,187,187,187,187,187,187,187,1,1,1,1,1,1,1,62,62,62,62,62,62,62,62,62,1,1,1,1,6,6,1,1,1,1,187,187,187,187,187,187,187,187,187,187,187,1,1,1,1,1,1,62,62,62,62,62,62,62,62,62,62,1,1,1,6,6,1,1,1,1,1,187,187,187,187,187,187,187,187,187,1,1,1,1,1,1,1,62,62,62,62,62,62,62,62,62,62,1,1,1,6,6,1,1,1,1,1,1,187,187,187,187,187,187,187,1,1,1,1,1,1,1,1,1,62,62,62,62,62,62,62,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,187,1,1,1,1,1,1,1,1,1,1,1,1,1,1,62,62,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4,4,4,4,4,4,4,4,4,4,1,1,1,1,1,1,62,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4,4,4,4,4,4,4,4,4,4,1,1,62,62,62,62,62,62,62,1,1,1,1,1,1,1,1,1,187,187,187,187,187,187,187,1,4,4,4,4,4,4,4,4,4,4,1,62,62,62,62,62,62,62,62,62,1,1,1,1,1,1,1,187,187,187,187,187,187,187,187,187,4,4,4,4,4,4,4,4,4,4,1,62,62,62,62,62,62,62,62,62,62,1,1,1,1,1,1,187,187,187,187,187,187,187,187,187,4,4,4,4,4,4,4,4,4,4,1,62,62,62,62,62,62,62,62,62,1,1,1,1,1,1,1,187,187,187,187,187,187,187,187,187,4,4,4,4,4,4,4,4,4,4,1,1,62,62,62,62,62,62,62,62,1,1,1,1,1,1,1,1,187,187,187,187,187,187,187,187,4,4,4,4,4,4,4,4,4,4,1,1,1,1,62,62,1,1,1,1,1,1,1,1,1,1,1,1,1,1,187,187,187,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,70,70,70,70,70,70,70,70,70,70,70,70,70,70,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,70,70,70,70,70,70,70,70,70,70,70,70,70,70,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,70,70,70,70,70,70,70,70,70,70,70,70,70,70,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,70,70,70,70,70,70,70,70,70,70,70,70,70,70,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    "ground": [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,62,62,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,187,187,187,187,187,187,187,187,1,1,1,1,1,1,1,1,1,62,62,62,62,62,62,62,62,1,1,1,1,6,6,1,1,1,1,1,187,187,187,187,187,187,187,187,187,1,1,1,1,1,1,1,62,62,62,62,62,62,62,62,62,1,1,1,1,6,6,1,1,1,1,187,187,187,187,187,187,187,187,187,187,187,1,1,1,1,1,1,62,62,62,62,62,62,62,62,62,62,1,1,1,6,6,1,1,1,1,1,187,187,187,187,187,187,187,187,187,1,1,1,1,1,1,1,62,62,62,62,62,62,62,62,62,62,1,1,1,6,6,1,1,1,1,1,1,187,187,187,187,187,187,187,1,1,1,1,1,1,1,1,1,62,62,62,62,62,62,62,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,187,1,1,1,1,1,1,1,1,1,1,1,1,1,1,62,62,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4,4,4,4,4,4,4,4,4,4,1,1,1,1,1,1,62,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,4,4,4,4,4,4,4,4,4,4,1,1,62,62,62,62,62,62,62,1,1,1,1,1,1,1,1,1,187,187,187,187,187,187,187,1,4,4,4,4,4,4,4,4,4,4,1,62,62,62,62,62,62,62,62,62,1,1,1,1,1,1,1,187,187,187,187,187,187,187,187,187,4,4,4,4,4,4,4,4,4,4,1,62,62,62,62,62,62,62,62,62,62,1,1,1,1,1,1,187,187,187,187,187,187,187,187,187,4,4,4,4,4,4,4,4,4,4,1,62,62,62,62,62,62,62,62,62,1,1,1,1,1,1,1,187,187,187,187,187,187,187,187,187,4,4,4,4,4,4,4,4,4,4,1,1,62,62,62,62,62,62,62,62,1,1,1,1,1,1,1,1,187,187,187,187,187,187,187,187,4,4,4,4,4,4,4,4,4,4,1,1,1,1,62,62,1,1,1,1,1,1,1,1,1,1,1,1,1,1,187,187,187,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,70,70,70,70,70,70,70,70,70,70,70,70,70,70,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,70,70,70,70,70,70,70,70,70,70,70,70,70,70,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,70,70,70,70,70,70,70,70,70,70,70,70,70,70,1,1,1,1,6,1,1,1,1,1,1,1,1,1,1,6,1,1,1,1,1,1,70,70,70,70,70,70,70,70,70,70,70,70,70,70,1,1,1,1,6,1,1,1,1,1,1,1,1,1,1,6,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,6,1,1,1,1,1,1,1,1,1,1,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,6,6,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
     "decor": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
     "decor2": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
     "over": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
@@ -11992,6 +12290,52 @@
    "events": [
     {
      "id": 1,
+     "name": "Smithy door",
+     "x": 4,
+     "y": 21,
+     "pages": [
+      {
+       "name": "",
+       "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "touch",
+       "priority": "same",
+       "through": false,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": [
+        {"t":"se","name":"knock"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The door is firmly locked.\n\"Shop outside. Swords inside. Hands off.\"","voice":"talk_type","voiceVary":6}
+       ]
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "name": "Lodge door",
+     "x": 29,
+     "y": 20,
+     "pages": [
+      {
+       "name": "",
+       "cond": {"switchId":0,"varId":0,"varVal":0,"selfSw":"","questId":0,"questStatus":"active","objectiveQuestId":0,"objectiveIndex":0,"objectiveStatus":"completed"},
+       "charset": "",
+       "dir": 0,
+       "moveType": "fixed",
+       "trigger": "touch",
+       "priority": "same",
+       "through": false,
+       "combat": {"enabled":false,"enemyId":0},
+       "commands": [
+        {"t":"se","name":"knock"},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The door is firmly locked.\nSomebody inside is snoring.","voice":"talk_type","voiceVary":6}
+       ]
+      }
+     ]
+    },
+    {
+     "id": 3,
      "name": "Homecoming",
      "x": 0,
      "y": 1,
@@ -12010,10 +12354,10 @@
         {"t":"access","kind":"menu","enabled":false},
         {"t":"wait","frames":30},
         {"t":"move","target":"player","steps":["up","up"],"wait":true},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"Look at the wood! The thorns are gone.\nThere are \\c[2]flowers\\c[0] on the old keep."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pepper","text":"I may have burned some of the flowers.\nSorry. Habit."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"And the King is an ordinary tree again.\nI left him an apple."},
-        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"\\n[1], you finished the Warden's Trial.\nFrom today you may leave out the word \"newest\"."},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"Look at the wood! The thorns are gone.\nThere are \\c[2]flowers\\c[0] on the old keep.","voicePitch":84,"voiceVary":8},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pepper","text":"I may have burned some of the flowers.\nSorry. Habit.","voicePitch":142,"voiceVary":24},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fern","text":"And the King is an ordinary tree again.\nI left him an apple.","voicePitch":122},
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"\\n[1], you finished the Warden's Trial.\nFrom today you may leave out the word \"newest\".","voicePitch":84,"voiceVary":8},
         {"t":"se","name":"levelup"},
         {"t":"flash","color":"#fff4c8","opacity":0.9,"duration":40,"wait":true},
         {"t":"questComplete","questId":1},
@@ -12021,7 +12365,12 @@
         {
          "t": "choices",
          "options": ["Look around","Back to the title"],
-         "branches": [[{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Take your time. The slimes in the meadow would like a word."}],[{"t":"totitle"}]]
+         "branches": [
+          [
+           {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Take your time. The slimes in the meadow would like a word.","voice":"talk_type","voiceVary":6}
+          ],
+          [{"t":"totitle"}]
+         ]
         },
         {"t":"access","kind":"menu","enabled":true},
         {"t":"switch","id":12,"val":true}
@@ -12042,7 +12391,7 @@
      ]
     },
     {
-     "id": 2,
+     "id": 4,
      "name": "Captain Hilda",
      "x": 17,
      "y": 22,
@@ -12057,15 +12406,15 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"Rest a little, Warden. You earned it."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Hilda","text":"Rest a little, Warden. You earned it.","voicePitch":84,"voiceVary":8}]
       }
      ]
     },
     {
-     "id": 3,
+     "id": 5,
      "name": "Bo",
      "x": 14,
-     "y": 24,
+     "y": 23,
      "pages": [
       {
        "name": "",
@@ -12077,12 +12426,14 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Bo","text":"You bent my best sword on a TREE?\n...I'm so proud."}]
+       "commands": [
+        {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Bo","text":"You bent my best sword on a TREE?\n...I'm so proud.","voice":"talk_deep","voicePitch":105}
+       ]
       }
      ]
     },
     {
-     "id": 4,
+     "id": 6,
      "name": "Farmer",
      "x": 20,
      "y": 23,
@@ -12097,12 +12448,12 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Farmer","text":"My cabbages have stopped biting! Thank you!"}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Farmer","text":"My cabbages have stopped biting! Thank you!","voicePitch":90}]
       }
      ]
     },
     {
-     "id": 5,
+     "id": 7,
      "name": "Girl",
      "x": 22,
      "y": 22,
@@ -12117,12 +12468,12 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Girl","text":"I want to be a Warden too!"}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Girl","text":"I want to be a Warden too!","voice":"talk_small","voicePitch":104}]
       }
      ]
     },
     {
-     "id": 6,
+     "id": 8,
      "name": "Dog",
      "x": 13,
      "y": 21,
@@ -12137,12 +12488,12 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Dog","text":"Woof!"}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Dog","text":"Woof!","voice":"off"}]
       }
      ]
     },
     {
-     "id": 7,
+     "id": 9,
      "name": "Grandma",
      "x": 21,
      "y": 25,
@@ -12157,12 +12508,12 @@
        "priority": "same",
        "through": false,
        "combat": {"enabled":false,"enemyId":0},
-       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Grandma","text":"In my day we did it without dodging, dear."}]
+       "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Grandma","text":"In my day we did it without dodging, dear.","voice":"talk_old","voicePitch":112}]
       }
      ]
     },
     {
-     "id": 8,
+     "id": 10,
      "name": "To the meadow",
      "x": 17,
      "y": 0,
@@ -12182,7 +12533,7 @@
      ]
     },
     {
-     "id": 9,
+     "id": 11,
      "name": "To the meadow",
      "x": 18,
      "y": 0,
@@ -12202,7 +12553,7 @@
      ]
     },
     {
-     "id": 10,
+     "id": 12,
      "name": "Save Crystal",
      "x": 26,
      "y": 26,
@@ -12315,133 +12666,116 @@
      {"id":53,"kind":"prop","name":"Oak Tree","x":6,"y":29,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
      {"id":54,"kind":"prop","name":"Oak Tree","x":8,"y":29,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
      {"id":55,"kind":"prop","name":"Oak Tree","x":10,"y":29,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":56,"kind":"prop","name":"Red Maple","x":12,"y":29,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":57,"kind":"prop","name":"Red Maple","x":14,"y":29,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":58,"kind":"prop","name":"Red Maple","x":20,"y":29,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":59,"kind":"prop","name":"Birch Tree","x":22,"y":29,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":60,"kind":"prop","name":"Birch Tree","x":24,"y":29,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":61,"kind":"prop","name":"Red Maple","x":26,"y":29,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":62,"kind":"prop","name":"Birch Tree","x":28,"y":29,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":63,"kind":"prop","name":"Oak Tree","x":30,"y":29,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":64,"kind":"prop","name":"Red Maple","x":32,"y":29,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":65,"kind":"prop","name":"Red Maple","x":0,"y":3,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":66,"kind":"prop","name":"Birch Tree","x":1,"y":4,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":67,"kind":"prop","name":"Oak Tree","x":0,"y":6,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":68,"kind":"prop","name":"Birch Tree","x":0,"y":7,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":69,"kind":"prop","name":"Oak Tree","x":0,"y":10,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":70,"kind":"prop","name":"Red Maple","x":0,"y":12,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":71,"kind":"prop","name":"Birch Tree","x":0,"y":13,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":72,"kind":"prop","name":"Red Maple","x":0,"y":14,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":73,"kind":"prop","name":"Red Maple","x":0,"y":16,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":74,"kind":"prop","name":"Oak Tree","x":0,"y":18,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":75,"kind":"prop","name":"Oak Tree","x":1,"y":19,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":76,"kind":"prop","name":"Oak Tree","x":0,"y":20,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":77,"kind":"prop","name":"Birch Tree","x":0,"y":21,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":78,"kind":"prop","name":"Oak Tree","x":0,"y":22,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":79,"kind":"prop","name":"Birch Tree","x":0,"y":23,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":80,"kind":"prop","name":"Oak Tree","x":0,"y":24,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":81,"kind":"prop","name":"Oak Tree","x":1,"y":25,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":82,"kind":"prop","name":"Red Maple","x":0,"y":26,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":83,"kind":"prop","name":"Oak Tree","x":0,"y":27,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":84,"kind":"prop","name":"Red Maple","x":34,"y":3,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":85,"kind":"prop","name":"Oak Tree","x":34,"y":4,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":86,"kind":"prop","name":"Oak Tree","x":34,"y":5,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":87,"kind":"prop","name":"Birch Tree","x":34,"y":7,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":88,"kind":"prop","name":"Red Maple","x":34,"y":10,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":89,"kind":"prop","name":"Birch Tree","x":34,"y":13,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":90,"kind":"prop","name":"Red Maple","x":34,"y":14,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":91,"kind":"prop","name":"Red Maple","x":34,"y":15,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":92,"kind":"prop","name":"Oak Tree","x":34,"y":16,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":93,"kind":"prop","name":"Oak Tree","x":34,"y":19,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":94,"kind":"prop","name":"Oak Tree","x":34,"y":21,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":95,"kind":"prop","name":"Oak Tree","x":34,"y":22,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":96,"kind":"prop","name":"Birch Tree","x":34,"y":23,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":97,"kind":"prop","name":"Oak Tree","x":34,"y":25,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":98,"kind":"prop","name":"Oak Tree","x":1,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":99,"kind":"prop","name":"Oak Tree","x":5,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":100,"kind":"prop","name":"Red Maple","x":7,"y":1,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":101,"kind":"prop","name":"Red Maple","x":10,"y":1,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":102,"kind":"prop","name":"Birch Tree","x":21,"y":1,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":103,"kind":"prop","name":"Oak Tree","x":25,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":104,"kind":"prop","name":"Red Maple","x":27,"y":1,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":105,"kind":"prop","name":"Oak Tree","x":29,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":106,"kind":"prop","name":"Oak Tree","x":31,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":107,"kind":"prop","name":"Red Maple","x":33,"y":1,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":108,"kind":"prop","name":"Red Maple","x":1,"y":28,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":109,"kind":"prop","name":"Birch Tree","x":3,"y":28,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":110,"kind":"prop","name":"Oak Tree","x":5,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":111,"kind":"prop","name":"Oak Tree","x":7,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":112,"kind":"prop","name":"Birch Tree","x":11,"y":28,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":113,"kind":"prop","name":"Red Maple","x":14,"y":28,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":114,"kind":"prop","name":"Oak Tree","x":19,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":115,"kind":"prop","name":"Oak Tree","x":23,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":116,"kind":"prop","name":"Oak Tree","x":25,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":117,"kind":"prop","name":"Oak Tree","x":28,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":118,"kind":"prop","name":"Oak Tree","x":30,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":119,"kind":"prop","name":"Birch Tree","x":32,"y":28,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":120,"kind":"prop","name":"Birch Tree","x":34,"y":28,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":121,"kind":"prop","name":"Red Maple","x":2,"y":3,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":122,"kind":"prop","name":"Oak Tree","x":3,"y":6,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":123,"kind":"prop","name":"Oak Tree","x":2,"y":9,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":124,"kind":"prop","name":"Oak Tree","x":3,"y":10,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":125,"kind":"prop","name":"Oak Tree","x":2,"y":11,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":126,"kind":"prop","name":"Oak Tree","x":2,"y":12,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":127,"kind":"prop","name":"Birch Tree","x":2,"y":13,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":128,"kind":"prop","name":"Birch Tree","x":3,"y":14,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":129,"kind":"prop","name":"Oak Tree","x":2,"y":16,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":130,"kind":"prop","name":"Red Maple","x":3,"y":18,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":131,"kind":"prop","name":"Oak Tree","x":2,"y":22,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":132,"kind":"prop","name":"Oak Tree","x":3,"y":23,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":133,"kind":"prop","name":"Oak Tree","x":2,"y":24,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":134,"kind":"prop","name":"Red Maple","x":32,"y":5,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":135,"kind":"prop","name":"Oak Tree","x":33,"y":6,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":136,"kind":"prop","name":"Oak Tree","x":32,"y":9,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":137,"kind":"prop","name":"Oak Tree","x":32,"y":15,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":138,"kind":"prop","name":"Red Maple","x":33,"y":18,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":139,"kind":"prop","name":"Birch Tree","x":32,"y":19,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":140,"kind":"prop","name":"Red Maple","x":32,"y":20,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
-     {"id":141,"kind":"prop","name":"Oak Tree","x":32,"y":21,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":142,"kind":"prop","name":"Oak Tree","x":32,"y":23,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":143,"kind":"prop","name":"Oak Tree","x":33,"y":24,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
-     {"id":144,"kind":"prop","name":"Birch Tree","x":32,"y":27,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
-     {"id":145,"kind":"prop","name":"Fern","x":23,"y":3,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
-     {"id":146,"kind":"prop","name":"Berry Bush","x":32,"y":3,"z":0,"w":1,"d":1,"h":1,"front":131},
-     {"id":147,"kind":"prop","name":"Flowering Bush","x":12,"y":4,"z":0,"w":1,"d":1,"h":1,"front":132},
-     {"id":148,"kind":"prop","name":"Poppies","x":8,"y":5,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
-     {"id":149,"kind":"prop","name":"Fern","x":22,"y":5,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
-     {"id":150,"kind":"prop","name":"Flowering Bush","x":30,"y":5,"z":0,"w":1,"d":1,"h":1,"front":132},
-     {"id":151,"kind":"prop","name":"Bush","x":27,"y":6,"z":0,"w":1,"d":1,"h":1,"front":17},
-     {"id":152,"kind":"prop","name":"Small Rocks","x":9,"y":7,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
-     {"id":153,"kind":"prop","name":"Poppies","x":29,"y":7,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
-     {"id":154,"kind":"prop","name":"Bush","x":30,"y":7,"z":0,"w":1,"d":1,"h":1,"front":17},
-     {"id":155,"kind":"prop","name":"Poppies","x":7,"y":9,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
-     {"id":156,"kind":"prop","name":"Flowering Bush","x":10,"y":9,"z":0,"w":1,"d":1,"h":1,"front":132},
-     {"id":157,"kind":"prop","name":"Poppies","x":9,"y":10,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
-     {"id":158,"kind":"prop","name":"Bush","x":10,"y":10,"z":0,"w":1,"d":1,"h":1,"front":17},
-     {"id":159,"kind":"prop","name":"Flowering Bush","x":28,"y":10,"z":0,"w":1,"d":1,"h":1,"front":132},
-     {"id":160,"kind":"prop","name":"Fern","x":29,"y":10,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
-     {"id":161,"kind":"prop","name":"Small Rocks","x":4,"y":11,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
-     {"id":162,"kind":"prop","name":"Daisies","x":8,"y":11,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
-     {"id":163,"kind":"prop","name":"Bush","x":10,"y":11,"z":0,"w":1,"d":1,"h":1,"front":17},
-     {"id":164,"kind":"prop","name":"Bush","x":32,"y":12,"z":0,"w":1,"d":1,"h":1,"front":17},
-     {"id":165,"kind":"prop","name":"Small Rocks","x":25,"y":13,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
-     {"id":166,"kind":"prop","name":"Flowering Bush","x":28,"y":13,"z":0,"w":1,"d":1,"h":1,"front":132},
-     {"id":167,"kind":"prop","name":"Daisies","x":24,"y":14,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
-     {"id":168,"kind":"prop","name":"Berry Bush","x":25,"y":14,"z":0,"w":1,"d":1,"h":1,"front":131},
-     {"id":169,"kind":"prop","name":"Small Rocks","x":29,"y":14,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
-     {"id":170,"kind":"prop","name":"Bush","x":3,"y":15,"z":0,"w":1,"d":1,"h":1,"front":17},
-     {"id":171,"kind":"prop","name":"Poppies","x":9,"y":15,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
-     {"id":172,"kind":"prop","name":"Flowering Bush","x":31,"y":15,"z":0,"w":1,"d":1,"h":1,"front":132},
-     {"id":173,"kind":"prop","name":"Flowering Bush","x":7,"y":16,"z":0,"w":1,"d":1,"h":1,"front":132},
-     {"id":174,"kind":"prop","name":"Poppies","x":5,"y":18,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
-     {"id":175,"kind":"prop","name":"Small Rocks","x":9,"y":20,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
-     {"id":176,"kind":"prop","name":"Flowering Bush","x":15,"y":24,"z":0,"w":1,"d":1,"h":1,"front":132},
-     {"id":177,"kind":"prop","name":"Berry Bush","x":14,"y":25,"z":0,"w":1,"d":1,"h":1,"front":131},
-     {"id":178,"kind":"prop","name":"Poppies","x":3,"y":26,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
-     {"id":179,"kind":"prop","name":"Fern","x":22,"y":26,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
-     {"id":180,"kind":"prop","name":"Daisies","x":6,"y":27,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
-     {"id":181,"kind":"prop","name":"Daisies","x":14,"y":27,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
-     {"id":182,"kind":"prop","name":"Flowering Bush","x":30,"y":27,"z":0,"w":1,"d":1,"h":1,"front":132}
+     {"id":56,"kind":"prop","name":"Oak Tree","x":30,"y":29,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":57,"kind":"prop","name":"Birch Tree","x":33,"y":29,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":58,"kind":"prop","name":"Red Maple","x":1,"y":3,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":59,"kind":"prop","name":"Oak Tree","x":0,"y":4,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":60,"kind":"prop","name":"Red Maple","x":0,"y":5,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":61,"kind":"prop","name":"Birch Tree","x":1,"y":6,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":62,"kind":"prop","name":"Birch Tree","x":0,"y":10,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":63,"kind":"prop","name":"Oak Tree","x":0,"y":13,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":64,"kind":"prop","name":"Red Maple","x":0,"y":15,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":65,"kind":"prop","name":"Birch Tree","x":0,"y":16,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":66,"kind":"prop","name":"Oak Tree","x":0,"y":18,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":67,"kind":"prop","name":"Red Maple","x":1,"y":20,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":68,"kind":"prop","name":"Oak Tree","x":0,"y":21,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":69,"kind":"prop","name":"Oak Tree","x":0,"y":24,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":70,"kind":"prop","name":"Birch Tree","x":0,"y":25,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":71,"kind":"prop","name":"Oak Tree","x":0,"y":26,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":72,"kind":"prop","name":"Birch Tree","x":0,"y":27,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":73,"kind":"prop","name":"Red Maple","x":34,"y":3,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":74,"kind":"prop","name":"Red Maple","x":34,"y":5,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":75,"kind":"prop","name":"Oak Tree","x":34,"y":6,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":76,"kind":"prop","name":"Birch Tree","x":34,"y":9,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":77,"kind":"prop","name":"Oak Tree","x":34,"y":10,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":78,"kind":"prop","name":"Birch Tree","x":34,"y":13,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":79,"kind":"prop","name":"Oak Tree","x":34,"y":14,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":80,"kind":"prop","name":"Red Maple","x":34,"y":15,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":81,"kind":"prop","name":"Birch Tree","x":34,"y":18,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":82,"kind":"prop","name":"Red Maple","x":34,"y":19,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":83,"kind":"prop","name":"Red Maple","x":34,"y":20,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":84,"kind":"prop","name":"Oak Tree","x":34,"y":21,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":85,"kind":"prop","name":"Oak Tree","x":34,"y":24,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":86,"kind":"prop","name":"Oak Tree","x":34,"y":26,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":87,"kind":"prop","name":"Oak Tree","x":34,"y":27,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":88,"kind":"prop","name":"Birch Tree","x":1,"y":1,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":89,"kind":"prop","name":"Oak Tree","x":3,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":90,"kind":"prop","name":"Birch Tree","x":5,"y":1,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":91,"kind":"prop","name":"Oak Tree","x":7,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":92,"kind":"prop","name":"Oak Tree","x":11,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":93,"kind":"prop","name":"Red Maple","x":13,"y":1,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":94,"kind":"prop","name":"Birch Tree","x":21,"y":1,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":95,"kind":"prop","name":"Oak Tree","x":23,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":96,"kind":"prop","name":"Red Maple","x":25,"y":1,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":97,"kind":"prop","name":"Birch Tree","x":27,"y":1,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":98,"kind":"prop","name":"Oak Tree","x":29,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":99,"kind":"prop","name":"Red Maple","x":31,"y":1,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":100,"kind":"prop","name":"Oak Tree","x":33,"y":1,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":101,"kind":"prop","name":"Oak Tree","x":0,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":102,"kind":"prop","name":"Red Maple","x":2,"y":28,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":103,"kind":"prop","name":"Red Maple","x":5,"y":28,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":104,"kind":"prop","name":"Birch Tree","x":7,"y":28,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":105,"kind":"prop","name":"Oak Tree","x":9,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":106,"kind":"prop","name":"Oak Tree","x":11,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":107,"kind":"prop","name":"Oak Tree","x":30,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":108,"kind":"prop","name":"Oak Tree","x":32,"y":28,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":109,"kind":"prop","name":"Oak Tree","x":3,"y":5,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":110,"kind":"prop","name":"Birch Tree","x":3,"y":7,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":111,"kind":"prop","name":"Red Maple","x":2,"y":9,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":112,"kind":"prop","name":"Birch Tree","x":2,"y":10,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":113,"kind":"prop","name":"Oak Tree","x":3,"y":11,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":114,"kind":"prop","name":"Red Maple","x":3,"y":13,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":115,"kind":"prop","name":"Oak Tree","x":3,"y":16,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":116,"kind":"prop","name":"Birch Tree","x":3,"y":18,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":117,"kind":"prop","name":"Oak Tree","x":2,"y":25,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":118,"kind":"prop","name":"Oak Tree","x":3,"y":26,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":119,"kind":"prop","name":"Red Maple","x":2,"y":27,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":120,"kind":"prop","name":"Oak Tree","x":32,"y":4,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":121,"kind":"prop","name":"Oak Tree","x":32,"y":6,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":122,"kind":"prop","name":"Oak Tree","x":32,"y":13,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":123,"kind":"prop","name":"Red Maple","x":32,"y":15,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":124,"kind":"prop","name":"Oak Tree","x":33,"y":16,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":125,"kind":"prop","name":"Red Maple","x":32,"y":18,"z":0,"w":2,"d":1,"h":2,"front":405,"stretch":true},
+     {"id":126,"kind":"prop","name":"Birch Tree","x":32,"y":21,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":127,"kind":"prop","name":"Oak Tree","x":33,"y":22,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":128,"kind":"prop","name":"Birch Tree","x":33,"y":23,"z":0,"w":2,"d":1,"h":2,"front":125,"stretch":true},
+     {"id":129,"kind":"prop","name":"Oak Tree","x":33,"y":25,"z":0,"w":2,"d":1,"h":2,"front":404,"stretch":true},
+     {"id":130,"kind":"prop","name":"Berry Bush","x":3,"y":3,"z":0,"w":1,"d":1,"h":1,"front":131},
+     {"id":131,"kind":"prop","name":"Daisies","x":4,"y":3,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
+     {"id":132,"kind":"prop","name":"Small Rocks","x":7,"y":3,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
+     {"id":133,"kind":"prop","name":"Small Rocks","x":14,"y":3,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
+     {"id":134,"kind":"prop","name":"Fern","x":14,"y":4,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
+     {"id":135,"kind":"prop","name":"Berry Bush","x":23,"y":4,"z":0,"w":1,"d":1,"h":1,"front":131},
+     {"id":136,"kind":"prop","name":"Poppies","x":29,"y":5,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
+     {"id":137,"kind":"prop","name":"Fern","x":13,"y":6,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
+     {"id":138,"kind":"prop","name":"Flowering Bush","x":21,"y":6,"z":0,"w":1,"d":1,"h":1,"front":132},
+     {"id":139,"kind":"prop","name":"Small Rocks","x":30,"y":7,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
+     {"id":140,"kind":"prop","name":"Poppies","x":28,"y":9,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
+     {"id":141,"kind":"prop","name":"Flowering Bush","x":31,"y":9,"z":0,"w":1,"d":1,"h":1,"front":132},
+     {"id":142,"kind":"prop","name":"Bush","x":5,"y":10,"z":0,"w":1,"d":1,"h":1,"front":17},
+     {"id":143,"kind":"prop","name":"Flowering Bush","x":25,"y":10,"z":0,"w":1,"d":1,"h":1,"front":132},
+     {"id":144,"kind":"prop","name":"Poppies","x":30,"y":10,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
+     {"id":145,"kind":"prop","name":"Bush","x":31,"y":10,"z":0,"w":1,"d":1,"h":1,"front":17},
+     {"id":146,"kind":"prop","name":"Poppies","x":7,"y":11,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
+     {"id":147,"kind":"prop","name":"Fern","x":11,"y":11,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
+     {"id":148,"kind":"prop","name":"Small Rocks","x":25,"y":11,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
+     {"id":149,"kind":"prop","name":"Daisies","x":29,"y":11,"z":0,"w":1,"d":1,"h":1,"front":448,"walk":"through"},
+     {"id":150,"kind":"prop","name":"Bush","x":31,"y":11,"z":0,"w":1,"d":1,"h":1,"front":17},
+     {"id":151,"kind":"prop","name":"Flowering Bush","x":11,"y":13,"z":0,"w":1,"d":1,"h":1,"front":132},
+     {"id":152,"kind":"prop","name":"Poppies","x":6,"y":14,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
+     {"id":153,"kind":"prop","name":"Bush","x":24,"y":15,"z":0,"w":1,"d":1,"h":1,"front":17},
+     {"id":154,"kind":"prop","name":"Poppies","x":30,"y":15,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
+     {"id":155,"kind":"prop","name":"Berry Bush","x":8,"y":16,"z":0,"w":1,"d":1,"h":1,"front":131},
+     {"id":156,"kind":"prop","name":"Small Rocks","x":10,"y":16,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
+     {"id":157,"kind":"prop","name":"Flowering Bush","x":28,"y":16,"z":0,"w":1,"d":1,"h":1,"front":132},
+     {"id":158,"kind":"prop","name":"Small Rocks","x":5,"y":18,"z":0,"w":1,"d":1,"h":1,"front":140,"walk":"through"},
+     {"id":159,"kind":"prop","name":"Poppies","x":9,"y":18,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
+     {"id":160,"kind":"prop","name":"Poppies","x":26,"y":18,"z":0,"w":1,"d":1,"h":1,"front":449,"walk":"through"},
+     {"id":161,"kind":"prop","name":"Bush","x":26,"y":20,"z":0,"w":1,"d":1,"h":1,"front":17},
+     {"id":162,"kind":"prop","name":"Flowering Bush","x":6,"y":25,"z":0,"w":1,"d":1,"h":1,"front":132},
+     {"id":163,"kind":"prop","name":"Fern","x":30,"y":25,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"},
+     {"id":164,"kind":"prop","name":"Berry Bush","x":5,"y":26,"z":0,"w":1,"d":1,"h":1,"front":131},
+     {"id":165,"kind":"prop","name":"Fern","x":13,"y":27,"z":0,"w":1,"d":1,"h":1,"front":134,"walk":"through"}
     ]
    },
    "ambience": [{"key":"builtin:forest","vol":0.35}],

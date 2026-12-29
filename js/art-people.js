@@ -580,6 +580,30 @@
   const wood = "#a87244", dark = "#7d5230", tilesArt = () => A.tiles;
   const flick = (f) => [0, 0.12, -0.1][f] || 0;
   const plank = (step) => (x, y) => (y % step === 0 ? -0.18 : 0) + (hash(x >> 2, y, 3) - 0.5) * 0.12;
+  /** One side of a wooden yard gate on its post, `k` = how far it has swung open (0 to 1):
+   *  the free edge comes towards us, so the leaf gets narrow and its edge tall. */
+  function gateLeaf(P, k, right) {
+    const X = (x) => (right ? 48 - x : x), wide = 43 * Math.cos(k * 1.36), near = 7 * Math.sin(k * 1.36), end = 5 + wide;
+    const side = (x) => (Math.max(0, Math.min(1, (x - 5) / Math.max(1, wide)))), quad = (x0, x1, top, low) => poly([[X(x0), top(x0)], [X(x1), top(x1)], [X(x1), low(x1)], [X(x0), low(x0)]], 0.4);
+    const top = (x) => 13 - 6 * Math.sin(side(x) * 1.57) - near * 0.4 * side(x), low = (x) => 44 + near * 0.55 * side(x);
+    P.shadow(24, 45, 23, 2.6, 0.32);
+    const planks = 6;
+    for (let i = 0; i < planks; i++) {
+      const a = 5 + (wide * i) / planks, b = 5 + (wide * (i + 1)) / planks;
+      P.fill(quad(a, b, top, low), ["#a06a3a", "#93602f", "#a8713f"][i % 3], { r: Math.min(2.4, (b - a) / 2), tex: plank(3) });
+    }
+    const beam = (from, to, c, r) => P.fill(quad(5, end, (x) => top(x) + from + (low(x) - top(x)) * 0, (x) => top(x) + to), c, { r });
+    beam(6, 10, "#6e4a2e", 2);
+    P.fill(quad(5, end, (x) => low(x) - 9, (x) => low(x) - 5), "#6e4a2e", { r: 2 });
+    P.fill(cap(X(7), low(7) - 7, X(Math.max(8, end - 2)), top(end) + 9, 1.7), "#7a5434", { r: 2 });
+    for (const v of [8, 30]) P.fill(cap(X(3), top(5) + v, X(5 + wide * 0.4), top(5 + wide * 0.4) + v, 1.2), "#4a4654", { r: 1.4, e: 0.3 });
+    if (k < 0.75) P.fill(cut(circ(X(end - 4.5), 29, 3.2), circ(X(end - 4.5), 29, 1.6)), "#d8b04c", { r: 1.6 });
+    P.fill(rect(right ? 42 : 0, 4, 6, 42, 1), "#7a5230", { r: 3, tex: plank(4) });
+    P.fill(right ? cap(42, 4, 48, 4, 1.6) : cap(0, 4, 6, 4, 1.6), "#c89058", { r: 2 });
+    P.outline();
+  }
+  const mix2 = (c) => A.mix ? "#" + A.mix(A.rgbOf(c), [40, 24, 40], 0.2).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("") : c;
+
   const OBJECTS = [
     ["chest", "Chest", (P) => tilesArt().drawChest(P, false)],
     ["chest_open", "Chest (open)", (P) => tilesArt().drawChest(P, true)],
@@ -590,9 +614,9 @@
     ["boat", "Boat", (P, f) => { const y = f === 1 ? 0 : 1; P.fill(ell(24, 41, 20, 4), "#ffffff", { flat: true, a: 0.4, e: 0 }); P.fill(poly([[3, 26 + y], [45, 26 + y], [38, 41 + y], [10, 41 + y]], 1), "#a5683a", { r: 5, tex: plank(5) }); P.fill(ell(24, 27 + y, 20, 4.4), "#5a3820", { r: 2, t: -0.1 }); P.fill(rect(15, 24.6 + y, 18, 3.4, 1), "#c89058", { r: 2 }); P.fill(cap(3, 26 + y, 45, 26 + y, 1.3), "#d8a468", { r: 2, clip: (x, v) => v > 25 + y || x < 6 || x > 42 }); P.fill(cap(36, 30 + y, 44, 14 + y, 1.1), dark, { r: 1.6 }); P.fill(ell(44.4, 13 + y, 1.9, 4, 0.45), "#b88050", { r: 2 }); P.outline(); }],
     ["ship", "Ship", (P, f) => { const y = f === 1 ? 0 : 1, sail = (x, a, b, c) => P.fill(poly([[x - a, b + y], [x + a, b + y], [x + a + 1, c + y], [x, c + 2 + y], [x - a - 1, c + y]], 1), "#f2ead8", { r: 5, tex: (q, v) => (Math.floor(v - b) % 6 === 0 ? -0.07 : 0) }); P.fill(ell(24, 43, 21, 3.4), "#ffffff", { flat: true, a: 0.4, e: 0 }); for (const x of [15, 31]) P.fill(cap(x, 2 + y, x, 32 + y, 1.2), dark, { r: 1.6 }); sail(15, 7, 7, 14); sail(15, 8, 17, 26); sail(31, 7, 5, 13); sail(31, 8.4, 16, 26); P.fill(poly([[31, 1 + y], [40, 3 + y], [31, 5 + y]]), "#c83a44", { r: 2 }); P.fill(poly([[2, 27 + y], [8, 31 + y], [38, 31 + y], [40, 25 + y], [46, 25 + y], [41, 43 + y], [9, 43 + y]], 1), "#96582e", { r: 5, tex: plank(4) }); P.fill(cap(5, 33 + y, 42, 33 + y, 0.9), "#e0b048", { r: 1.4, e: 0.2 }); for (const x of [14, 21, 28, 35]) P.fill(circ(x, 37 + y, 1.4), "#2c1c22", { flat: true, t: -0.2, e: 0.2 }); P.outline(); }],
     ["airship", "Airship", (P, f) => { const y = f === 1 ? -1 : 0; P.shadow(24, 45, 13, 2.4, 0.26); P.fill(ell(24, 14 + y, 22, 11.5), "#e2604a", { r: 11, tex: (x) => (Math.floor((x - 2) / 7.4) % 2 ? 0.1 : -0.03) }); P.fill(poly([[41, 9 + y], [47, 3 + y], [47, 25 + y], [41, 19 + y]], 0.6), "#f0c050", { r: 3 }); for (const x of [12, 24, 36]) P.fill(cap(x, 24 + y, 24 + (x - 24) * 0.7, 32 + y, 0.6), "#d8c49a", { r: 1 }); P.fill(poly([[8, 31 + y], [40, 31 + y], [35, 41 + y], [13, 41 + y]], 1), "#a5683a", { r: 4, tex: plank(4) }); for (const x of [17, 24, 31]) P.fill(circ(x, 35.4 + y, 1.6), "#9fdcf4", { r: 2 }); const s = f === 1 ? 5 : 1.6; P.fill(ell(42.6, 36 + y, 1, s), "#d8d4cc", { r: 1.4 }); P.fill(cap(39, 36 + y, 42, 36 + y, 0.9), "#6a6474", { r: 1.4 }); P.outline(); }],
-    ["door_wood", "Door (opens as it steps)", (P, f) => { const w = [30, 30, 12][f]; P.fill(rect(4, 0, 40, 50, 2), "#6e4a2e", { r: 3 }); P.fill(rect(9, 4, 30, 46), "#1c1428", { flat: true, t: -0.25, e: 0.6 }); P.fill(rect(9, 4, f === 0 ? 30 : w, 46, 1), "#a06a3a", { r: 2, tex: (x) => ((x - 9) % 6 === 0 ? -0.24 : 0) }); for (const y of [12, 36]) P.fill(rect(9, y, w, 3), "#4a4654", { r: 1.5, e: 0.3 }); P.fill(circ(9 + w - 5, 27, 1.8), "#e4b84c", { r: 2 }); P.outline(); }],
-    ["lever", "Lever", (P, f) => { P.shadow(24, 42, 13, 3.4, 0.36); P.fill(rect(13, 34, 22, 9, 2), "#767c8c", { r: 3 }); P.fill(rect(18, 32, 12, 4, 1), "#4a4e5c", { r: 2 }); const x = [13, 24, 35][f]; P.fill(cap(24, 34, x, f === 1 ? 13 : 17, 1.7), "#b8bcc8", { r: 2 }); P.fill(circ(x, f === 1 ? 12 : 16, 3.8), "#d8403c", { r: 4 }); P.outline(); }],
-    ["switch_plate", "Floor Switch", (P, f) => { P.fill(rect(9, 14, 30, 27, 3), "#767c8c", { r: 3 }); P.fill(rect(13, f === 2 ? 20 : 16, 22, 19, 2), f === 2 ? "#5ac06a" : "#d85a48", { r: 3 }); P.outline(); }],
+    ["door_wood", "Door", (P, f) => { const w = f <= 1 ? 30 : 48 - 18 * f; P.fill(rect(4, 0, 40, 50, 2), "#6e4a2e", { r: 3 }); P.fill(rect(9, 4, 30, 46), "#1c1428", { flat: true, t: -0.25, e: 0.6 }); P.fill(rect(9, 4, w, 46, 1), "#a06a3a", { r: 2, tex: (x) => ((x - 9) % 6 === 0 ? -0.24 : 0) }); for (const y of [12, 36]) P.fill(rect(9, y, w, 3), "#4a4654", { r: 1.5, e: 0.3 }); P.fill(circ(9 + w - 5, 27, 1.8), "#e4b84c", { r: 2 }); P.outline(); }, 1, 1],
+    ["lever", "Lever", (P, f) => { P.shadow(24, 42, 13, 3.4, 0.36); P.fill(rect(13, 34, 22, 9, 2), "#767c8c", { r: 3 }); P.fill(rect(18, 32, 12, 4, 1), "#4a4e5c", { r: 2 }); const x = 13 + 11 * f, y = 13 + 4 * Math.abs(f - 1); P.fill(cap(24, 34, x, y, 1.7), "#b8bcc8", { r: 2 }); P.fill(circ(x, y - 1, 3.8), "#d8403c", { r: 4 }); P.outline(); }, 1, 0],
+    ["switch_plate", "Floor Switch", (P, f) => { P.fill(rect(9, 14, 30, 27, 3), "#767c8c", { r: 3 }); P.fill(rect(13, f <= 1 ? 16 : 12 + 4 * f, 22, 19, 2), f > 1.5 ? "#5ac06a" : "#d85a48", { r: 3 }); P.outline(); }, 1, 1],
     ["campfire", "Campfire", (P, f) => { P.shadow(24, 40, 18, 5.6, 0.4); for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28; P.fill(ell(24 + Math.cos(a) * 15, 38 + Math.sin(a) * 5.4, 3.8, 2.8), "#96918c", { r: 3 }); } P.fill(cap(15, 39, 33, 34, 2.4), dark, { r: 3 }); P.fill(cap(15, 34, 33, 39, 2.4), dark, { r: 3 }); tilesArt().flameAt(P, 24 + (f - 1), 26, 1.6 + flick(f)); P.outline(0.5); }],
     ["portal", "Portal", (P, f) => { P.shadow(24, 44, 16, 3, 0.36); P.fill(ell(24, 23, 16, 21), "#7a4ae0", { flat: true, e: 0, tex: (x, y) => { const d = Math.hypot((x - 24) / 16, (y - 23) / 21), a = Math.atan2(y - 23, x - 24); return Math.sin(a * 3 + d * 10 + f * 2.1) * 0.24 + 0.3 * (1 - d); } }); P.fill(cut(ell(24, 23, 17, 22), ell(24, 23, 15, 20)), "#d8b8ff", { flat: true, t: 0.06, e: 0 }); P.outline(0.6); P.glow(24, 23, 24, "#b08aff", 0.22); }],
     ["orb", "Magic Orb", (P, f) => { const y = f === 1 ? -1 : 0; P.shadow(24, 43, 11, 3.4, 0.36); P.fill(poly([[15, 43], [18, 34], [30, 34], [33, 43]], 1), "#d8a83e", { r: 3 }); P.fill(circ(24, 23 + y, 11), "#e0588a", { r: 10, tex: (x, v) => Math.sin((x + v + f * 3) * 0.5) * 0.08 }); P.fill(ell(20, 18.6 + y, 2.8, 2), "#fff0f8", { flat: true, t: 0.2, e: 0 }); P.glow(24, 23, 19, "#ff9ac8", 0.22); P.outline(); }],
@@ -601,6 +625,37 @@
     // Two tiles wide: water turning round a dark middle, seen as flat as the sea it is in.
     ["whirlpool", "Whirlpool", (P, f) => { const turn = f * Math.PI; P.fill(ell(48, 62, 45, 31), "#2f78c4", { flat: true, a: 0.92, e: 0, tex: (x, y) => { const dx = (x - 48) / 45, dy = (y - 62) / 31, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx); const arm = Math.sin(a * 3 - Math.log(d + 0.06) * 5.4 - turn); return (d - 0.72) * 0.62 + (arm > 0.72 ? 0.5 : arm > 0.3 ? 0.18 : 0) * Math.min(1, d * 1.8) + (hash(x >> 1, y >> 1, 9 + f) - 0.5) * 0.08; } }); P.fill(ell(48, 65, 7.4, 4.6), "#0c1f48", { flat: true, t: -0.16, e: 0 }); for (let i = 0; i < 9; i++) { const a = i * 0.7 + turn * 0.5, k = 0.86 + hash(i, f, 4) * 0.16; P.fill(ell(48 + Math.cos(a) * 45 * k, 62 + Math.sin(a) * 31 * k, 3.4 - (i % 3) * 0.7, 1.5), "#f4fcff", { flat: true, t: 0.12, e: 0 }); } P.glow(48, 62, 40, "#bfe8ff", 0.1); }, 2],
     ["great_bell", "Great Bell", (P, f) => { const s = [-3, 0, 3][f]; P.shadow(48, 90, 34, 5, 0.36); for (const x of [12, 84]) P.fill(cap(x, 14, x, 90, 3.6), wood, { r: 4, tex: plank(9) }); P.fill(cap(8, 14, 88, 14, 4.4), dark, { r: 4, tex: plank(7) }); for (const [x, y] of [[12, 34], [84, 34]]) P.fill(cap(x, y, x < 48 ? 28 : 68, 16, 2), dark, { r: 2 }); P.fill(cap(48, 16, 48 + s * 0.4, 28, 3), "#8a6a34", { r: 2 }); P.fill(circ(48 + s * 1.4, 78, 5), "#a87c34", { r: 5 }); P.fill(poly([[38 + s * 0.4, 28], [58 + s * 0.4, 28], [64 + s * 0.8, 40], [67 + s, 60], [75 + s * 1.2, 72], [21 + s * 1.2, 72], [29 + s, 60], [32 + s * 0.8, 40]], 5), "#d9a441", { r: 15, tex: (x, y) => (y === 62 || y === 63 || y === 44 ? -0.2 : 0) }); P.fill(cap(22 + s * 1.2, 72, 74 + s * 1.2, 72, 2.4), "#f0c868", { r: 2.4 }); P.fill(cap(39 + s * 0.6, 38, 36 + s, 58, 1.8), "#fff0b8", { flat: true, t: 0.12, e: 0 }); P.outline(); }, 2],
+    // Things that stand in the way until something opens them (picture-play.ts): shut in the
+    // first picture, open in the last. Side by side they join into a wide gate.
+    ["gate_left", "Yard Gate (left side)", (P, f) => gateLeaf(P, f / 2, false), 1, 0],
+    ["gate_right", "Yard Gate (right side)", (P, f) => gateLeaf(P, f / 2, true), 1, 0],
+    ["gate_iron", "Iron Gate (sinks into the ground)", (P, f) => {
+      const down = f * 21.5, above = (x, y) => y < 45, iron = "#6e7488";
+      P.fill(rect(0, 42, 48, 5), "#54525e", { r: 2, tex: (x) => (x % 12 === 0 ? -0.2 : 0) });
+      P.fill(rect(0, 43.6, 48, 1.8), "#17121f", { flat: true, t: -0.3, e: 0 });
+      for (const x of [4, 12, 20, 28, 36, 44]) {
+        P.fill(cap(x, 9 + down, x, 60 + down, 1.5), iron, { r: 1.8, clip: above });
+        P.fill(poly([[x - 2.6, 10 + down], [x, 2 + down], [x + 2.6, 10 + down]], 0.4), "#98a0b8", { r: 2, clip: above });
+      }
+      for (const y of [16, 32]) P.fill(rect(-3, y + down, 54, 3.4), iron, { r: 1.8, clip: above });
+      for (const x of [4, 12, 20, 28, 36, 44]) for (const y of [17.7, 33.7]) P.fill(circ(x, y + down, 1.5), "#c4cadc", { r: 1.6, e: 0.3, clip: above });
+      P.outline();
+    }, 1, 0],
+    ["thorn_wall", "Thorn Wall (withers away)", (P, f) => {
+      const k = f / 2, stand = 1 - 0.86 * k, y = (v) => 45 - (45 - v) * stand, bark = k < 0.3 ? "#5b4a3c" : k < 0.65 ? "#6a5644" : "#75665a", leaf = k < 0.3 ? "#4c8a45" : k < 0.65 ? "#84803e" : "#8a7048";
+      P.shadow(24, 44, 22, 3.6, 0.36);
+      const vines = [[-3, 45, 8, 6, 22, 12], [6, 46, 2, 16, 20, 2], [14, 46, 30, 30, 26, 4], [26, 46, 14, 20, 36, 8], [34, 46, 46, 24, 30, 12], [51, 45, 40, 4, 24, 16], [-2, 30, 22, 20, 50, 28], [-2, 18, 26, 34, 50, 14]];
+      vines.forEach(([a, b, c, d, u, v], i) => {
+        P.fill(curve(a, y(b), c, y(d), u, y(v), 2.3 - k * 0.7, 1.3 - k * 0.5), i % 2 ? bark : mix2(bark), { r: 3 });
+        for (const q of [0.22, 0.42, 0.62, 0.82]) {
+          const x = (1 - q) * (1 - q) * a + 2 * q * (1 - q) * c + q * q * u, z = (1 - q) * (1 - q) * b + 2 * q * (1 - q) * d + q * q * v, s = i % 2 ? 1 : -1, long = 5.6 * (1 - 0.5 * k);
+          P.fill(poly([[x - 1.4, y(z)], [x + s * long, y(z - 3.4)], [x + 1.4, y(z + 1.4)]], 0.2), "#d8c8a4", { r: 1.4, e: 0.35 });
+        }
+      });
+      if (k < 0.8) for (const [x, v, a] of [[9, 14, 0.5], [21, 25, -0.6], [33, 17, 0.9], [41, 31, -0.3], [15, 37, 0.2], [29, 39, -0.8]]) P.fill(ell(x, y(v), 4.4 * (1 - k * 0.6), 2.3 * (1 - k * 0.4), a), leaf, { r: 2.4 });
+      if (k < 0.5) for (const [x, v] of [[13, 20], [36, 12], [25, 33]]) { P.fill(circ(x, y(v), 2.9), "#c23a6c", { r: 3 }); P.fill(circ(x, y(v), 1), "#f6c0d0", { flat: true, e: 0 }); }
+      P.outline();
+    }, 1, 0],
   ];
 
   const HAIR = ["spiky", "long", "short", "bob", "ponytail", "mohawk", "hat", "hood", "bald", "swept", "pixie", "curly", "afro", "braids", "bun", "twintails", "wizard", "straw", "helmet", "bandana"];

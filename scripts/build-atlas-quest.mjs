@@ -17,7 +17,7 @@
 
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { TILES, T, copy, DOWN, LEFT, RIGHT, UP, MapMaker, when, page, gone, step, FIT, say, tell, se, wait, sw, self, go, give, gold, ask, iff, on, flash, shake, balloon, steps, fight, savePoint, chest, sign, DOOR, UNLIT, dark, creature, stock, icon, read, root, print, numberTiles } from "./sample-kit.mjs";
+import { TILES, T, copy, DOWN, LEFT, RIGHT, UP, MapMaker, when, page, gone, step, FIT, say, tell, se, wait, sw, self, go, give, gold, ask, iff, on, flash, shake, balloon, steps, fight, savePoint, chest, sign, lever as pulled, barrier, VOICES, DOOR, UNLIT, dark, creature, stock, icon, read, root, print, numberTiles } from "./sample-kit.mjs";
 import { chapterTwo } from "./atlas-quest-chapter-two.mjs";
 
 const file = join(root, "Atlas_Quest.json");
@@ -37,6 +37,18 @@ const Q = { light: 1, tonic: 2, wolves: 3, cat: 4, bell: 5, jelly: 6, soup: 7 };
 const M = { village: 1, inn: 2, cottage: 3, woods: 4, cave: 5, shore: 6, dawn: 7, lesson: 8, ground: 9, stairwell: 10, loft: 11, top: 12, topDawn: 13, sea: 14, bell: 15, gull: 16, grotto: 17, palm: 18 };
 const ITEM = { potion: 1, hiPotion: 2, ether: 3, tonic: 5, apple: 6, megaEther: 7, life: 8, crystal: 9, silk: 10, tongue: 11, clam: 12 };
 const TROOP = { slimes: 1, bats: 2, ghosts: 4, wasps: 5, wolf: 12, caps: 13, shards: 14, guardian: 15, gloom: 16, slime: 17, imps: 18, crabs: 19, twoBats: 20, wisp: 21, wisps: 22, shade: 23, jelly: 24, jellies: 25, snappers: 26, sailors: 27, serpent: 28, spirits: 29, barnacle: 30, inky: 31 };
+
+// Everyone has a sound of their own while their words appear.
+const small = (voicePitch) => ({ voice: "talk_small", voicePitch }), deep = (voicePitch) => ({ voice: "talk_deep", voicePitch }), old = (voicePitch) => ({ voice: "talk_old", voicePitch }), soft = (voicePitch) => ({ voicePitch });
+Object.assign(VOICES, {
+  "": { voice: "talk_type", voiceVary: 6 },
+  Mira: { voicePitch: 128, voiceVary: 18 }, Bren: soft(86), Lark: { voicePitch: 112, voiceVary: 26 },
+  "Elder Rowan": old(88), "Keeper Isolde": old(120), "Grandpa Finn": old(80), "Grandma Wren": old(124), "Old Salt": old(70), "Old Fisherman": old(76),
+  Dot: small(96), Nell: small(108), Pip: small(88), Olly: deep(104), "Captain Jory": deep(94), "Guard Tam": deep(116), Marnie: deep(128),
+  Barnaby: soft(80), "Hunter Vale": soft(94), Fenn: soft(90), Odell: soft(76), Kell: soft(84), Slip: soft(106),
+  Marlow: deep(98), Pearl: soft(102), Poppy: soft(134), Tilda: soft(118), Hake: soft(110), Coral: soft(124), Lani: soft(130), Sorrel: { voicePitch: 116, voiceVary: 4 },
+  "Stone Guardian": { voice: "talk_monster", voicePitch: 66, voiceVary: 6 }, "The Gloom": { voice: "talk_monster", voicePitch: 84, voiceVary: 30 }, "Old Barnacle": { voice: "talk_bubble", voicePitch: 58, voiceVary: 24 },
+});
 
 // ============================== 1. Meridian Village ==============================
 function village() {
@@ -345,12 +357,10 @@ function cave() {
   m.prop("geode", 12, 2).prop("geode", 21, 2).light(29.5, 3.5, "#ffd9a0", 260);
 
   // Two levers put out two flames.
-  const lever = (x, y) => m.event("Lever", x, y,
-    page("lever", [se("lever"), { t: "var", id: 2, op: "add", val: 1 }, self(), iff({ kind: "var", id: 2, cmp: ">=", val: 2 },
-      [sw(S.flames), se("fire"), tell("With a long hiss, the flames go out.", "The way north is open!")], [se("fire"), tell("One of the flames grows smaller.", "There must be another lever.")])]),
-    page("lever", [tell("The lever is already down.")], { cond: { selfSw: "A" }, dir: LEFT }));
+  const lever = (x, y) => pulled(m, x, y, [{ t: "var", id: 2, op: "add", val: 1 }, self(), iff({ kind: "var", id: 2, cmp: ">=", val: 2 },
+      [sw(S.flames), se("fire"), tell("With a long hiss, the flames go out.", "The way north is open!")], [se("fire"), tell("One of the flames grows smaller.", "There must be another lever.")])], { selfSw: "A" }, "The lever is already down.");
   lever(4, 14); lever(28, 18);
-  for (const x of [16, 17]) m.event("Flame", x, 13, page("flame", [tell("Much too hot to walk through.", "Two pipes lead away, one west and one east.")], { trigger: "touch" }), gone({ switchId: S.flames }));
+  barrier(m, "Flame", "flame", [[16, 13], [17, 13]], S.flames, ["Much too hot to walk through.", "Two pipes lead away, one west and one east."], { play: "fade" });
 
   creature(m, "Bats", "bat_flying", 8, 22, TROOP.bats, 2);
   creature(m, "Shardling", "mon_crystal", 6, 15, TROOP.shards, 2);
@@ -686,7 +696,7 @@ project.quests = [
 ];
 
 // ------------------------------- chapter two -------------------------------
-const two = chapterTwo({ MapMaker, project, T, S, V, Q, M, ITEM, TROOP, DOWN, LEFT, RIGHT, UP, DOOR, UNLIT, room, innCounter,
+const two = chapterTwo({ lever: pulled, barrier, MapMaker, project, T, S, V, Q, M, ITEM, TROOP, DOWN, LEFT, RIGHT, UP, DOOR, UNLIT, room, innCounter,
   page, gone, step, say, tell, se, wait, sw, self, go, give, gold, ask, iff, on, flash, shake, balloon, steps, fight, savePoint, chest, sign, creature,
   put, stats, troop, blankQuest, goal, icon, BOSS, LAST_BOSS });
 function captainJory(m) { two.captainJory(m); }
@@ -709,6 +719,7 @@ Object.assign(project.system, {
     [S.curtain]: "Stairwell lanterns lit", [S.boat]: "Have the boat", [S.marnie]: "Met Marnie", [S.tide]: "Tide wheel turned", [S.grotto]: "Grotto gate is open", [S.tongue]: "Have the bell's tongue", [S.ready]: "Bell is mended", [S.calm]: "Whirlpools are gone" }),
   variables: named({ [V.runes]: "Rune stones awake", [V.levers]: "Levers pulled", [V.lanterns]: "Lanterns lit", [V.silk]: "Sea silk found" }),
 });
+project.system.textSound = { se: "talk", pitch: 100, vary: 14, vol: 60 };
 project.system.music = { title: "ost:where-the-map-ends", battle: "ost:crossed-blades" };
 // No minimap in this game, so the quest list takes its corner.
 project.system.hudDesign = { enabled: true, widgets: [{ id: "quests", type: "quests", x: 70, y: 2, w: 28, h: 32, visible: true, label: "", questLimit: 3 }] };

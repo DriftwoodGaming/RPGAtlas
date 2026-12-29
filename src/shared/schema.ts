@@ -249,6 +249,8 @@ export interface SystemData {
   /** false = rain, storms and snow are silent; absent = they are heard on maps
    *  with no background sound of their own. */
   weatherSound?: boolean;
+  /** The sound letters make while a message is typed. Absent = none. Percent. */
+  textSound?: { se?: string; pitch?: number; vary?: number; vol?: number };
   /** Real minutes in one full day of the game's clock; 0/absent = the clock
    *  stands still (src/shared/day-clock.ts). */
   dayLength?: number;
@@ -680,6 +682,8 @@ export interface Weapon {
   rarityId?: number;
   /** How it fights on the map (shared/weapon-moves.ts). Absent = like its type. */
   mapStyle?: string;
+  /** Which way its icon points (shared/weapon-aim.ts). Absent = worked out from the icon. */
+  mapAim?: string;
 }
 
 export interface Armor {
@@ -1044,6 +1048,11 @@ export interface CmdText {
    *  full-size window, so messages made before this existed look the same as ever. */
   shrinkWidth?: boolean;
   shrinkHeight?: boolean;
+  /** Text sound of this message (shared/text-sound.ts): absent = the game's, "off" =
+   *  silent, or a sound of its own; pitch 50 to 200 and variance 0 to 50, in percent. */
+  voice?: string;
+  voicePitch?: number;
+  voiceVary?: number;
 }
 export interface CmdChoices {
   t: "choices";
@@ -1257,6 +1266,18 @@ export interface CmdMove {
   t: "move";
   target: "this" | "player";
   steps: string[];
+  wait?: boolean;
+}
+/** Plays an event's pictures once: a door opens, a lever is pulled, a gate opens and
+ *  is gone (shared/picture-play.ts). It stays so until the event turns to another page or
+ *  the player leaves the map. */
+export interface CmdOpenEvent {
+  t: "openEvent";
+  /** 0 or absent = this event. */
+  eventId?: number;
+  way: "open" | "openGone" | "close" | "fade";
+  ticks?: number;
+  /** Absent = the event waits until it is done. */
   wait?: boolean;
 }
 export interface CmdCameraZoom {
@@ -1674,6 +1695,7 @@ export type AnyCommand =
   | CmdBattleback
   | CmdParallax
   | CmdBalloon
+  | CmdOpenEvent
   | CmdScrollText
   | CmdInputNumber
   | CmdSelectItem
@@ -1863,8 +1885,13 @@ export interface EventPage {
   charset?: string;
   dir?: Dir;
   /** Which of the three pictures to hold while standing still (a pulled lever,
-   *  an open door). Absent/"" = the usual: people stand, objects keep moving. */
-  pose?: 0 | 1 | 2 | "";
+   *  an open door). Absent/"" = the usual: people stand, objects keep moving, except
+   *  built-in doors, levers and gates, which rest shut. "move" = keeps moving anyway. */
+  pose?: 0 | 1 | 2 | "" | "move";
+  /** Plays the pictures once when the event turns to this page (shared/picture-play.ts). */
+  play?: "open" | "openGone" | "close" | "fade";
+  /** How many ticks that takes (absent = 45). */
+  playTicks?: number;
   moveType?: "fixed" | "random" | "chase" | string;
   /** Movement "chase": from how many tiles away it notices the player (absent = 5). */
   chaseRange?: number;

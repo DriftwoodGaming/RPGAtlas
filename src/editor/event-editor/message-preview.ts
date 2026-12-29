@@ -7,18 +7,20 @@
    GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { Assets, LAYER_ORDER, RA, TILE, curMap, t, editorState as S } from "../editor-state";
+import { Assets, LAYER_ORDER, RA, Sfx, TILE, curMap, t, editorState as S } from "../editor-state";
 import { esc, h } from "../dom";
 import { createMessageSystem } from "../../shared/deps";
 import { drawLayerCell } from "../../shared/autotile-draw";
 import { inputActionKey, promptGlyph } from "../../shared/input-prompt";
+import { talker, voiceOf, type MessageVoice } from "../../shared/text-sound";
 import { styleStage } from "../../shared/stage-style";
 import { gameTextProcessors } from "./text-codes";
 
 /** The stylesheet play.html loads (tests-unit/show-text.test.ts keeps them equal). */
 export const PLAY_CSS = "css/play.css?v=44";
 
-export interface MessageLook {
+export interface MessageLook extends Omit<MessageVoice, "voicePitch" | "voiceVary"> {
+  voicePitch?: number | null; voiceVary?: number | null;
   name: string; text: string; face: string;
   background: number; position: number;
   shrinkWidth: boolean; shrinkHeight: boolean;
@@ -80,6 +82,7 @@ export function messagePreview(look: () => MessageLook): { el: HTMLElement; refr
     getProject: () => S.proj,
     getState: () => ({ vars: {}, gold: system.startGold || 0, party }),
     getUiLayer: () => layer,
+    voiceFor: (opts: any) => talker(voiceOf(system, opts), (se, vol, rate) => Sfx.playAt(se, 0, vol, rate)),
     pushUI: (ui: any) => { playing = ui; },
     removeUI: (ui: any) => { ui.el.remove(); playing = null; },
   });

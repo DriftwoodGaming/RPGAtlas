@@ -35,6 +35,7 @@ import { hdDetail } from "./screen.js";
 import { billboardOf } from "./billboards.js";
 import { cameraView, hdIsLive, groundPlacer, mapLens, mapTilt, screenPlacer, type Placer } from "./camera.js";
 import { buildLights } from "../shared/blocks.js";
+import { playAlpha, playedAway } from "../shared/picture-play.js";
 import { flatPieces } from "./flat-pieces.js";
 import { VariantCache } from "../shared/variant-cache.js";
 import { motionReduced } from "./state/player-options.js";
@@ -100,7 +101,7 @@ export async function render(): Promise<void> {
     if (rt.erased || !rt.page || rt.charsetIdx < 0) continue;
     // Transparent, set by a move-route step (the player has always had this
     // flag; events gained it with move routes). Unset ⇒ drawn as before.
-    if (rt.transparent || fightLook(rt).hidden) continue;
+    if (rt.transparent || playedAway(rt) || fightLook(rt).hidden) continue;
     drawables.push(rt);
   }
   // Phase 5: parked vehicles + party followers (followers hide while riding)
@@ -176,7 +177,7 @@ export async function render(): Promise<void> {
     if (lightsEnabled) {
       // Event lights
       for (const rt of ctx.evRTs) {
-        if (rt.light && !rt.erased && rt.page) {
+        if (rt.light && !rt.erased && rt.page && !playedAway(rt)) {
           lights.push({ rx: ip(rt.prx, rt.rx), ry: ip(rt.pry, rt.ry), color: rt.light.color, radius: rt.light.radius });
         }
       }
@@ -431,7 +432,7 @@ function makeBushFadedFrame(src: any): any {
 /** A character's move-route opacity as an alpha multiplier (255 = opaque,
  *  which is every character until a route changes it). */
 function entityAlpha(d: any): number {
-  const o = d && d.opacity, look = d ? fightLook(d).alpha : 1;
+  const o = d && d.opacity, look = d ? fightLook(d).alpha * playAlpha(d) : 1;
   if (o == null) return look;
   return (look * Math.max(0, Math.min(255, Number(o) || 0))) / 255;
 }

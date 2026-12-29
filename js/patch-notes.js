@@ -5,6 +5,24 @@
 export const PATCH_NOTES = [
   {
     date: "December 29, 2026",
+    title: "Text sounds, gates that open once, and ready-made switches",
+    summary:
+      "Letters can make a sound while they appear, doors, gates and levers move once instead of all the time, and a lever that opens a gate takes two clicks.",
+    items: [
+      "Text sounds: choose a sound, its pitch, variance and loudness in Database, System, Audio. Every Show Text can have its own pitch, variance and sound, or be silent. Players turn them off with Text Sounds in Options. Games you already made stay silent until you choose a sound.",
+      "Eight short voices to choose from, under Talking: Soft, Deep, Small, Creaky, Robot, Growly, Typewriter and Bubbles.",
+      "Ready-made events, Switch: a lever or floor plate that controls a switch or a variable, once or as often as the player likes, already on at the start, back by itself after some seconds, or only with an item.",
+      "Ready-made events, Gate: opens with a switch, a variable, a key or a press, then disappears or stays open. Door and Locked Door can show a picture that opens.",
+      "New pictures: Yard Gate (two halves), Iron Gate that sinks into the ground, and Wall of Thorns that withers.",
+      "Event pages, When it turns to this page: open once, close once or fade away, at the speed you like. The new command Open or Close Event does the same at any moment.",
+      "Doors, levers and floor switches now stand still. If a game of yours relied on them moving all the time, choose Keep moving under Pose.",
+      "Fights on the map: one press of the attack key is one stroke, and holding it down gathers the strong attack. Bows, crossbows, guns, spears and staffs point the way the hero looks. A weapon with a picture of your own has the setting Its picture points. A training dummy no longer splits in two and fights back.",
+      "Thornwood: colored words are shown as they should be, nothing blocks the front doors, the gates open slowly, everyone has a voice of their own, and the old keep is easier to read. A Thornwood project you made earlier is a copy, so make a new one to see this.",
+      "Atlas Quest: levers that stay down, flames that die away, and a voice for everyone.",
+    ],
+  },
+  {
+    date: "December 29, 2026",
     title: "Fights on the map, made new, and a second sample game: Thornwood",
     summary:
       "Action Combat is easy to find now, enemies have a character of their own, and players can guard, dodge, use skills and change heroes in the middle of a fight.",

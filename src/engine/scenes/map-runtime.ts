@@ -37,6 +37,7 @@ import { resolvePictureSrc } from "./presentation-runtime.js";
 
 import { buildGridOf, coverAt, hasBuild, mapStepAllowed } from "../../shared/blocks.js";
 import { blocksWay, poseOf } from "../../shared/event-page.js";
+import { playedPicture, playOfPage } from "../../shared/picture-play.js";
 
 const TILE = Assets.TILE;
 
@@ -155,8 +156,11 @@ export function refreshPage(rt: any): void {
     }
   }
   if (pi === rt.pageIndex) return;
+  // The first page an event has is how the map was found: nothing opens then, it is open.
+  const watched = rt.pageIndex >= 0;
   rt.pageIndex = pi;
   rt.page = pi >= 0 ? rt.ev.pages[pi] : null;
+  rt.play = playOfPage(rt.page, watched);
   if (rt.page) {
     rt.dir = rt.page.dir || 0;
     rt.charsetIdx = rt.page.charset
@@ -525,7 +529,11 @@ export function walkFrame(ent: any): number {
   // Walking Animation off (a move-route step): the sprite slides without its
   // legs moving — how a ghost drifts, or a statue is pushed. Stepping
   // Animation on is the opposite: it keeps cycling while standing still.
-  const pose = ent.moving || ent.stepAnim ? null : poseOf(ent.page); // a pulled lever, an open door
+  const look = Assets.charsets[ent.charsetIdx];
+  const played = ent.play ? playedPicture(ent.play, look) : null; // it is opening, or has opened
+  if (played !== null) return played;
+  // A pulled lever, an open door. Those don't move their picture while they are pushed about.
+  const pose = ent.stepAnim || (ent.moving && !(look && look.still != null)) ? null : poseOf(ent.page, look);
   if (pose !== null) return pose;
   if (ent.walkAnim === false && !ent.stepAnim) return 1;
   if (!ent.moving && ent.kind !== "object" && !ent.stepAnim) return 1;

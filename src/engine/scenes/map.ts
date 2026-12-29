@@ -80,8 +80,9 @@ import {
 import { attackInstead, fightStands, tickFight } from "./map-combat.js";
 import { between, usesActionCombat } from "./fight-state.js";
 import { foePace, foeTick } from "./map-foes.js";
-import { heroBusy, press as pressForFight, styleOf } from "./map-hero.js";
+import { hero, heroBusy, press as pressForFight, styleOf } from "./map-hero.js";
 import { startsBy } from "../../shared/event-page.js";
+import { tickPlay } from "../../shared/picture-play.js";
 import { counterAt, damageFloorAt } from "./tile-behavior.js";
 import { autosaveNow } from "../state/save.js";
 
@@ -265,6 +266,7 @@ export function update(): void {
   ctx.Input.poll();
   if (ctx.scene === "map") Plugins.fire("update");
   if (ctx.scene !== "map" || ctx.menuOpen) {
+    hero.held = 0; // a menu also ends the gathering of strength
     return;
   }
 
@@ -303,7 +305,8 @@ export function update(): void {
   }
   // snapshot start-of-tick positions so render() can interpolate between ticks
   p.prx = p.rx; p.pry = p.ry;
-  for (const rt of ctx.evRTs) { rt.prx = rt.rx; rt.pry = rt.ry; }
+  // Doors and gates open while somebody talks, too.
+  for (const rt of ctx.evRTs) { rt.prx = rt.rx; rt.pry = rt.ry; tickPlay(rt); }
   // MP4·B (host): remote players are world entities the host advances — snapshot
   // their previous-tick coords too. Empty roster (solo) → no-op → byte-identical.
   if (defaultWorld.roster.players.size)

@@ -18,7 +18,7 @@ import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
 import { buildGridOf, coverAt, hasBuild } from "../../shared/blocks";
 import { drawPiecesFlat } from "../../shared/build-flat";
 import { drawRanges, foeOfEvent } from "../foe-picture";
-import { poseOf } from "../../shared/event-page";
+import { shownPose } from "../../shared/event-page";
 
   // ============================ map rendering ============================
   /** Everything renderMapView reads besides the map itself: the classic
@@ -476,7 +476,7 @@ import { poseOf } from "../../shared/event-page";
           const ci = Assets.charsetIndex(pg.charset);
           if (ci >= 0) {
             if (!interactiveEvents) g.globalAlpha = 0.55;
-            Assets.drawChar(g, ci, pg.dir || 0, poseOf(pg) ?? 1, ev.x * TILE, ev.y * TILE - 6);
+            Assets.drawChar(g, ci, pg.dir || 0, shownPose(pg, Assets.charsets[ci]), ev.x * TILE, ev.y * TILE - 6);
             g.globalAlpha = 1;
           }
         }

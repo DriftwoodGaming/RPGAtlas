@@ -60,6 +60,7 @@ import {
 } from "../state/player-options.js";
 import { applyWindowLook, toHex, windowColor, windowOpacity } from "../state/window-tone.js";
 import { TEXT_SCALE_STEPS } from "../../shared/a11y.js";
+import { hasTextSounds } from "../../shared/text-sound.js";
 
 // The battle and shop scenes read these from here.
 export { bar, iconEntryHtml };
@@ -377,7 +378,8 @@ export async function optionsMenu(): Promise<void> {
         sliderRow("Master Volume", () => audioVol("master"), (v: any) => setOptAudio("master", v)),
         sliderRow("Music Volume", () => audioVol("bgm"), (v: any) => setOptAudio("bgm", v)),
         sliderRow("Ambience Volume", () => audioVol("bgs"), (v: any) => setOptAudio("bgs", v)),
-        sliderRow("SFX Volume", () => audioVol("se"), (v: any) => setOptAudio("se", v))),
+        sliderRow("SFX Volume", () => audioVol("se"), (v: any) => setOptAudio("se", v)),
+        ...(hasTextSounds(ctx.proj) ? [choiceRow("Text Sounds", [["Off", false], ["On", true]], () => ctx.playerOptions.textSound !== false, (v: any) => setOpt("textSound", v))] : [])),
       ...grouped("Playing",
         choiceRow("Text Speed", OPT_TEXT_SPEED, () => ctx.playerOptions.textSpeed || 2, (v: any) => setOptTextSpeed(v)),
         choiceRow("Dash", OPT_DASH, () => ctx.playerOptions.dashMode || "hold", (v: any) => setOpt("dashMode", v))),

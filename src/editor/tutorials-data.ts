@@ -517,7 +517,8 @@ one with an opening animation).</li>
 <li>Playtest and walk through. Put a matching transfer on the other map to come back!</li>
 </ol>
 <div class="tut-tip">💡 The Quick Event menu has a whole cast waiting: <b>Villager</b>,
-<b>Shopkeeper</b>, <b>Innkeeper</b>, <b>Locked Door</b>, <b>Save Point</b>, <b>Healing
+<b>Shopkeeper</b>, <b>Innkeeper</b>, <b>Locked Door</b>, <b>Switch</b> and <b>Gate</b> (choose the same
+switch in both, and a lever opens a gate), <b>Save Point</b>, <b>Healing
 Crystal</b>, <b>Monster</b> (a battle you walk up to, or one that chases you — these work in online co-op
 too!), <b>Boss</b>,
 <b>Gift NPC</b>, and <b>Quest Giver</b>.</div>

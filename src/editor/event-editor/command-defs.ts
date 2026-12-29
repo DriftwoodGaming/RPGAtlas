@@ -8,6 +8,7 @@
 
 import { RA, Sfx, curMap, editorState as S } from "../editor-state";
 import { characterSel, faceSel, pictureSel } from "../art-picker";
+import { PLAY_SPEEDS, PLAY_WAYS } from "../../shared/picture-play";
 import { describeStep } from "../../shared/move-route";
 import {
   h, tIn, nIn, sel, chk, field, row, tick, ticks, tickStrip,
@@ -20,6 +21,7 @@ import { animationPicker } from "../database/animation-gallery";
 import { statePicker } from "../database/state-gallery";
 import { openLocationPicker } from "./location-picker";
 import { messagePreview } from "./message-preview";
+import { messageVoiceFields } from "../text-voice";
 import { textCodeBar, textCodesHelp } from "./text-codes";
 import { NEW_TEXT } from "../../shared/show-text";
 import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots";
@@ -234,6 +236,7 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
         return "Move " + who + ": " + (steps.length ? shown + more : "nothing yet") + tags;
       }
       case "cameraZoom": return "Camera Zoom: " + Math.round((c.zoom || 1) * 100) + "% over " + (c.frames || 0) + " frames";
+      case "openEvent": return ({ open: "Open", openGone: "Open and remove", close: "Close", fade: "Fade away" } as any)[c.way || "open"] + ": " + (c.eventId ? moveTargetName(c.eventId) : "This Event") + (c.wait === false ? "" : " (wait)");
       case "transparency": return "Player Transparency: " + (c.val ? "hidden" : "visible");
       case "playAnim": return "Play Animation: " + dbName(S.proj.animations || [], c.animationId) + (c.target === "this" ? " (this event)" : c.target === "screen" ? " (screen)" : " (player)");
       case "showPic": return "Show Picture #" + c.id + (c.name ? ": " + String(c.name).replace(/^asset:[^/]*\//, "") : "");
@@ -658,6 +661,7 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
           background: c.background || 0, position: c.position == null ? 2 : c.position,
           shrinkWidth: !!c.shrinkWidth, shrinkHeight: !!c.shrinkHeight,
           to: c.to === "all" ? "all" : "trigger",
+          voice: c.voice || "", voicePitch: c.voicePitch ?? null, voiceVary: c.voiceVary ?? null,
         };
         const preview = messagePreview(() => w);
         const ta = h("textarea", { rows: 5, oninput(e: any) { w.text = e.target.value; } }, w.text);
@@ -674,6 +678,7 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
             ticks(
               tick("Auto-shrink width", chk(w, "shrinkWidth"), "Only as wide as the longest line. Off: the full width."),
               tick("Auto-shrink height", chk(w, "shrinkHeight"), "Only as tall as the text. Off: room for four lines.")),
+            messageVoiceFields(w),
             row(field("Show to", sel(w, "to", toOpts))),
             textCodesHelp()));
         for (const type of ["input", "change"]) form.addEventListener(type, preview.refresh);
@@ -689,6 +694,10 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
             if (w[key]) c[key] = true; else delete c[key];
           }
           if (w.to === "all") c.to = "all"; else delete c.to;
+          if (w.voice) c.voice = w.voice; else delete c.voice;
+          for (const key of ["voicePitch", "voiceVary"] as const) {
+            if (w[key] != null && w.voice !== "off") c[key] = Number(w[key]); else delete c[key];
+          }
         };
       } },
     { t: "choices", label: "Show Choices", wide: true, make: () => ({ t: "choices", options: ["Yes", "No"], branches: [[], []] }),
@@ -1313,6 +1322,25 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
           if (w.repeat) c.repeat = true; else delete c.repeat;
           if (!w.skippable) c.skippable = false; else delete c.skippable;
           c.steps = steps;
+        };
+      } },
+    // Doors, levers, gates: play the three pictures once (shared/picture-play.ts).
+    { t: "openEvent", label: "Open or Close Event", make: () => ({ t: "openEvent", way: "open", ticks: 45 }),
+      form(c: any, box: any) {
+        const w = { eventId: Number(c.eventId) || 0, way: c.way || "open", ticks: Number(c.ticks) || 45, wait: c.wait !== false };
+        const speeds: any[] = PLAY_SPEEDS.slice();
+        if (!speeds.some((s) => s.v === w.ticks)) speeds.push({ v: w.ticks, l: w.ticks + " frames" });
+        box.appendChild(row(
+          field("Event", sel(w, "eventId", [{ v: 0, l: "This Event" }, ...eventOpts().slice(1)])),
+          field("What happens", sel(w, "way", PLAY_WAYS.map((x) => ({ v: x.id, l: x.label })))),
+          field("Speed", sel(w, "ticks", speeds))));
+        box.appendChild(ticks(tick("Wait until it is done", chk(w, "wait"))));
+        box.appendChild(h("div", { class: "dim" }, "Plays the event's three pictures once, from the first to the last: a door opens, a lever is pulled. “Fade away” suits flames and people. " +
+          "It stays like that until the event turns to another page or the player leaves the map. For something that must stay open for good, turn on a switch and give the event a second page (see “When it turns to this page” under Appearance)."));
+        return () => {
+          if (Number(w.eventId)) c.eventId = Number(w.eventId); else delete c.eventId;
+          c.way = w.way; c.ticks = Number(w.ticks) || 45;
+          if (w.wait) delete c.wait; else c.wait = false;
         };
       } },
     { t: "cameraZoom", label: "Camera Zoom", make: () => ({ t: "cameraZoom", zoom: 1, frames: 30 }),

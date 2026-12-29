@@ -543,7 +543,9 @@ const Assets = (() => {
   // Animals and monsters turn and walk like people do; objects never turn. A big
   // monster or object is painted on a canvas `tiles` wide.
   Folk.CREATURES.forEach(([key, name, draw, tiles]) => charsets.push({ key, name, kind: "human", creature: true, draw, tiles: tiles || 1 }));
-  Folk.OBJECTS.forEach(([key, name, draw, tiles]) => charsets.push({ key, name, kind: "object", draw, tiles: tiles || 1 }));
+  // `still`: the picture a door, a lever or a gate rests on until something opens it. Those
+  // are painted at every step in between, so they can open slowly.
+  Folk.OBJECTS.forEach(([key, name, draw, tiles, still]) => charsets.push(Object.assign({ key, name, kind: "object", draw, tiles: tiles || 1 }, still == null ? {} : { still, smooth: true })));
 
   // Draw part of a picture at any size and keep its pixels even: blow it up by
   // a whole number first, then shrink that smoothly.
@@ -638,6 +640,7 @@ const Assets = (() => {
     }
     if (dir < 0 || dir > (hasEightDirections ? 7 : 3)) dir = 0;
     if (!cs) return mkCanvas(TILE, TILE);
+    if (!cs.smooth) frame = Math.round(frame);
     const k = idx + "_" + dir + "_" + frame;
     if (!charCache[k]) {
       if (cs.external) charCache[k] = externalFrameCanvas(cs, dir, frame);

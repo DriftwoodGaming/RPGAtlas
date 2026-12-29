@@ -208,6 +208,7 @@ Game-wide presentation and rules. This tab is worth a careful look:
 | **Colors of HP, MP, TP and EXP** | Under *Windows & fonts*: one color for the words and one for the bar. They are used in every window that shows them, with a live sample beside the settings |
 | **Bars** | Under *Windows & fonts*: the picture on the bars (polished glass, crystal, potion, dragon scales, stones, ribbon or plain), or one of your own |
 | **System sounds & music themes** | Remappable cursor/confirm/cancel sounds and default music |
+| **Text sounds** | Under *Audio*: the sound letters make while they appear, its pitch, variance and volume. See [Audio](Audio#text-sounds) |
 | **Battle view** | **Side view** (animated party sprites) or classic **front view** |
 | **Battle system** | **Turn-based**, **ATB** (active-time gauges), or **CTB** (turn-order timeline) — see [Battles & States](Battles-and-States#the-three-battle-systems) |
 | **Enemy health bars** | **Always shown**, **After the first hit**, or **Never** — see [Battles & States](Battles-and-States#health-bars-and-bosses) |

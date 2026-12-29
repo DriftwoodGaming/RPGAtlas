@@ -72,6 +72,22 @@ describe("the Thornwood sample", () => {
     cannot(m, third, "To the meadow");
     can(m, start([on("Dummies beaten"), on("Seed Popper beaten"), on("Fern has joined")]), "To the meadow");
   });
+  it("keeps every front door shut, and nothing stands in front of it", () => {
+    for (const name of ["Wardens' Yard", "Wardens' Yard, the Morning After"]) {
+      const m = map(name), all = walk(m, 17, 27, project.system.switches.map((_: string, i: number) => i + 1));
+      for (const door of ["Smithy door", "Lodge door"]) {
+        const e = event(m, door);
+        expect(all.has(e.x + "," + (e.y + 1)), door).toBe(true);
+        expect(m.build.pieces.filter((p: any) => p.kind === "prop" && Math.abs(p.x + ((p.w || 1) - 1) / 2 - e.x) < 1.5 && p.y > e.y && p.y < e.y + 4).map((p: any) => p.name), door).toEqual([]);
+        expect(JSON.stringify(e.pages[0].commands)).toContain("firmly locked");
+      }
+    }
+  });
+  it("shuts its gates with pictures that open once", () => {
+    const shut = project.maps.flatMap((m: any) => m.events.filter((e: any) => e.pages.some((p: any) => /^(gate_|thorn_wall|lever|door_)/.test(p.charset))));
+    expect(shut.length).toBeGreaterThan(10);
+    for (const e of shut) expect(e.pages.some((p: any) => p.play), e.name).toBe(true);
+  });
   it("needs an arrow over the river, and shares a line with the orb", () => {
     const m = map("Clover Meadow"), west = walk(m, 8, 28, []), orb = event(m, "Bridge Orb");
     expect(reached(west, orb)).toBe(false);
@@ -84,12 +100,16 @@ describe("the Thornwood sample", () => {
     expect(wood.events.filter((e: any) => e.name === "Thorn Heart")).toHaveLength(3);
     can(wood, before, "Thorn Heart", "Pepper", "Save Crystal", "Chest", "Dusk Wolf", "Goblin Archer", "To the meadow");
     cannot(wood, before, "To the keep");
-    can(wood, walk(wood, 1, 19, [on("Thorn Gate is open")]), "To the keep");
+    // The gate withers when somebody comes near: a step or a push away from the open road.
+    const near = walk(wood, 1, 19, [on("Thorn Gate is open")]);
+    can(wood, near, "Close to the gate", "Thorn Gate");
+    cannot(wood, near, "To the keep");
+    can(wood, walk(wood, 1, 19, [on("Thorn Gate is open"), on("Thorn Gate has withered")]), "To the keep");
     const keep = map("The Old Keep"), hall = walk(keep, 16, 31, []);
     can(keep, hall, "Lever", "The Key Keeper", "Rusty Guard");
     cannot(keep, hall, "To the throne");
     cannot(keep, walk(keep, 16, 31, [on("Have the Keep Key")]), "To the throne");
-    can(keep, walk(keep, 16, 31, [on("Have the Keep Key"), on("Keep flames are out"), on("Keep door is open")]), "To the throne", "Chest", "Save Crystal");
+    can(keep, walk(keep, 16, 31, [on("Have the Keep Key"), on("Keep flames are out"), on("Keep gate is open")]), "To the throne", "Chest", "Save Crystal");
   });
   it("ends with a boss who changes as he weakens, and a way home", () => {
     const m = map("The Thorn Throne");

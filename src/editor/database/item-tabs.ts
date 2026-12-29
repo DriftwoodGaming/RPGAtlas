@@ -8,6 +8,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { RA, editorState as S } from "../editor-state";
+import { WEAPON_AIMS } from "../../shared/weapon-aim.js";
 import { WEAPON_STYLES } from "../../shared/weapon-moves";
 import { h, tIn, nIn, sel, chk, field, group, row, tick, ticks, dbOpts, switchOpts, typeSelOpts, MUSIC_OPTS } from "../dom";
 import { touch } from "../persistence";
@@ -129,8 +130,10 @@ export const weaponsTab = () => listFormTab({
     // How it moves in fights on the map (Action Combat), when it differs from its type.
     const styles: any = [{ v: "", l: "(like its type)" }, ...WEAPON_STYLES.map((s) => ({ v: s.id, l: s.name }))];
     styles.stringValues = true;
-    const style = { get v() { return e.mapStyle || ""; }, set v(v: string) { if (v) e.mapStyle = v; else delete e.mapStyle; } };
-    box.append(...gearRest(e, "weapon", h("div", { class: "frow" }, field("Attack animation", animationPicker(e, "animationId", "(automatic)")), field("On the map it moves like", sel(style, "v", styles)))));
+    const own = (key: string): { v: string } => ({ get v() { return e[key] || ""; }, set v(v: string) { if (v) e[key] = v; else delete e[key]; } });
+    const aims: any = [{ v: "", l: "(automatic)" }, ...WEAPON_AIMS.map((a) => ({ v: a.id, l: a.label }))];
+    aims.stringValues = true;
+    box.append(...gearRest(e, "weapon", h("div", { class: "frow" }, field("Attack animation", animationPicker(e, "animationId", "(automatic)")), field("On the map it moves like", sel(own("mapStyle"), "v", styles)), field("Its picture points", sel(own("mapAim"), "v", aims)))));
   },
 });
 

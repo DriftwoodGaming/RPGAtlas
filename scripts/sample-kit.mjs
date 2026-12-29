@@ -39,7 +39,9 @@ const tiles = vm.runInContext(`(() => {
   return JSON.stringify(out);
 })()`, sandbox);
 
-// The database every new project starts with.
+// The database every new project starts with, and the add-ons it has switched on (without
+// them \c[2] and [b] in a message would be shown as they are written).
+vm.runInContext(read("js/plugins.js"), sandbox, { filename: "plugins" });
 vm.runInContext(read("js/data.js"), sandbox, { filename: "data" });
 export const stock = JSON.parse(vm.runInContext("JSON.stringify(DataDefaults.newProject())", sandbox));
 export const icon = (name) => vm.runInContext("RA", sandbox).iconNamed(name);
@@ -216,14 +218,17 @@ export const when = (c = {}) => ({ switchId: 0, varId: 0, varVal: 0, selfSw: "",
 export const page = (charset, commands, more = {}) => ({
   name: "", cond: when(more.cond), charset, dir: more.dir || DOWN, moveType: more.move || "fixed",
   ...(more.stay ? { maxDistance: more.stay } : {}),
-  trigger: more.trigger || "action", priority: more.priority || "same", through: !!more.through, ...(more.pose == null ? {} : { pose: more.pose }), combat: { ...NO_COMBAT }, commands,
+  trigger: more.trigger || "action", priority: more.priority || "same", through: !!more.through, ...(more.pose == null ? {} : { pose: more.pose }), ...(more.play ? { play: more.play, playTicks: more.ticks || 45 } : {}), combat: { ...NO_COMBAT }, commands,
 });
 /** Nothing to see and nothing in the way. */
 export const gone = (cond) => page("", [], { cond, priority: "below", through: true });
 export const step = (commands, cond) => page("", commands, { cond, trigger: "touch", priority: "below", through: true });
 
 export const FIT = { shrinkWidth: true, shrinkHeight: true }; // message windows only as big as their words
-export const say = (name, ...lines) => ({ t: "text", ...FIT, name, text: lines.join("\n") });
+/** Who sounds how while their words appear: { name: { voice, voicePitch, voiceVary } }. "" is
+ *  for signs and everything else that nobody says. Each sample game fills in its own. */
+export const VOICES = {};
+export const say = (name, ...lines) => ({ t: "text", ...FIT, name, text: lines.join("\n"), ...VOICES[name] });
 export const tell = (...lines) => say("", ...lines);
 export const se = (name) => ({ t: "se", name });
 export const wait = (frames) => ({ t: "wait", frames });
@@ -243,6 +248,18 @@ export const fight = (troopId, onWin, more = {}) => ({ t: "battle", troopId, esc
 
 export const REST = [se("heal"), { t: "heal", full: true }, tell("The party rests. HP and MP are full again!"), { t: "save" }];
 export const savePoint = (m, x, y) => m.event("Save Crystal", x, y, page("savepoint", REST));
+/** A lever that is pulled once and stays down. `cond` is what its second page waits for. */
+export const lever = (m, x, y, commands, cond, ...after) => m.event("Lever", x, y,
+  page("lever", [se("lever"), ...commands]),
+  page("lever", [tell(...after)], { cond, play: "open", ticks: 24 }));
+/** Something in the way until a switch is ON: gates open once and are gone, flames die down
+ *  (`play` "fade"). `looks` is one picture, or one for each of the places. */
+export const barrier = (m, name, looks, spots, switchId, lines, { play = "openGone", ticks = 90 } = {}) => spots.forEach(([x, y], i) => {
+  const look = [looks].flat()[i % [looks].flat().length];
+  m.event(name, x, y, page(look, [tell(...lines)], { trigger: "touch" }), page(look, [], { cond: { switchId }, through: true, play, ticks }));
+});
+/** A painted door that stays shut: words for whoever walks against it or tries it. */
+export const lockedDoor = (m, name, x, y, ...lines) => m.event(name, x, y, page("", [se("knock"), tell(...lines)], { trigger: "touch" }));
 /** Prizes in message codes: each with its icon, its name and how many. */
 export const prizeWords = (prizes) => prizes.map((p) => (p.t === "gold" ? `\\gold[${p.val}]` : `\\${p.kind}[${p.id}]` + (p.val > 1 ? ` ×${p.val}` : ""))).join(", ").replace(/, (?=[^,]*$)/, " and ");
 export const chest = (m, x, y, ...prizes) => m.event("Chest", x, y,

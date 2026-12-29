@@ -68,7 +68,7 @@ async function loadRegistry() {
   for (const type of ["shake", "weather", "flash", "text", "choices", "if",
     "switch", "var", "battle", "shop", "transfer", "commonEvent",
     "showPic", "movePic", "rotatePic", "tintPic", "erasePic", "tint",
-    "timer", "scrollMap", "balloon", "scrollText", "time",
+    "timer", "scrollMap", "balloon", "openEvent", "scrollText", "time",
     "inputNumber", "selectItem", "nameInput",
     // M2·C: the change-actor-data family, flow labels, and system toggles.
     "label", "jump", "changeExp", "changeLevel", "changeParam", "changeSkill",

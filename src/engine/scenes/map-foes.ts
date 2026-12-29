@@ -131,10 +131,12 @@ export function spawnFoe(enemyId: number, by: any, en?: any): any {
     }
   const [x, y] = spots.length ? spots[rnd(spots.length)] : [by.x, by.y];
   const walks = ((window as any).AtlasArt || { battlers: { WALKS: {} } }).battlers.WALKS;
-  const charset = by.combat && by.combat.enemyId === enemy.id ? by.page.charset : walks[enemy.sprite] || by.page.charset;
+  // The other half of one that split is set up like the first half.
+  const twin = !!by.combat && by.combat.enemyId === enemy.id;
+  const charset = twin ? by.page.charset : walks[enemy.sprite] || by.page.charset;
   const page = {
     cond: {}, charset, dir: 0, moveType: "fixed", trigger: "action", priority: "same", through: false, commands: [],
-    combat: { enabled: true, enemyId: enemy.id, own: { leash: 0, idle: "stand" } },
+    combat: { enabled: true, enemyId: enemy.id, own: { ...(twin && by.combat.cfg.own), leash: 0, idle: "stand" } },
   };
   const rt = makeEvRT({ id: -++helpers, name: enemy.name, x, y, pages: [page] });
   if (en) {

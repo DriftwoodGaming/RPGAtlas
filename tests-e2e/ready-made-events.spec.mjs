@@ -44,10 +44,10 @@ async function openEvents(page) {
   await page.click("[data-task=events]");
 }
 /** Choose a ready-made event and click the middle of the map. */
-async function place(page, name) {
+async function place(page, name, across = 0.55) {
   await page.locator(".quick").getByRole("button", { name, exact: true }).click();
   const stage = await page.locator("#stage").boundingBox();
-  await page.mouse.click(stage.x + stage.width * 0.55, stage.y + stage.height * 0.62);
+  await page.mouse.click(stage.x + stage.width * across, stage.y + stage.height * 0.62);
   await expect(box(page)).toBeVisible();
 }
 /** The one event on the map, once the editor has saved it. */
@@ -104,6 +104,46 @@ test("the Pick destination window shows the 3D pieces on the map", async ({ page
   });
   expect(redder.crate).toBeGreaterThan(0);
   expect(redder.grass).toBeLessThan(0);
+});
+
+test("a ready-made Switch opens a ready-made Gate, once and for good", async ({ page }) => {
+  await openEvents(page);
+  await place(page, "Switch");
+  await expect(fieldOf(page, "What it does", "select")).toHaveValue("1"); // it says "Turns it ON"
+  const chosen = box(page).locator('.fld:has(> span:text-is("Switch")) select');
+  await chosen.selectOption("7");
+  await fieldOf(page, "New name for it", "input").fill("Cellar is open");
+  await fieldOf(page, "When it is turned on", "input").fill("Click!");
+  await press(page, "Create");
+  await place(page, "Gate", 0.4);
+  await chosen.selectOption("7");
+  await press(page, "Create");
+  await expect.poll(async () => (await saved(page)).maps[0].events.length, { timeout: 15_000 }).toBe(2);
+  const game = await saved(page), [lever, gate] = game.maps[0].events;
+  expect(game.system.switches[6]).toBe("Cellar is open");
+  expect([lever.pages[0].charset, gate.pages[0].charset]).toEqual(["lever", "gate_iron"]);
+  // The hero stands between them: the lever to the right, the gate above.
+  Object.assign(lever, { x: 6, y: 8 }); Object.assign(gate, { x: 5, y: 7 });
+  Object.assign(game.system, { startX: 5, startY: 8, startDir: 2 });
+  await page.evaluate((p) => { window.name = p; }, JSON.stringify(game));
+  await page.goto("/play.html");
+  await page.evaluate(() => localStorage.setItem("rpgatlas_project", window.name));
+  await page.reload();
+  await page.getByText("New Game", { exact: true }).click();
+  await expect(page.locator(".titlewin")).toHaveCount(0);
+  const state = (fn) => page.evaluate(`(${fn})(window.Atlas.game.state())`);
+  const walk = async (key) => { await page.keyboard.down(key); await page.waitForTimeout(500); await page.keyboard.up(key); };
+  await walk("ArrowUp");
+  expect(await state((g) => g.player.y)).toBe(8); // shut
+  await walk("ArrowRight");
+  await page.keyboard.press("Enter");
+  const message = page.locator(".msgwin");
+  await expect(message).toContainText("Click!");
+  expect(await state((g) => g.switches[7])).toBe(true);
+  await expect(message).toHaveClass(/msg-done/);
+  await page.keyboard.press("Enter");
+  await expect(message).toHaveCount(0);
+  await expect(async () => { await walk("ArrowUp"); expect(await state((g) => g.player.y)).toBeLessThan(8); }).toPass({ timeout: 10_000 });
 });
 
 test("a Quest Giver's quest can be finished, and pays out once", async ({ page }) => {

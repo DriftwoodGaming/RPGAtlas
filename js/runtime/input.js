@@ -196,9 +196,10 @@ function createInputSystem(deps) {
     keyboard.down[action] = true;
     heldCodes[e.code] = true;
     lastDevice = "keyboard";
-    // Suppress OS key-repeat for confirm/cancel exactly as the old handler did,
-    // so a held Z/X doesn't machine-gun those actions.
-    if (e.repeat && (action === "ok" || action === "cancel")) return;
+    // A key that is held down sends itself again and again. That counts as one press:
+    // whoever wants to know about holding asks pressed(). Only menus get the repeats,
+    // to run through a list, and there never for confirm and cancel.
+    if (e.repeat && (action === "ok" || action === "cancel" || !isMenuOpen())) return;
     // Dispatch to exactly one destination: menu (UIStack) > map edge. While any UI
     // is open the press only reaches the menu, so e.g. a cancel that closes a menu
     // can't also queue a map edge that instantly reopens it.

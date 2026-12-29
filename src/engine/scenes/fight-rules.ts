@@ -100,7 +100,8 @@ export function createFightRules(view: FightView) {
     await states.afterHit(b, dmg, elements);
     if (!isEnemy(b)) return;
     origin = b;
-    await foeTurns.afterHurt(b, dmg);
+    // A training dummy only stands there: it never splits in two.
+    if (!(b.rt && b.rt.combat && b.rt.combat.foe.kind === "dummy")) await foeTurns.afterHurt(b, dmg);
   }
   const addHp = (b: any, amount: number): void => {
     b.hp = Math.min(bStat(b, "mhp"), b.hp + amount);

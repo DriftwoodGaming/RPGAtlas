@@ -65,13 +65,14 @@ export function soundsUsedBy(project: any): string[] {
   const sys = (project && project.system) || {};
   for (const v of Object.values(sys.sounds || {})) add(v);
   for (const v of Object.values(sys.music || {})) add(v);
+  add(sys.textSound && sys.textSound.se);
   const walk = (node: any): void => {
     if (!node || typeof node !== "object") return;
     if (Array.isArray(node)) { if (typeof node[0] !== "number") node.forEach(walk); return; }
     if (node.t === "se" || node.k === "se") add(node.name);
     if (node.t === "me" || node.t === "jingle") add(node.key);
     if (node.type === "sound") add(node.se);
-    add(node.voice);
+    if (node.voice !== "off") add(node.voice);
     for (const key of Object.keys(node)) if (node[key] && typeof node[key] === "object") walk(node[key]);
   };
   for (const part of ["maps", "commonEvents", "troops", "animations"]) walk(project && project[part]);

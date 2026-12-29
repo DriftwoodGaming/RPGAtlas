@@ -198,3 +198,70 @@ test("with the text-code plugin off, the preview shows what players would see, a
   await expect(words).toHaveText("Hey");
   await expect(box.getByRole("button", { name: "Bold" })).toBeVisible();
 });
+
+test("letters make a sound while they appear: steady, silent where asked, and off when the player says so", async ({ page }) => {
+  const long = "The wood has woken up, and every night it creeps closer to the village and its people.";
+  await gotoWithAtlasQuest(page, "/play.html", { transformProject(p) {
+    p.system.textSound = { se: "talk", pitch: 100, vary: 0, vol: 50 };
+    p.commonEvents = [{ id: 1, name: "Say", trigger: "parallel", switchId: 0, commands: [{ t: "if", cond: { kind: "switch", id: 951, val: false }, else: [], then: [
+      { t: "text", text: long }, { t: "text", text: long, voice: "off" }, { t: "text", text: "\\>" + long }, { t: "text", text: long, voice: "talk_deep", voicePitch: 150 }, { t: "text", text: long }, { t: "switch", id: 951, val: true }] }] }];
+    return p;
+  } });
+  await page.evaluate(() => { window.heard = []; const play = window.Sfx.playAt; window.Sfx.playAt = (name, pan, vol, rate) => { if (/^talk/.test(name)) window.heard.push([name, vol, rate]); return play(name, pan, vol, rate); }; });
+  // Both the switch and how it is set are in the player's Options.
+  await page.getByText("Options", { exact: true }).click();
+  await expect(page.locator(".optionswin")).toContainText("Text Sounds");
+  await page.keyboard.press("Escape");
+  await page.getByText("New Game", { exact: true }).click();
+  const win = page.locator(".msgwin");
+  const next = async () => {
+    await expect(win).toHaveClass(/msg-done/);
+    const heard = await page.evaluate(() => window.heard.splice(0));
+    await win.click();
+    return heard;
+  };
+  const first = await next();
+  expect(first.length).toBeGreaterThan(6);
+  expect(first.length).toBeLessThan(long.length / 5); // a beat, not a sound per letter
+  expect(first[0]).toEqual(["talk", 0.5, 1]);
+  expect(await next()).toEqual([]);       // "Silent"
+  expect(await next()).toEqual([]);       // text that appears at once
+  expect((await next())[0]).toEqual(["talk_deep", 0.5, 1.5]);
+  // Skipped: the rest of the letters come without a sound.
+  await expect(win).toBeVisible();
+  await win.click();
+  await expect(win).toHaveClass(/msg-done/);
+  const cut = (await page.evaluate(() => window.heard.length));
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.heard.length)).toBe(cut);
+});
+
+test("a message has its own text sound, and forgets it when it is like the game again", async ({ page }) => {
+  await openEvent(page, [{ t: "text", text: "Hello there", ...FIT }], (p) => { p.system.textSound = { se: "talk", pitch: 100, vary: 12, vol: 60 }; });
+  const read = () => page.evaluate(() => {
+    const p = JSON.parse(localStorage.getItem("rpgatlas_project"));
+    const c = p.maps.find((m) => m.id === p.system.startMapId).events[0].pages[0].commands[0];
+    return [c.voice, c.voicePitch, c.voiceVary];
+  });
+  const box = dialog(page), voice = box.locator(".showtext-voice"), pitch = voice.locator("input[type=range]").first();
+  const edit = async (change) => {
+    await page.locator(".event-modal .cmdrow").first().dblclick();
+    await change();
+    await box.getByRole("button", { name: "OK", exact: true }).click();
+    await page.locator(".event-modal").getByRole("button", { name: /^(OK|Apply)$/ }).last().waitFor();
+  };
+  await edit(async () => {
+    await expect(pitch).toHaveValue("100"); // the game's own, until it is moved
+    await pitch.fill("140");
+    await expect(voice.getByRole("button", { name: "Like the game" })).toBeVisible();
+  });
+  await edit(async () => {
+    await expect(pitch).toHaveValue("140");
+    await voice.getByRole("button", { name: "Like the game" }).click();
+    await expect(pitch).toHaveValue("100");
+    await voice.locator("select").selectOption("off");
+    await expect(voice.locator("input[type=range]")).toHaveCount(0);
+  });
+  await page.locator(".event-modal").getByRole("button", { name: "OK", exact: true }).click();
+  await expect.poll(read).toEqual(["off", undefined, undefined]);
+});

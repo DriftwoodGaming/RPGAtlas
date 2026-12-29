@@ -86,6 +86,8 @@ in Options, and you can set other ones in Database ▸ Controls. In messages wri
 `\input[guard]`, `\input[dodge]`, `\input[quick1]` or `\input[switchHero]`, so the right key is shown to
 everybody.
 
+- **Attack** strikes once for each press. Keep the key down and the hero gathers strength; let go for the strong
+  attack. Being hit, talking to somebody or leaving the map lets the strength go.
 - **Guard** blocks what comes from the front. Raised at the very last moment it takes nothing at all, leaves
   the enemy dizzy and throws shots back.
 - **Dodge** is a jump nothing can hit, even past an enemy.
@@ -98,6 +100,10 @@ everybody.
 ---
 
 ## Every kind of weapon moves differently
+
+The weapon in the hero's hand is its icon from the Database, turned the way the hero strikes. Most icons point to
+the top right, and bows to the top left: RPGAtlas knows its own pictures. If an icon of your own points another
+way, set **Its picture points** in Database ▸ Weapons.
 
 | Weapon | How it fights | Held and let go |
 |---|---|---|

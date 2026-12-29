@@ -73,6 +73,46 @@ test("a hunter comes for the hero, who guards, uses a skill and wins", async ({ 
   expect(errors).toEqual([]);
 });
 
+test("holding the attack key strikes once, gathers strength, and strikes hard on letting go", async ({ page }) => {
+  await play(page, (p) => {
+    const page1 = p.maps[0].events[0].pages[0];
+    p.maps[0].events[0].pages = [page1];
+    page1.combat = { enabled: true, enemyId: p.enemies[0].id, own: { kind: "dummy", hp: 99999 } };
+    // Slimes split in two when hit. A training dummy never does.
+    p.enemies[0].traits = [{ type: "special", key: "splitChance", value: 100 }];
+  });
+  await page.evaluate(() => {
+    const { Sfx } = window.RPGAtlasDeps, was = Sfx.playAt;
+    window.heard = [];
+    Sfx.playAt = function (name, pan, vol, rate) { if (name === "miss" || name === "charge") window.heard.push(name === "miss" && rate < 1 ? "strong" : name); return was.apply(this, arguments); };
+  });
+  // Playwright sends the repeats a held key really makes when down() is called again.
+  const hold = async (ms) => {
+    await page.evaluate(() => { window.heard.length = 0; });
+    for (const end = Date.now() + ms; ;) { await page.keyboard.down("f"); if (Date.now() >= end) break; await page.waitForTimeout(30); }
+  };
+  const heard = () => page.evaluate(() => window.heard.join());
+  await expect(page.locator(".fight-hud")).toBeVisible();
+  await hold(2200);
+  expect(await heard()).toBe("miss,charge");
+  await page.keyboard.up("f");
+  await expect.poll(heard).toBe("miss,charge,strong");
+  await page.waitForTimeout(900);
+  // Let go too early: only the one stroke.
+  await hold(0);
+  await page.keyboard.up("f");
+  await page.waitForTimeout(900);
+  expect(await heard()).toBe("miss");
+  // A menu in between ends it: letting go there must not strike afterwards.
+  await hold(2200);
+  await page.keyboard.press("Escape", { delay: 80 });
+  await page.waitForTimeout(300);
+  await page.keyboard.up("f");
+  await page.keyboard.press("Escape", { delay: 80 });
+  await page.waitForTimeout(700);
+  expect(await heard()).toBe("miss,charge");
+});
+
 test("when the last hero falls on the map, the game is over", async ({ page }) => {
   await play(page, (p) => {
     const page1 = p.maps[0].events[0].pages[0];

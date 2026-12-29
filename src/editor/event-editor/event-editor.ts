@@ -25,7 +25,8 @@ import { buildCmdRows, cmdListWidget } from "./command-list";
 import { cmdSummary, mountForm } from "./command-defs";
 import { graphEditorWidget } from "./graph-editor";
 import { compileGraph, decompileCommands } from "../../shared/event-graph";
-import { poseOf } from "../../shared/event-page";
+import { shownPose } from "../../shared/event-page";
+import { PLAY_SPEEDS, PLAY_TICKS, PLAY_WAYS } from "../../shared/picture-play";
 import { characterBillboard } from "../../shared/billboard";
 import { CHASE_RANGE } from "../../shared/chase";
 import { characterArt, followGame, wayPicker } from "../billboard-choice";
@@ -326,19 +327,28 @@ import { fitPicture } from "../picture-fit";
       function redrawPreview() {
         preview.innerHTML = "";
         const ci = Assets.charsetIndex(pg.charset);
-        if (ci >= 0) preview.appendChild(fitPicture(Assets.charFrameCanvas(ci, pg.dir || 0, poseOf(pg) ?? 1), 144, 144));
+        if (ci >= 0) preview.appendChild(fitPicture(Assets.charFrameCanvas(ci, pg.dir || 0, shownPose(pg, Assets.charsets[ci])), 144, 144));
       }
       redrawPreview();
       const way = wayPicker(pg, "billboard", followGame(characterBillboard(S.proj.system)),
         () => characterBillboard(S.proj.system, pg), () => characterArt(pg.charset, pg.dir));
       const size = sizeButton(() => pg.charset || "", redrawPreview);
+      // A door opens once, a lever is pulled once: the moment the event turns to this page.
+      const plays = { get way() { return pg.play || ""; }, set way(v: string) { if (v) pg.play = v; else { delete pg.play; delete pg.playTicks; } },
+        get ticks() { return pg.playTicks || PLAY_TICKS; }, set ticks(n: number) { if (Number(n) === PLAY_TICKS) delete pg.playTicks; else pg.playTicks = Number(n); } };
+      const speeds = PLAY_SPEEDS.some((s) => s.v === plays.ticks) ? PLAY_SPEEDS.slice() : [...PLAY_SPEEDS, { v: plays.ticks, l: plays.ticks + " frames" }];
+      const playSpeed = propRow("Speed", sel(plays, "ticks", speeds));
+      const playRow = propRow("When it turns to this page", sel(plays, "way", [{ v: "", l: "The picture just changes" }, ...PLAY_WAYS.map((w) => ({ v: w.id, l: w.label }))], () => { playSpeed.hidden = !pg.play; redrawPreview(); }));
+      playRow.title = "Doors, levers and gates: the pictures play once, from the first to the last. A gate that disappears stops blocking the way when it is open.";
+      playSpeed.hidden = !pg.play;
       const appSection = section("Appearance", [
         h("div", { class: "appearance-row" },
           h("div", { class: "prop-rows appearance-fields" },
             propRow("Graphic", characterSel(pg, "charset", () => { redrawPreview(); way.refresh(); size.refresh(); })),
             propRow("Size", size.control),
             propRow("Facing", sel(pg, "dir", DIR_OPTS, redrawPreview)),
-            propRow("Pose", sel(pg, "pose", [{ v: "", l: "Usual" }, { v: 0, l: "First picture" }, { v: 1, l: "Middle picture" }, { v: 2, l: "Last picture" }], redrawPreview)),
+            propRow("Pose", sel(pg, "pose", [{ v: "", l: "Usual" }, { v: 0, l: "First picture" }, { v: 1, l: "Middle picture" }, { v: 2, l: "Last picture" }, { v: "move", l: "Keep moving" }], redrawPreview)),
+            playRow, playSpeed,
             propRow("On 3D maps", way.control), way.about),
           preview),
       ]);

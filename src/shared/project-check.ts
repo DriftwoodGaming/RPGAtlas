@@ -25,7 +25,7 @@ const CHANGES_NOTHING = new Set([
   "text", "choices", "if", "loop", "breakLoop", "label", "jump", "wait", "scrollText",
   "se", "music", "bgs", "me", "saveBgm", "resumeBgm", "stopSe", "jingle",
   "cameraZoom", "shake", "weather", "playAnim", "flash", "battleback", "parallax",
-  "showPic", "movePic", "rotatePic", "tintPic", "erasePic", "tint", "scrollMap", "balloon",
+  "showPic", "movePic", "rotatePic", "tintPic", "erasePic", "tint", "scrollMap", "balloon", "openEvent",
   "heal", "transparency", "access", "followers", "windowTone", "save",
 ]);
 

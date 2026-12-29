@@ -22,7 +22,9 @@ Each **page** has:
   status/objectives, and a **time of day** band — morning/day/evening/night — so a shop can simply
   have a night page that says it's closed).
 - A **graphic** — how the event looks (a sprite, a chest, nothing/invisible). **Pose** can hold one of its
-  pictures still, for a lever, an open door or a sleeping cat.
+  pictures still, for a lever, an open door or a sleeping cat. Doors, levers and floor switches rest by
+  themselves; **Keep moving** makes any picture move all the time. **When it turns to this page** plays the
+  pictures once: see [Pictures that open once](#pictures-that-open-once).
 - A **trigger** — what makes its commands run.
 - A **command list** — the sequence of things that happen.
 
@@ -42,6 +44,8 @@ pick a template. Each one asks two or three plain questions and places a finishe
 | **Shopkeeper** | A look, a greeting, the goods | An NPC whose shop opens stocked with your wares |
 | **Innkeeper** | A look and the price per night | Pays gold → screen fades to black → party wakes fully rested; refuses politely if you're short |
 | **Locked Door** | The key item, the destination, whether the key is used up | Blocks the way and says it's locked until the player has the key — then it's a normal door forever |
+| **Switch** | A lever or a floor plate, the switch or variable, what it does | A lever that turns something on, off or over, or sets, adds to or takes from a variable. Once or as often as the player likes, already on at the start, back by itself after some seconds, or only with an item |
+| **Gate** | A picture, what opens it, the line it says while shut | Blocks the way, opens **once** and slowly, then disappears or stays open. Opened by a switch, a variable, a key or a press |
 | **Door** | The destination (with a map picker) | A press-to-open door that plays the door sound, then takes the player across |
 | **Save Point** | Whether it also heals | A glowing save point — press it to open the Save screen (optionally waking fully restored) |
 | **Healing Crystal** | The message shown | A glowing crystal that fully restores the party's HP and MP each time it's touched |
@@ -53,6 +57,37 @@ pick a template. Each one asks two or three plain questions and places a finishe
 Quick Events are ordinary events — open one in the event editor afterwards to see exactly how its
 pages, conditions, and commands fit together. They're the fastest way to *learn* eventing, not just
 skip it.
+
+### A lever that opens a gate
+
+1. Place a **Switch**. Choose a free switch and give it a name, for example *Cellar is open*.
+2. Place a **Gate** and choose the same switch.
+3. Playtest: pull the lever, and the gate opens.
+
+---
+
+## Pictures that open once
+
+A door, gate, lever or fire should move **once**, when something happens, and not all the time. In the event
+window, a page has the setting **When it turns to this page**:
+
+| Choice | What happens |
+|---|---|
+| **The picture just changes** | The picture changes at once |
+| **Open once, then stay open** | Goes from the first picture to the last, and stays there |
+| **Open once, then disappear** | The same, then it is gone and the way is free |
+| **Close once, then stay shut** | From the last picture back to the first |
+| **Fade away** | The picture gets fainter until it is gone |
+
+**Speed** sets how long it takes. The event keeps blocking the way until it is open. When the player comes back to
+the map later, it is already open and does not play again.
+
+Give the event two pages: the shut gate, and a second page with a condition (a switch, a variable, a
+self-switch) that opens it. The ready-made **Gate** makes exactly that. To move a picture in the middle of a scene
+without a page of its own, use the command **Open or Close Event**.
+
+Good pictures for this: the doors, **Lever**, **Yard Gate** (a left and a right half), **Iron Gate** and **Wall of
+Thorns**. A sheet of your own works too: its three columns are shut, half open and open.
 
 ---
 
@@ -172,7 +207,7 @@ the button to edit or delete it.
 ### Messages & flow
 | Command | What it does |
 |---|---|
-| **Show Text** | Display a message window. Optional speaker **name** and **face** portrait. Buttons add colors, icons and other [text codes](Message-Text-Codes), a preview shows the result, and [auto-shrink](Message-Text-Codes#auto-shrink) fits the window to its words. |
+| **Show Text** | Display a message window. Optional speaker **name** and **face** portrait. Buttons add colors, icons and other [text codes](Message-Text-Codes), a preview shows the result, [auto-shrink](Message-Text-Codes#auto-shrink) fits the window to its words, and **Text sound** gives the speaker a [voice](Audio#text-sounds). |
 | **Call Common Event** | Run a reusable command sequence from Database ▸ Common Events. |
 | **Play Dialogue** | Run a reusable conversation or cutscene from Tools ▸ Dialogue & Cutscenes. |
 | **Show Choices** | Offer the player options, each branching to its own sub-list of commands. Any choice can carry its own **Only if…** condition — it's hidden unless the condition is met (if every choice is hidden the command is skipped) — and **Player can cancel** lets Esc close the window with no branch run. |
@@ -223,6 +258,7 @@ Each of these targets one hero or the **Entire Party**.
 | **Change Transparency** | Hide or show the player sprite (the player still moves and triggers events). |
 | **Change Followers** | Show or hide the party members trailing behind the leader. |
 | **Get Location Info** | Read a map tile's region id, event id, or tile id into a variable. |
+| **Open or Close Event** | Play an event's pictures once: open, open and disappear, close, or fade away. Can wait until it is done. |
 | **Erase Event** | Remove this event for the rest of the play session. |
 
 ### Battle, shops & audio

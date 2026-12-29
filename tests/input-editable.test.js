@@ -137,4 +137,35 @@ function makeInput(menuOpen) {
   assert.equal(captured && captured.code, "KeyM", "a real press still binds (code)");
 }
 
+// A key that is held down sends itself again and again. On the map that is ONE press
+// (attack, dodge, quick slots, changing hero: anything else would fire over and over,
+// and a held attack key could never gather strength), and pressed() stays true.
+{
+  const t = makeInput(false);
+  for (const code of ["KeyF", "KeyV", "Digit1", "KeyM", "ArrowUp"]) {
+    const action = Object.keys(defaultInput().keyboard).find((a) => defaultInput().keyboard[a].includes(code));
+    assert.ok(action, code + " is bound to something");
+    t.keydown(code, CANVAS_EL);
+    let presses = 0;
+    for (let i = 0; i < 20; i++) {
+      t.keydown(code, CANVAS_EL, true);
+      t.Input.poll();
+      if (t.Input.justPressed(action)) presses++;
+      assert.equal(t.Input.pressed(action), true, action + " counts as held");
+    }
+    assert.equal(presses, 1, action + ": one press, however long the key is held");
+    t.keyup(code, CANVAS_EL);
+    assert.equal(t.Input.pressed(action), false, action + " is let go");
+    t.keydown(code, CANVAS_EL);
+    t.Input.poll();
+    assert.equal(t.Input.justPressed(action), true, action + " can be pressed again");
+    t.keyup(code, CANVAS_EL);
+  }
+  // Menus still run through a list while an arrow is held.
+  const m = makeInput(true);
+  m.keydown("ArrowDown", CANVAS_EL);
+  m.keydown("ArrowDown", CANVAS_EL, true);
+  assert.deepEqual(m.menuNav, [{ action: "down", repeat: false }, { action: "down", repeat: true }]);
+}
+
 console.log("Input editable-target tests passed.");

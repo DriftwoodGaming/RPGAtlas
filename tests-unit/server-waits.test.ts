@@ -105,6 +105,7 @@ const CASES: Array<[string, any[], number]> = [
   ["playAnim (waits by default)", [{ t: "playAnim", animationId: 1, target: "this" }], 30],
   ["balloon", [{ t: "balloon", target: "this", balloonId: 1, wait: true }], 64],
   ["cameraZoom", [{ t: "cameraZoom", zoom: 2, frames: 20 }], 20],
+  ["openEvent (waits by default)", [{ t: "openEvent", way: "open", ticks: 25 }], 25],
 ];
 
 describe("timed commands finish on a server", () => {
@@ -122,6 +123,8 @@ describe("timed commands finish on a server", () => {
     ["tint with no duration", { t: "tint", tone, frames: 0, wait: true }],
     ["scrollMap", { t: "scrollMap", dir: "right", distance: 3, wait: false }],
     ["playAnim", { t: "playAnim", animationId: 1, target: "this", wait: false }],
+    ["openEvent", { t: "openEvent", way: "open", wait: false }],
+    ["openEvent of an event that isn't there", { t: "openEvent", eventId: 77, way: "open", ticks: 1, wait: false }],
     ["playAnim, unknown animation", { t: "playAnim", animationId: 99, target: "this" }],
   ])("%s without a wait does not pause the event", async (_name, command) => {
     mkZone({ 2: [page([command, sw(1)])] });

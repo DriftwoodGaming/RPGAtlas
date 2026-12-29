@@ -19,7 +19,7 @@ import { skillSound } from "../../shared/sound-picks.js";
 import { createFightRules, type FightRules } from "./fight-rules.js";
 import { between, bodyOf, fight, say, seeOver, sound, tickFloats, usesActionCombat, type Flying } from "./fight-state.js";
 import { foes, forgetReturning, refreshFoe, spawnFoe, tickReturning } from "./map-foes.js";
-import { entityOf, forgetHero, friendsTick, guardsAgainst, heroStruck, heroTick, press, untouchable } from "./map-hero.js";
+import { entityOf, forgetHero, friendsTick, guardsAgainst, hero, heroStruck, heroTick, press, untouchable } from "./map-hero.js";
 
 /** Ticks of peace after which a fight is over, and ticks to a round. */
 const PEACE = 200;
@@ -126,7 +126,9 @@ export function tickFight(control: boolean): void {
   tickFloats();
   for (const s of fight.sparks) s.t++;
   fight.sparks = fight.sparks.filter((s) => s.t < 14);
-  if (ctx.blockingRun) return;
+  // Somebody talks, or an event runs: strength gathered before that is lost, or letting
+  // go of the button in between would strike as soon as it is over.
+  if (ctx.blockingRun) { hero.held = 0; return; }
   heroTick(control);
   if (ctx.blockingRun) return; // the last hero fell, or a skill started an event
   tickFlying();
