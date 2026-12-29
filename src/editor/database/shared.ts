@@ -8,11 +8,13 @@
 
 import { Assets, RA, editorState as S } from "../editor-state";
 import { h, tIn, sel, nIn, field, dbOpts, elementSelOpts } from "../dom";
+import { traitLevel } from "../../shared/level-traits";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
 import { flashStatus } from "../map-editor/status";
 import { lazyPicture } from "../lazy-picture";
 import { addProjectIcons } from "../icon-import";
+import { iconGroups } from "../../shared/icon-names";
 import { openEventSearcher, usedNote } from "../tools/event-searcher";
 import { REF_LISTS, type RefKind } from "../../shared/project-refs";
 import {
@@ -52,8 +54,26 @@ export function traitDefault(type: any) {
 // equip lock/seal, and debuff chances — in plain language.
 // ---------------------------------------------------------------------------
 
-/** `gear`: the traits are a weapon's or armor's. `about` replaces the note on top. */
-export interface TraitsOptions { gear?: boolean; about?: string }
+/** `gear`: the traits are a weapon's or armor's. `about` comes first in the note on
+ *  top. `levels`: whoever has them gains levels, so each can start at one. */
+export interface TraitsOptions { gear?: boolean; about?: string; levels?: boolean }
+
+/** "From level" for one trait. A trait that always counts has no level in the file. */
+function traitLevelField(t: any): any {
+  const now = {
+    get level() { return traitLevel(t); },
+    set level(v: number) {
+      const level = Math.min(99, traitLevel({ level: v }));
+      if (level > 1) t.level = level; else delete t.level;
+      fld.classList.toggle("later", level > 1);
+    },
+  };
+  const fld = field("From level", nIn(now, "level", 1, 99));
+  fld.classList.add("trait-level");
+  fld.classList.toggle("later", now.level > 1);
+  fld.title = "The level at which this trait starts to count. 1 = from the beginning.";
+  return fld;
+}
 
 function traitKeyOptions(t: any, gear = false) {
   if (t.type === "param") {
@@ -146,7 +166,7 @@ export function traitsEditor(e: any, emptyNote: string, more: TraitsOptions = {}
       const typeOpts: any = RA.TRAIT_TYPES.slice();
       typeOpts.stringValues = true;
       const typeSelect = sel(t, "type", typeOpts, (type: any) => {
-        Object.assign(t, traitDefault(type));
+        Object.assign(t, traitDefault(type)); // its level stays
         if (more.gear && type === "equip") Object.assign(t, { key: "seal:slot:" + (RA.typeList(S.proj, "equipTypes")[1] || { id: 1 }).id, value: 100 });
         redrawTraits();
       });
@@ -199,20 +219,27 @@ export function traitsEditor(e: any, emptyNote: string, more: TraitsOptions = {}
           onclick() { e.traits.splice(i, 1); touch(); redrawTraits(); },
         }, "Delete"),
       );
-      traitBox.appendChild(h("div", { class: "trait-row" },
+      traitBox.appendChild(h("div", { class: "trait-row" + (more.levels ? " with-level" : "") },
+        more.levels ? traitLevelField(t) : null,
         field("Trait type", typeSelect), field("Target", keySelect), valueControl, controls));
     });
     if (!e.traits.length) {
       traitBox.appendChild(h("div", { class: "dim trait-empty" }, emptyNote));
     }
-    traitBox.appendChild(h("button", {
-      class: "mini trait-add",
-      onclick() { e.traits.push(traitDefault("param")); touch(); redrawTraits(); },
-    }, "+ Add trait"));
+    traitBox.appendChild(h("div", { class: "trait-add" },
+      h("button", {
+        class: "mini",
+        onclick() { e.traits.push(traitDefault("param")); touch(); redrawTraits(); },
+      }, "+ Add trait"),
+      more.levels && e.traits.some((t: any) => traitLevel(t) > 1) ? h("button", {
+        class: "mini", title: "Put the traits in the order they are gained",
+        onclick() { e.traits.sort((a: any, b: any) => traitLevel(a) - traitLevel(b)); touch(); redrawTraits(); },
+      }, "Sort by level") : null));
   }
   redrawTraits();
   p.appendChild(h("div", { class: "dim" },
     (more.about ? more.about + " " : "") + "Rates use 100% as normal, 50% as half, and 0% as immunity. Multiple matching rates multiply." +
+    (more.levels ? " “From level” is when a trait starts to count: at 10, a hero has it from level 10 on, and not at level 9." : "") +
     (more.gear ? "" : " Naming a weapon or armor they can use leaves out all the others.")));
   p.appendChild(traitBox);
   return p;
@@ -251,7 +278,7 @@ const REF_KIND_OF = Object.fromEntries(
 
 export function listFormTab(spec: any) {
   // spec: {list(), blank(), form(e, box), kind?, reorderable?, allowEmpty?,
-  //        groupOf?(e): its heading, for a "show only" list; extra?(show): more buttons;
+  //        groupOf?(e): its heading, for a "show only" list; extra?(show, current): more buttons;
   //        pictureOf?(e): {key, paint()}, a small picture painted when its row is seen}
   // Stage E upgrades: a search box filters the list; per-row checkboxes drive
   // multi-select bulk actions (Bulk Edit / Duplicate / Copy / Delete); Copy/
@@ -450,7 +477,7 @@ export function listFormTab(spec: any) {
         touch(); redrawList(); redrawForm();
       });
     } }, "Delete"),
-    ...(spec.extra ? spec.extra((e: any) => { if (e) { cur = e; group = ""; if (groupBox) groupBox.value = ""; } redrawList(); redrawForm(); const li = listEl.querySelector("li.sel"); if (li) li.scrollIntoView({ block: "nearest" }); }) : []),
+    ...(spec.extra ? spec.extra((e: any) => { if (e) { cur = e; group = ""; if (groupBox) groupBox.value = ""; } redrawList(); redrawForm(); const li = listEl.querySelector("li.sel"); if (li) li.scrollIntoView({ block: "nearest" }); }, () => cur) : []),
     ...(refKind ? [h("button", { class: "mini db-uses", title: "See everywhere the selected entry is used",
       onclick() { if (cur) openEventSearcher(refKind, cur.id); } }, "Where used?")] : []),
     // Reorder buttons go last so on narrow toolbars they wrap onto their own
@@ -517,10 +544,14 @@ export function iconPickerField(entry: any, redrawList: any) {
 export const iconPickerFor = (current: number, onPick: (index: number) => void) =>
   h("button", { type: "button", class: "icon-pick-button", title: "Choose Icon", onclick(ev: any) { ev.preventDefault(); openIconPicker(current, onPick); } }, Assets.iconSpan(current, "icon-preview"));
 
-/** The wall of icons, with a button to add your own. `onAdded` hears about the
- *  first of the new ones; the wall stays open so it can be picked. */
+/** The wall of icons under their headings, with a search box and a button to add your
+ *  own. `onAdded` hears about the first of the new ones; the wall stays open so it can
+ *  be picked. */
 export function openIconPicker(current: number, onPick: (index: number) => void, onAdded?: (index: number) => void) {
   const grid = h("div", { class: "icon-picker-grid" });
+  const jumps = h("div", { class: "icon-picker-jumps" });
+  const search = h("input", { type: "text", class: "icon-picker-search", placeholder: "Search icons: sword, fire, potion, key…", "aria-label": "Search icons", oninput: () => filter() });
+  const none = h("p", { class: "dim", hidden: "" }, "No icon is called that. Try a shorter word.");
   const note = h("span", { class: "dim icon-picker-note" }, "Add 32×32 images or sheets arranged in 32×32 cells.");
   const input = h("input", {
     type: "file", accept: "image/png,image/webp,image/jpeg", multiple: "", hidden: "",
@@ -533,7 +564,9 @@ export function openIconPicker(current: number, onPick: (index: number) => void,
         current = result.firstIndex;
         touch();
         if (onAdded) onAdded(current);
+        search.value = "";
         renderGrid();
+        toCurrent();
         note.textContent = "Added " + result.added + " icon" + (result.added === 1 ? "" : "s") + " and selected Icon " + result.firstIndex + ".";
         flashStatus("Added " + result.added + " custom icon" + (result.added === 1 ? "" : "s"));
       } catch (error: any) {
@@ -541,24 +574,54 @@ export function openIconPicker(current: number, onPick: (index: number) => void,
       }
     },
   });
+  let groups: { head: HTMLElement; jump: HTMLElement; label: string; icons: { el: HTMLElement; name: string }[] }[] = [];
   function renderGrid() {
     grid.innerHTML = "";
-    for (const i of Assets.iconIds()) {
-      grid.appendChild(h("button", {
-        class: "icon-choice" + (i === current ? " sel" : ""),
-        title: "Icon " + i,
-        onclick() { onPick(i); picker.close(); },
-      }, Assets.iconSpan(i)));
+    jumps.innerHTML = "";
+    groups = iconGroups(RA, Assets.iconIds(), Assets.BASE_ICON_COUNT).map((g) => {
+      const head = h("div", { class: "icon-picker-head" }, g.label);
+      const jump = h("button", { type: "button", class: "small", onclick: () => head.scrollIntoView({ block: "start" }) }, g.label);
+      jumps.appendChild(jump);
+      grid.appendChild(head);
+      return { head, jump, label: g.label.toLowerCase(), icons: g.icons.map(({ id, name }) => {
+        const el = h("button", {
+          class: "icon-choice" + (id === current ? " sel" : ""),
+          title: name, "aria-label": name,
+          onclick() { onPick(id); picker.close(); },
+        }, Assets.iconSpan(id));
+        el.firstChild.title = "";
+        grid.appendChild(el);
+        return { el, name: name.toLowerCase() };
+      }) };
+    });
+    filter();
+  }
+  /** Show the icons with every word of the search in their name or heading. */
+  function filter() {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const g of groups) {
+      let any = false;
+      for (const i of g.icons) {
+        const fits = words.every((w: string) => i.name.includes(w) || g.label.includes(w));
+        i.el.hidden = !fits;
+        if (fits) { any = true; shown++; }
+      }
+      g.head.hidden = g.jump.hidden = !any;
     }
+    none.hidden = shown > 0;
   }
   renderGrid();
+  const toCurrent = () => grid.querySelector(".icon-choice.sel")?.scrollIntoView({ block: "center" });
   const picker = modal({
     title: "Choose Icon",
-    content: h("div", null,
-      h("div", { class: "icon-picker-tools" },
+    content: h("div", { class: "icon-picker" },
+      h("div", { class: "icon-picker-tools" }, search,
         h("button", { class: "primary", onclick() { input.click(); } }, "Add Icons…"), note, input),
-      grid),
+      jumps, none, grid),
     wide: true,
     buttons: [{ label: "Cancel" }],
   });
+  search.focus();
+  toCurrent();
 }

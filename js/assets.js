@@ -17,6 +17,10 @@ const Assets = (() => {
   // They have numbers of their own from here up (RA.STATE_ICON_BASE), because a
   // project's icons already count on from BASE_ICON_COUNT.
   const ART_ICON_BASE = 90000;
+  // The first ART_ICON_CELLS of them are the states' (whole rows, room for new ones is
+  // made here); then come the icons for items and skills, numbered from RA.MORE_ICON_BASE.
+  const ART_ICON_CELLS = 128;
+  const MORE_ICON_BASE = 91000;
   let iconCount = BASE_ICON_COUNT;
   let artCount = 0;                // how many of them the sheet has
   let artCell = BASE_ICON_COUNT;   // the cell of the first
@@ -96,13 +100,14 @@ const Assets = (() => {
   }
   /** Where on the sheet an icon is. */
   function iconCell(index) {
-    const id = Number(index) || 0, art = id - ART_ICON_BASE;
-    if (art >= 0 && art < artCount) return artCell + art;
+    const id = Number(index) || 0, art = id - ART_ICON_BASE, more = id - MORE_ICON_BASE + ART_ICON_CELLS;
+    if (id >= MORE_ICON_BASE) return more < artCount ? artCell + more : 0;
+    if (art >= 0 && art < Math.min(artCount, ART_ICON_CELLS)) return artCell + art;
     return art >= 0 ? 0 : Math.max(0, Math.min(iconCount - 1, id));
   }
   /** The number of every icon, in the order pickers show them. */
   function iconIds() {
-    return Array.from({ length: iconCount }, (_, i) => i).concat(Array.from({ length: artCount }, (_, i) => ART_ICON_BASE + i));
+    return Array.from({ length: iconCount }, (_, i) => i).concat(Array.from({ length: artCount }, (_, i) => (i < ART_ICON_CELLS ? ART_ICON_BASE + i : MORE_ICON_BASE + i - ART_ICON_CELLS)));
   }
   function iconSpan(index, className) {
     const span = document.createElement("span");

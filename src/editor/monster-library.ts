@@ -27,7 +27,7 @@ export const missingEnemies = (project: any, stock: any): any[] => without(proje
 export const missingTroops = (project: any, stock: any): any[] => without(project.troops, stock.troops);
 
 /** Looks things of the stock up in the project by name, and brings what is missing. */
-function porter(project: any, stock: any) {
+export function porter(project: any, stock: any) {
   const list = (key: string): any[] => (project[key] = project[key] || []);
   const elements = new Set(RA.typeList(project, "elements").map((e: any) => e.key));
   const same = (key: string, id: any): [any, any] => {
@@ -91,7 +91,7 @@ function porter(project: any, stock: any) {
     const [theirs, own] = same("enemies", id);
     return own ? own.id : theirs ? enemy(theirs) : 0;
   }
-  return { enemy, enemyNamed };
+  return { enemy, enemyNamed, skill, trait };
 }
 
 /** Copy built-in enemies into the project. Returns the ids they got. */

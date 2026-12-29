@@ -551,24 +551,20 @@ import { NEW_TEXT } from "../../shared/show-text";
       if (roll < 0.3) {
         const amount = Math.floor(Math.random() * 101) + 50;
         cmd.push({ t: "gold", op: "add", val: amount });
-        lootName = `${amount} G`;
+        lootName = `\\gold[${amount}]`;
       } else if (roll < 0.7) {
         const quantity = Math.random() < 0.5 ? 1 : 2;
         cmd.push({ t: "item", kind: "item", id: 1, op: "add", val: quantity });
-        lootName = quantity > 1 ? `${quantity} Potions` : "Potion";
+        lootName = "\\item[1]" + (quantity > 1 ? " ×" + quantity : "");
       } else if (roll < 0.85) {
         const itemId = Math.random() < 0.5 ? 2 : 3;
         cmd.push({ t: "item", kind: "item", id: itemId, op: "add", val: 1 });
-        lootName = itemId === 2 ? "Hi-Potion" : "Ether";
+        lootName = `\\item[${itemId}]`;
       } else {
         const isWeapon = Math.random() < 0.5;
         const itemId = Math.floor(Math.random() * 3) + 1;
         cmd.push({ t: "item", kind: isWeapon ? "weapon" : "armor", id: itemId, op: "add", val: 1 });
-        if (isWeapon) {
-          lootName = itemId === 1 ? "Bronze Sword" : itemId === 2 ? "Iron Sword" : "Oak Staff";
-        } else {
-          lootName = itemId === 1 ? "Leather Vest" : itemId === 2 ? "Chainmail" : "Cloth Robe";
-        }
+        lootName = `\\${isWeapon ? "weapon" : "armor"}[${itemId}]`;
       }
       
       e.pages[0] = {

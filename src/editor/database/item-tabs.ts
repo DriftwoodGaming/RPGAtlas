@@ -8,7 +8,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { RA, editorState as S } from "../editor-state";
-import { h, tIn, nIn, sel, chk, field, group, row, tick, ticks, dbOpts, switchOpts, typeSelOpts } from "../dom";
+import { h, tIn, nIn, sel, chk, field, group, row, tick, ticks, dbOpts, switchOpts, typeSelOpts, MUSIC_OPTS } from "../dom";
 import { touch } from "../persistence";
 import { animationPicker } from "./animation-gallery";
 import { cutOpts } from "./battle-cut-preview";
@@ -232,6 +232,10 @@ export const troopsTab = () => listFormTab({
       p.appendChild(h("div", { class: "subhead" }, "Into battle"));
       const own = { get v() { return e.transition || ""; }, set v(id: string) { if (id) e.transition = id; else delete e.transition; } };
       p.appendChild(field("Screen effect when this battle starts", sel(own, "v", cutOpts({ v: "", l: "Same as other battles" }))));
+      const song = { get v() { return e.music || ""; }, set v(key: string) { if (key) e.music = key; else delete e.music; } };
+      const songs: any = [{ v: "", l: "Same as other battles" } as any].concat(MUSIC_OPTS());
+      songs.stringValues = true;
+      p.appendChild(field("Music in this battle", sel(song, "v", songs)));
       p.appendChild(h("div", { class: "dim" }, "Give a boss an entrance of its own. The effects can be watched on the System tab, under “Battles”."));
       return p;
     }

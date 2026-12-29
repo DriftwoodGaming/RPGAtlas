@@ -89,6 +89,7 @@ import {
   openingLine,
   sameOrder,
 } from "./battle-logic.js";
+import { carriedChoice, carryChoice, openAt, remembersChoices } from "./battle-memory.js";
 import { barFull, barHtml, barMode, heroBarColor, setBar } from "./battle-bars.js";
 import {
   dressFighter,
@@ -154,7 +155,7 @@ export const Battle: any = {
     // The screen effects on the way in and out (./battle-cut.ts).
     const crossing = battleCrossing(prevScene === "map", troop.transition);
     ctx.scene = "battle";
-    Music.play(sysBgm("battle"));
+    Music.play(troop.music || sysBgm("battle"));
 
     // Project Beacon MP6·A: a partied trigger opens a SHARED battle — the
     // world core coordinates participants over battleJoin/battleCmd
@@ -491,8 +492,9 @@ export const Battle: any = {
     async function note(text: string): Promise<void> {
       if (coop) coopLog(coop, text);
     }
-    async function say(text: any, ms?: any) {
-      log.textContent = text;
+    /** `html`: the same words with pictures between them. */
+    async function say(text: any, ms?: any, html?: string) {
+      if (html) log.innerHTML = html; else log.textContent = text;
       refreshBars();
       // MP6·A: every battle-log line mirrors to the co-op participants as a
       // `log` event (their stage-A view of the fight; stage B renders a HUD).
@@ -802,12 +804,25 @@ export const Battle: any = {
       nodes.forEach((n: any) => { n.onmousemove = n.onclick = null; });
       return i < 0 ? null : pool[i];
     }
-    // What each hero chose last time: their lists open there again.
+    // What each hero chose last time: their lists open there again, for the whole
+    // turn or (Remember Last Choice) for good. ./battle-memory.ts keeps some of it
+    // for the next battle.
     const lastChoice = new Map<any, any>();
     const lastOf = (a: any) => {
-      if (!lastChoice.has(a)) lastChoice.set(a, {});
+      if (!lastChoice.has(a)) {
+        const from = carriedChoice(a.actorId);
+        lastChoice.set(a, { command: from.command, skill: RA.byId(proj.skills, from.skillId), item: RA.byId(proj.items, from.itemId) });
+      }
       return lastChoice.get(a);
     };
+    /** A hero is asked: does the turn begin where the last one ended? */
+    function beginChoice(a: any): any {
+      const last = lastOf(a);
+      if (!last.undone && !remembersChoices()) for (const key of ["command", "skill", "item", "foe", "ally", "allyFor"]) delete last[key];
+      else if (!last.undone && last.command === 4) last.command = 0; // stepping back and forth is no plan
+      last.undone = false;
+      return last;
+    }
     async function pickTarget(a: any) {
       const live = livingE();
       if (live.length === 1) return live[0];
@@ -820,7 +835,7 @@ export const Battle: any = {
     // mode: "living" (ordinary heals/items) · "dead" (revive — only the
     // fallen are pickable) · "any". Empty pool returns null so the command
     // menu simply falls back to the previous prompt.
-    async function pickAlly(mode: "living" | "dead" | "any" = "living") {
+    async function pickAlly(mode: "living" | "dead" | "any", a: any, use: any) {
       const pool =
         mode === "any"
           ? party
@@ -828,8 +843,11 @@ export const Battle: any = {
             ? party.filter((a: any) => a.hp <= 0 && !a.coopGone)
             : livingP();
       if (!pool.length) return null;
-      // The list opens on whoever is hurt most.
-      return pickFighter(pool, "Which ally?", allyToHelp(pool, null, hpShare));
+      // The list opens on whoever is hurt most, or on whom this was used last time.
+      const last = lastOf(a), again = last.allyFor === use && pool.includes(last.ally);
+      const t = await pickFighter(pool, "Which ally?", again ? last.ally : allyToHelp(pool, null, hpShare));
+      if (t) { last.ally = t; last.allyFor = use; }
+      return t;
     }
     const hpShare = (b: any) => b.hp / Math.max(1, bStat(b, "mhp"));
     // Orders already given this round (turn-based only), so two heroes can't
@@ -853,14 +871,15 @@ export const Battle: any = {
       log.textContent = "What will " + a.name + " do?";
       win.classList.add("asking");
       const command = await chooseCommand(a, backTo, again);
+      const last = lastOf(a);
+      if (command && command !== "again") carryChoice(a.actorId, { command: last.command, skillId: last.skill && last.skill.id, itemId: last.item && last.item.id });
       win.classList.remove("asking");
       markChoosing(null);
       return command;
     }
     async function chooseCommand(a: any, backTo: string, again: boolean): Promise<any> {
-      const last = lastOf(a);
-      let start = last.undone ? last.command : 0; // a new round starts at Attack
-      last.undone = false;
+      const last = beginChoice(a);
+      let start = last.command;
       while (true) {
         const back = rowOf(a) === "back";
         const items = [
@@ -893,7 +912,7 @@ export const Battle: any = {
           also: again ? { key: "dash", answer: -2 } : null,
           className: "cmdwin battledock",
           cols: 2,
-          start,
+          start: openAt(items, start),
           cancellable: !!backTo,
         });
         if (i === -2) return "again";
@@ -919,7 +938,7 @@ export const Battle: any = {
                 (tpActive && tpOf(a) < (Number(s.tpCost) || 0)) ||
                 skillBlocked(a, s),
             })),
-            { title: "Skill", className: "cmdwin battledock", start: Math.max(0, skills.indexOf(last.skill)) },
+            { title: "Skill", className: "cmdwin battledock tall", start: Math.max(0, skills.indexOf(last.skill)) },
           );
           if (si < 0) continue;
           const s = (last.skill = skills[si]);
@@ -927,7 +946,7 @@ export const Battle: any = {
             const t = await pickTarget(a);
             if (t) return { type: "skill", skill: s, target: t };
           } else if (s.scope === "ally") {
-            const t = await pickAlly(s.revive ? "dead" : "living");
+            const t = await pickAlly(s.revive ? "dead" : "living", a, s);
             if (t) return { type: "skill", skill: s, target: t };
           } else {
             return { type: "skill", skill: s };
@@ -944,11 +963,11 @@ export const Battle: any = {
               help: itemsLeft(it) > 0 ? it.desc || "" : "Someone else is about to use it.",
               disabled: itemsLeft(it) <= 0,
             })),
-            { title: "Item", className: "cmdwin battledock", start: Math.max(0, list.indexOf(last.item)) },
+            { title: "Item", className: "cmdwin battledock tall", start: Math.max(0, list.indexOf(last.item)) },
           );
           if (ii < 0) continue;
           last.item = list[ii];
-          const t = await pickAlly(list[ii].revive ? "dead" : "living");
+          const t = await pickAlly(list[ii].revive ? "dead" : "living", a, list[ii]);
           if (t) return { type: "item", item: list[ii], target: t };
         } else if (i === 3) {
           return { type: "guard" };
@@ -2669,7 +2688,7 @@ export const Battle: any = {
         // The victory screen shows all of this itself; without it, it is told
         // line by line. The rewards and every roll are the same either way.
         const screen = proj.system.victoryScreen !== false;
-        const tell: (text: any, ms?: any) => Promise<void> = screen ? note : say;
+        const tell: (text: any, ms?: any, html?: string) => Promise<void> = screen ? note : say;
         const report: VictoryReport = {
           heroes: G.party.map(heroBefore),
           money: [...new Set([1, ...currencyRewards.map((r) => r.currencyId)])]
@@ -2703,7 +2722,7 @@ export const Battle: any = {
             if (!rec) continue;
             addInv(loot.kind, loot.id, 1);
             found.push(loot);
-            await tell("Found " + rec.name + "!", 700);
+            await tell("Found " + rec.name + "!", 700, "Found " + Assets.iconHtml(rec.icon, "msg-icon") + esc(rec.name) + "!");
           }
         }
         // MP6·A (A-8): the co-op participants' reward draws — AFTER the

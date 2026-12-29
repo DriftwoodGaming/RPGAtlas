@@ -43,7 +43,13 @@ These work out of the box:
 | `\p[n]` | The **name of the nth party member** (1 = the leader) |
 | `\g` | The **currency/gold** amount (or label) |
 | `\$` | Shows the **current gold** right where the code sits |
+| `\item[n]` | The **icon and name** of item `n`. Also `\weapon[n]`, `\armor[n]` and `\skill[n]` |
+| `\gold[n]` | A **coin** and an amount of gold, such as `\gold[50]` |
 | `\input[action]` | The **button glyph** for a bound control, auto-matched to the player's keyboard or gamepad |
+
+Use the treasure codes when the player receives something: `Found \item[1] ×2!` shows the picture of the
+Potion, its name and how many. If you rename the item or change its icon, the message follows. The **Insert**
+button has a list of your items, weapons, armor and skills.
 
 The `\input` action is one of the input actions from **Database ▸ Controls**: `up`, `down`, `left`,
 `right`, `ok`, `cancel`, `dash`, `attack`. The glyph follows whatever the player has bound and which

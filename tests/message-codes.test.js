@@ -47,10 +47,14 @@ const state = {
   gold: 250,
   party: [{ name: "Mara", actorId: 1 }, { name: "Finn", actorId: 2 }],
 };
-const project = { system: { currency: "G" }, actors: [{ id: 1, name: "Mara" }, { id: 2, name: "Finn" }] };
+const project = {
+  items: [{ id: 3, name: "Fish & Chips", icon: 24 }], weapons: [{ id: 2, name: "Iron Sword", icon: 48 }], armors: [], skills: [{ id: 5, name: "Heal", icon: 0 }],
+  system: { currency: "G" }, actors: [{ id: 1, name: "Mara" }, { id: 2, name: "Finn" }] };
 
+const picture = (i, c) => `<span class="${c}" data-icon="${i}"></span>`;
 const ms = context.window.createMessageSystem({
-  Assets: {},
+  Assets: { iconHtml: picture },
+  RA: { iconNamed: (name) => (name === "Gold Coin" ? 91500 : undefined) },
   el: () => ({}),
   esc: (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"),
   getPlugins: () => ({ textProcessors: [textProc] }),
@@ -81,6 +85,13 @@ const bare = context.window.createMessageSystem({
   getProject: () => project, getState: () => state, getUiLayer: () => ({}), pushUI() {}, removeUI() {},
 });
 assert.equal(bare.richText("a\\{big\\}"), 'a<span style="font-size:24px">big</span>', "\\{ works with the plugin off");
+
+// --- treasure: a picture and a name, without the plugin too -------------------
+assert.equal(rt("Found \\item[3] \u00d72!"), "Found " + picture(24, "msg-icon") + "Fish &amp; Chips \u00d72!", "\\item[n] \u2192 icon and name");
+assert.equal(rt("\\weapon[2]\\skill[5]"), picture(48, "msg-icon") + "Iron Sword" + picture(0, "msg-icon") + "Heal", "icon 0 is an icon too");
+assert.equal(rt("\\gold[50], and \\g"), picture(91500, "msg-icon") + "50 G, and 250 G", "\\gold[n] \u2192 a coin and an amount; \\g still means the party's gold");
+assert.equal(rt("\\armor[9]!"), "!", "something deleted from the Database leaves no code behind");
+assert.equal(rt("\\\\item[3]"), "\\item[3]", "an escaped backslash guards it");
 
 // --- pacing / flow markers (typed by the typewriter) -------------------------
 assert.match(rt("a\\.b"), /<span class="msg-ctl" data-wait="15"><\/span>/, "\\. → ¼s wait marker");

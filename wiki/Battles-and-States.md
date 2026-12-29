@@ -44,7 +44,8 @@ The small screen beside the lists plays your choice over your own start map. Pre
 again.
 
 **A boss with an entrance of its own:** open the troop in **Database ▸ Troops** and choose a **Screen effect
-when this battle starts**. It is used for that battle only.
+when this battle starts**. It is used for that battle only. Right
+below it, **Music in this battle** gives the fight a song of its own.
 
 Players who turned on **Reduced motion** get a soft fade instead. A lost battle that ends the game goes
 straight to the Game Over screen, because there is no map to go back to.
@@ -153,10 +154,17 @@ In a turn-based battle, **Same again** stands beside the first hero's name from 
 **Dash** (Shift on the keyboard) or click it, and everyone does what they did last round. A hero who can't,
 because the MP or the last potion is gone, attacks instead. **Cancel** still takes back orders given one by one.
 
+### Remembering the last choice
+
+With **Remember Last Choice** on (in the game's **Options**, under **Combat**), every list in a battle opens where
+the hero left it: the same command, skill, item and target. Pressing **OK** a few times repeats the turn. The
+command, skill and item are remembered for the next battle too. Off, every turn starts at the top of the list. It
+is on until the player changes it.
+
 ### Speeding a battle up
 
 Players can hold **OK** or **Dash** to hurry a battle along, or set **Battle Speed** in the game's
-**Options** menu to Normal, Fast or Fastest. Battles played together online always run at normal speed.
+**Options** menu, under **Combat**, to Normal, Fast or Fastest. Battles played together online always run at normal speed.
 
 ### Front row and back row
 
@@ -424,6 +432,10 @@ Combat depth largely comes from **traits** — and since the trait editor is sha
 
 Two characters of different classes will *feel* different in battle even with the same gear — and
 enemies with traits (an Ice-weak Slime that sometimes counterattacks) fight back with character.
+
+**Traits that arrive with a level.** On classes and actors every trait has a **From level** box. At 10, a hero has
+the trait from level 10 on, and not at level 9. The victory screen tells the player about a new trait, and the
+Status menu shows what is coming up.
 
 A few special traits act for the whole team or on their own:
 

@@ -50,8 +50,8 @@
 <p>You can always override any individual cell later in <strong>Passability mode</strong> — see <a href="Maps-and-Tiles.html#passability--where-the-player-can-walk">Maps & Tiles</a>.</p>
 <hr>
 <h2 id="reskinning-the-database-icons">Reskinning the database icons</h2>
-<p>Items, skills, weapons, armors, classes, enemies, and states each pick an icon from a shared set. To add your own, open any <strong>Choose Icon</strong> dialog and click <strong>Add Icons…</strong>. You can select multiple 32×32 PNG, WebP, or JPEG images, or import a sheet whose width and height are multiples of 32; RPGAtlas splits sheets into 32×32 cells and saves the new icons with the project.</p>
-<p>The original 128 icons still come from the bundled <strong>8×16 icon sheet</strong>. To reskin those built-ins all at once, replace <code>img/system/icon_set.png</code> with your own transparent <strong>256×512</strong> sheet laid out 8×16.</p>
+<p>Items, skills, weapons, armors, classes, enemies, and states each pick an icon from a shared set of over 1,000. <strong>Choose Icon</strong> sorts them under headings, and its search box finds them by name. To add your own, open any <strong>Choose Icon</strong> dialog and click <strong>Add Icons…</strong>. You can select multiple 32×32 PNG, WebP, or JPEG images, or import a sheet whose width and height are multiples of 32; RPGAtlas splits sheets into 32×32 cells and saves the new icons with the project.</p>
+<p>The built-in icons come from one sheet, <code>img/system/icon_set.png</code>: 8 icons across, 32×32 pixels each. The original 128 are its first 16 rows. To reskin built-ins all at once, paint over that sheet and keep its size.</p>
 <hr>
 <h2 id="if-custom-art-doesnt-show-up">If custom art doesn't show up</h2>
 <p>The <code>img</code> folders are the engine's own library and are read when the app is built, so after adding files there, build the app again. For your own games, use the game's <strong><code>import-assets</code></strong> folder: files show up by themselves. More in <a href="Troubleshooting-and-FAQ.html">Troubleshooting & FAQ</a>.</p>

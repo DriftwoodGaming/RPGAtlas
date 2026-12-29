@@ -17,6 +17,7 @@ import { Assets, RA, RPGAtlasJournalView } from "../../shared/deps.js";
 import { el, esc, clamp, rnd, rndf, sysSe } from "../util.js";
 import { getFormula, mzApplyVariance } from "../../shared/formula.js";
 import { applyBuffOp } from "./battle-logic.js";
+import { remembersChoices } from "./battle-memory.js";
 import { takesStates } from "../../shared/state-rules.js";
 import { useItemStates } from "../state/item-states.js";
 import { showList, pushUI, removeUI } from "../ui-stack.js";
@@ -375,8 +376,10 @@ export async function optionsMenu(): Promise<void> {
         sliderRow("SFX Volume", () => audioVol("se"), (v: any) => setOptAudio("se", v))),
       ...grouped("Playing",
         choiceRow("Text Speed", OPT_TEXT_SPEED, () => ctx.playerOptions.textSpeed || 2, (v: any) => setOptTextSpeed(v)),
-        choiceRow("Battle Speed", OPT_BATTLE_SPEED, () => ctx.playerOptions.battleSpeed || 1, (v: any) => setOpt("battleSpeed", v)),
         choiceRow("Dash", OPT_DASH, () => ctx.playerOptions.dashMode || "hold", (v: any) => setOpt("dashMode", v))),
+      ...grouped("Combat",
+        choiceRow("Remember Last Choice", [["Off", false], ["On", true]], remembersChoices, (v: any) => setOpt("rememberChoice", v)),
+        choiceRow("Battle Speed", OPT_BATTLE_SPEED, () => ctx.playerOptions.battleSpeed || 1, (v: any) => setOpt("battleSpeed", v))),
       // Accessibility (Phase 7 Stage B)
       ...grouped("Easy to read and see",
         choiceRow("Text Size", TEXT_SCALE_STEPS.map((s) => [s[0], s[1]]),

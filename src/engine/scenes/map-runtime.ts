@@ -566,8 +566,8 @@ function attackIsActive(attack: any): boolean {
 }
 /** A line of text that floats up from a character: `up` tiles above their tile,
  *  after `wait` ticks. */
-function addMapFloatText(text: any, who: any, up: number, color: string, wait = 0, life = 46): void {
-  mapFloatTexts.push({ text, rx: who.rx, ry: who.ry, billboard: billboardOf(who), up, color, wait, life, total: life });
+function addMapFloatText(text: any, who: any, up: number, color: string, wait = 0, life = 46, icon?: number): void {
+  mapFloatTexts.push({ text, icon, rx: who.rx, ry: who.ry, billboard: billboardOf(who), up, color, wait, life, total: life });
 }
 export function startPlayerAttack(): boolean {
   const p = G.player;
@@ -605,16 +605,16 @@ function payForMapEnemy(rt: any, enemy: any): void {
   if (exp) paid.push("+" + exp + " EXP");
   if (gold) { addCurrency(1, gold); paid.push("+" + gold + " " + currencyName(1)); }
   for (const r of currencyRewardTotals([enemy])) { addCurrency(r.currencyId, r.amount); paid.push("+" + r.amount + " " + currencyName(r.currencyId)); }
-  const lines = paid.length ? [{ text: paid.join("  "), color: "#ffe08a" }] : [];
+  const lines: { text: string; color: string; icon?: number }[] = paid.length ? [{ text: paid.join("  "), color: "#ffe08a" }] : [];
   if (exp) for (const a of G.party)
     if (a.hp > 0) gainExp(a, Math.floor(exp * RA.traitRate(actorEffCarrier(a), "special", "expRate", 1)), (m: string) => lines.push({ text: m, color: "#9fe8ff" }));
   for (const loot of rollDrops(enemy.drops, has("dropDouble") ? 2 : 1, rndf)) {
     const rec = RA.byId(dbFor(loot.kind), loot.id);
     if (!rec) continue;
     addInv(loot.kind, loot.id, 1);
-    lines.push({ text: "Found " + rec.name + "!", color: "#b8f0a0" });
+    lines.push({ text: rec.name, icon: rec.icon, color: "#b8f0a0" });
   }
-  lines.forEach((l, i) => addMapFloatText(l.text, rt, 0.2, l.color, 34 + i * 40, 70));
+  lines.forEach((l, i) => addMapFloatText(l.text, rt, 0.2, l.color, 34 + i * 40, 70, l.icon));
 }
 function defeatMapEnemy(rt: any, cfg: any): void {
   if (!combatReady(rt)) return;
@@ -788,6 +788,7 @@ export function drawMapCombatOverlay(g: any, place: Placer, playerX: any, player
     g.fillText(ft.text, 1, 1);
     g.fillStyle = ft.color;
     g.fillText(ft.text, 0, 0);
+    if (ft.icon != null) g.drawImage(Assets.iconCanvas(ft.icon), -g.measureText(ft.text).width / 2 - 24, -11, 21, 21);
     g.restore();
   }
   g.restore();

@@ -3,7 +3,8 @@
 
    Project Compass M2·B brought the message system to RPG Maker MZ/MV escape-code
    parity: substitution codes (\v \n \p \g), a relative-size stack (\{ \}), the
-   inline gold badge (\$), the MZ position/size extras (\px \py \fs), and the
+   inline gold badge (\$), the treasure codes (\item \weapon \armor \skill \gold:
+   the icon and the name of something), the MZ position/size extras (\px \py \fs), and the
    pacing/flow codes (\. \| \! \> \< \^) which the typewriter honours as it types.
    Colour (\c), icons (\i) and the [b]/[i]/[color]/[size] tags still come from the
    Atlas_TextCodes plugin, and \input[..] from the engine input module — this file
@@ -44,17 +45,34 @@ function createMessageSystem(deps) {
     const actor = getProject().actors.find((a) => a.id === member.actorId);
     return actor ? actor.name : "";
   }
+  // --- Treasure codes: \item[n] \weapon[n] \armor[n] \skill[n] and \gold[n] -------
+  // The picture and the name of something from the Database, or a coin and an amount.
+  // PIC marks where a picture goes while the text is escaped; the name is plain text.
+  const PIC = String.fromCharCode(2);
+  const picture = (icon) => (icon == null ? "" : PIC + icon + PIC);
+  const PRIZES = { item: "items", weapon: "weapons", armor: "armors", skill: "skills" };
+  function goldText(n) {
+    return picture(RA && RA.iconNamed && RA.iconNamed("Gold Coin")) + n + " " + getProject().system.currency;
+  }
+  function prizeText(kind, id) {
+    const what = (getProject()[PRIZES[kind.toLowerCase()]] || []).find((entry) => entry.id === id);
+    return what ? picture(what.icon) + what.name : "";
+  }
+  const drawPictures = (html) => html.replace(new RegExp(PIC + "(\\d+)" + PIC, "g"), (_, n) => Assets.iconHtml(+n, "msg-icon"));
+
   function convertText(s) {
     const project = getProject();
     const state = getState();
     return String(s)
       .replace(/\\v\[(\d+)\]/gi, (_, n) => String(state.vars[+n] || 0))
+      .replace(/\\gold\[(\d+)\]/gi, (_, n) => goldText(n))
       .replace(/\\n\[(\d+)\]/gi, (_, n) => {
         const actor = project.actors.find((entry) => entry.id === +n);
         return actor ? actor.name : "";
       })
       .replace(/\\p\[(\d+)\]/gi, (_, n) => partyMemberName(+n))
-      .replace(/\\g/gi, () => state.gold + " " + project.system.currency);
+      .replace(/\\g/gi, () => state.gold + " " + project.system.currency)
+      .replace(/\\(item|weapon|armor|skill)\[(\d+)\]/gi, (_, kind, n) => prizeText(kind, +n));
   }
 
   // --- Relative-size stack (\{ bigger / \} smaller) --------------------------
@@ -117,7 +135,7 @@ function createMessageSystem(deps) {
         console.error("Text processor failed:", error);
       }
     }
-    return html.split(BSLASH).join("\\");
+    return drawPictures(html).split(BSLASH).join("\\");
   }
 
   // Build the typewriter over `html`. Text characters and \i / \input icons are

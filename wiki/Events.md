@@ -36,7 +36,7 @@ pick a template. Each one asks two or three plain questions and places a finishe
 | Template | What it asks | What you get |
 |---|---|---|
 | **Sign** | The text | An action-triggered sign that shows your message |
-| **Chest** | What's inside (item/weapon/armor/gold) | A one-time chest that opens, gives the loot, and stays open (self-switch A) |
+| **Chest** | What's inside (item/weapon/armor/gold) | A one-time chest that opens, gives the loot, shows its icon and name, and stays open (self-switch A) |
 | **Transfer** | The destination (with a map picker) | A walk-on doorway that moves the player there |
 | **Villager** | A look, what they say, whether they wander | A talking NPC with their own face in the message |
 | **Shopkeeper** | A look, a greeting, the goods | An NPC whose shop opens stocked with your wares |
@@ -47,7 +47,7 @@ pick a template. Each one asks two or three plain questions and places a finishe
 | **Healing Crystal** | The message shown | A glowing crystal that fully restores the party's HP and MP each time it's touched |
 | **Monster** | The troop (by picture), how it moves, when the fight starts, what it leaves | Stands, wanders or **chases the player**, and fights. Once beaten it is gone for good, or back on the next visit. If the party runs away, it stays |
 | **Boss** | The same, set up for a boss | Waits, speaks, and fights with no running away |
-| **Gift NPC** | A look, the gift (item/weapon/armor/gold), the lines | Hands over the gift once, then only repeats the afterward line (self-switch A) |
+| **Gift NPC** | A look, the gift (item/weapon/armor/gold), the lines | Hands over the gift once, shows its icon and name, then only repeats the afterward line (self-switch A) |
 | **Quest Giver** | A look, the quest to start, the lines | Speaks and starts the quest. When the player comes back with every objective done, completes it and hands over the rewards |
 
 Quick Events are ordinary events — open one in the event editor afterwards to see exactly how its
@@ -311,7 +311,7 @@ Name your switches and variables (in the [Database](The-Database)) so your logic
 Graphic: a sprite. Trigger: **Action Button**. One command: **Show Text**. Done.
 
 ### Treasure chest (one-time)
-Page 1 (closed chest, Action Button): **Play Sound** → **Gain Item** → **Show Text** "You found…" →
+Page 1 (closed chest, Action Button): **Play Sound** → **Gain Item** → **Show Text** `You found \item[1]!` →
 **Control Self-Switch A = ON**. Page 2 (open chest, condition Self-Switch A is ON): empty. *Full
 walkthrough in [Your First Game](Your-First-Game#6-add-a-treasure-chest-the-classic-switch-trick).*
 

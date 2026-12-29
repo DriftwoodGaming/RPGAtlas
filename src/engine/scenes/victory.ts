@@ -11,12 +11,12 @@ import { el, esc, sysSe } from "../util.js";
 import { pushUI, removeUI } from "../ui-stack.js";
 import { inputPromptGlyph } from "../input.js";
 import { ctx } from "../state/engine-context.js";
-import { expForLevel, learnedSkills } from "../state/game-state.js";
+import { expForLevel, learnedSkills, traitsGained } from "../state/game-state.js";
 import { battlePace } from "./battle-logic.js";
 import { nextFrame } from "./battle-cut.js";
 import { faceHtml, iconEntryHtml, placeFaces } from "./menu-frame.js";
 import { allStats, statsOf, type Stats } from "./party-info.js";
-import { statName } from "./trait-text.js";
+import { statName, traitText } from "./trait-text.js";
 import { barAt, countMs, levelPoint, settle } from "./victory-sums.js";
 
 /** A hero just before the rewards. */
@@ -72,7 +72,9 @@ export async function victoryScreen(report: VictoryReport, autoClose = 0): Promi
       .map((s) => "<span>" + esc(statName(s)) + " <b>" + (now[s] > b.stats[s] ? "+" : "−") + Math.abs(now[s] - b.stats[s]) + "</b></span>");
     const learned = learnedSkills(b.a).filter((s: any) => !b.skills.includes(s.id))
       .map((s: any) => '<span class="vic-skill">New skill: ' + iconEntryHtml(s) + "</span>");
-    return stats.concat(learned).join("");
+    const traits = traitsGained(b.a, b.level, b.a.level).map(traitText).filter(Boolean)
+      .map((words) => '<span class="vic-skill vic-trait">New trait: ' + esc(words) + "</span>");
+    return stats.concat(learned, traits).join("");
   }
   function draw(): void {
     let rose = false;

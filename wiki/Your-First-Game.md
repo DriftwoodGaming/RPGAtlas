@@ -99,7 +99,7 @@ eventing pattern in any RPG maker: the **self-switch**.
    - **Play Sound** (a chime, optional, for feedback)
    - **Gain Item** → choose an item and a quantity (e.g. 1 Potion). *No items yet? See
      [The Database](The-Database) to add one, or pick **Gain Gold** instead.*
-   - **Show Text** → `You found a Potion!`
+   - **Show Text** → `You found \item[1]!` (this shows the icon and name of item 1)
    - **Control Self-Switch** → set **A** to **ON**.
 4. Now make a **second page** for this event (the **New Page** button in the event editor):
    - **Page Condition:** Self-Switch **A** is ON.

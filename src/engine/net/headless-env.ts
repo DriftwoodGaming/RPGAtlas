@@ -27,7 +27,7 @@
 // by the time it is handed to a zone).
 //
 // Left out on purpose: TRAIT_SPECIALS. Only shared/trait-words.ts reads
-// it, for the Status menu, and no server code calls that.
+// it, for the Status menu and for level-up messages, and it does without.
 const RA: any = {
   byId(arr: any, id: any) {
     return arr ? arr.find((e: any) => e && e.id === id) || null : null;

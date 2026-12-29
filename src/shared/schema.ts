@@ -62,6 +62,8 @@ export interface Trait {
   type: "param" | "element" | "state" | "skill" | "equip" | "special";
   key: string;
   value: number;
+  /** Heroes and classes only: the level it starts at. Absent = from the beginning. */
+  level?: number;
 }
 
 // ============================================================================
@@ -773,6 +775,8 @@ export interface Troop {
   hiddenSlots?: number[];
   /** Its own screen effect when the battle starts; absent = the System tab's. */
   transition?: string;
+  /** Its own battle song; absent = the System tab's battle theme. */
+  music?: string;
 }
 
 // ============================================================================

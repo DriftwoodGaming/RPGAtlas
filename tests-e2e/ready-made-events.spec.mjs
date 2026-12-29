@@ -63,7 +63,7 @@ test("a chest names the treasure inside", async ({ page }) => {
   await fieldOf(page, "Amount", "input").fill("3");
   await press(page, "Create");
   const event = await onlyEvent(page), item = (await saved(page)).items[1];
-  expect(event.pages[0].commands.find((c) => c.t === "text").text).toBe(`Found ${item.name} ×3!`);
+  expect(event.pages[0].commands.find((c) => c.t === "text").text).toBe(`Found \\item[${item.id}] ×3!`);
 });
 
 test("a page's variable condition shows the comparison it really uses", async ({ page }) => {

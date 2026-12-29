@@ -503,7 +503,7 @@ Everything bigger is this, with more steps.</div>
 <h3>Part 2 — A treasure chest</h3>
 <ol>
 <li>Still in Event mode, right-click another tile and choose <b>New Quick Event ▸ Chest</b>.</li>
-<li>Pick what's inside.</li>
+<li>Pick what's inside. The message shows its icon and name by itself.</li>
 <li>Playtest: open the chest, get the loot — and open it again. It knows it's empty! The quick
 event set that up with a <b>self-switch</b>: opening flips the event to a second page ("the
 chest is empty") that stays flipped.</li>

@@ -312,3 +312,56 @@ test("words in the middle of a battle leave the party's health in view", async (
   expect(box.y + box.height).toBeLessThanOrEqual(party.y);
   expect(page.errors).toEqual([]);
 });
+
+test("Remember Last Choice: a turn begins where the last one ended, or at the top", async ({ page }) => {
+  await startGame(page, (p) => {
+    p.system.party = [1];
+    Object.assign(p.enemies[0].stats, { mhp: 9999, atk: 1 });
+    p.skills.push({ id: 90, name: "Poke", type: "phys", scope: "enemy", power: 1, mp: 0 }, { id: 91, name: "Prod", type: "phys", scope: "enemy", power: 1, mp: 0 });
+    p.classes.forEach((c) => { c.learnings = [90, 91].map((skillId) => ({ level: 1, skillId })); });
+  });
+  const chosen = (text) => expect(page.locator(".listwin li.sel")).toContainText(text);
+  const ok = () => page.keyboard.press("Enter", { delay: 30 });
+  await startBattle(page);
+  await command(page, "Skills");
+  await pick(page, "Prod");
+  await pick(page, "Slime B");
+  await asked(page, "Ardan");
+  // OK, OK, OK does it again.
+  await chosen("Skills"); await ok();
+  await chosen("Prod"); await ok();
+  await chosen("Slime B"); await ok();
+  await expect(page.locator(".battle-hurry")).toBeVisible();
+  await asked(page, "Ardan");
+  await command(page, "Guard");
+  await expect(page.locator(".battle-hurry")).toBeVisible();
+  await asked(page, "Ardan");
+  await chosen("Guard");
+
+  // Leave the fight, and turn it off in Options, Combat.
+  await expect(async () => {
+    if (await page.locator(".cmdwin").count()) await command(page, "Escape");
+    await expect(page.locator(".battlewin")).toHaveCount(0, { timeout: 300 });
+  }).toPass({ timeout: 30_000 });
+  await page.keyboard.press("Escape");
+  await page.locator(".mainmenu").getByText("Options", { exact: true }).click();
+  const row = page.locator(".optionswin li", { hasText: "Remember Last Choice" });
+  await expect(row).toContainText("On");
+  await row.locator(".opt-arrow").last().click();
+  await expect(row).toContainText("Off");
+  await rightClick(page, 10, 300);
+  await rightClick(page, 10, 300);
+  await expect(page.locator(".mainmenu")).toHaveCount(0);
+  await startBattle(page);
+  for (let turn = 0; turn < 2; turn++) {
+    await asked(page, "Ardan");
+    await chosen("Attack");
+    await command(page, "Skills");
+    await chosen("Poke");
+    await pick(page, "Prod");
+    await chosen("Slime A");
+    await pick(page, "Slime C");
+    await expect(page.locator(".battle-hurry")).toBeVisible();
+  }
+  expect(page.errors).toEqual([]);
+});

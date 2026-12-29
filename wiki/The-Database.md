@@ -20,18 +20,32 @@ The individual heroes the player controls. Each actor has a **name**, a **class*
   the Status menu, and the **highest level** they can reach.
 - **Equipment**: what the hero wears at the start, which **slots** they have, and which weapons and armor they can use.
 - **Traits**: strengths and weaknesses that belong to the hero, like the ones classes and enemies have. They
-  **stay when the hero changes class**, and add to what the class gives.
+  **stay when the hero changes class**, and add to what the class gives. Each one can begin at a level.
 
 ### Classes
 The template behind an actor: **base stats**, **per-level growth**, **traits** (stat boosts,
 elemental resistances, skill bonuses), which **equipment** they may use, and the **skills they learn**
 at each level. Two actors can share a class or each have their own.
 
+A class has:
+
+- **Skills learned**: a level and a skill on each row. **Browse…** shows the skills with their pictures.
+- **Traits**: what the class is good and bad at. **From level** says when a trait begins: a Warrior could get
+  *Attack 110%* at level 10. Level 1 means always.
+
+**Ready-made classes.** **Ready-made…** shows eight classes with skills from level 1 to 99 and traits that arrive
+along the way. Add one as a new class, or give its skills and traits to the class you have open. That one keeps
+its name, icon, stats and equipment.
+
 ### Skills
 Actions used in battle (and sometimes the field). A skill has an **icon**, a type
 (**physical / magical / heal**), a **power**, an **MP cost**, and a **scope** (one enemy, all enemies,
 one ally, the whole party…). Skills can also **inflict or cure [states](Battles-and-States#states)**,
 play a custom **[battle animation](#animations)**, and strike multiple times (**Hits**).
+
+**Built-in skills.** New games start with 227 skills: 132 for heroes, the starter ones, and the monsters' own.
+**Built-in…** opens a gallery of them. Search by name or by what they do ("fire", "all allies"), click one to
+watch it, and press **Add to my game**. It brings the states and animations it needs.
 
 ### Items
 Consumables and key items. Like skills, they have effects, a scope, an icon, and a **price** (for
@@ -66,7 +80,7 @@ top of the battle and a bigger end. See [Battles & States](Battles-and-States#he
 always references a *troop*, not a single enemy. A troop can be one slime or a whole pack.
 The tab shows the group side by side, what it pays, and at about which level it is a fair fight. **Browse…**
 on a slot picks a member by its picture, and **Built-in…** has 62 ready groups, 13 of them boss fights.
-A troop can also have its own **screen effect** for the start of its battle, which is great for bosses.
+A troop can also have its own **screen effect** for the start of its battle and its own **music**, which is great for bosses.
 
 ### Animations
 Every game starts with **154 built-in battle animations**: blows and weapons, fire, ice and water, thunder

@@ -1055,6 +1055,8 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 }
 .cmd-back:hover { color: #fff; }
 .battledock .menu-list { max-height: 108px; }
+/* Skills and items: a long list shows more of itself, growing upwards. */
+.battledock.tall .menu-list { max-height: 216px; }
 .battledock .menu-list li { min-height: 34px; padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; }
 .battledock .win-help { white-space: normal; }
 

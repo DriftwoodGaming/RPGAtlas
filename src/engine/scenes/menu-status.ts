@@ -7,6 +7,7 @@
 
 import { Assets } from "../../shared/deps.js";
 import { traitSummary, type TraitSource } from "../../shared/trait-summary.js";
+import { traitsAt } from "../../shared/level-traits.js";
 import { chartMax, statChartSvg } from "../../shared/stat-chart.js";
 import { el, esc, sysSe } from "../util.js";
 import { ctx } from "../state/engine-context.js";
@@ -15,16 +16,16 @@ import {
   atTop, classLine, expGauge, expProgress, faceHtml, fillTabs, gauge, heroTab, hpMp, openFrame, placeFaces, stateChips, statesOn, statRows, type Hint,
 } from "./menu-frame.js";
 import {
-  allStats, chartAxes, comparisons, fightStats, gearIn, gearSlots, nextSkillLevel, statsOf, usesTp, type Stats,
+  allStats, chartAxes, comingUp, comparisons, fightStats, gearIn, gearSlots, statsOf, usesTp, type Stats,
 } from "./party-info.js";
-import { stateText, stateTimeText } from "./trait-text.js";
+import { stateText, stateTimeText, traitText } from "./trait-text.js";
 
 /** Where a hero's traits come from, in the order they are read. */
 function sourcesOf(a: any): TraitSource[] {
   const cls = actorClass(a);
   return [
-    { from: a.name, traits: actorRecord(a).traits },
-    { from: cls.name, traits: cls.traits },
+    { from: a.name, traits: traitsAt(actorRecord(a).traits, a.level) },
+    { from: cls.name, traits: traitsAt(cls.traits, a.level) },
     ...activeGear(a).map((g) => ({ from: g.piece.name, traits: g.piece.traits })),
     ...statesOn(a).map(({ d }) => ({ from: d.name, traits: d.traits })),
   ];
@@ -43,6 +44,14 @@ function traitsHtml(a: any): string {
     '<div class="mn-heading">Traits</div>' + (groups || '<div class="mn-small">Nothing special yet. Classes, gear and states can bring some.</div>');
 }
 
+/** What the next levels bring: the first few new skills and traits. */
+function comingHtml(a: any): string {
+  const rows = comingUp(a).slice(0, 5).map((n) =>
+    '<div class="tr-row good"><i></i><span>' + (n.skill ? Assets.iconHtml(n.skill.icon, "menu-icon") + esc(n.skill.name) : esc(traitText(n.trait))) +
+    "</span><small>Level " + n.level + "</small></div>");
+  return rows.length ? '<div class="mn-heading">Coming up</div><div class="tr-group tr-coming">' + rows.join("") + "</div>" : "";
+}
+
 /** Opens on hero `start`. Answers with a hero when the player asked for their
  *  Equip menu, or -1 when they went back. */
 export async function statusScene(start: number, canEquip: boolean): Promise<number> {
@@ -58,7 +67,7 @@ export async function statusScene(start: number, canEquip: boolean): Promise<num
 
   function drawHero(): void {
     const a = G.party[hero];
-    const exp = expProgress(a), learns = nextSkillLevel(a);
+    const exp = expProgress(a), next = comingUp(a)[0];
     const gear = gearSlots(a).map((s) => {
       const piece = gearIn(a, s);
       return '<div class="mn-line">' + Assets.iconHtml(piece ? piece.icon : s.icon, "menu-icon" + (piece ? "" : " mn-off")) +
@@ -68,7 +77,7 @@ export async function statusScene(start: number, canEquip: boolean): Promise<num
     left.innerHTML = '<div class="mn-portrait">' + faceHtml(a) + '<div><div class="mn-heroname">' + esc(a.name) + "</div>" + (a.nickname ? '<div class="mn-nick">' + esc(a.nickname) + "</div>" : "") + '<div class="lv">' + classLine(a) +
       '</div><div class="mn-small">' + (a.row === "back" ? "Back row" : "Front row") + "</div><div>" + stateChips(a) + "</div></div></div>" +
       '<div class="mn-vitals">' + hpMp(a) + (usesTp() ? gauge("tp", Math.floor(Number(a.tp) || 0), 100) : "") + expGauge(a) + "</div>" +
-      '<div class="mn-small">' + (atTop(a) ? "At the highest level" : exp.left + " EXP to level " + (a.level + 1)) + (learns && !atTop(a) ? "<br>Learns something new at level " + learns : "") + "</div>" +
+      '<div class="mn-small">' + (atTop(a) ? "At the highest level" : exp.left + " EXP to level " + (a.level + 1)) + (next ? "<br>Something new at level " + next.level : "") + "</div>" +
       (about ? '<p class="mn-about">' + esc(about) + "</p>" : "") +
       '<div class="mn-heading">Wearing</div>' + gear.join("");
     placeFaces(left);
@@ -98,7 +107,7 @@ export async function statusScene(start: number, canEquip: boolean): Promise<num
       (states.length ? '<div class="mn-heading">Right now</div>' + states.join("") : "") +
       '<div class="mn-heading">Skills</div><div class="mn-chips">' +
       (skills.map((s: any) => '<span class="mn-chip">' + Assets.iconHtml(s.icon, "menu-icon") + esc(s.name) + "</span>").join("") || '<span class="mn-small">None yet</span>') + "</div>";
-    more.innerHTML = traitsHtml(a);
+    more.innerHTML = traitsHtml(a) + comingHtml(a);
     panels.forEach((p, i) => { p.scrollTop = scroll[i]; });
     for (const b of right.querySelectorAll<HTMLElement>(".mn-versus button")) b.addEventListener("click", () => compare(Number(b.dataset.by)));
   }

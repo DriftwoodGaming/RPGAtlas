@@ -62,8 +62,16 @@
       }
       return "";
     }
+    /** The same in message codes, so the message shows the icons (runtime/messages.js). */
+    function rewardCode(entry) {
+      const amount = Math.max(0, rewardAmount(entry));
+      if (entry && entry.kind === "gold" && amount) return "\\gold[" + amount + "]";
+      if (entry && entry.kind === "item" && amount && RA.byId(dbFor(rewardItemKind(entry)), Number(entry.id) || 0))
+        return "\\" + rewardItemKind(entry) + "[" + entry.id + "]" + (amount > 1 ? " ×" + amount : "");
+      return rewardLabel(entry);
+    }
     function rewardSummary(list) {
-      const parts = (list || []).map(rewardLabel).filter(Boolean);
+      const parts = (list || []).map(rewardCode).filter(Boolean);
       if (!parts.length) return "";
       if (parts.length === 1) return parts[0];
       if (parts.length === 2) return parts[0] + " and " + parts[1];

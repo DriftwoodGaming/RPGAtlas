@@ -6,7 +6,9 @@
    dependency — the same license-clean, project-generated approach as
    scripts/build-starter-pack.mjs. The rows after those hold one icon for each
    built-in state (scripts/state-icons.mjs), numbered from RA.STATE_ICON_BASE, so
-   a game's own icons can keep counting on from 128. Idempotent: reruns read only the top 8 rows
+   a game's own icons can keep counting on from 128. Below those come the hundreds of
+   icons for items, weapons, armor and skills (scripts/item-icons.mjs), numbered from
+   RA.MORE_ICON_BASE; their names are written into js/data.js (RA.MORE_ICONS). Idempotent: reruns read only the top 8 rows
    as the base, so the derived rows are always regenerated from the originals.
 
    Run: node scripts/build-icon-set.mjs
@@ -15,9 +17,10 @@
 import { chromium } from "@playwright/test";
 import { build } from "esbuild";
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { STATE_ICONS } from "./state-icons.mjs";
+import { ICON_GROUPS, ICONS } from "./item-icons.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const sheetPath = join(root, "img", "system", "icon_set.png");
@@ -29,7 +32,7 @@ const sheetPath = join(root, "img", "system", "icon_set.png");
 //   fv(src, filter)          — vertical flip, then optional filter
 const GOLD = "sepia(1) saturate(2.3) brightness(1.1)";
 const MYTHRIL = "sepia(0.7) hue-rotate(140deg) saturate(1.55) brightness(1.15)";
-const PLAN = [
+export const PLAN = [
   // row 8 — class emblems & elemental sigils
   { name: "Paladin Helm", op: ["re", 0, "sepia(0.85) saturate(1.8) brightness(1.12)"] },
   { name: "Ranger Hood", op: ["re", 3, "hue-rotate(-65deg) saturate(1.05) brightness(1.02)"] },
@@ -104,7 +107,19 @@ const PLAN = [
   { name: "Crystal Key", op: ["re", 40, "sepia(0.75) hue-rotate(135deg) saturate(1.6) brightness(1.15)"] },
 ];
 
+/** The names of the item icons, as js/data.js keeps them. */
+export function iconNamesSource() {
+  return ICON_GROUPS.map(([group, rows]) => "    [" + JSON.stringify(group) + ", " + JSON.stringify(rows.map((r) => r[0]).join("|")) + "],").join("\n");
+}
+function writeNames() {
+  const path = join(root, "js", "data.js"), text = readFileSync(path, "utf8"), nl = text.includes("\r\n") ? "\r\n" : "\n";
+  const out = text.replace(/(MORE_ICONS: \[\r?\n)[\s\S]*?(\r?\n {2}\],)/, (_m, a, b) => a + iconNamesSource().replace(/\n/g, nl) + b);
+  if (out !== text) writeFileSync(path, out);
+}
+
 async function main() {
+  const twice = ICONS.map((i) => i.name).filter((n, i, all) => all.indexOf(n) !== i);
+  if (twice.length) throw new Error("Two icons are called: " + twice.join(", "));
   if (PLAN.length !== 64) throw new Error("PLAN must hold exactly 64 icons, got " + PLAN.length);
   const baseDataUrl = "data:image/png;base64," + readFileSync(sheetPath).toString("base64");
 
@@ -120,6 +135,7 @@ async function main() {
   await page.addScriptTag({ content: "window.Assets = window.Assets || { T: {}, TILE: 48 };" });
   await page.addScriptTag({ content: readFileSync(join(root, "js", "data.js"), "utf8") + "\n;window.RA = RA;" });
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  await page.addScriptTag({ content: "(() => {" + readFileSync(join(root, "scripts", "item-icons.mjs"), "utf8").replace(/^export /gm, "") + "\n;window.ITEMS = { PAINT, ICONS, takePen }; })();" });
   const names = await page.evaluate(() => window.RA.defaultStates().map((s) => s.name));
   const missing = names.filter((n) => !STATE_ICONS[n]);
   if (missing.length) throw new Error("No icon in scripts/state-icons.mjs for: " + missing.join(", "));
@@ -136,7 +152,7 @@ async function main() {
 
     const sheet = document.createElement("canvas");
     sheet.width = COLS * SIZE;
-    sheet.height = (BASE_ROWS + plan.length / COLS + Math.ceil(states.length / COLS)) * SIZE;
+    sheet.height = (BASE_ROWS + plan.length / COLS + Math.ceil(states.length / COLS) + Math.ceil(window.ITEMS.ICONS.length / COLS)) * SIZE;
     const g = sheet.getContext("2d");
     g.imageSmoothingEnabled = false;
     // base rows only, so a rerun never re-derives from derived icons
@@ -189,7 +205,7 @@ async function main() {
       let from;
       if (typeof what === "number") from = cell(what);
       else {
-        const art = window.FX.ART[what];
+        const art = typeof what === "function" ? { draw: what } : window.FX.ART[what];
         if (!art) throw new Error("no picture called " + what);
         from = window.AtlasArt.canvasOf(window.FX.paintArt(art, window.AtlasArt, size * 2));
       }
@@ -228,16 +244,54 @@ async function main() {
       }
       g.drawImage(c, dx, dy);
     });
+
+    // ---- the icons for items, weapons, armor and skills ----
+    const { PAINT, ICONS, takePen } = window.ITEMS;
+    /** A picture by name: one of FX.ART's ("art:sword") in one color, one of PAINT's
+     *  in its two, or a number for a small icon of the old sheet. */
+    const picture = (what, c, d, size, turn, scale) => {
+      if (typeof what === "number") return drawing(what, "", size);
+      if (what.startsWith("art:")) return drawing(what.slice(4), c, size, turn, scale);
+      return drawing((Z, A) => { takePen(Z, A); PAINT[what](c, d); Z.outline(0.85); }, "", size, turn, scale);
+    };
+    const first = Math.ceil((BASE_ROWS * COLS + plan.length + states.length) / COLS) * COLS;
+    ICONS.forEach(({ picture: what, c: color, d: second, o }, n) => {
+      const dx = ((first + n) % COLS) * SIZE, dy = Math.floor((first + n) / COLS) * SIZE;
+      const [c, q] = canvas(SIZE), small = o.with, turn = o.turn || 0, size = o.size || 1;
+      const on = (m, x, y) => { // with a dark edge round it
+        q.globalCompositeOperation = "destination-out";
+        for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) q.drawImage(m, x + ox, y + oy);
+        q.globalCompositeOperation = "source-over";
+        q.drawImage(m, x, y);
+      };
+      if (o.twin) { // two of them, crossed
+        q.save(); q.translate(SIZE, 0); q.scale(-1, 1);
+        q.drawImage(picture(what, color, second, 30, turn, size), 1, 1);
+        q.restore();
+        on(picture(what, color, second, 30, turn, size), 1, 1);
+      } else q.drawImage(picture(what, color, second, small ? 28 : 30, turn, size), small ? 0 : 1, small ? 0 : 1);
+      if (small) on(picture(small[0], small[1] || "", small[2] || "", 16, small[3] || 0, 1), 16, 16);
+      if (o.center) { const [key, s] = o.center; q.drawImage(picture(key, "", "", s, 0, 1), (SIZE - s) / 2, (SIZE - s) / 2 - (what === "ward" ? 1 : 0)); }
+      g.drawImage(c, dx, dy);
+    });
+    // Fewer shades in the new rows: nobody sees it, and the file is a third smaller.
+    const top = Math.floor(first / COLS) * SIZE, rows = g.getImageData(0, top, sheet.width, sheet.height - top), px = rows.data;
+    for (let i = 0; i < px.length; i += 4) {
+      px[i + 3] = px[i + 3] < 24 ? 0 : Math.min(255, Math.round(px[i + 3] / 32) * 32);
+      for (let k = 0; k < 3; k++) px[i + k] = px[i + 3] ? Math.min(255, Math.round(px[i + k] / 10) * 10) : 0;
+    }
+    g.putImageData(rows, 0, top);
     return sheet.toDataURL("image/png");
   }, { baseDataUrl, plan: PLAN, states });
 
   await browser.close();
+  writeNames();
   writeFileSync(sheetPath, Buffer.from(outDataUrl.split(",")[1], "base64"));
-  console.log("wrote " + sheetPath + " (" + (64 + PLAN.length + states.length) + " icons)");
+  console.log("wrote " + sheetPath + " (" + (64 + PLAN.length + states.length + ICONS.length) + " icons)");
   PLAN.forEach((spec, n) => console.log("  " + (64 + n) + "  " + spec.name));
 }
 
-main().catch((err) => {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

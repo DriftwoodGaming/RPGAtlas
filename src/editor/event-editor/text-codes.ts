@@ -134,6 +134,9 @@ export function textCodeBar(ta: HTMLTextAreaElement, opts: { pacing?: boolean; o
     line("Party member's name", [1, 2, 3, 4].map((n) => [n, n === 1 ? "Party leader" : "Member " + n]), (v) => "\\p[" + v + "]");
     line("Variable's number", vars, (v) => "\\v[" + v + "]");
     line("Gold", null, () => "\\$");
+    for (const [label, kind, list] of [["Item", "item", S.proj.items], ["Weapon", "weapon", S.proj.weapons], ["Armor", "armor", S.proj.armors], ["Skill", "skill", S.proj.skills]] as [string, string, any[]][])
+      if (list.length) line(label + " with its icon", list.map((e) => [e.id, e.name]), (v) => "\\" + kind + "[" + v + "]");
+    line("Amount of gold", [10, 50, 100, 500, 1000].map((n) => [n, String(n)]), (v) => "\\gold[" + v + "]");
     line("Button picture", RA.INPUT_ACTIONS.map((a: any) => [a.key, a.label]), (v) => "\\input[" + v + "]");
   }
 
@@ -171,7 +174,7 @@ export function textCodeBar(ta: HTMLTextAreaElement, opts: { pacing?: boolean; o
     bar.append(
       button("A+", "Bigger", () => edit((s, a, z) => resize(s, a, z, true))),
       button("A−", "Smaller", () => edit((s, a, z) => resize(s, a, z, false))));
-    bar.append(trayButton("value", "Insert", "Names, numbers, gold and button pictures", values));
+    bar.append(trayButton("value", "Insert", "Names, numbers, gold, treasure with its icon, and button pictures", values));
     if (opts.pacing !== false) bar.append(trayButton("pause", "Pauses", "Control how the text is typed out", pauses));
     bar.append(button(t("Clear"), "Take colors, sizes and pauses out of the selected words, or out of everything", () => edit(clearLooks), "tc-clear"));
   }
@@ -190,6 +193,8 @@ export function textCodesHelp() {
     ["\\p[n]", "party member's name (nth in party)"],
     ["\\g", "gold amount"],
     ["\\$", "show the current gold inline"],
+    ["\\item[n] · \\weapon[n] · \\armor[n] · \\skill[n]", "the icon and the name of something from the Database"],
+    ["\\gold[n]", "a coin and an amount of gold"],
     ["\\input[action]", "button glyph for a control (action: " + acts + ")"],
     ["\\i[n]", "inline icon"],
     ["\\c[n] · \\c[#hex]", "text color"],

@@ -33,6 +33,7 @@ import { openCmdSession, SUPERSEDED, type CmdSession } from "./battle-cmd-sessio
 import { numberInputScene, nameInputScene, selectItemScene } from "./input-scenes.js";
 import { buildLoadout } from "./battle-coop.js";
 import { barHtml, barMode } from "./battle-bars.js";
+import { carriedChoice, carryChoice, openAt, remembersChoices, type CarriedChoice } from "./battle-memory.js";
 import { showScrollText } from "./presentation-runtime.js";
 import { frameWait } from "./map.js";
 import { Shop } from "./shop.js";
@@ -179,6 +180,10 @@ async function sessList(
   return i;
 }
 
+/** What a battler chose last time (Remember Last Choice). */
+type OnlineChoice = CarriedChoice & { enemy?: number; ally?: number };
+const carryAs = (me: BattleAllyView): string => "online " + me.idx + " " + me.name;
+
 /** Live enemies from the round view (targets). */
 function liveEnemies(d: BattleCmdDirective): BattleEnemyView[] {
   return d.enemies.filter((e) => e.alive);
@@ -186,7 +191,7 @@ function liveEnemies(d: BattleCmdDirective): BattleEnemyView[] {
 
 /** Pick one enemy target; returns the enemy's `.i`, or null on cancel. A lone
  *  enemy is chosen without a prompt (the solo battle's `pickTarget` behavior). */
-async function pickEnemyTarget(d: BattleCmdDirective, sess: CmdSession): Promise<number | null> {
+async function pickEnemyTarget(d: BattleCmdDirective, sess: CmdSession, last: OnlineChoice): Promise<number | null> {
   const live = liveEnemies(d);
   if (!live.length) return null;
   if (live.length === 1) return live[0].i;
@@ -196,9 +201,9 @@ async function pickEnemyTarget(d: BattleCmdDirective, sess: CmdSession): Promise
       html: '<span class="foe-pick"><span>' + esc(e.name) + "</span>" +
         (barMode(ctx.proj.system.enemyHp) === "never" ? "" : barHtml(e.hp, e.mhp) + '<span class="cnt">' + e.hp + "</span>") + "</span>",
     })),
-    { className: "targetwin" },
+    { className: "targetwin", start: Math.max(0, live.findIndex((e) => e.i === last.enemy)) },
   );
-  return i < 0 ? null : live[i].i;
+  return i < 0 ? null : (last.enemy = live[i].i);
 }
 
 /** Pick one of THIS client's own battlers as an ally target; returns its merged
@@ -207,26 +212,34 @@ async function pickOwnAlly(
   d: BattleCmdDirective,
   mode: "living" | "dead",
   sess: CmdSession,
+  last: OnlineChoice,
 ): Promise<number | null> {
   const pool = d.yours.filter((a) => (mode === "dead" ? a.hp <= 0 : a.hp > 0));
   if (!pool.length) return null;
   const i = await sessList(
     sess,
     pool.map((a) => ({ label: a.name + "  (HP " + a.hp + "/" + a.mhp + ")" })),
-    { className: "targetwin" },
+    { className: "targetwin", start: Math.max(0, pool.findIndex((a) => a.idx === last.ally)) },
   );
-  return i < 0 ? null : pool[i].idx;
+  return i < 0 ? null : (last.ally = pool[i].idx);
 }
 
-/** Just the item fields the command UI reads from the shared project. */
-type UiItem = { id: number; name: string; revive?: boolean };
+/** The icon and the name of a skill or an item. */
+const entryHtml = (rec: { icon?: number } | undefined, name: string): string =>
+  (rec && rec.icon != null ? Assets.iconHtml(rec.icon, "menu-icon") : "") + esc(name);
 
-/** The command menu for one battler. Loops until it returns a command. */
-async function pickBattleAction(
-  me: BattleAllyView,
-  d: BattleCmdDirective,
-  sess: CmdSession,
-): Promise<BattleActionCmd> {
+/** Just the item fields the command UI reads from the shared project. */
+type UiItem = { id: number; name: string; icon?: number; revive?: boolean };
+
+/** The command menu for one battler, opened where it was left last time. */
+async function pickBattleAction(me: BattleAllyView, d: BattleCmdDirective, sess: CmdSession): Promise<BattleActionCmd> {
+  const last: OnlineChoice = remembersChoices() ? carriedChoice(carryAs(me)) : {};
+  const command = await pickCommand(me, d, sess, last);
+  carryChoice(carryAs(me), last);
+  return command;
+}
+/** Loops until it returns a command. */
+async function pickCommand(me: BattleAllyView, d: BattleCmdDirective, sess: CmdSession, last: OnlineChoice): Promise<BattleActionCmd> {
   const proj = ctx.proj;
   const myItems: UiItem[] = (proj.items || []).filter((it: UiItem) => invCount("item", it.id) > 0);
   while (true) {
@@ -237,31 +250,33 @@ async function pickBattleAction(
       { html: Assets.iconHtml(23, "menu-icon") + "Guard" },
     ];
     if (d.canEscape) menu.push({ html: Assets.iconHtml(62, "menu-icon") + "Escape" });
-    const i = await sessList(sess, menu, { title: me.name, className: "cmdwin", cancellable: false });
+    const i = await sessList(sess, menu, { title: me.name, className: "cmdwin", cancellable: false, start: openAt(menu, last.command) });
+    last.command = i;
     if (i === 0) {
-      const e = await pickEnemyTarget(d, sess);
+      const e = await pickEnemyTarget(d, sess, last);
       if (e != null) return { type: "attack", enemy: e };
     } else if (i === 1) {
       const si = await sessList(
         sess,
         me.skills.map((s) => ({
           html:
-            esc(s.name) +
+            entryHtml(RA.byId(proj.skills, s.id), s.name) +
             ' <span class="cnt">' + s.mpCost + " MP" +
             (s.tpCost ? " · " + s.tpCost + " TP" : "") + "</span>",
           disabled: !s.usable,
         })),
-        { title: "Skill", className: "cmdwin" },
+        { title: "Skill", className: "cmdwin", start: Math.max(0, me.skills.findIndex((s) => s.id === last.skillId)) },
       );
       if (si < 0) continue;
       const skill = me.skills[si];
+      last.skillId = skill.id;
       const def = RA.byId(proj.skills, skill.id);
       const scope = def && def.scope;
       if (scope === "enemy") {
-        const e = await pickEnemyTarget(d, sess);
+        const e = await pickEnemyTarget(d, sess, last);
         if (e != null) return { type: "skill", id: skill.id, enemy: e };
       } else if (scope === "ally") {
-        const ally = await pickOwnAlly(d, def && def.revive ? "dead" : "living", sess);
+        const ally = await pickOwnAlly(d, def && def.revive ? "dead" : "living", sess, last);
         if (ally != null) return { type: "skill", id: skill.id, ally };
       } else {
         return { type: "skill", id: skill.id };
@@ -270,13 +285,14 @@ async function pickBattleAction(
       const ii = await sessList(
         sess,
         myItems.map((it: UiItem) => ({
-          html: esc(it.name) + ' <span class="cnt">×' + invCount("item", it.id) + "</span>",
+          html: entryHtml(it, it.name) + ' <span class="cnt">×' + invCount("item", it.id) + "</span>",
         })),
-        { title: "Item", className: "cmdwin" },
+        { title: "Item", className: "cmdwin", start: Math.max(0, myItems.findIndex((it) => it.id === last.itemId)) },
       );
       if (ii < 0) continue;
       const it = myItems[ii];
-      const ally = await pickOwnAlly(d, it.revive ? "dead" : "living", sess);
+      last.itemId = it.id;
+      const ally = await pickOwnAlly(d, it.revive ? "dead" : "living", sess, last);
       if (ally != null) return { type: "item", id: it.id, ally };
     } else if (d.canEscape && i === 4) {
       return { type: "escape" };

@@ -95,6 +95,9 @@ import { NEW_TEXT } from "../../shared/show-text";
       dialogKeys: true,
     });
   }
+  /** A prize the way messages show it: its icon, its name and how many. */
+  const prizeCode = (w: { kind: string; id: number; val: number }): string =>
+    w.kind === "gold" ? "\\gold[" + w.val + "]" : "\\" + w.kind + "[" + w.id + "]" + (w.val > 1 ? " ×" + w.val : "");
   export function quickChest(cell: any) {
     if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
     const w = { kind: "item", id: S.proj.items[0] ? S.proj.items[0].id : 0, val: 1 };
@@ -124,9 +127,7 @@ import { NEW_TEXT } from "../../shared/show-text";
             ? { t: "gold", op: "add", val: w.val }
             : { t: "item", kind: w.kind, id: w.id, op: "add", val: w.val };
           const db = w.kind === "weapon" ? S.proj.weapons : w.kind === "armor" ? S.proj.armors : S.proj.items;
-          const treasure = RA.byId(db, w.id);
-          const label = w.kind === "gold" ? w.val + " " + S.proj.system.currency
-            : (treasure ? treasure.name : "nothing") + (w.val > 1 ? " ×" + w.val : "");
+          const label = w.kind === "gold" || RA.byId(db, w.id) ? prizeCode(w) : "nothing";
           placeQuickEvent(cell, "Chest", [
             mkPage({ charset: "chest", trigger: "action" }, [
               { t: "se", name: "chest" },
@@ -434,6 +435,7 @@ import { NEW_TEXT } from "../../shared/show-text";
               { ...NEW_TEXT, name: w.name || "", face: w.charset, text: w.text },
               { t: "se", name: "item" },
               give,
+              ...(w.kind === "gold" || w.id ? [{ ...NEW_TEXT, name: "", text: "You got " + prizeCode(w) + "!" }] : []),
               { t: "selfsw", key: "A", val: true },
             ]),
             mkPage({ cond: { selfSw: "A" }, charset: w.charset, trigger: "action" },

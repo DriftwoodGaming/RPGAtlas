@@ -17,6 +17,8 @@ import {
   gearId, pieceAllowed, pieceById, setGear, slotBlocked, slotDefs, tidyGear,
   type GearKind, type LoosePiece, type SlotDef,
 } from "../../shared/equip-slots.js";
+import { traitsAt, traitsBetween } from "../../shared/level-traits.js";
+import { traitWords } from "../../shared/trait-words.js";
 import { ctx, fns } from "./engine-context.js";
 import { defaultWorld } from "./default-world.js";
 
@@ -66,7 +68,17 @@ const withRows = (c: any, extra: any[]): any => (extra.length ? { traits: [...(c
 /** Traits of the hero themselves: class, actor and states, without gear. What
  *  slots they have and what they may wear is decided by these. */
 export function ownCarrier(a: any): any {
-  return withRows(actorClass(a), [...(actorRecord(a).traits || []), ...stateTraitRows(a.states)]);
+  const cls = actorClass(a) || {}, now = traitsAt(cls.traits, a.level);
+  return withRows(now === cls.traits ? cls : { traits: now }, [...traitsAt(actorRecord(a).traits, a.level), ...stateTraitRows(a.states)]);
+}
+/** The traits the hero's class and they themselves bring after level `from`, up to
+ *  `to`, lowest level first. */
+export function traitsGained(a: any, from: number, to?: number): any[] {
+  return traitsBetween([...((actorClass(a) || {}).traits || []), ...(actorRecord(a).traits || [])], from, to);
+}
+/** After a change of level: gear a trait of that level rules out goes back in the bag. */
+export function regear(a: any): void {
+  for (const loose of [...sanitizeEquipment(a), ...dropSealed(a)]) addInv(loose.kind, loose.id, 1);
 }
 /** Effective trait carrier for an ACTOR (class, actor, states and the gear they
  *  wear) — a plain `{traits}` object usable with RA.traitRate/traitSum/traitsOf. */
@@ -267,6 +279,7 @@ export function gainExp(a: any, amount: any, log: any, quiet = false): void {
   const top = topLevel(a);
   // A hero at their highest level keeps no EXP for later.
   if (top) a.exp = Math.min(a.exp, Math.max(expForLevel(top), expForLevel(a.level)));
+  const start = a.level;
   while (a.exp >= expForLevel(a.level + 1)) {
     const before = learnedSkills(a).map((s: any) => s.id);
     a.level++;
@@ -277,7 +290,12 @@ export function gainExp(a: any, amount: any, log: any, quiet = false): void {
       if (!before.includes(s.id) && log)
         log(a.name + " learned " + s.name + "!");
     }
+    if (log) for (const t of traitsGained(a, a.level - 1, a.level)) {
+      const words = traitWords(ctx.proj, t);
+      if (words) log(a.name + " gained a trait: " + words + "!");
+    }
   }
+  if (a.level > start && traitsGained(a, start, a.level).length) regear(a);
 }
 export function addInv(kind: any, id: any, n: any): void {
   const bag = G.inv[kind];

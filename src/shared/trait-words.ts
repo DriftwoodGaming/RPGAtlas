@@ -106,7 +106,7 @@ export function traitWords(proj: any, t: any): string {
     case "thorns": return value ? "Sends back " + value + "% of physical damage" : "";
     case "dualWield": return "Fights with two weapons";
   }
-  const special = RA.TRAIT_SPECIALS.find((x: any) => x.v === key);
+  const special = (RA.TRAIT_SPECIALS || []).find((x: any) => x.v === key);
   if (!special) return key;
   // Labels ending in % carry a number; the others are simply on.
   return / %$/.test(special.l) ? special.l.replace(/ %$/, "") + ": " + value + "%" : special.l.replace(/^Party: (\w)/, (_m: string, c: string) => c.toUpperCase());

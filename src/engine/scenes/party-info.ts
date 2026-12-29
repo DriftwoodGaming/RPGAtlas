@@ -15,12 +15,13 @@ import { ctx } from "../state/engine-context.js";
 import {
   G, activeGear, actorClass, actorEffCarrier, actorFormulaFacade, addInv, canActorEquip,
   dbFor, dropSealed, invCount, learnedSkills, ownCarrier, param, sealingPiece, skillBlocked, skillMpCost,
-  skillPowerRate, slotRuled, slotsOf, type WornPiece,
+  skillPowerRate, slotRuled, slotsOf, topLevel, traitsGained, type WornPiece,
 } from "../state/game-state.js";
 import { gearId, setGear, typeOfPiece, withGear, type SlotDef } from "../../shared/equip-slots.js";
 import { useItemStates } from "../state/item-states.js";
 import { endsState, takesStates } from "../../shared/state-rules.js";
-import { statName } from "./trait-text.js";
+import { traitLevel } from "../../shared/level-traits.js";
+import { statName, traitText } from "./trait-text.js";
 
 // ------------------------------------------------------------------ stats
 
@@ -200,13 +201,16 @@ export function knownSkills(party: any[]): KnownSkill[] {
   const rank = (k: KnownSkill) => (kinds.indexOf(k.skill.type) + 1 || 99) * 1e6 + ctx.proj.skills.indexOf(k.skill);
   return [...found.values()].sort((x, y) => rank(x) - rank(y));
 }
-/** The level at which the class teaches something this hero does not know. */
-export function nextSkillLevel(a: any): number {
-  const known = learnedSkills(a).map((s: any) => s.id);
-  const levels = (actorClass(a).learnings || [])
-    .filter((l: any) => l.level > a.level && !known.includes(l.skillId))
-    .map((l: any) => l.level);
-  return levels.length ? Math.min(...levels) : 0;
+export interface ComingUp { level: number; skill?: any; trait?: any }
+/** Skills and traits the hero's next levels bring, the nearest first. */
+export function comingUp(a: any): ComingUp[] {
+  const known = learnedSkills(a).map((s: any) => s.id), top = topLevel(a) || Infinity;
+  const skills = (actorClass(a).learnings || [])
+    .filter((l: any) => l.level > a.level && l.level <= top && !known.includes(l.skillId))
+    .map((l: any) => ({ level: l.level, skill: RA.byId(ctx.proj.skills, l.skillId) }))
+    .filter((n: ComingUp) => n.skill);
+  const traits = traitsGained(a, a.level, top).filter((t) => traitText(t)).map((t) => ({ level: traitLevel(t), trait: t }));
+  return [...skills, ...traits].sort((x, y) => x.level - y.level);
 }
 export function usesTp(): boolean {
   const p = ctx.proj;

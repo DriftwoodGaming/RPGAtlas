@@ -5,6 +5,24 @@
 export const PATCH_NOTES = [
   {
     date: "December 29, 2026",
+    title: "Skills from level 1 to 99, 752 new icons, and treasure with its picture",
+    summary:
+      "All eight classes are rebuilt with 132 new skills and traits that arrive at a level, and chests show the icon of what you find.",
+    items: [
+      "Every class now learns from level 1 to 99. A Mage learns 38 skills and a Warrior 15.",
+      "Actors and Classes: each trait has a From level box. A Warrior can get +10% Attack at level 10, and not a level sooner. The Status menu shows what comes next.",
+      "Database, Skills has a Built-in… button with a gallery of all 227 skills. Database, Classes has Ready-made…, which adds a whole class or gives its skills and traits to one of yours. Use them to bring the new ones into an older game.",
+      "Choose Icon has 752 new icons under nine headings, and a search box. Try \"sword\", \"potion\" or \"fire\".",
+      "Chests, gifts, beaten monsters and quest rewards show the icon before the name. The ready-made Chest, Gift NPC, Monster and Boss events do it by themselves.",
+      "New text codes for your own messages: \\item[1], \\weapon[1], \\armor[1], \\skill[1] and \\gold[50]. The Insert button in Show Text puts them in.",
+      "Players have a Combat section in Options. Remember Last Choice opens every battle list on the last command, skill, item and target, so a few presses of OK repeat a turn. Turn it off to start at the top each turn.",
+      "Long skill lists in battle show more rows, and Left and Right turn their pages.",
+      "Troops can have their own song: Database, Troops, Music in this battle.",
+      "Atlas Quest plays the recorded soundtrack on its maps and in battle, with special songs for the bosses, and uses all the new classes and skills.",
+    ],
+  },
+  {
+    date: "December 29, 2026",
     version: "2.11.0",
     title: "RPGAtlas 2.11.0: menus that use the whole screen",
     summary:
