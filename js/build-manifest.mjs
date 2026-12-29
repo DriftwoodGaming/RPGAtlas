@@ -64,6 +64,7 @@ export const FRONTEND_INCLUDE = [
   "css",
   "js",
   "img",
+  "audio",
 ];
 
 /* The two HTML entry points Vite builds as multi-page bundles. */

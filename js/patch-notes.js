@@ -5,6 +5,31 @@
 export const PATCH_NOTES = [
   {
     date: "December 28, 2026",
+    version: "2.10.0",
+    title: "RPGAtlas 2.10.0, now with a soundtrack",
+    summary:
+      "10 new original songs come with RPGAtlas, free to use in any game you make or sell.",
+    items: [
+      "There is a song for the title screen, a town, a festival, an airship, a dungeon, a battle, a villain, the final boss, friendship and the ending.",
+      "The entry below tells you where to find and hear them.",
+      "Projects from older versions open as before, and your games sound the same until you choose a new song.",
+    ],
+  },
+  {
+    date: "December 28, 2026",
+    title: "A soundtrack for your game",
+    summary:
+      "10 new recorded songs come with RPGAtlas, from the title screen to the final boss and the ending.",
+    items: [
+      "New: Where the Map Ends, Morning at Millbrook, Lanterns on Market Street, Above the Weather, Torches Down, Crossed Blades, The Iron Regent, Crown of the Last Hour, The Promise We Kept and The Long Way Home.",
+      "Choose them wherever you choose music, under the heading Soundtrack. Listen to them first in Tools, Audio Manager.",
+      "They start over on the beat, and the last chord rings on under the new beginning.",
+      "The 17 songs from before are still there, and your games sound as they did until you change them.",
+      "An exported web page or web zip only carries the songs your game uses. The app and exported Windows games are about 30 MB bigger now.",
+    ],
+  },
+  {
+    date: "December 28, 2026",
     version: "2.9.0",
     title: "RPGAtlas 2.9.0, with a world of monsters and battles that show off",
     summary:

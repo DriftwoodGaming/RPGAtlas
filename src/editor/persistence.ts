@@ -16,6 +16,7 @@ import { buildWebZipEntries, buildZip, renderGameIcon } from "./export-web";
 import { gamePackageFor, packGame } from "./export-exe";
 import * as host from "../../js/editor/host.js";
 import { isProjectLike, validateProject } from "../shared/schema";
+import { packRecordings } from "../shared/recordings";
 import { BrowserProjectRepository } from "../platform/browser/project-repository";
 import {
   consumeEmbeddedAssets,
@@ -23,7 +24,7 @@ import {
   exportUsedAudioAssets,
   libraryImageEntries,
 } from "../shared/asset-library";
-import { Assets, RA, t, editorState as S, editorHooks } from "./editor-state";
+import { Assets, RA, Sfx, t, editorState as S, editorHooks } from "./editor-state";
 import { $, h } from "./dom";
 import { modal } from "./modals";
 import { flashStatus } from "./map-editor/status";
@@ -378,7 +379,7 @@ const projectRepo = new BrowserProjectRepository(
     ...Assets,
     async exportUsedExternalAssets(project: any) {
       const images = await Assets.exportUsedExternalAssets(project);
-      return images.concat(await exportUsedAudioAssets(project));
+      return images.concat(await exportUsedAudioAssets(project), await packRecordings(project, Sfx.RECORDINGS));
     },
   };
   // Web / itch.io zip (Phase 7 Stage E): the standalone HTML at the zip root

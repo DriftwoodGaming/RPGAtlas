@@ -450,9 +450,9 @@ const Sfx = (() => {
     /** fadeMs: crossfade time. opts: vol / pitch / pan / seek (seconds). */
     play(name, fadeMs, opts) {
       if (!this.enabled) { this.current = name; return; }
-      // Imported music: the deck plays it, and only one of the two ever does.
+      // Recorded and imported music: the deck plays it, and only one of the two ever does.
       const deck = window.AtlasAudioDeck;
-      if (typeof name === "string" && name.startsWith("asset:")) {
+      if (typeof name === "string" && (name.startsWith("asset:") || SoundSongs.recording(name))) {
         if (name === this.current && !opts) return;
         endTune(fadeMs);
         this.current = name;
@@ -514,8 +514,8 @@ const Sfx = (() => {
   return {
     play, playAt, stopSe, playJingle, tone, noise, prepare, Music, getBuses, renderToBuffer,
     setMasterVolume, setBgmVolume, setBgsVolume, setSeVolume,
-    THEMES: SoundSongs.THEMES.map((t) => t.key),
-    THEME_LIST: SoundSongs.THEMES, JINGLES: SoundSongs.JINGLES, SOUNDS: SoundEffects.CATALOG, AMBIENCE: SoundAmbience.CATALOG,
+    THEMES: SoundSongs.THEMES.concat(SoundSongs.RECORDINGS).map((t) => t.key),
+    THEME_LIST: SoundSongs.THEMES, RECORDINGS: SoundSongs.RECORDINGS, recording: SoundSongs.recording, JINGLES: SoundSongs.JINGLES, SOUNDS: SoundEffects.CATALOG, AMBIENCE: SoundAmbience.CATALOG,
     /** Is this the name of a built-in effect or jingle? */
     isBuiltin: (name) => SoundEffects.has(name) || SoundSongs.isJingle(name),
     /** A built-in background sound as a loopable buffer (the deck plays it). */

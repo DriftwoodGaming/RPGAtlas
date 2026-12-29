@@ -95,6 +95,12 @@ for (const key of referenced) {
   }
 }
 
+// The recorded songs that come with the engine, only the ones this game plays.
+for (const key of new Set(JSON.stringify(project).match(/ost:[a-z0-9-]+/g) || [])) {
+  const path = join(root, "audio", "music", key.slice(4) + ".ogg");
+  if (existsSync(path)) usedAssets.push({ type: "audio", name: key, src: fileDataUrl(path), kind: "bgm" });
+}
+
 const files = STANDALONE_EXPORT_FILES.map((rel) =>
   rel === PLAYER_BUNDLE_FILE
     ? readFileSync(bundlePath, "utf8")

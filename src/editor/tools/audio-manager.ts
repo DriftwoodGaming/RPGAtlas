@@ -69,6 +69,7 @@ export function openAudioManager() {
     content: subTabs("audiomanager", [
       { label: "Music", build: page(() => [
         note("Click to play, click again to stop. Pick a map's song in Map Properties, and the title and battle songs in Database ▸ System ▸ Audio."),
+        head("Soundtrack"), grid(...Sfx.RECORDINGS.map((s: any) => songButton(s.key, s.label))),
         head("Songs"), grid(...Sfx.THEME_LIST.map((s: any) => songButton(s.key, s.label))),
         head("Jingles"), grid(...Sfx.JINGLES.map((s: any) => shotButton(s.key, s.label))),
       ]) },
@@ -90,7 +91,7 @@ export function openAudioManager() {
     // Down here so it is in reach however far the list is scrolled.
     footer: h("div", { class: "modal-btns audio-foot" },
       h("button", { type: "button", onclick: stopAll }, "■ Stop everything"),
-      note("All built-in sound is made by RPGAtlas itself, so it is free to use in any game you make or sell."),
+      note("The soundtrack, songs and sounds that come with RPGAtlas are free to use in any game you make or sell."),
       h("button", { type: "button", onclick: () => win.close() }, "Close")),
     onClose: stopAll,
   });

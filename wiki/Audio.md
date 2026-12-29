@@ -1,8 +1,8 @@
 # Audio
 
-RPGAtlas comes with its own songs, jingles, sound effects and background sounds. You can use them in
-any game you make. The engine makes them itself while the game runs, so they add **no audio files**
-to your export. You can also **import your own OGG, MP3 or WAV files** (see
+RPGAtlas comes with a recorded soundtrack, songs, jingles, sound effects and background sounds. You can
+use them in any game you make or sell. Except for the soundtrack, the engine makes them itself while the
+game runs, so they add **no audio files** to your export. You can also **import your own OGG, MP3 or WAV files** (see
 [Adding Your Own Art and Music](Adding-Your-Own-Art-and-Music)) and use them in all the same places. An export only includes
 the files your game uses.
 
@@ -14,7 +14,7 @@ Open **Tools ▸ Audio Manager**. It has four tabs:
 
 | Tab | What is in it |
 |---|---|
-| **Music** | 17 songs for towns, fields, caves, battles, bosses, castles, temples, forests, deserts, snow, taverns, the sea, night, mysteries and sad moments, plus 8 short jingles |
+| **Music** | The soundtrack: 10 recorded songs for the title, towns, festivals, airships, dungeons, battles, villains, the final boss, friendship and the ending. Below it, 17 songs for towns, fields, caves, battles, bosses, castles, temples, forests, deserts, snow, taverns, the sea, night, mysteries and sad moments, plus 8 short jingles |
 | **Sound effects** | Over 70 sounds in groups: menus, items and doors, the world, fighting, magic, creatures and signals |
 | **Background sounds** | 12 loops: rain, storm, wind, blizzard, river, ocean, forest, night, cave, fire, swamp and machinery. Turn on several to hear them together |
 | **Your own audio** | Everything you imported |
@@ -41,6 +41,7 @@ Click a song to play it and click it again to stop. **Stop everything** makes it
   crackles, a bow twangs, a hammer thuds. It goes by the skill's element and the skill's or weapon's name.
 - **Weather is heard.** Rain, storms and snow sound on maps that have no background sound of their own.
   To switch this off, untick **Hear the weather** in **Database ▸ System ▸ Audio**.
+- **Soundtrack songs start over on the beat**, while the last chord rings out.
 - **After a battle** the map's song goes on from where it stopped.
 - **Jingles** turn the music down and bring it back when they end.
 

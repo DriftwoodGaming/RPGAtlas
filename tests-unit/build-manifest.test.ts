@@ -36,7 +36,7 @@ describe("build-manifest", () => {
   });
 
   it("derives passthrough dirs as frontend include minus HTML entries", () => {
-    expect(PASSTHROUGH_DIRS).toEqual(["css", "js", "img"]);
+    expect(PASSTHROUGH_DIRS).toEqual(["css", "js", "img", "audio"]);
     for (const entry of HTML_ENTRIES) {
       expect(PASSTHROUGH_DIRS).not.toContain(entry);
     }

@@ -142,6 +142,7 @@ export const $ = (id: any): any => document.getElementById(id);
       .map((m: any) => ({ v: m.key, l: "♪ " + m.name, group: "Your own audio" }));
   export const MUSIC_OPTS = () =>
     [{ v: "none", l: "(none)" }]
+      .concat(builtinOpts(Sfx.RECORDINGS, "Soundtrack"))
       .concat(builtinOpts(Sfx.THEME_LIST, "Built-in music"))
       .concat(audioAssetOpts(["bgm"]));
   export const SE_OPTS = () => {
