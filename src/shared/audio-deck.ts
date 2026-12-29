@@ -10,7 +10,8 @@
    Channels:
    - BGM  — a two-slot crossfade deck of looping <audio> elements
             (equal-ramp fades on per-slot gains; one BGM owner at a time,
-            enforced in Music.play).
+            enforced in Music.play). It plays the built-in recorded songs
+            ("ost:…") too, which start over on the beat (startOverAt).
    - BGS  — N looping ambience layers, diffed per map (setAmbience) with
             short fades; per-layer volume from map.ambience[].vol.
    - ME   — one-shot jingles that duck the BGM bus to 20% and restore.
@@ -30,6 +31,7 @@
 
 import { Sfx } from "./deps.js";
 import { assetUrl, assetUrlSync, libraryMetas } from "./asset-library";
+import { recordingUrl } from "./recordings";
 import { ambienceDiff, isBuiltinSound, type AmbienceLayer } from "./audio-math";
 
 export { ambienceDiff, panGainForTile, type AmbienceLayer } from "./audio-math";
@@ -54,6 +56,8 @@ export function audioKindOf(key: string): string {
 // ---------------------------------------------------------------------------
 
 async function urlFor(key: string): Promise<string | null> {
+  const song = Sfx.recording && Sfx.recording(key);
+  if (song) return recordingUrl(song);
   return assetUrlSync(key) || (await assetUrl(key));
 }
 
@@ -120,11 +124,56 @@ function makeSlot(
   const src = actx.createMediaElementSource(el);
   const out = connectSource(actx, bus, src, level, opts.pan);
   playElement(el);
-  const halt = () => {
-    el.pause();
-    el.src = "";
+  const slot: Slot = { key, el, halt: () => silence(slot.el), ...out };
+  return slot;
+}
+
+function silence(el: HTMLAudioElement): void {
+  el.pause();
+  el.src = "";
+}
+
+/** Let a slot's song start over at `at` seconds while its last chord rings out: a second
+ *  element takes over on the beat, and the first plays its ending to the end. */
+function startOverAt(actx: AudioContext, slot: Slot, url: string, at: number): void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let next: HTMLAudioElement | null = null;
+  let ringing: HTMLAudioElement | null = null;
+  const prepare = (el: HTMLAudioElement) => {
+    if (next) return;
+    next = new Audio(url);
+    next.preload = "auto";
+    next.preservesPitch = el.preservesPitch;
+    next.playbackRate = el.playbackRate;
+    actx.createMediaElementSource(next).connect(slot.gain);
   };
-  return { key, el, halt, ...out };
+  const watch = (el: HTMLAudioElement) => {
+    el.loop = false;
+    const look = () => {
+      if (slot.el !== el || el.dataset.dead === "1") return;
+      clearTimeout(timer);
+      const left = (at - el.currentTime) / (el.playbackRate || 1);
+      if (el.ended || left <= 0.004) {
+        prepare(el);
+        ringing = el;
+        slot.el = next!;
+        next = null;
+        watch(slot.el);
+        playElement(slot.el);
+        return;
+      }
+      if (el.paused || left > 5) return; // timeupdate looks again about four times a second
+      prepare(el);
+      timer = setTimeout(look, left * 1000);
+    };
+    el.addEventListener("timeupdate", look);
+    el.addEventListener("ended", look);
+  };
+  slot.halt = () => {
+    clearTimeout(timer);
+    for (const el of [slot.el, next, ringing]) if (el) silence(el);
+  };
+  watch(slot.el);
 }
 
 /** source → level → (pan) → bus. */
@@ -170,7 +219,7 @@ function fadeSlot(actx: AudioContext, slot: Playing & { el?: HTMLAudioElement },
   slot.gain.gain.linearRampToValueAtTime(to, t + dur);
   if (thenStop) {
     if (slot.el) slot.el.dataset.dead = "1";
-    setTimeout(slot.halt, ms + 60);
+    setTimeout(() => slot.halt(), ms + 60);
   }
 }
 
@@ -234,6 +283,8 @@ export async function playBgm(key: string, opts: BgmOpts = {}): Promise<void> {
   const { actx, bgm } = Sfx.getBuses();
   if (bgmSlot) fadeSlot(actx, bgmSlot, 0, fade, true);
   bgmSlot = makeSlot(actx, bgm, url, key, true, fade ? 0 : level, opts);
+  const song = Sfx.recording && Sfx.recording(key);
+  if (song) startOverAt(actx, bgmSlot, url, song.loop);
   if (opts.seek != null) seekWhenReady(bgmSlot.el, opts.seek);
   if (fade) fadeSlot(actx, bgmSlot, level, fade, false);
 }

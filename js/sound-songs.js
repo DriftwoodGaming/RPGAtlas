@@ -1,6 +1,7 @@
 /* RPGAtlas — sound-songs.js
    The built-in music: 17 looping themes and 8 short jingles, written as sheet music in
-   text and turned into a timed list of notes. Nothing here makes sound; sfx.js plays it.
+   text and turned into a timed list of notes, and the list of recorded songs in
+   audio/music. Nothing here makes sound; sfx.js plays it.
 
    How a song is written
      bar      length of a bar in sixteenths (16 = 4/4, 12 = 3/4 or 6/8)
@@ -347,7 +348,24 @@ const SoundSongs = (() => {
     return (compiled[id] = { name, notes, mix: song.mix, gain: song.gain || 0, barSeconds: bar * unit, length: cursor * unit, loopAt: loopAt * unit, loops: !jingle });
   }
 
+  // Recorded songs: real audio files in audio/music, streamed by src/shared/audio-deck.ts.
+  // The file is named after the key. `loop` is where the song starts over, in seconds: on
+  // the beat after the last chord, which rings on under the new beginning.
+  const RECORDINGS = [
+    ["ost:where-the-map-ends", "Title: Where the Map Ends", 145.27],
+    ["ost:morning-at-millbrook", "Town: Morning at Millbrook", 149.23],
+    ["ost:lanterns-on-market-street", "Festival: Lanterns on Market Street", 130.63],
+    ["ost:above-the-weather", "Airship: Above the Weather", 146.3],
+    ["ost:torches-down", "Dungeon: Torches Down", 147.87],
+    ["ost:crossed-blades", "Battle: Crossed Blades", 118.78],
+    ["ost:the-iron-regent", "Villain: The Iron Regent", 134.36],
+    ["ost:crown-of-the-last-hour", "Final boss: Crown of the Last Hour", 238.67],
+    ["ost:the-promise-we-kept", "Friendship: The Promise We Kept", 163.39],
+    ["ost:the-long-way-home", "Ending: The Long Way Home", 163.92],
+  ].map(([key, label, loop]) => ({ key, label, loop, file: "audio/music/" + key.slice(4) + ".ogg" }));
+  const recording = (key) => RECORDINGS.find((r) => r.key === key) || null;
+
   const info = (o) => Object.keys(o).map((key) => ({ key, label: o[key].label }));
-  return { SONGS: S, JINGLE_SONGS: J, THEMES: info(S), JINGLES: info(J), isTheme: (n) => n in S, isJingle: (n) => n in J, compile, chordList };
+  return { SONGS: S, JINGLE_SONGS: J, THEMES: info(S), JINGLES: info(J), isTheme: (n) => n in S, isJingle: (n) => n in J, RECORDINGS, recording, compile, chordList };
 })();
 if (typeof window !== "undefined") window.SoundSongs = SoundSongs;

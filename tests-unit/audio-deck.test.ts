@@ -15,7 +15,8 @@ let buses: any;
 let elements: any[];
 let pending: Array<() => void>;
 
-const builtin = { ambience: vi.fn(async () => ({ duration: 20 })), playAt: vi.fn(), stopSe: vi.fn(), isBuiltin: (k: string) => k === "victory" };
+const builtin = { ambience: vi.fn(async () => ({ duration: 20 })), playAt: vi.fn(), stopSe: vi.fn(), isBuiltin: (k: string) => k === "victory",
+  recording: (k: string) => (k === "ost:march" ? { key: k, label: "March", loop: 90, file: "march.ogg" } : null) };
 vi.mock("../src/shared/deps.js", () => ({ Sfx: { getBuses: () => buses, ...builtin } }));
 vi.mock("../src/shared/asset-library", () => ({
   libraryMetas: () => [],
@@ -26,7 +27,9 @@ vi.mock("../src/shared/asset-library", () => ({
 
 class FakeAudio {
   paused = true; ended = false; loop = false; dataset: any = {}; readyState = 1; currentTime = 0;
-  onended: any = null; onerror: any = null;
+  onended: any = null; onerror: any = null; playbackRate = 1; preservesPitch = true;
+  heard: Record<string, () => void> = {};
+  addEventListener(name: string, f: () => void) { this.heard[name] = f; }
   src: string;
   constructor(src: string) { this.src = src; elements.push(this); }
   play() { this.paused = false; return Promise.resolve(); }
@@ -53,6 +56,41 @@ beforeEach(async () => {
   };
   (globalThis as any).Audio = FakeAudio;
   deck = await import("../src/shared/audio-deck");
+});
+
+describe("recorded songs start over on the beat", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    (globalThis as any).window = { RPGATLAS_ASSETS: [{ type: "audio", name: "ost:march", src: "march" }] };
+  });
+  afterEach(() => { vi.useRealTimers(); delete (globalThis as any).window; });
+
+  it("the next round begins at the loop point while the ending rings out", async () => {
+    await deck.playBgm("ost:march", { fadeMs: 0 });
+    const [first] = elements;
+    expect([first.src, first.loop]).toEqual(["march", false]);
+    first.currentTime = 88; first.heard.timeupdate();
+    expect(elements.length).toBe(2);
+    expect(elements[1].paused).toBe(true);
+    first.currentTime = 90; vi.advanceTimersByTime(2000);
+    expect(elements[1].paused).toBe(false);
+    expect(first.paused).toBe(false); // its last chord is still sounding
+    elements[1].currentTime = 12;
+    expect(deck.bgmPosition()).toEqual({ key: "ost:march", pos: 12 });
+  });
+  it("stopping silences the round that plays and the ending before it", async () => {
+    await deck.playBgm("ost:march", { fadeMs: 0 });
+    elements[0].currentTime = 90; elements[0].heard.timeupdate();
+    deck.stopBgm({ fadeMs: 0 }); vi.advanceTimersByTime(100);
+    expect(elements.map((e) => e.paused)).toEqual([true, true]);
+  });
+  it("a song that fades out does not start over", async () => {
+    await deck.playBgm("ost:march", { fadeMs: 0 });
+    elements[0].currentTime = 89.5;
+    deck.stopBgm({ fadeMs: 3000 });
+    elements[0].currentTime = 90; elements[0].heard.timeupdate(); vi.advanceTimersByTime(1000);
+    expect(elements.length).toBe(1);
+  });
 });
 
 describe("jingles give the music back", () => {

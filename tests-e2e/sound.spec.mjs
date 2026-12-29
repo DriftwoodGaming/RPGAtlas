@@ -111,3 +111,46 @@ test("the Audio Manager plays, layers and stops the built-in sound", async ({ pa
   await expect.poll(() => page.evaluate(() => [window.Music.current, window.AtlasAudioDeck.deckState().ambience.length])).toEqual([null, 0]);
   expect(errors).toEqual([]);
 });
+
+test("a recorded song plays, starts over on the beat, and hands over to a built-in one", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.addInitScript((json) => {
+    const project = JSON.parse(json);
+    project.system.music = { ...project.system.music, title: "ost:crossed-blades" };
+    localStorage.setItem("rpgatlas_project", JSON.stringify(project));
+  }, atlasQuestJson());
+  await page.goto("/play.html");
+  await expect(page.locator(".titlemenu")).toBeVisible();
+  await page.mouse.click(5, 5);
+  await expect.poll(() => level(page, "bgm", 400), { timeout: 15_000 }).toBeGreaterThan(0.01);
+  // Two seconds before the end of the round: the next one takes over by itself.
+  const loop = await page.evaluate(() => {
+    const song = window.Sfx.recording("ost:crossed-blades");
+    window.Music.play(song.key, 0, { seek: song.loop - 2 });
+    return song.loop;
+  });
+  await expect.poll(() => page.evaluate(() => window.Music.position())).toBeGreaterThan(loop - 2.5);
+  await expect.poll(() => page.evaluate(() => window.Music.position()), { timeout: 10_000 }).toBeLessThan(10);
+  expect(await level(page, "bgm", 400)).toBeGreaterThan(0.01);
+  await page.evaluate(() => window.Music.play("town", 200));
+  await expect.poll(() => page.evaluate(() => [window.Music.current, window.AtlasAudioDeck.deckState().bgmKey])).toEqual(["town", null]);
+  expect(errors).toEqual([]);
+});
+
+test("an exported game carries the recorded songs it uses, and no others", async ({ page }) => {
+  await page.addInitScript((json) => {
+    const project = JSON.parse(json);
+    project.system.music = { ...project.system.music, title: "ost:lanterns-on-market-street" };
+    localStorage.setItem("rpgatlas_project", JSON.stringify(project));
+  }, atlasQuestJson());
+  await page.goto("/index.html");
+  await expect(page.locator("#save-ind")).toBeVisible({ timeout: 20_000 });
+  await page.getByText("File", { exact: true }).click();
+  await page.getByText("Export Standalone Game…").click();
+  const wait = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Make Web Zip" }).click();
+  const { readFileSync } = await import("node:fs");
+  const zip = readFileSync(await (await wait).path()).toString("latin1");
+  const names = [...zip.matchAll(/"name":"(ost:[a-z-]+)","src":"data:audio\/ogg;base64,/g)].map((m) => m[1]);
+  expect(names).toEqual(["ost:lanterns-on-market-street"]);
+});

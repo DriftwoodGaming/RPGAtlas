@@ -219,7 +219,7 @@ Return to Title · Script (JS)
 - 735 map tiles, more than 300 ready-made 3D blocks and buildings, 48 people, 64 walking creatures and monsters, 60 battle monsters in 74 ready enemies and 62 troops and 19 painted battle/title scenes built in
 - Pooled combat particles for movement, impacts, skills, magic, healing, guarding, states, and defeats
 - Configurable class traits for stats, resistances, skill bonuses, equipment, and combat rules
-- Shops with buy/sell, 17 built-in songs, 8 jingles, over 70 sound effects and 12 background sounds, all made by the engine itself
+- Shops with buy/sell, a soundtrack of 10 recorded songs, plus 17 songs, 8 jingles, over 70 sound effects and 12 background sounds made by the engine itself
 - Presentation is project-driven: screen size, UI area, scale, fonts, font size, window color and opacity
   all come from the Database System tab
 
