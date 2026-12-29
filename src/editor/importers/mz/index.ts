@@ -24,10 +24,11 @@ import type {
   Troop,
   Weapon,
 } from "../../../shared/schema";
+import { slotDefs, tidyGear } from "../../../shared/equip-slots";
 import { ImportReport } from "./report";
 import { readRawProject, type MzFileSource } from "./intake";
 import { convertSystem } from "./convert-system";
-import { convertActors, convertClasses, convertEnemies, convertStates, mergeEquipTraits } from "./convert-battlers";
+import { applyTypeRules, convertActors, convertClasses, convertEnemies, convertStates } from "./convert-battlers";
 import { convertArmors, convertItems, convertSkills, convertWeapons } from "./convert-items";
 import { convertCommonEvents, convertTroops, type CommandTranslator } from "./convert-events";
 import { convertAnimations, type AnimationFallback } from "./convert-animations";
@@ -35,7 +36,8 @@ import { makeTranslator } from "./translate-commands";
 import { collectTilesetUsage, convertMaps } from "./convert-maps";
 import { convertTilesets, type TerrainSource } from "./convert-tilesets";
 import { convertRmPlugins, type ConvertedRmPlugin } from "./plugin-converter";
-import type { MzFormat, MzRawData, RmMap } from "./raw-types";
+import { convertTraits } from "./traits";
+import type { MzFormat, MzRawData, RmMap, RmTrait } from "./raw-types";
 
 /** The converted Atlas database (M1·A slice). `system` is a `Partial` patch to
  *  overlay on `newProject().system` (A6); the rest are complete records. Maps +
@@ -81,15 +83,18 @@ export function convertDatabase(
   const doTranslate = translate ?? makeTranslator(report);
   const sys = convertSystem(raw.system, report);
   const classes = convertClasses(raw.classes, report, sys.elementKeyByIndex, sys.skillTypeKeyByIndex);
-  // Actors must convert AFTER classes — actor traits merge onto the class (D6).
-  const actors = convertActors(raw.actors, classes, report, sys.elementKeyByIndex, sys.skillTypeKeyByIndex);
-  // Weapon/armor trait rows merge onto the initially-equipping actors' classes
-  // (D6 (a), flipped in M3·B — Atlas has no per-equip trait carrier).
-  mergeEquipTraits(actors, classes, raw.weapons, raw.armors, report, sys.elementKeyByIndex, sys.skillTypeKeyByIndex);
+  // Actors convert AFTER classes: a two-weapon class changes what slot 2 holds.
+  const types = sys.system.types!;
+  const actors = convertActors(raw.actors, classes, report, sys.elementKeyByIndex, sys.skillTypeKeyByIndex, types.equipTypes);
   const skills = convertSkills(raw.skills, report, sys.elementKeyByIndex, sys.skillTypeKeyByIndex);
   const items = convertItems(raw.items, report);
-  const weapons = convertWeapons(raw.weapons);
-  const armors = convertArmors(raw.armors);
+  const gearTraits = (owner: string, rows: RmTrait[] | undefined) =>
+    convertTraits(rows, { elementKeyByIndex: sys.elementKeyByIndex, skillTypeKeyByIndex: sys.skillTypeKeyByIndex, report, area: "Equipment", owner });
+  const weapons = convertWeapons(raw.weapons, gearTraits);
+  const armors = convertArmors(raw.armors, gearTraits);
+  applyTypeRules(classes, actors, raw, { weapons, armors, weaponTypes: types.weaponTypes, armorTypes: types.armorTypes });
+  // RM lets a project start a hero with a cap in the shield slot; each piece goes where it belongs.
+  for (const a of actors) tidyGear({ system: sys.system, weapons, armors }, a, slotDefs({ system: sys.system }, !!a.weapon2Id), () => true);
   const enemies = convertEnemies(raw.enemies, report, sys.elementKeyByIndex, sys.skillTypeKeyByIndex);
   const states = convertStates(raw.states, report, sys.elementKeyByIndex, sys.skillTypeKeyByIndex);
   const commonEvents = convertCommonEvents(raw.commonEvents, report, doTranslate);

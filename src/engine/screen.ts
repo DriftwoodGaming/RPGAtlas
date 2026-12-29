@@ -7,6 +7,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { sizeStage, styleStage } from "../shared/stage-style.js";
+import { applyWindowLook } from "./state/window-tone.js";
 import { DetailKeeper, fitScreen, pictureDetail } from "../shared/screen-fit.js";
 import { ctx, fns } from "./state/engine-context.js";
 import { setOpt } from "./state/player-options.js";
@@ -56,6 +57,7 @@ export function fitStage(): void {
 /** The System tab's screen settings: size, UI area, fonts, windows. */
 export function applyScreenSettings(): void {
   const { width, height } = styleStage(ctx.stage, ctx.uiLayer, ctx.proj.system);
+  applyWindowLook(); // the player's own color and transparency
   gameW = ctx.SCREEN_W = ctx.canvas.width = width;
   ctx.SCREEN_H = ctx.canvas.height = height;
   ctx.g2d.imageSmoothingEnabled = false;

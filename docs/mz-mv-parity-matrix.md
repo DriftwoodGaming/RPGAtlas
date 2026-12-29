@@ -138,10 +138,10 @@ emits one report line. Re-importing after a phase ships picks up the real transl
 | `characterName`+`characterIndex` | `charset` | `= M1·A` | name+index → Atlas single-charset key (importer slices the 8-block MV/MZ `$`-less sheet, or uses `$name` big-charset directly). |
 | `faceName`+`faceIndex` | face (Assets) | `≈ M1·A` | imported into the face library; index preserved via naming. |
 | `battlerName` (SV) | — | `−` | SV battler; report. |
-| `equips[]` | `weaponId`,`armorId` | `≈ M1·A` | Atlas actor carries one weapon + one armor id; MZ's multi-slot equip array is reduced to first weapon + first armor, **rest → report line** per actor. Full equip slots are **not** a planned feature. |
-| `nickname`,`profile` | — | `− (report)` | Atlas actor has no nickname/profile field; the **commands** that change them are `+ M2·C`, but the static values are report-only. |
-| `traits[]` | — (actors have no traits in Atlas) | `+ M3·B` | Atlas puts traits on `ClassDef` only. Actor-level traits are folded into a synthesized per-actor note or merged onto the class at import — **decision deferred to M0·B decision log**; provisionally `≈` merge-onto-class with report. |
-| `initialLevel`/`maxLevel` | `level` / — | `≈` | maxLevel dropped (Atlas caps elsewhere); report if <99. |
+| `equips[]` | `weaponId`,`weapon2Id`,`armorId`,`equips` | `=` | Since 2.11.0 every equipment type is a slot (`src/shared/equip-slots.ts`), so the whole array is imported. |
+| `nickname`,`profile` | `nickname`,`profile` | `=` | Since 2.11.0; shown in the Status menu. |
+| `traits[]` | `traits[]` | `=` | Since 2.11.0 actors carry their own traits, whatever class they have. Before, they were merged onto the class (D6). See §5. |
+| `initialLevel`/`maxLevel` | `level`/`maxLevel` | `=` | `maxLevel` since 2.11.0; 99 is imported as no limit. |
 | `icon` (n/a in MZ) | `icon` | n/a | Atlas-only optional. |
 
 ### `data/Classes.json` → `ClassDef`
@@ -187,7 +187,7 @@ emits one report line. Re-importing after a phase ships picks up the real transl
 | `wtypeId` | `wtypeId` | `=` | |
 | `params[8]` | `params` (`Params`, 8) | `≈` | *(post-1.1)* luk converts (§5). |
 | `animationId` (attack anim) | `animationId` | `= M1·A` | |
-| `traits[]` | — | `+ M3·B` | weapon traits (attack element/state/etc.) → §5; M1 `mzTodo`-notes. |
+| `traits[]` | `traits[]` | `=` | Since 2.11.0 weapons and armor carry their own traits, which count while worn. See §5. |
 | `etypeId` (=1) | — | `=` (implicit) | weapons are the weapon slot. |
 | `note` | — | `−` | §14. |
 
@@ -269,7 +269,7 @@ See §11 (flag bits) and §12b (A1–A5 autotile conversion).
 | `battleback1/2Name` | per-map battleback | `+ M4·A` | §1. |
 | `note` | `GameMap.notes` | `= M1·B` | preserved verbatim (editor-only field). |
 | `autoplayBgm`/`autoplayBgs` | (as bgm/bgs) | `≈` | flags honored in M1·B (store) / M4·B (semantics). |
-| `disableDashing` | — | `−` | report. |
+| `disableDashing` | `noRunning` | `=` | Since 2.11.0 (Map Properties ▸ General ▸ No running here). |
 | `events[]` | `events[]` (`MapEvent`) | via §8/§9 | see events + pages below. |
 
 ### `data/Map###.json events[].pages[]` → `EventPage`
@@ -293,8 +293,8 @@ See §11 (flag bits) and §12b (A1–A5 autotile conversion).
 ## 5. Trait codes (11–64)
 
 Atlas `Trait` = `{ type: param|element|state|skill|equip|special, key, value }`. Carried on
-`ClassDef` only (actor/weapon/armor/enemy/state traits are **merged onto the effective
-battler at import** — merge strategy in the M0·B decision log). All non-`=` rows land in
+`ClassDef`, `Enemy`, states and, since 2.11.0, `Actor`, `Weapon` and `Armor` (before, their rows were
+**merged onto the class at import**, see the M0·B decision log). All non-`=` rows land in
 **M3·B** (trait & effect coverage); M1·A imports the five directly-representable codes and
 `mzTodo`-notes the rest.
 
@@ -316,8 +316,8 @@ battler at import** — merge strategy in the M0·B decision log). All non-`=` r
 | 42 | Seal Skill Type | `type:"skill"` (seal) | `+ M3·B` | |
 | 43 | Add Skill | `type:"skill"` | `≈ M1·A` | key = skill id; simplest add-skill maps now. |
 | 44 | Seal Skill | `type:"skill"` (seal) | `+ M3·B` | |
-| 51 | Equip Weapon Type | `type:"equip"` | `≈ M1·A` | key = weapon type id. |
-| 52 | Equip Armor Type | `type:"equip"` | `≈ M1·A` | key = armor type id. |
+| 51 | Equip Weapon Type | `cannotWear.weaponTypes` | `=` | Since 2.11.0. RM lists what a class may use, Atlas what it can't, so a type added later is allowed. |
+| 52 | Equip Armor Type | `cannotWear.armorTypes` | `=` | As code 51. |
 | 53 | Lock Equip | `type:"equip"` (lock) | `+ M3·B` | |
 | 54 | Seal Equip | `type:"equip"` (seal) | `+ M3·B` | |
 | 55 | Slot Type (dual wield) | `special/dualWield` | `+ post-1.1` | dual wield converts: the trait opens a second weapon slot (`Actor.weapon2Id`); starting slot-2 weapon lands there. |

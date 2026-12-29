@@ -64,6 +64,9 @@ export function removeUI(ui: any): void {
 // out point(i) and pick(i), so something outside the window can drive it.
 // opts.also = { key, answer } closes the window with that answer when the key is
 // pressed, or when something marked data-also is clicked.
+// opts.side is an element shown beside the list (what the lit row is about).
+// An item's `group` puts a heading over it, and `live` value rows are written
+// again whenever another row changes.
 export function showList(items: any[], opts?: any): Promise<number> {
   opts = opts || {};
   return new Promise((resolve) => {
@@ -75,6 +78,10 @@ export function showList(items: any[], opts?: any): Promise<number> {
       "menu-list" + (opts.cols > 1 ? " cols" + opts.cols : ""),
     );
     win.appendChild(ul);
+    if (opts.side) {
+      win.classList.add("with-side");
+      win.appendChild(opts.side);
+    }
     const help = el("div", "win-help");
     if (items.some((it) => it.help)) win.appendChild(help);
     let idx = Math.max(0, Math.min(opts.start || 0, items.length - 1));
@@ -99,12 +106,18 @@ export function showList(items: any[], opts?: any): Promise<number> {
       let cls = "";
       if (it.disabled) cls += " disabled";
       if (it.nav) cls += " navrow";   // Controls / Back: centered "go somewhere" rows
+      if (it.end) cls += " endrow";   // below every column
       if (it.divider) cls += " sep";  // separator rule above the first nav row
       const li = el(
         "li",
         cls.trim(),
         isValueRow(it) ? valueHtml(it) : it.html != null ? it.html : esc(it.label),
       );
+      if (it.group) {
+        li.classList.add("grouped");
+        if (it.column) li.classList.add("newcolumn"); // where the window has two
+        li.dataset.group = it.group;
+      }
       li.addEventListener("mousemove", () => {
         if (idx === i || !mouseMoved()) return;
         if (dragging) return; // mid slider-drag: don't let vertical drift change the selected row
@@ -145,7 +158,7 @@ export function showList(items: any[], opts?: any): Promise<number> {
           if (v === lastV) return; // same block → skip the re-render and SE
           lastV = v;
           it2.seek(frac);
-          updateValue(i);
+          updateValues(i);
           sysSe("cursor");
         };
         const onMove = (ev: any) => seekTo(ev.clientX);
@@ -190,12 +203,15 @@ export function showList(items: any[], opts?: any): Promise<number> {
       const cur = li.querySelector(".opt-cur");
       if (cur) cur.innerHTML = curHtml(it);
     }
+    function updateValues(changed: number) {
+      items.forEach((it, i) => { if (i === changed || (it.live && isValueRow(it))) updateValue(i); });
+    }
     function adjust(i: number, dir: number) {
       const it = items[i];
       if (!it || it.disabled || typeof it.adjust !== "function") return;
       it.adjust(dir);
       sysSe("cursor");
-      updateValue(i);
+      updateValues(i);
     }
     function ok() {
       if (!items.length) return;

@@ -536,9 +536,9 @@ const Assets = (() => {
   const charsets = [];
   Folk.PEOPLE.forEach(([key, name, p]) => charsets.push({ key, name, kind: "human", params: p }));
   // Animals and monsters turn and walk like people do; objects never turn. A big
-  // monster is painted on a canvas `tiles` wide.
+  // monster or object is painted on a canvas `tiles` wide.
   Folk.CREATURES.forEach(([key, name, draw, tiles]) => charsets.push({ key, name, kind: "human", creature: true, draw, tiles: tiles || 1 }));
-  Folk.OBJECTS.forEach(([key, name, draw]) => charsets.push({ key, name, kind: "object", draw }));
+  Folk.OBJECTS.forEach(([key, name, draw, tiles]) => charsets.push({ key, name, kind: "object", draw, tiles: tiles || 1 }));
 
   // Draw part of a picture at any size and keep its pixels even: blow it up by
   // a whole number first, then shrink that smoothly.

@@ -10,11 +10,12 @@ import { Assets, RA } from "../../shared/deps.js";
 import { chartMax, statChartSvg } from "../../shared/stat-chart.js";
 import { el, esc, sysSe } from "../util.js";
 import { G, actorClass, dbFor, invCount } from "../state/game-state.js";
-import { change as diffMark, fillTabs, heroTab, openFrame, pickList, statLine, statRows, type Row } from "./menu-frame.js";
+import { change as diffMark, fillTabs, heroTab, openFrame, pickList, pieceLine, pieceTraits, statLine, statRows, type Row } from "./menu-frame.js";
 import {
-  allStats, bestGear, changesGear, chartAxes, fightStats, gearChoices, gearIn, gearSlots, noGear, statsOf,
+  allStats, bestGear, changeFor, changesGear, chartAxes, fightStats, gearChoices, gearIn, gearSlots, noGear, statsOf,
   statsWith, wear, type GearChange, type GearSlot, type Stats,
 } from "./party-info.js";
+import { gearId } from "../../shared/equip-slots.js";
 import { statName } from "./trait-text.js";
 
 interface Choice { row: Row; change: GearChange; title: string }
@@ -55,7 +56,7 @@ export async function equipScene(start = 0): Promise<number> {
       const piece = gearIn(actor(), s);
       return {
         html: Assets.iconHtml(piece ? piece.icon : s.icon, "menu-icon" + (piece ? "" : " mn-off")) +
-          '<span class="mn-main"><span>' + s.label + (s.locked ? " · can't be changed" : "") + "</span><b>" +
+          '<span class="mn-main"><span>' + esc(s.label) + (s.locked ? " · can't be changed" : s.neededBy ? " · kept empty by the " + esc(s.neededBy.piece.name) : "") + "</span><b>" +
           (piece ? esc(piece.name) : "Nothing") + "</b></span>" + '<span class="mn-aside">' + (piece ? statLine(piece) : "") + "</span>",
         dim: s.locked,
       };
@@ -84,13 +85,13 @@ export async function equipScene(start = 0): Promise<number> {
       const change = best ? bestGear(a) : noGear(a);
       heading.textContent = best ? "The best you own for " + a.name : "Everything goes back in the bag";
       for (const s of slots) {
-        const piece = RA.byId(dbFor(s.kind), change[s.key] == null ? a[s.key] : change[s.key]);
-        const same = !piece || a[s.key] === piece.id;
+        const piece = RA.byId(dbFor(s.kind), change[s.key] == null ? gearId(a, s.key) : change[s.key]);
+        const same = !piece || gearId(a, s.key) === piece.id;
         choices.push({
           change, title: "",
           row: {
             html: Assets.iconHtml(piece ? piece.icon : s.icon, "menu-icon" + (piece ? "" : " mn-off")) + '<span class="mn-main"><b>' +
-              (piece ? esc(piece.name) : "Nothing") + "</b><span>" + s.label + (same && piece ? " · already on" : "") + "</span></span>",
+              (piece ? esc(piece.name) : "Nothing") + "</b><span>" + esc(s.label) + (same && piece ? " · already on" : "") + "</span></span>",
           },
         });
       }
@@ -100,20 +101,20 @@ export async function equipScene(start = 0): Promise<number> {
       heading.textContent = "In your bag for this slot";
       if (worn) choices.push({
         change: {}, title: worn.name + " is on",
-        row: { html: Assets.iconHtml(worn.icon, "menu-icon") + '<span class="mn-main"><b>' + esc(worn.name) + ' <span class="mn-tag">On</span></b><span>' + statLine(worn) + "</span></span>" },
+        row: { html: Assets.iconHtml(worn.icon, "menu-icon") + '<span class="mn-main"><b>' + esc(worn.name) + ' <span class="mn-tag">On</span></b><span>' + esc(pieceLine(worn)) + "</span></span>" },
       });
       for (const piece of fits) {
-        const change: GearChange = { [slot.key]: piece.id };
+        const change = changeFor(slot, piece.id);
         choices.push({
           change, title: worn ? piece.name + " instead of " + worn.name : "With " + piece.name,
           row: {
             html: Assets.iconHtml(piece.icon, "menu-icon") + '<span class="mn-main"><b>' + esc(piece.name) + ' <span class="cnt">×' + invCount(slot.kind, piece.id) +
-              "</span></b><span>" + shortChange(statsWith(a, change), now) + "</span></span>",
+              "</span></b><span>" + [shortChange(statsWith(a, change), now), ...pieceTraits(piece).map(esc)].join(" · ") + "</span></span>",
           },
         });
       }
       if (worn && !slot.locked) {
-        const change: GearChange = { [slot.key]: 0 };
+        const change = changeFor(slot, 0);
         choices.push({
           change, title: "Without " + worn.name,
           row: { html: Assets.iconHtml(39, "menu-icon") + '<span class="mn-main"><b>Take it off</b><span>' + shortChange(statsWith(a, change), now) + "</span></span>" },
@@ -128,7 +129,7 @@ export async function equipScene(start = 0): Promise<number> {
   function measure(): void {
     const a = actor();
     const all = [statsOf(a), statsWith(a, bestGear(a))];
-    for (const s of slots) for (const piece of gearChoices(a, s).fits) all.push(statsWith(a, { [s.key]: piece.id }));
+    for (const s of slots) for (const piece of gearChoices(a, s).fits) all.push(statsWith(a, changeFor(s, piece.id)));
     const top = chartMax(all.flatMap((st) => fightStats().map((s) => st[s])));
     scale = {};
     for (const s of allStats()) scale[s] = s === "mhp" || s === "mmp" ? chartMax(all.map((st) => st[s])) : top;
@@ -181,7 +182,7 @@ export async function equipScene(start = 0): Promise<number> {
     }
     if (slot.locked) {
       sysSe("buzzer");
-      frame.say(a.name + "'s " + slot.kind + " can't be changed right now.");
+      frame.say(a.name + "'s " + slot.label + " slot can't be changed right now.");
       return;
     }
     if (!choices.length) {

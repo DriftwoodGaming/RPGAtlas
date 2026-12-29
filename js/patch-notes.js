@@ -4,6 +4,74 @@
 
 export const PATCH_NOTES = [
   {
+    date: "December 29, 2026",
+    version: "2.11.0",
+    title: "RPGAtlas 2.11.0: menus that use the whole screen",
+    summary:
+      "The game's menus fill a wide screen, HP and MP have their own colors, bars have pictures, and heroes can wear anything you can think of.",
+    items: [
+      "Also in this version: chapter two of Atlas Quest, and new projects that start in widescreen. The entries below tell you more.",
+      "Projects from older versions open as before. Heroes get the new equipment slots right away, empty until you make something to wear.",
+    ],
+  },
+  {
+    date: "December 29, 2026",
+    title: "Wide menus, colorful bars, and a window color for every player",
+    summary:
+      "The main menu, Status, Items, Skills, Equip, Save, Options and the shop now make use of a widescreen game.",
+    items: [
+      "The party fills the main menu right up to the command list, in any screen shape, and the two never overlap. Each hero shows HP, MP, EXP and their stats.",
+      "HP is green, MP is blue and EXP is purple in every window. Choose your own colors in Database, System, Windows & fonts, and watch them in a sample window.",
+      "Bars have a picture now: polished glass, crystal, potion, dragon scales, stones, ribbon, or one of your own.",
+      "Players can choose the Window Color and Window Transparency in the game's Options.",
+      "The shop shows what an item does, and who gets stronger with a piece of gear, before you buy it.",
+    ],
+  },
+  {
+    date: "December 29, 2026",
+    title: "Heroes with their own traits, and as many equipment slots as you like",
+    summary:
+      "Every equipment type you add in Database, Types is now a slot that heroes and classes can use.",
+    items: [
+      "Add a cape, gloves or a pet collar in Database, Types, Equipment Types. Choose if it holds a weapon or armor, and how many a hero can wear.",
+      "Actors and Classes have an Equipment page: starting gear, which slots they have, and which weapons and armor they can use.",
+      "Actors have a Traits page, like classes and enemies. These traits stay with the hero when they change class.",
+      "Weapons and armor can have traits too: a ring against fire, a sword that poisons, or a two-handed weapon that keeps the shield slot empty.",
+      "The Status menu has new Elements and Traits lists. They show resistances, bonuses and penalties, and where each one comes from.",
+      "Actors can have a nickname, a few words about them, and a highest level.",
+      "Map Properties has two new rules: No running here, and No saving here.",
+      "Games imported from RPG Maker bring all of their equipment, hero traits, nicknames and no-dash maps along.",
+      "In Atlas Quest, Meridian Village has a new camera angle, softer light, deeper shadows and drifting motes.",
+    ],
+  },
+  {
+    date: "December 28, 2026",
+    title: "New projects start in widescreen, and nobody looks squashed",
+    summary:
+      "A new project now opens in Large widescreen (1280 x 720), with characters and props that face the screen.",
+    items: [
+      "Empty maps are 27 x 15 tiles in a game of that size, so there are no dark bars at their sides.",
+      "Change either setting in Database, System, Screen.",
+      "Projects you already have stay as they are, and a game imported from RPG Maker keeps its own screen size.",
+    ],
+  },
+  {
+    date: "December 28, 2026",
+    title: "Atlas Quest, chapter two: a boat and a sea to explore",
+    summary:
+      "The sample game is about twice as long: climb the lighthouse, fight the Gloom at the very top, then sail away to a new village.",
+    items: [
+      "The lighthouse has an inside now: a ground floor, a stairwell with three lanterns to light, the keeper's loft and the lamp at the top, where the Gloom is waiting.",
+      "Lighting the lamp no longer ends the game. Captain Jory gives you a boat, and you sail the Lantern Sea, a world map with islands and treasure.",
+      "Whirlpools keep you out of the far, harder waters until you have helped the village of Bellhaven ring its Tide Bell again.",
+      "Also new: Echo Grotto, Palm Key, two side quests, a fourth hero, 9 enemies, and better weapons and armor.",
+      "Atlas Quest now opens in Large widescreen (1280 x 720), and its people and props face the screen, so nobody looks squashed. Its older maps have been tidied up too.",
+      "For your own maps: an event in the water now stops a boat or a ship and can start when you sail into it. Pick the new Whirlpool or Great Bell picture for one.",
+      "Water no longer shows a line of foam along the edge of a 3D map whose picture stops at the map's edge.",
+      "Projects you made earlier from the Atlas Quest sample stay as they are. Make a new game from the sample to play chapter two.",
+    ],
+  },
+  {
     date: "December 28, 2026",
     version: "2.10.0",
     title: "RPGAtlas 2.10.0, now with a soundtrack",

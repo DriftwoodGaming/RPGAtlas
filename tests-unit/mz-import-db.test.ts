@@ -98,6 +98,8 @@ describe("System conversion (§1)", () => {
     expect(mz.db.system.windowOpacity).toBe(Math.round((192 / 255) * 100));
     // MV has no advanced block → those fields are left for the base default.
     expect(mv.db.system.fontSize).toBeUndefined();
+    // Except the screen: MV's own shape, not the wider one of a new project.
+    expect([mv.db.system.screenWidth, mv.db.system.screenHeight]).toEqual([816, 624]);
   });
   it("stores the victory/defeat/gameover jingles as music keys (M4·B)", () => {
     for (const conv of [mv, mz]) {
@@ -122,11 +124,11 @@ describe("Classes (§2/§5)", () => {
   it("converts the representable trait codes — luk included since post-1.1", () => {
     const c = byId(mv.db.classes, 1);
     // 11 element (ice), 21 param (atk ×1.1 → 110), 43 skill (M3·B `add:`
-    // prefix — the grant is real now), 51 equip-type.
+    // prefix — the grant is real now), 51 equip-type (the Equipment page).
     expect(c.traits).toContainEqual({ type: "element", key: "ice", value: 50 });
     expect(c.traits).toContainEqual({ type: "param", key: "atk", value: 110 });
     expect(c.traits).toContainEqual({ type: "skill", key: "add:3", value: 100 });
-    expect(c.traits).toContainEqual({ type: "equip", key: "weaponType", value: 2 });
+    expect(c.cannotWear).toEqual({ weaponTypes: [1] }); // swords only
     // 21 dataId 7 (luk ×1.2) converts for real now (post-1.1, ex-D7).
     expect(c.traits).toContainEqual({ type: "param", key: "luk", value: 120 });
   });
@@ -157,21 +159,26 @@ describe("Classes (§2/§5)", () => {
 });
 
 describe("Actors (§2, D6)", () => {
-  it("reduces multi-slot equips to one weapon + one armor and reports the rest", () => {
+  it("fills every equipment slot, each piece in the slot it is made for", () => {
     const mara = byId(mv.db.actors, 1);
     expect(mara.level).toBe(3);
-    expect(mara.weaponId).toBe(1);
-    expect(mara.armorId).toBe(1); // first non-zero armor of [1,1,0,2,3] past slot 0
+    expect(mara).toMatchObject({ weaponId: 1, armorId: 1, equips: { "slot:2": 2, "slot:5": 3 } });
     expect(mara.charset).toBe("people");
+    // The Cap sits in RM's shield slot; Atlas puts it on the head.
     const finn = byId(mv.db.actors, 2);
     expect(finn.weaponId).toBe(2);
-    expect(finn.armorId).toBe(4);
-    expect(mv.report.lines.some((l) => /extra equipment/i.test(l.what))).toBe(true);
+    expect(finn.equips).toEqual({ "slot:3": 4 });
+    expect(mv.report.lines.some((l) => /extra equipment/i.test(l.what))).toBe(false);
   });
-  it("merges the actor-level trait onto the actor's class (D6)", () => {
-    // Mara's Fire element-rate trait rides onto class 1.
-    expect(byId(mv.db.classes, 1).traits).toContainEqual({ type: "element", key: "fire", value: 50 });
-    expect(mv.report.lines.some((l) => /personal bonuses/i.test(l.what))).toBe(true);
+  it("keeps the hero's own trait on the hero", () => {
+    expect(byId(mv.db.actors, 1).traits).toEqual([{ type: "element", key: "fire", value: 50 }]);
+    expect(byId(mv.db.classes, 1).traits).not.toContainEqual({ type: "element", key: "fire", value: 50 });
+  });
+  it("keeps the nickname, the profile and the level cap", () => {
+    expect(byId(mv.db.actors, 1)).toMatchObject({ nickname: "the Wanderer", profile: "A sailor a long way from home." });
+    expect(byId(mv.db.actors, 1).maxLevel).toBeUndefined();
+    expect(byId(mv.db.actors, 2).maxLevel).toBe(50);
+    expect(mv.report.lines.some((l) => /nickname|level cap/i.test(l.what))).toBe(false);
   });
 });
 
@@ -264,15 +271,12 @@ describe("Items / Weapons / Armors (§2)", () => {
     expect(byId(mv.db.weapons, 1).params).toEqual({ atk: 12, agi: 2, luk: 3 });
     expect(byId(mv.db.armors, 1).params).toEqual({ def: 8, mdf: 2 });
   });
-  it("merges equip trait rows onto the wearers' classes (M3·B, D6)", () => {
-    const wanderer = byId(mv.db.classes, 1);
-    // Cutlass (Mara's starting weapon): code 31 → attack element Fire.
-    expect(wanderer.traits).toContainEqual({ type: "element", key: "attack:fire", value: 100 });
-    // Leather Vest (her starting armor): code 21 def ×1.05 → 105.
-    expect(wanderer.traits).toContainEqual({ type: "param", key: "def", value: 105 });
-    expect(mv.report.lines.some((l) => l.area === "Equipment" && /moved onto/i.test(l.detail))).toBe(true);
-    // Sailor's Charm: trait-bearing but nobody starts with it → honest line.
-    expect(mv.report.lines.some((l) => /Sailor's Charm/i.test(l.what))).toBe(true);
+  it("keeps what a weapon or armor does on the piece itself", () => {
+    expect(byId(mv.db.weapons, 1).traits).toEqual([{ type: "element", key: "attack:fire", value: 100 }]);
+    expect(byId(mv.db.armors, 1).traits).toEqual([{ type: "param", key: "def", value: 105 }]);
+    expect(byId(mv.db.armors, 3).traits).toEqual([{ type: "special", key: "critChance", value: 5 }]);
+    expect(byId(mv.db.armors, 4).traits).toEqual([{ type: "special", key: "goldDouble", value: 100 }]);
+    expect(mv.report.lines.some((l) => l.area === "Equipment")).toBe(false);
   });
 });
 
@@ -312,10 +316,8 @@ describe("Enemies (§2/§8)", () => {
   it("converts the escape effect + party abilities (M3·C)", () => {
     // Slip Away (skill 6): MZ effect 41 → escapeBattle.
     expect(byId(mv.db.skills, 6).escapeBattle).toBe(true);
-    // Wanderer class trait 64·3 → raisePreemptive; the Cap's 64·4 merges
-    // onto Finn's Scout class (goldDouble) through the equip-trait merge.
+    // Wanderer class trait 64·3 → raisePreemptive.
     expect(byId(mv.db.classes, 1).traits).toContainEqual({ type: "special", key: "raisePreemptive", value: 100 });
-    expect(byId(mv.db.classes, 2).traits).toContainEqual({ type: "special", key: "goldDouble", value: 100 });
     // No trait code lands on the aggregated "advanced" line anymore.
     expect(mv.report.lines.some((l) => /advanced battler bonuses/i.test(l.what))).toBe(false);
   });

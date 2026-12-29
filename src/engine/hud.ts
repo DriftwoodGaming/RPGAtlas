@@ -13,7 +13,7 @@ import { saveOptions } from "./state/player-options.js";
 import { vehicleDrawables } from "./scenes/map-runtime.js";
 import { flatPieces } from "./flat-pieces.js";
 import { UIStack } from "./ui-stack.js";
-import { trackerBox, dockTracker, boxesOverlap, type Box } from "./hud-layout.js";
+import { trackerBox, dockTracker, underMenu, boxesOverlap, type Box } from "./hud-layout.js";
 
 interface WidgetNode {
   widget: any;
@@ -94,7 +94,7 @@ function buildNode(widget: any): WidgetNode {
     const value = el("div", "hud-gauge-value");
     const track = el("div", "hud-gauge-track");
     const fill = el("div", "hud-gauge-fill");
-    fill.style.background = widget.color || "#6aa6ff";
+    fill.style.backgroundColor = widget.color || "#6aa6ff";
     track.appendChild(fill); box.appendChild(value); box.appendChild(track);
     return { widget, el: box, fill, value };
   }
@@ -213,15 +213,18 @@ function boxOf(node: any): Box {
   };
 }
 
-/** While the main menu is open the quest log waits in the bottom right corner,
- *  under the menu. It steps aside for any window that needs that space. */
+const mineOf = (log: any): Box => ({ x: log.offsetLeft, y: log.offsetTop, w: log.offsetWidth, h: log.offsetHeight });
+
+/** While the main menu or a shop is open the quest log waits in the bottom right
+ *  corner, under the menu. It steps aside for any window that needs that space. */
 function placeTracker(node: WidgetNode): void {
-  const top = ctx.menuOpen ? UIStack[UIStack.length - 1] : null;
-  const open = top ? top.el : null;
+  const front = UIStack[UIStack.length - 1];
+  const steps = ctx.menuOpen || (front && front.el && front.el.classList.contains("shopwin"));
+  const open = steps && front ? front.el : null;
   if (!open) {
     if (!node.dockedFor || ctx.menuOpen) return;
     node.dockedFor = null;
-    node.el.classList.remove("docked", "covered");
+    node.el.classList.remove("docked", "covered", "cramped", "tiny");
     applyRect(node.el, node.widget, builtDesign.widgets);
     return;
   }
@@ -237,10 +240,19 @@ function placeTracker(node: WidgetNode): void {
     const menu = open.classList.contains("mainmenu") ? boxOf(open) : null;
     node.el.classList.add("docked");
     node.el.style.maxHeight = "none"; // measure how tall the list wants to be
+    const party = menu && ui.querySelector(".menupanel");
     Object.assign(node.el.style, dockTracker(area, stage, menu, node.el.offsetHeight));
+    // The party panel fills the space beside the menu. If the log would touch
+    // it, the log gets as wide as the menu and keeps to the space under it.
+    if (menu && party && boxesOverlap(mineOf(node.el), boxOf(party))) {
+      const narrow = underMenu(area, stage, menu);
+      Object.assign(node.el.style, narrow, { maxHeight: "none" });
+      node.el.classList.toggle("tiny", parseFloat(narrow.maxHeight) < 60); // no room for more than a title
+      node.el.classList.toggle("cramped", node.el.offsetHeight > parseFloat(narrow.maxHeight));
+      node.el.style.maxHeight = narrow.maxHeight;
+    } else node.el.classList.remove("cramped", "tiny");
   }
-  const mine = { x: node.el.offsetLeft, y: node.el.offsetTop, w: node.el.offsetWidth, h: node.el.offsetHeight };
-  // On a small screen the party panel beside the menu can reach it too.
+  const mine = mineOf(node.el);
   const party = ui.querySelector(".menupanel");
   node.el.classList.toggle("covered", [open, party].some((win: any) => !!win && boxesOverlap(mine, boxOf(win))));
 }

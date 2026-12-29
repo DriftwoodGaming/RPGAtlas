@@ -56,3 +56,15 @@ export function dockTracker(
     maxHeight: (fits ? below : area.h - EDGE * 2) + "px",
   };
 }
+
+/** CSS for a quest log no wider than the main menu, in the space under it. */
+export function underMenu(area: Box, stage: { w: number; h: number }, menu: Box): Record<string, string> {
+  return {
+    left: "auto",
+    top: "auto",
+    right: stage.w - (menu.x + menu.w) + "px",
+    bottom: stage.h - (area.y + area.h) + EDGE + "px",
+    maxWidth: menu.w + "px",
+    maxHeight: Math.max(0, area.y + area.h - EDGE - (menu.y + menu.h + GAP)) + "px",
+  };
+}

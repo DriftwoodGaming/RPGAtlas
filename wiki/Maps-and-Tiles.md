@@ -15,6 +15,7 @@ passability, shadows, map properties, encounters, and the optional HD-2D height 
   - Rename and **resize** the map.
   - Set the map's **music**.
   - Configure **random encounters** (troops + rate).
+  - Set **rules**: **No running here** makes everybody walk, and **No saving here** turns off Save in the menu.
   - Enable **HD-2D** rendering and its options (camera tilt, bloom, depth of field, fog, lights).
 
 > Resizing keeps the tiles you've already painted where possible. It's safe to grow a map as your
@@ -87,6 +88,9 @@ standalone or deployed game, so players cannot use it in a published build.
   over everything, lands on open ground) in Database ▸ System — each needs a sprite (three
   built-in vehicle sprites ship with the engine) and a starting map/dock. Face a vehicle and press
   the action key to board; press it again to disembark. Riding music is optional per vehicle.
+  An event set to **Same as player** stops a boat or a ship, and one with the **Player touch** trigger starts when you
+  sail into it, so a whirlpool can close off part of the sea until a switch is on. (Airships fly over
+  events.) The **Whirlpool** picture is made for this; the sample game's Lantern Sea shows how.
 - **Jumping:** the `jump` move-route step hops an event or the player 2 tiles forward with an arc.
 
 ---

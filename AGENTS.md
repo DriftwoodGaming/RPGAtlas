@@ -29,6 +29,16 @@ Typing, painting and scrolling must stay smooth on big projects.
   `src/renderer/three-renderer.ts` must leave the scene exactly as `setMap()` would.
 - `tests-e2e/typing-perf.spec.mjs` and `tests-e2e/stroke-release.spec.mjs` guard this.
 
+## Testing Routine
+
+Keep the wait short. Decided with the project owner on December 28, 2026.
+
+- After a change, run the quick checks (`npm test`, `npm run test:unit`, `npm run typecheck`,
+  `npm run lint`) and only the Playwright specs for the parts you touched.
+- Do not run the whole Playwright set locally. GitHub runs it on the pull request, split over eight machines.
+- Merge only when that run is green and the pull request is up to date with `main`, because the browser tests
+  are not repeated after a merge.
+
 ## Patch Notes Requirement
 
 Every AI-assisted feature addition or substantial project change must include a short, descriptive

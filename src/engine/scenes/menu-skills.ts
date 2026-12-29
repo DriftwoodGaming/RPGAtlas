@@ -9,7 +9,6 @@
 import { Assets } from "../../shared/deps.js";
 import { el, esc, sysSe } from "../util.js";
 import { G, param, skillElement, skillMpCost } from "../state/game-state.js";
-import { gaugeColors } from "../state/player-options.js";
 import {
   classLine, faceHtml, fillTabs, gauge, heroTab, hpMp, mpBar, openFrame, pickList, placeFaces, type Row,
 } from "./menu-frame.js";
@@ -96,7 +95,7 @@ export async function skillsScene(): Promise<void> {
     const tp = usesTp() && s.tpCost ? " · " + s.tpCost + " TP" : "";
     return {
       html: faceHtml(a) + '<span class="mn-main"><b>' + esc(a.name) + (top ? ' <span class="mn-tag">Strongest</span>' : "") + "</b>" +
-        gauge("MP", a.mp, param(a, "mmp"), gaugeColors().mp) +
+        gauge("mp", a.mp, param(a, "mmp")) +
         "<span>Costs " + skillMpCost(a, s) + " MP" + tp + (power ? " · " + power : "") + "</span></span>",
       dim: !!castProblem(a, s),
     };

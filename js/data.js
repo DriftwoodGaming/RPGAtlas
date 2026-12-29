@@ -1742,19 +1742,19 @@ const DataDefaults = (() => {
 
   // ---------- sample maps ----------
   function buildVillage() {
-    const m = newMap(1, "Meridian Village", 24, 17, T.grass);
+    const W = 28, m = newMap(1, "Meridian Village", W, 17, T.grass); // fills a widescreen game
     m.music = "town";
     m.ambience = [{ key: "builtin:forest", vol: 0.3 }]; // birds
     // scattered flora
     const r = (() => { let s = 99; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
-    for (let y = 0; y < 17; y++) for (let x = 0; x < 24; x++) {
+    for (let y = 0; y < 17; y++) for (let x = 0; x < W; x++) {
       const v = r();
       if (v < 0.06) set(m, "ground", x, y, T.flowers);
       else if (v < 0.12) set(m, "ground", x, y, T.tallgrass);
     }
     // tree border
-    for (let x = 0; x < 24; x++) { set(m, "decor", x, 0, T.tree); set(m, "decor", x, 16, T.tree); }
-    for (let y = 0; y < 17; y++) { set(m, "decor", 0, y, T.tree); set(m, "decor", 23, y, T.tree); }
+    for (let x = 0; x < W; x++) { set(m, "decor", x, 0, T.tree); set(m, "decor", x, 16, T.tree); }
+    for (let y = 0; y < 17; y++) { set(m, "decor", 0, y, T.tree); set(m, "decor", W - 1, y, T.tree); }
     set(m, "decor", 12, 0, 0); // north gap → cave
     // pond
     fillRect(m, "ground", 3, 11, 7, 14, T.water);
@@ -1762,7 +1762,7 @@ const DataDefaults = (() => {
     fillRect(m, "ground", 3, 10, 7, 10, T.sand);
     // paths
     fillRect(m, "ground", 12, 0, 12, 16, T.path);
-    fillRect(m, "ground", 1, 9, 22, 9, T.path);
+    fillRect(m, "ground", 1, 9, W - 2, 9, T.path);
     // house A (red roof, enterable)
     fillRect(m, "ground", 15, 3, 20, 6, T.dirt);
     fillRect(m, "decor", 15, 3, 20, 4, T.roof_red);
@@ -1784,9 +1784,10 @@ const DataDefaults = (() => {
     set(m, "decor", 2, 6, T.bush); set(m, "decor", 10, 3, T.rock);
     set(m, "decor", 18, 12, T.tree); set(m, "decor", 19, 13, T.tree); set(m, "decor", 17, 14, T.pine);
     set(m, "decor", 9, 12, T.pine);
+    set(m, "decor", 24, 4, T.pine); set(m, "decor", 25, 6, T.bush); set(m, "decor", 24, 12, T.tree); set(m, "decor", 25, 14, T.rock);
 
     // HD-2D config (enable the WebGL 3D rendering path)
-    m.hd2d = { enabled: true, tilt: 50, bloom: false, dof: false, fog: false, lights: true, ambient: 0.45 };
+    m.hd2d = { enabled: true, tilt: 50, bloom: false, dof: false, fog: false, lights: true, ambient: 0.45, edge: "fill" };
     // Light test
     m.lights = [{ rx: 12, ry: 8, color: "#FFFF00", radius: 64 }];
 
@@ -2134,7 +2135,10 @@ const DataDefaults = (() => {
         switches: [], variables: [],
         startTransparent: false,
         battleView: "side",
-        screenWidth: 816, screenHeight: 624,
+        screenWidth: 1280, screenHeight: 720,
+        // Flat pictures face the screen on 3D maps, so nobody looks squashed.
+        // Games made before this have no such setting and keep their own look.
+        billboard: { characters: "screen", props: "screen" },
         uiWidth: 0, uiHeight: 0,
         screenFit: "fit", screenScale: 1.6,
         fontText: RA.FONTS[0].v, fontMenu: RA.FONTS[0].v,

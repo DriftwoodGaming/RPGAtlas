@@ -73,6 +73,7 @@ import {
   playerStepPassable,
   developerThroughActive,
   tryVehicleAction,
+  eventOffTheBow,
   syncFollowers,
   updateFollowers,
   startJump,
@@ -467,8 +468,12 @@ function applyPlayerIntent(intent: InputIntent): void {
     const developerThrough = developerThroughActive();
     if (cornerClear) {
       if (developerThrough || G.vehicle) {
-        // vehicle terrain rules; no touch triggers from the deck
-        if (playerStepPassable(nx, ny)) {
+        // vehicle terrain rules. Sailing into an event that stands in the way sets
+        // it off, as walking into it does; what lies on the ground stays quiet.
+        const ahead = developerThrough ? undefined : eventOffTheBow("touch");
+        if (ahead) {
+          runEventBlocking(ahead, PLAYER_CTX);
+        } else if (playerStepPassable(nx, ny)) {
           startMove(p, d);
           p.animT = p.animT || 0;
         }
@@ -498,7 +503,10 @@ function applyPlayerIntent(intent: InputIntent): void {
     return;
   }
   if (intent.k === "act") {
-    if (!tryVehicleAction()) checkActionTrigger();
+    // From the deck, talk to whoever is in the way before looking for a landing.
+    const ahead = eventOffTheBow("action");
+    if (ahead) runEventBlocking(ahead, PLAYER_CTX);
+    else if (!tryVehicleAction()) checkActionTrigger();
     return;
   }
   // Beacon MP6·A: the authority's own party verbs ride the same intent

@@ -487,9 +487,9 @@ describe("real translations carry their fields (matrix §8)", () => {
     expect(t0([c(318, [0, 1, 0, 8])])).toEqual({ t: "changeSkill", actorId: 1, op: "learn", skillId: 8 });
     expect((t0([c(318, [0, 1, 1, 8])]) as any).op).toBe("forget");
   });
-  it("319 change equipment maps slot 0→weapon, ≥1→armor", () => {
-    expect(t0([c(319, [1, 0, 5])])).toEqual({ t: "changeEquip", actorId: 1, slot: "weapon", itemId: 5 });
-    expect((t0([c(319, [1, 2, 6])]) as any).slot).toBe("armor");
+  it("319 change equipment names RM's equipment type, where 1 is the weapon", () => {
+    expect(t0([c(319, [1, 1, 5])])).toEqual({ t: "changeEquip", actorId: 1, slot: "weapon", itemId: 5 });
+    expect((t0([c(319, [1, 3, 6])]) as any).slot).toBe(3);
   });
   it("320/324/325 name/nickname/profile carry text", () => {
     expect(t0([c(320, [1, "Mara"])])).toEqual({ t: "changeName", actorId: 1, name: "Mara" });

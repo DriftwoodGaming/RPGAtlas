@@ -1,17 +1,18 @@
 /* RPGAtlas — src/editor/importers/mz/convert-battlers.ts
    Project Compass M1·A / M3·B: the battler DB — Classes (curve fit + traits +
-   learnings), Actors (equip reduction + actor-trait merge onto class, D6),
+   learnings), Actors (every equipment slot, their own traits and story text),
    Enemies (stats + actions + condition kinds + their own trait carrier, M3·B),
    States (restrict / turns / `hpTurn` from the hrg trait, plus M3·B removal
-   timing and live state traits). Weapon/armor trait rows merge onto the class
-   of each initially-equipping actor (D6 (a), flipped from M1's report-only
-   stance in M3·B). Matrix §2/§5/§8. Copyright (C) 2026 RPGAtlas
+   timing and live state traits). Up to 2.10 actor and equipment traits moved
+   onto classes (D6); since 2.11 heroes, weapons and armor carry their own.
+   Matrix §2/§5/§8. Copyright (C) 2026 RPGAtlas
    contributors — GPL-3.0-or-later (see LICENSE). */
 
 import type {
   Actor,
   ClassDef,
   Enemy,
+  EquipType,
   EnemyAction,
   EnemyActionCond,
   Learning,
@@ -21,14 +22,14 @@ import type {
 import type { ImportReport } from "./report";
 import type {
   RmActor,
-  RmArmor,
   RmClass,
   RmEnemy,
   RmEnemyAction,
   RmList,
   RmState,
-  RmWeapon,
+  RmTrait,
 } from "./raw-types";
+import { setGear, slotDefs, type GearLimits } from "../../../shared/equip-slots";
 import { paramsFromArray } from "./convert-system";
 import { slugKey, PARAM_KEYS } from "./slug";
 import { convertTraits, type TraitConvertCtx } from "./traits";
@@ -98,6 +99,8 @@ export function convertClasses(
     }
 
     const cls: ClassDef = { id: c.id, name: c.name, base, growth, traits };
+    // RM's second weapon takes the shield's place (slot type 2).
+    if (hasDual(traits)) cls.cannotWear = { slots: [2] };
     if (learnings.length) cls.learnings = learnings;
     out.push(cls);
   }
@@ -105,8 +108,14 @@ export function convertClasses(
 }
 
 // ---------------------------------------------------------------------------
-// Actors (equip reduction + actor-trait merge onto class)
+// Actors
 // ---------------------------------------------------------------------------
+
+const hasDual = (traits: { type: string; key: string }[]): boolean =>
+  traits.some((t) => t.type === "special" && t.key === "dualWield");
+
+/** RM's own five, for a project that names none. */
+const RM_SLOTS: EquipType[] = ["Weapon", "Shield", "Head", "Body", "Accessory"].map((name, i) => ({ id: i + 1, name }));
 
 export function convertActors(
   list: RmList<RmActor>,
@@ -114,8 +123,10 @@ export function convertActors(
   report: ImportReport,
   elementKeyByIndex: string[],
   skillTypeKeyByIndex: string[],
+  equipTypes: EquipType[] = RM_SLOTS,
 ): Actor[] {
   const byClassId = new Map(classes.map((c) => [c.id, c]));
+  const slots = slotDefs({ system: { types: { equipTypes: equipTypes.length ? equipTypes : RM_SLOTS } } });
   const out: Actor[] = [];
   for (const a of (list || []).filter(notNull)) {
     const actor: Actor = {
@@ -127,78 +138,28 @@ export function convertActors(
     const charset = slugKey(a.characterName || "") + (a.characterIndex ? "-" + a.characterIndex : "");
     if (charset) actor.charset = charset;
 
-    // equips[] → first weapon + first armor; the rest are reported (matrix §2).
-    // Post-1.1: a dual-wield hero's slot 2 holds a WEAPON id in RM — it lands
-    // on the new second weapon slot instead of being misread as armor.
-    const cls0 = byClassId.get(a.classId);
-    const dualWield =
-      (!!cls0 && cls0.traits.some((t) => t.type === "special" && t.key === "dualWield")) ||
-      // The trait may also sit on the actor record (merged onto the class below).
-      (a.traits || []).some((t) => t && t.code === 55 && t.dataId === 1);
-    const equips = a.equips || [];
-    if (equips[0]) actor.weaponId = equips[0];
-    let armorStart = 1;
-    if (dualWield) {
-      if (equips[1]) actor.weapon2Id = equips[1];
-      armorStart = 2;
-    }
-    let armorId = 0;
-    let extraArmors = 0;
-    for (let i = armorStart; i < equips.length; i++) {
-      if (!equips[i]) continue;
-      if (!armorId) armorId = equips[i];
-      else extraArmors++;
-    }
-    if (armorId) actor.armorId = armorId;
-    if (extraArmors) {
-      report.add({
-        area: "Actors",
-        kind: "partial",
-        what: a.name + "'s extra equipment",
-        detail: extraArmors + " more equipment slot(s) — Atlas heroes wear one weapon and one armor",
-      });
-    }
-
-    // Actor-level traits merge onto the actor's class (D6 (a)).
     if (a.traits && a.traits.length) {
-      const cls = byClassId.get(a.classId);
-      if (cls) {
-        const ctx: TraitConvertCtx = {
-          elementKeyByIndex,
-          skillTypeKeyByIndex,
-          report,
-          area: "Actors",
-          owner: a.name,
-        };
-        const merged = convertTraits(a.traits, ctx);
-        if (merged.length) {
-          cls.traits.push(...merged);
-          report.add({
-            area: "Actors",
-            kind: "partial",
-            what: a.name + "'s personal bonuses",
-            detail: "moved onto the " + cls.name + " class (Atlas keeps bonuses on classes)",
-          });
-        }
-      }
+      const traits = convertTraits(a.traits, {
+        elementKeyByIndex, skillTypeKeyByIndex, report, area: "Actors", owner: a.name,
+      });
+      if (traits.length) actor.traits = traits;
     }
 
-    if (a.nickname || a.profile) {
-      report.add({
-        area: "Actors",
-        kind: "skipped",
-        what: a.name + "'s nickname/profile",
-        detail: "Atlas heroes don't have a nickname or profile field",
-      });
-    }
-    if (a.maxLevel && a.maxLevel < 99) {
-      report.add({
-        area: "Actors",
-        kind: "skipped",
-        what: a.name + "'s level cap",
-        detail: "a custom max level (" + a.maxLevel + ") — Atlas caps levels its own way",
-      });
-    }
+    // equips[] holds one id for each equipment type, in order. A dual-wield
+    // hero's second one is a WEAPON id.
+    const cls = byClassId.get(a.classId);
+    const dualWield = hasDual(actor.traits || []) || (!!cls && hasDual(cls.traits));
+    if (hasDual(actor.traits || [])) actor.cannotWear = { slots: [2] };
+    (a.equips || []).forEach((id, i) => {
+      if (!id) return;
+      const slot = slots.find((s) => s.typeId === i + 1);
+      if (i === 1 && dualWield) actor.weapon2Id = id;
+      else if (slot) setGear(actor, slot.key, id);
+    });
+
+    if (a.nickname) actor.nickname = a.nickname;
+    if (a.profile) actor.profile = a.profile;
+    if (a.maxLevel && a.maxLevel < 99) actor.maxLevel = a.maxLevel;
     if (a.battlerName) {
       report.bump("sv-battler", () => ({
         area: "Actors",
@@ -213,69 +174,39 @@ export function convertActors(
 }
 
 // ---------------------------------------------------------------------------
-// Weapon/armor trait merge (D6 (a), flipped in M3·B)
+// Who can use which weapon and armor types (trait codes 51 and 52)
 // ---------------------------------------------------------------------------
 
-/** Merge weapon/armor trait rows onto the class of each actor who starts with
- *  that equip (Atlas has no per-equip trait carrier — D6). One report line per
- *  merged source (required by D6); a trait-bearing equip nobody starts with is
- *  reported honestly instead. Deduped per (class, item) so two same-class
- *  actors sharing a sword don't double its bonuses. */
-export function mergeEquipTraits(
-  actors: Actor[],
+const typeRules = (traits: RmTrait[] | undefined, code: number): number[] =>
+  (traits || []).filter((t) => t && t.code === code).map((t) => Number(t.dataId));
+
+/** RM lists what a class may use, together with what its hero may; Atlas lists
+ *  what a class can't. A class keeps everything its own heroes were allowed,
+ *  and whatever they start with. A class without a single rule stays free. */
+export function applyTypeRules(
   classes: ClassDef[],
-  weapons: RmList<RmWeapon>,
-  armors: RmList<RmArmor>,
-  report: ImportReport,
-  elementKeyByIndex: string[],
-  skillTypeKeyByIndex: string[],
+  actors: Actor[],
+  raw: { classes: RmList<RmClass>; actors: RmList<RmActor> },
+  proj: { weapons: { id: number; wtypeId?: number }[]; armors: { id: number; atypeId?: number }[]; weaponTypes: { id: number }[]; armorTypes: { id: number }[] },
 ): void {
-  const byClassId = new Map(classes.map((c) => [c.id, c]));
-  const rawWeapons = new Map((weapons || []).filter(notNull).map((w) => [w.id, w]));
-  const rawArmors = new Map((armors || []).filter(notNull).map((a) => [a.id, a]));
-  const merged = new Set<string>();
-  const worn = new Set<string>();
-
-  const mergeOne = (kind: "weapon" | "armor", id: number | undefined, cls: ClassDef | undefined): void => {
-    const src = kind === "weapon" ? rawWeapons.get(id || 0) : rawArmors.get(id || 0);
-    if (!src || !src.traits || !src.traits.length) return;
-    worn.add(kind + ":" + src.id);
-    if (!cls || merged.has(cls.id + "/" + kind + ":" + src.id)) return;
-    merged.add(cls.id + "/" + kind + ":" + src.id);
-    const rows = convertTraits(src.traits, {
-      elementKeyByIndex,
-      skillTypeKeyByIndex,
-      report,
-      area: "Equipment",
-      owner: src.name,
-    });
-    if (!rows.length) return;
-    cls.traits.push(...rows);
-    report.add({
-      area: "Equipment",
-      kind: "partial",
-      what: src.name + "'s special effects",
-      detail: "moved onto the " + cls.name + " class (Atlas keeps bonuses on classes, so they apply even when re-equipped)",
-    });
-  };
-
-  for (const a of actors) {
-    const cls = byClassId.get(a.classId);
-    mergeOne("weapon", a.weaponId, cls);
-    mergeOne("armor", a.armorId, cls);
-  }
-  // Trait-bearing equips nobody starts with: their rows have nowhere to live.
-  for (const [kind, map] of [["weapon", rawWeapons], ["armor", rawArmors]] as const) {
-    for (const src of map.values()) {
-      if (src.traits && src.traits.length && !worn.has(kind + ":" + src.id)) {
-        report.add({
-          area: "Equipment",
-          kind: "partial",
-          what: src.name + "'s special effects",
-          detail: "no hero starts with it, so its bonuses couldn't move onto a class (base stats still work)",
-        });
-      }
-    }
+  for (const cls of classes) {
+    const heroes = actors.filter((a) => a.classId === cls.id);
+    const sources = [
+      ...(raw.classes || []).filter(notNull).filter((c) => c.id === cls.id).map((c) => c.traits),
+      ...(raw.actors || []).filter(notNull).filter((a) => a.classId === cls.id).map((a) => a.traits),
+    ];
+    const rule = (code: number, all: { id: number }[], worn: (number | undefined)[]): number[] => {
+      const allowed = sources.flatMap((t) => typeRules(t, code));
+      if (!allowed.length) return [];
+      return all.map((t) => t.id).filter((id) => !allowed.includes(id) && !worn.includes(id));
+    };
+    const weapons = heroes.flatMap((a) => [a.weaponId, a.weapon2Id]).map((id) => (proj.weapons.find((w) => w.id === id) || {}).wtypeId);
+    const armors = heroes.flatMap((a) => [a.armorId, ...Object.values(a.equips || {})]).map((id) => (proj.armors.find((w) => w.id === id) || {}).atypeId);
+    const limits: GearLimits = { ...(cls.cannotWear || {}) };
+    const noWeapons = rule(51, proj.weaponTypes, weapons), noArmors = rule(52, proj.armorTypes, armors);
+    if (noWeapons.length) limits.weaponTypes = noWeapons;
+    if (noArmors.length) limits.armorTypes = noArmors;
+    if (Object.keys(limits).length) cls.cannotWear = limits;
   }
 }
 

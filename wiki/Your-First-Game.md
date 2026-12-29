@@ -172,9 +172,10 @@ Full details and distribution tips: [Publishing Your Game](Publishing-Your-Game)
 
 ## Play the sample game, then look inside
 
-**Atlas Quest** is a short adventure, about half an hour long, made only from art, music and 3D pieces
-that come with RPGAtlas. In the Project Manager, make a new game from the **Atlas Quest sample**, press
-**Play**, and help relight the lighthouse at Driftwood Shore.
+**Atlas Quest** is a short adventure in two chapters, about an hour long, made only from art, music and
+3D pieces that come with RPGAtlas. In the Project Manager, make a new game from the **Atlas Quest
+sample**, press **Play**, and help relight the lighthouse at Driftwood Shore. Then take the boat and find
+out why the sea won't settle.
 
 Then open its maps and see how it was done:
 
@@ -183,7 +184,11 @@ Then open its maps and see how it was done:
 | **Meridian Village** | An opening scene, a shop, quests, and doors in 3D houses |
 | **Whispering Woods** | A cliff you climb, a bridge, enemies you can see coming, and three stones that open a cave |
 | **Whispering Cave** | Glowing crystals, two levers that put out two flames, and a boss that talks |
-| **Driftwood Shore** | A night-time map, and the same place again at dawn for the ending |
+| **Driftwood Shore** | A night-time map, and the same place again at dawn |
+| **Lighthouse** (five maps) | Round rooms, three lanterns that clear a stairway, and a boss at the very top |
+| **The Lantern Sea** | A world map you sail across. Its whirlpools are events that show until a switch is turned on, and that is all it takes to keep players out of an area until later |
+| **Bellhaven** | A village on an island, with a quest in three parts and a bell that changes the whole sea |
+| **Echo Grotto** | A wheel that opens one side of a cave and closes the other |
 | **Lesson: Layers and Zones** | Extra layers and one zone of every kind |
 
 ---

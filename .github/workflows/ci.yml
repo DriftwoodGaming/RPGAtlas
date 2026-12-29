@@ -4,6 +4,13 @@ on:
   push:
     branches: [main, "phase-*"]
   pull_request:
+  # Lets you start the whole set by hand from the Actions tab.
+  workflow_dispatch:
+
+# A new push to a pull request stops the run for its older version.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -40,8 +47,18 @@ jobs:
           path: dist/
           retention-days: 7
 
+  # The browser tests take most of an hour on one machine, so eight share them.
+  # They are not repeated after a merge: the pull request has just tested the
+  # same files. That holds only while a pull request is up to date with main
+  # when it is merged.
   e2e:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
+    strategy:
+      # One failure should not hide what the other machines find.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,7 +79,7 @@ jobs:
       - name: Install Playwright's Chromium (+ OS deps)
         run: npx playwright install --with-deps chromium
       - name: E2E + golden-image tests (builds first — see playwright.config.mjs webServer)
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         # The runners draw in software at very uneven speed: over eight runs of
         # near-identical code the renderer budget test took 376-797 ms a frame
         # and the stress map 225-534 ms. These are about 1.5x the slowest seen,
@@ -75,7 +92,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
       # Golden baselines are per platform (snapshotPathTemplate in
@@ -86,7 +103,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-golden-snapshots-linux
+          name: e2e-golden-snapshots-linux-${{ matrix.shard }}
           path: tests-e2e/__snapshots__/linux/
           retention-days: 14
           if-no-files-found: ignore

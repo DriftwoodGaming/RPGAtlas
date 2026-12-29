@@ -419,6 +419,8 @@ you've drawn; shrinking trims from the right and bottom edges.</li>
 <li>Pick the <b>Tileset</b> and the <b>Music</b> that starts when the player arrives.</li>
 <li>Optional flavor, all safe to ignore at first:
 <ul>
+<li><b>No running here</b> and <b>No saving here</b> — a quiet library, or a castle you must finish in
+one go.</li>
 <li><b>Background sounds</b> — rain, birds, waves and more, looping quietly under the music and
 fading from map to map. Your own audio works here too.</li>
 <li><b>Loop left ↔ right / top ↕ bottom</b> — walk off one edge, appear on the other (world

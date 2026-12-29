@@ -61,6 +61,8 @@ export const MAX_BATTLE_BATTLERS = 8;
 export const MAX_LOADOUT_BATTLERS = 4;
 /** States carried on one battler loadout entry. */
 export const MAX_LOADOUT_STATES = 32;
+/** Equipment slots one battler may bring besides the three with a field of their own. */
+export const MAX_LOADOUT_SLOTS = 64;
 
 /* ── Shared shapes ─────────────────────────────────────────────────────── */
 
@@ -198,6 +200,8 @@ export type BattlerLoadout = {
   weaponId?: number;
   weapon2Id?: number;
   armorId?: number;
+  /** Every other slot (shared/equip-slots.ts): "slot:2" to an armor's id. */
+  equips?: Record<string, number>;
   row?: "front" | "back";
   states?: { id: number; turns: number }[];
 };
@@ -565,6 +569,12 @@ function checkLoadouts(party: unknown): string | null {
     if (b.tp !== undefined && !isUint(b.tp)) return "battleJoin reply: bad tp";
     for (const k of ["weaponId", "weapon2Id", "armorId"] as const)
       if (b[k] !== undefined && !isUint(b[k])) return `battleJoin reply: bad ${k}`;
+    if (b.equips !== undefined) {
+      if (!isObj(b.equips)) return "battleJoin reply: bad equips";
+      const slots = Object.entries(b.equips);
+      if (slots.length > MAX_LOADOUT_SLOTS) return "battleJoin reply: too many equips";
+      if (slots.some(([key, id]) => !/^slot:\d{1,6}(:\d)?$/.test(key) || !isUint(id))) return "battleJoin reply: bad equips entry";
+    }
     if (b.row !== undefined && b.row !== "front" && b.row !== "back")
       return "battleJoin reply: bad row";
     if (b.states !== undefined) {

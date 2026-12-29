@@ -41,7 +41,7 @@ import {
 } from "../state/game-state.js";
 import { getFormula, mzDamageValue, mzHitRoll } from "../../shared/formula.js";
 import { useItemOn, iconEntryHtml, bar } from "./menus.js";
-import { gaugeColors, motionReduced } from "../state/player-options.js";
+import { hpBarColor, motionReduced } from "../state/player-options.js";
 import { STAGE_RESIZED } from "../screen.js";
 import { inputPromptGlyph } from "../input.js";
 import { createBattleFx } from "./battle-fx.js";
@@ -374,8 +374,8 @@ export const Battle: any = {
         actorSprs[i]?.classList.toggle("choosing", m === a);
       });
     }
-    const vital = (label: string, now: number, max: number, color: string) =>
-      '<span class="bvital"><span class="blabel">' + label + "</span>" +
+    const vital = (label: string, now: number, max: number, color = "var(--" + label.toLowerCase() + "-bar)") =>
+      '<span class="bvital v-' + label.toLowerCase() + '"><span class="blabel">' + label + "</span>" +
       '<span class="bnum">' + now + "/" + max + "</span>" + bar(now, max, color) + "</span>";
     /** One fighter's line in the strip: name, row, HP, MP, TP and states. */
     function partyLine(a: any, mhp: number, mmp: number, note: string): string {
@@ -383,9 +383,9 @@ export const Battle: any = {
       return (
         "<b>" + esc(a.name) + note + "</b>" +
         '<span class="browrow' + (back ? " back" : "") + '">' + (back ? "Back" : "Front") + "</span>" +
-        vital("HP", a.hp | 0, mhp, heroBarColor(a.hp, mhp, gaugeColors().hp, !!ctx.playerOptions.colorAssist)) +
-        vital("MP", a.mp | 0, mmp, gaugeColors().mp) +
-        (tpActive && proj.system.displayTp ? vital("TP", tpOf(a), MAX_TP, "#d9a941") : "") +
+        vital("HP", a.hp | 0, mhp, heroBarColor(a.hp, mhp, hpBarColor(), !!ctx.playerOptions.colorAssist)) +
+        vital("MP", a.mp | 0, mmp) +
+        (tpActive && proj.system.displayTp ? vital("TP", tpOf(a), MAX_TP) : "") +
         '<span class="bstates">' + stateIconsHtml(a) + "</span>"
       );
     }
@@ -2446,7 +2446,7 @@ export const Battle: any = {
       },
     };
     try {
-      win.style.setProperty("--hp-color", gaugeColors().hp);
+      win.style.setProperty("--hp-color", hpBarColor());
       foeTurns.begin(party);
       enemies.forEach(foeFull); // what they came with is what their bars are measured by
       refreshBars(); // a boss's bar comes first: its states are shown beside it

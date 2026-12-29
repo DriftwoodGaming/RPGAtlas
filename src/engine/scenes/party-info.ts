@@ -13,9 +13,11 @@ import type { ChartAxis } from "../../shared/stat-chart.js";
 import { clamp, rnd } from "../util.js";
 import { ctx } from "../state/engine-context.js";
 import {
-  G, actorClass, actorEffCarrier, actorFormulaFacade, addInv, canActorEquip, canDualWield,
-  dbFor, invCount, learnedSkills, param, skillBlocked, skillMpCost, skillPowerRate,
+  G, activeGear, actorClass, actorEffCarrier, actorFormulaFacade, addInv, canActorEquip,
+  dbFor, dropSealed, invCount, learnedSkills, ownCarrier, param, sealingPiece, skillBlocked, skillMpCost,
+  skillPowerRate, slotRuled, slotsOf, type WornPiece,
 } from "../state/game-state.js";
+import { gearId, setGear, typeOfPiece, withGear, type SlotDef } from "../../shared/equip-slots.js";
 import { useItemStates } from "../state/item-states.js";
 import { endsState, takesStates } from "../../shared/state-rules.js";
 import { statName } from "./trait-text.js";
@@ -53,40 +55,47 @@ export function comparisons(a: any): Comparison[] {
     out.push({ label: "Party average", stats: mean });
     for (const b of G.party) if (b !== a) out.push({ label: b.name, stats: statsOf(b) });
   }
-  out.push({ label: "Without gear", stats: statsOf({ ...a, weaponId: 0, weapon2Id: 0, armorId: 0 }) });
+  out.push({ label: "Without gear", stats: statsOf(withGear({ ...a, equips: {} }, { weaponId: 0, weapon2Id: 0, armorId: 0 })) });
   out.push({ label: "At level " + (a.level + 1), stats: statsOf({ ...a, level: a.level + 1 }) });
   return out;
 }
 
 // ------------------------------------------------------------------- gear
 
-export interface GearSlot {
-  key: "weaponId" | "weapon2Id" | "armorId";
-  kind: "weapon" | "armor";
-  label: string;
+export interface GearSlot extends SlotDef {
   icon: number;
   /** A trait or state keeps this slot from being changed. */
   locked: boolean;
+  /** The worn piece that needs this slot empty (a two-handed sword), if any. */
+  neededBy: WornPiece | null;
 }
-export type GearChange = Partial<Record<GearSlot["key"], number>>;
+/** Slot key to piece id; 0 takes it off. */
+export type GearChange = Record<string, number>;
 
-export function gearSlots(a: any): GearSlot[] {
-  const carrier = actorEffCarrier(a);
-  const locked = (kind: string) =>
-    RA.traitsOf(carrier, "equip", "lock:" + kind).length > 0 ||
-    RA.traitsOf(carrier, "equip", "seal:" + kind).length > 0;
-  const slots: GearSlot[] = [{ key: "weaponId", kind: "weapon", label: "Weapon", icon: 48, locked: locked("weapon") }];
-  if (canDualWield(a))
-    slots.push({ key: "weapon2Id", kind: "weapon", label: "Second weapon", icon: 48, locked: locked("weapon") });
-  slots.push({ key: "armorId", kind: "armor", label: "Armor", icon: 56, locked: locked("armor") });
-  return slots;
+/** The picture for an empty slot: the first piece made for it. */
+function slotIcon(slot: SlotDef): number {
+  const plain = slot.kind === "weapon" ? 48 : 56;
+  if (slot.key === "weaponId" || slot.key === "weapon2Id" || !slot.typeId) return plain;
+  const first = dbFor(slot.kind).find((e: any) => e.icon != null && typeOfPiece(ctx.proj, slot.kind, e) === slot.typeId);
+  return first ? first.icon : plain;
 }
-export function gearIn(a: any, slot: GearSlot): any {
-  return RA.byId(dbFor(slot.kind), a[slot.key]);
+export function gearSlots(a: any): GearSlot[] {
+  const own = ownCarrier(a), all = actorEffCarrier(a), worn = activeGear(a);
+  return slotsOf(a).map((slot) => {
+    const held = slotRuled(all, slot, "lock") || slotRuled(own, slot, "seal");
+    return { ...slot, icon: slotIcon(slot), locked: held, neededBy: held ? null : sealingPiece(worn, slot) };
+  });
+}
+/** Putting `id` in this slot. What needed the slot empty comes off with it. */
+export function changeFor(slot: GearSlot, id: number): GearChange {
+  return id && slot.neededBy ? { [slot.neededBy.slot.key]: 0, [slot.key]: id } : { [slot.key]: id };
+}
+export function gearIn(a: any, slot: SlotDef): any {
+  return RA.byId(dbFor(slot.kind), gearId(a, slot.key));
 }
 /** The hero's stats as they would be with other gear on. */
 export function statsWith(a: any, change: GearChange): Stats {
-  return statsOf({ ...a, ...change });
+  return statsOf(withGear(a, change));
 }
 
 /** How much a piece does for this hero: each stat counts for as much as the
@@ -100,37 +109,57 @@ export function gearWorth(a: any, piece: any): number {
     const weight = s === "mhp" || s === "mmp" ? typical / 5 : s === "luk" ? typical / 4 : natural(s);
     worth += (Number(v) || 0) * weight;
   }
-  return worth;
+  // A piece worn for what it does and not for its numbers still beats nothing.
+  return worth || ((piece && piece.traits) || []).length * 0.01;
 }
 
+/** Is this piece made for this slot? */
+function suitsSlot(slot: SlotDef, piece: any): boolean {
+  return typeOfPiece(ctx.proj, slot.kind, piece) === slot.typeId;
+}
 /** What the bag holds for this slot: pieces the hero can wear, best first, and
- *  how many others do not suit their class. */
+ *  how many others do not suit them. */
 export function gearChoices(a: any, slot: GearSlot): { fits: any[]; others: number } {
-  const owned = dbFor(slot.kind).filter((e: any) => invCount(slot.kind, e.id) > 0);
+  const owned = dbFor(slot.kind).filter((e: any) => invCount(slot.kind, e.id) > 0 && suitsSlot(slot, e));
   const fits = owned.filter((e: any) => canActorEquip(a, slot.kind, e.id));
   const worth = new Map<any, number>(fits.map((e: any) => [e, gearWorth(a, e)]));
   fits.sort((x: any, y: any) => worth.get(y)! - worth.get(x)!);
   return { fits, others: owned.length - fits.length };
 }
 
+const sealsSlots = (piece: any): boolean =>
+  (piece.traits || []).some((t: any) => t && t.type === "equip" && String(t.key).startsWith("seal:"));
+
 export function bestGear(a: any): GearChange {
   const slots = gearSlots(a).filter((s) => !s.locked);
-  const left: Record<string, Record<number, number>> = {
-    weapon: { ...G.inv.weapon }, armor: { ...G.inv.armor },
-  };
-  for (const s of slots) if (a[s.key]) left[s.kind][a[s.key]] = (left[s.kind][a[s.key]] || 0) + 1;
-  const change: GearChange = {};
+  const left: Record<string, Record<number, number>> = { weapon: { ...G.inv.weapon }, armor: { ...G.inv.armor } };
   for (const s of slots) {
-    let best = 0, worth = 0;
-    for (const piece of dbFor(s.kind)) {
-      if (!(left[s.kind][piece.id] > 0) || !canActorEquip(a, s.kind, piece.id)) continue;
-      const w = gearWorth(a, piece);
-      if (w > worth || (w === worth && w > 0 && piece.id === a[s.key])) { best = piece.id; worth = w; }
-    }
-    if (best) left[s.kind][best]--;
-    change[s.key] = best;
+    const id = gearId(a, s.key);
+    if (id) left[s.kind][id] = (left[s.kind][id] || 0) + 1;
   }
-  return change;
+  const pick = (use: (piece: any) => boolean): GearChange => {
+    const bag = { weapon: { ...left.weapon }, armor: { ...left.armor } }, change: GearChange = {};
+    for (const s of slots) {
+      let best = 0, worth = 0;
+      for (const piece of dbFor(s.kind)) {
+        if (!(bag[s.kind][piece.id] > 0) || !suitsSlot(s, piece) || !use(piece) || !canActorEquip(a, s.kind, piece.id)) continue;
+        const w = gearWorth(a, piece);
+        if (w > worth || (w === worth && w > 0 && piece.id === gearId(a, s.key))) { best = piece.id; worth = w; }
+      }
+      if (best) bag[s.kind][best]--;
+      change[s.key] = best;
+    }
+    // Leave off what another piece has no room for.
+    const next = withGear(a, change);
+    for (const loose of slots) if (change[loose.key] && !activeGear(next).some((g) => g.slot.key === loose.key)) change[loose.key] = 0;
+    return change;
+  };
+  // A two-handed weapon has to beat a weapon and a shield together.
+  const total = (change: GearChange): number =>
+    slots.reduce((sum, s) => sum + (change[s.key] ? gearWorth(a, RA.byId(dbFor(s.kind), change[s.key])) : 0), 0);
+  const all = pick(() => true);
+  const spare = pick((piece) => !sealsSlots(piece));
+  return total(spare) > total(all) ? spare : all;
 }
 export function noGear(a: any): GearChange {
   const change: GearChange = {};
@@ -138,17 +167,18 @@ export function noGear(a: any): GearChange {
   return change;
 }
 export function changesGear(a: any, change: GearChange): boolean {
-  return Object.entries(change).some(([key, id]) => (a[key] || 0) !== id);
+  return Object.entries(change).some(([key, id]) => gearId(a, key) !== id);
 }
 /** Swap gear between the hero and the bag. */
 export function wear(a: any, change: GearChange): void {
   const slots = gearSlots(a).filter((s) => !s.locked && change[s.key] != null);
-  for (const s of slots) if (a[s.key]) addInv(s.kind, a[s.key], 1);
+  for (const s of slots) if (gearId(a, s.key)) addInv(s.kind, gearId(a, s.key), 1);
   for (const s of slots) {
-    const id = change[s.key]!;
+    const id = change[s.key];
     if (id) addInv(s.kind, id, -1);
-    a[s.key] = id;
+    setGear(a, s.key, id);
   }
+  for (const loose of dropSealed(a)) addInv(loose.kind, loose.id, 1);
   a.hp = Math.min(a.hp, param(a, "mhp"));
   a.mp = Math.min(a.mp, param(a, "mmp"));
 }

@@ -14,7 +14,13 @@ actors, classes, skills, items, and enemies. Tweak as you go.
 ### Actors
 The individual heroes the player controls. Each actor has a **name**, a **class**, a starting
 **level**, a walking **sprite**, and **starting equipment**. Actors join and leave the party via the
-**Change Party** event command.
+**Change Party** event command. The page has three parts:
+
+- **Looks & story**: the picture, an optional **nickname**, a few words **about this hero** that players read in
+  the Status menu, and the **highest level** they can reach.
+- **Equipment**: what the hero wears at the start, which **slots** they have, and which weapons and armor they can use.
+- **Traits**: strengths and weaknesses that belong to the hero, like the ones classes and enemies have. They
+  **stay when the hero changes class**, and add to what the class gives.
 
 ### Classes
 The template behind an actor: **base stats**, **per-level growth**, **traits** (stat boosts,
@@ -33,10 +39,14 @@ shops). Healing potions, antidotes, and quest keys all live here.
 
 ### Weapons
 Equippable arms with parameters (attack power, etc.), an icon, and a price. Which classes can use
-which weapons is set in **Classes**.
+which weapons is set in **Classes ▸ Equipment**, and for a single hero in **Actors ▸ Equipment**.
+
+Weapons and armor can have **traits** too: a ring that halves Fire damage, or a sword that sometimes poisons. For a
+**two-handed weapon**, add the trait *Equipment ▸ Keeps empty: Shield*.
 
 ### Armors
-Equippable defense — same idea as weapons (defense parameters, icon, price, class permissions).
+Equippable defense — same idea as weapons (defense parameters, icon, price, class permissions). **Equip slot**
+says where it is worn. The slots are your game's own [equipment types](#equipment-types).
 
 ### Enemies
 The monsters you fight. Each enemy has **stats**, **rewards** (EXP and gold), a **weighted action
@@ -113,6 +123,12 @@ The customizable **lists** that populate dropdowns elsewhere: **elements** (fire
 **skill types**, plus the **weapon / armor / equip types**. Edit these to fit your world's flavor
 (e.g. rename "Ice" to "Frost", add a "Holy" element) and they appear throughout the other tabs.
 
+#### Equipment types
+Each equipment type is a **slot** in the game's Equip menu. Add as many as you like: a cape, gloves, a pet collar.
+For each one, choose if it **holds a weapon** or **holds armor**, and how many of it a hero can wear (two rings, for
+example). Every hero can use a new slot right away. To take a slot away from someone, untick it in
+**Actors ▸ Equipment** or **Classes ▸ Equipment**.
+
 ### Multiplayer
 Turn your game **online** here. Tick **Enable Play Together** to let friends join with a room
 code, then set room size, how players communicate (safest options first), preset phrases, and
@@ -125,12 +141,14 @@ Game-wide presentation and rules. This tab is worth a careful look:
 | Setting | Effect |
 |---|---|
 | **Game Title** | Shown to players; used as the export filename |
-| **Screen shape, game width / height** | The game's resolution. Pick a classic or widescreen shape, or type your own size |
+| **Screen shape, game width / height** | The game's resolution. Pick a classic or widescreen shape, or type your own size. New projects start in **Large widescreen (1280 × 720)** |
 | **In a bigger window** | **Fill the window** (never stretched, bars where the shapes differ), **Fill it and show more at the sides** (a wider window shows more of the map instead of bars), **Whole steps** (2×, 3×: every pixel a perfect square), or **Stop at a set size** |
 | **Start in full screen** | Exported games fill the screen from the player's first key press or click |
 | **UI area size** | Keeps message windows and menus inside a smaller area in the middle of the screen |
 | **Message & menu fonts, font size** | Typography for all windows |
-| **Window color & opacity** | The shared color and transparency of Show Text boxes and menus |
+| **Window color & opacity** | The shared color and transparency of Show Text boxes and menus. Players can pick their own in the game's **Options** |
+| **Colors of HP, MP, TP and EXP** | Under *Windows & fonts*: one color for the words and one for the bar. They are used in every window that shows them, with a live sample beside the settings |
+| **Bars** | Under *Windows & fonts*: the picture on the bars (polished glass, crystal, potion, dragon scales, stones, ribbon or plain), or one of your own |
 | **System sounds & music themes** | Remappable cursor/confirm/cancel sounds and default music |
 | **Battle view** | **Side view** (animated party sprites) or classic **front view** |
 | **Battle system** | **Turn-based**, **ATB** (active-time gauges), or **CTB** (turn-order timeline) — see [Battles & States](Battles-and-States#the-three-battle-systems) |

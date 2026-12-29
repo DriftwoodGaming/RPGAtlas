@@ -41,7 +41,7 @@ test.describe("accessibility options", () => {
     await expect(page.locator(".menupanel .mn-track i").first()).toBeVisible({ timeout: 10_000 });
     const fills = await page
       .locator(".menupanel .mn-track i")
-      .evaluateAll((els) => els.map((el) => el.style.background));
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
     expect(fills.join(",")).toContain("rgb(230, 159, 0)"); // #e69f00 HP
     expect(fills.join(",")).toContain("rgb(86, 180, 233)"); // #56b4e9 MP
     // Better and worse in the Equip and Status menus turn blue and orange too.

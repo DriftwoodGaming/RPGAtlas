@@ -17,6 +17,7 @@ import { getCommand } from "./registry.js";
 import { ctx } from "../state/engine-context.js";
 import { G, Quests, invCount, currencyBalance } from "../state/game-state.js";
 import { compareVariable } from "../util.js";
+import { wornIds } from "../../shared/equip-slots.js";
 import { evalMzScript, mzGlobalsFromState } from "../../shared/mz-script.js";
 import type { InterpOrigin } from "../../shared/sim/directives.js";
 
@@ -412,18 +413,13 @@ export class Interp {
         const actor = G.party.find((a: any) => a.actorId === cond.actorId);
         if (!actor) return false;
         if (cond.check === "inParty") return true;
-        if (cond.check === "weapon") {
-          // Both hands count (dual wield, post-1.1) — RM's isEquipped checks
-          // every slot too. "(none)" (id 0) still means BOTH hands are empty:
-          // every actor carries weapon2Id = 0, so a plain OR would have made
-          // "has no weapon" true for the whole party.
-          const want = Number(cond.itemId) || 0;
-          const off = Number(actor.weapon2Id) || 0;
-          return want === 0
-            ? !actor.weaponId && !off
-            : actor.weaponId === want || off === want;
+        if (cond.check === "weapon" || cond.check === "armor") {
+          // Every slot of that kind counts, as RM's isEquipped does, both hands
+          // of a two-weapon fighter included. "(none)" (id 0) means they are
+          // all empty.
+          const worn = wornIds(ctx.proj, actor, cond.check), want = Number(cond.itemId) || 0;
+          return want ? worn.includes(want) : !worn.length;
         }
-        if (cond.check === "armor") return actor.armorId === cond.itemId;
         return true;
       }
       case "online":

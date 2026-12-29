@@ -11,7 +11,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Music, Sfx } from "../../shared/deps.js";
-import { gaugePalette, resolveMotion, resolveTextScale } from "../../shared/a11y.js";
+import { resolveMotion, resolveTextScale } from "../../shared/a11y.js";
+import { setUiColors, uiPalette } from "../../shared/ui-colors.js";
 import { clamp } from "../util.js";
 import { ctx } from "./engine-context.js";
 import {
@@ -82,17 +83,22 @@ export function textScale(): number {
 export function applyTextScale(): void {
   if (ctx.stage) ctx.stage.style.setProperty("--ui-scale", String(textScale()));
 }
-/** Colorblind Assist also recolors "better" and "worse" in the menus. */
+/** Colorblind Assist also recolors HP, MP, and "better" and "worse" in the menus. */
 export function applyColorAssist(): void {
-  if (ctx.stage) ctx.stage.classList.toggle("color-assist", !!ctx.playerOptions.colorAssist);
+  if (!ctx.stage) return;
+  const on = !!ctx.playerOptions.colorAssist;
+  ctx.stage.classList.toggle("color-assist", on);
+  setUiColors(ctx.stage, ctx.proj && ctx.proj.system.uiColors, on);
 }
-/** HP/MP gauge fills honoring the Colorblind Assist option. */
-export function gaugeColors(): { hp: string; mp: string } {
-  return gaugePalette(!!ctx.playerOptions.colorAssist);
+/** The color of a hero's HP bar, for the bars that change it as health runs low. */
+export function hpBarColor(): string {
+  return uiPalette(ctx.proj.system.uiColors, !!ctx.playerOptions.colorAssist).hpBar;
 }
 
 // Dash mode (Options): Hold = held button; Toggle = tap to latch; Always On = always run.
+// A map can forbid running (Map Properties ▸ General).
 export function wantsDash(): boolean {
+  if (ctx.map && ctx.map.noRunning) return false;
   const m = ctx.playerOptions.dashMode || "hold";
   if (m === "always") return true;
   if (m === "toggle") return ctx.dashLatch;

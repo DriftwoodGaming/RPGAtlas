@@ -147,14 +147,14 @@ beds, inns and bells. In online games, only the host's screen shows the sun move
 ## Trees and people look squashed
 
 Trees, props and characters are flat pictures, like cardboard figures. A 3D map looks down on them, so
-near the bottom of the screen they look short and wide, and at the sides they lean. Choose another way to
+near the bottom of the screen they can look short and wide, and at the sides they can lean. Choose how to
 show them:
 
 | Way | What you see |
 |---|---|
-| **Stand in the world** | Like cardboard figures. This is how maps have always looked |
+| **Stand in the world** | Like cardboard figures. Older projects keep this until you change it |
 | **Turn to the camera** | Also called Y-billboarding. Each picture turns around its upright axis to face the camera. Seen from above it still looks squashed near the camera, and it leans in the corners |
-| **Face the screen** | Never squashed, stretched or leaning. What is nearer still looks a little bigger. A good choice for most games |
+| **Face the screen** | Never squashed, stretched or leaning. What is nearer still looks a little bigger. A good choice for most games, and what new projects start with |
 | **Always look the same** | Ignores where the camera is: always the same shape and the same size |
 
 - **For the whole game:** Database ▸ System ▸ Screen. Characters, the player and props each have a choice,

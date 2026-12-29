@@ -14,6 +14,7 @@ import { offerNewBuiltIns } from "../animation-library";
 import { offerNewStates } from "../state-library";
 import { validateProject } from "../../shared/schema";
 import { FALLBACK_FOLDER_NAME } from "../../shared/project-name";
+import { mapSizeFor } from "../../shared/map-size";
 import type { TemplateId } from "../../shared/project-templates";
 // Vite `?raw` keeps the type `string` (no 15k-line inferred JSON type in tsc) and
 // bundles the sample's bytes into this lazy manager chunk. The sample is blob-free.
@@ -35,7 +36,7 @@ export function buildTemplateDocument(templateId: TemplateId, displayName: strin
     // and the sample's quests and switch names dropped so nothing points at maps
     // or a story that aren't here.
     doc = DataDefaults.newProject();
-    const map = DataDefaults.newMap(1, "My First Map", 20, 15);
+    const map = DataDefaults.newMap(1, "My First Map", ...mapSizeFor(doc.system));
     doc.maps = [map];
     doc.system.startMapId = map.id;
     doc.system.startX = Math.floor(map.width / 2);

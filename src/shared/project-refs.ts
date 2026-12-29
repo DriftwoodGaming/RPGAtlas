@@ -7,6 +7,8 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { slotDefs } from "./equip-slots.js";
+
 export type RefKind =
   | "switch" | "var" | "item" | "weapon" | "armor" | "map" | "commonEvent"
   | "troop" | "enemy" | "actor" | "class" | "skill" | "state" | "animation"
@@ -181,7 +183,8 @@ export function collectRefs(p: any): ProjectRef[] {
       case "changeSkill": add("actor", c.actorId, "Change Skill"); add("skill", c.skillId, "Change Skill"); break;
       case "changeEquip":
         add("actor", c.actorId, "Change Equipment");
-        add(c.slot === "armor" ? "armor" : "weapon", c.itemId, "Change Equipment");
+        add(Number(c.slot) ? (slotDefs(p).find((s) => s.typeId === Number(c.slot)) || { kind: "armor" as const }).kind
+          : c.slot === "armor" ? "armor" : "weapon", c.itemId, "Change Equipment");
         break;
       case "changeClass": add("actor", c.actorId, "Change Class"); add("class", c.classId, "Change Class"); break;
       case "changeState": add("actor", c.actorId, "Change State"); add("state", c.stateId, "Change State"); break;
@@ -260,6 +263,7 @@ export function collectRefs(p: any): ProjectRef[] {
     add("weapon", a.weaponId, "Starting equipment");
     add("weapon", a.weapon2Id, "Starting equipment");
     add("armor", a.armorId, "Starting equipment");
+    for (const s of slotDefs(p)) if (a.equips && s.key.startsWith("slot:")) add(s.kind, a.equips[s.key], "Starting equipment");
     traits(a.traits);
   }
   for (const c of arr(p.classes)) {
