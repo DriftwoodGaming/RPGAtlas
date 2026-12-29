@@ -37,6 +37,10 @@ A class has:
 along the way. Add one as a new class, or give its skills and traits to the class you have open. That one keeps
 its name, icon, stats and equipment.
 
+**What they can use.** Untick a weapon or armor type on the **Equipment** page and the class can't use it. The
+ready-made classes start with what you would expect: a Mage has daggers, staves and wands, and no heavy armor.
+**Tick what a ready-made class can use** copies those ticks to a class of yours.
+
 ### Skills
 Actions used in battle (and sometimes the field). A skill has an **icon**, a type
 (**physical / magical / heal**), a **power**, an **MP cost**, and a **scope** (one enemy, all enemies,
@@ -57,6 +61,40 @@ which weapons is set in **Classes ▸ Equipment**, and for a single hero in **Ac
 
 Weapons and armor can have **traits** too: a ring that halves Fire damage, or a sword that sometimes poisons. For a
 **two-handed weapon**, add the trait *Equipment ▸ Keeps empty: Shield*.
+
+New games start with 134 weapons and 139 pieces of armor, from a Wooden Club to the Blade of Legends. **Built-in…**
+on both tabs shows the ready-made ones in a gallery. Search it ("fire", "heal"), or choose *Unleashes a skill*, and
+press **Add to my game**. A piece brings the skills and states it needs.
+
+#### Weapon Unleash
+A weapon can sometimes **use a skill by itself**. Press **+ Add a skill to unleash**, choose the skill, the
+**Chance %** and **When**:
+
+- **In place of an attack**: the skill is used instead of the normal hit.
+- **Right after an attack, as an extra**: the normal hit lands first. Good for a staff that heals.
+- **When an attack defeats an enemy**.
+
+Unleashed skills cost no MP. Their strength comes from the **hero's own stats and from the weapon**: a weapon that
+adds more to the stats makes the same skill stronger. The line under the settings says how much it adds. With
+**Counts the weapon's strength %** at 0, only the hero counts.
+
+#### Armor Unleash
+Armor does the same when its **wearer is hit**: by anything, by a physical attack, by magic, while guarding, after
+dodging, or when they fall. **Only by element** waits for one element. For a robe that turns fire into a bath for the
+whole party, choose *Group Heal* and *Fire*.
+
+Both kinds also have:
+
+| Setting | What it does |
+|---|---|
+| **Aimed at** | As the skill says, everybody on that side, or the wearer |
+| **Skill strength %** | Makes the skill itself weaker or stronger |
+| **Only below HP %** | It waits until the wearer is in trouble |
+| **Times a battle** | 1 is good for a charm that brings its wearer back |
+| **Message in battle** | Your own words. {name} is the hero, {gear} the piece and {skill} the skill |
+
+A healing skill only goes off when it helps somebody, and one unleashed skill never sets off another. The traits
+*Gear unleashes skills this often %* and *Strength of unleashed skills %* make every piece a hero wears better at it.
 
 ### Armors
 Equippable defense — same idea as weapons (defense parameters, icon, price, class permissions). **Equip slot**
@@ -136,6 +174,9 @@ The named **numbers** your events read and write — quest stages, counters, puz
 The customizable **lists** that populate dropdowns elsewhere: **elements** (fire, ice…) and
 **skill types**, plus the **weapon / armor / equip types**. Edit these to fit your world's flavor
 (e.g. rename "Ice" to "Frost", add a "Holy" element) and they appear throughout the other tabs.
+
+#### Item rarities
+Each rarity can have a **colored name**. Items, weapons and armor of that rarity are shown in it in the game's menus.
 
 #### Equipment types
 Each equipment type is a **slot** in the game's Equip menu. Add as many as you like: a cape, gloves, a pet collar.

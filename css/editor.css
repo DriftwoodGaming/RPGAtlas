@@ -499,6 +499,14 @@ button.danger:hover { background: #6a3636; }
   background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px;
 }
 .trait-row .fld { margin: 0; }
+.unleash-list { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 10px; }
+.unleash-row { padding: 10px 12px; background: var(--raise-2); border: 1px solid var(--line-2); border-radius: 8px; }
+.unleash-head { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; }
+.unleash-words { flex: 1; font-weight: 600; color: var(--heading); }
+.fld.long { display: flex; max-width: 720px; }
+.roomy .fld.long > input[type=text] { width: 100%; }
+.anim-card.sel .anim-card-name { color: #fff !important; }
+.unleash-skill { display: flex; gap: 6px; align-items: center; }
 .trait-row select { max-width: 100%; }
 .trait-actions { display: flex; gap: 4px; padding-bottom: 4px; }
 .trait-actions .danger { color: #f2a0a0; }

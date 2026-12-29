@@ -7,6 +7,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { elementName, skillTypeName, stateName } from "../shared/trait-words";
+import { stockLimits } from "./gear-library";
 import { porter } from "./monster-library";
 
 export const MONSTER_SKILLS = "Monsters", OWN_SKILLS = "Your own";
@@ -41,6 +42,8 @@ export function addBuiltInClass(project: any, theirs: any, stock: any, into?: an
   const traits = JSON.parse(JSON.stringify(theirs.traits)).flatMap(bring.trait);
   if (into) return Object.assign(into, { learnings, traits });
   const c = { ...JSON.parse(JSON.stringify(theirs)), id: list.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1, learnings, traits };
+  const cannotWear = stockLimits(project, stock, theirs);
+  if (Object.keys(cannotWear).length) c.cannotWear = cannotWear; else delete c.cannotWear;
   list.push(c);
   return c;
 }

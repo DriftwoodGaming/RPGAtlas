@@ -11,7 +11,12 @@ import { RA } from "./deps.js";
 import { isGoodState } from "./state-rules.js";
 import { elementName, traitWords } from "./trait-words.js";
 
-export interface TraitSource { from: string; traits: any[] }
+export interface TraitSource {
+  from: string;
+  traits: any[];
+  /** What a piece of gear unleashes, already in words. */
+  unleash?: string[];
+}
 /** 1 helps the hero, -1 hurts them, 0 is neither. */
 export type Mood = -1 | 0 | 1;
 export interface TraitRow { words: string; from: string[]; mood: Mood }
@@ -21,7 +26,7 @@ export interface TraitSummary { elements: ElementRow[]; groups: TraitGroup[] }
 
 /** Specials that are multiplied (100 = no change). The others are added up. */
 const RATES = new Set(["mpCost", "guardDamage", "damageTaken", "physDamage", "magicDamage", "floorDamage",
-  "guardEffect", "recovery", "itemEffect", "tpCharge", "expRate", "targetRate"]);
+  "guardEffect", "recovery", "itemEffect", "tpCharge", "expRate", "targetRate", "unleashChance", "unleashPower"]);
 /** Rates where less is better, and specials that are neither good nor bad. */
 const LESS_IS_BETTER = new Set(["mpCost", "guardDamage", "damageTaken", "physDamage", "magicDamage", "floorDamage"]);
 const NEITHER = new Set(["targetRate", "autoBattle", "attackSkill"]);
@@ -109,5 +114,7 @@ export function traitSummary(proj: any, sources: TraitSource[]): TraitSummary {
     }
     return { title, rows };
   }).filter((g) => g.rows.length);
+  const unleash = sources.flatMap((s) => (s.unleash || []).map((words): TraitRow => ({ words, from: [s.from], mood: 1 })));
+  if (unleash.length) groups.push({ title: "Unleash", rows: unleash });
   return { elements, groups };
 }

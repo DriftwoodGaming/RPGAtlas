@@ -9,7 +9,8 @@
 
 import { RA, editorState as S } from "../editor-state";
 import { countOfType, kindOfType, MAX_PER_TYPE } from "../../shared/equip-slots";
-import { h, field, sel } from "../dom";
+import { rarityTint } from "../../shared/rarity";
+import { h, field, sel, tick } from "../dom";
 import { touch } from "../persistence";
 import { openEventSearcher } from "../tools/event-searcher";
 
@@ -61,6 +62,17 @@ function slotSettings(entry: any) {
     sel(count, "v", counts, () => { if (count.v > 1) entry.count = count.v; else delete entry.count; }));
 }
 
+/** The color of the names of such items, or none. */
+function rarityLook(entry: any) {
+  const color = h("input", { type: "color", title: "The color of these items' names in the game", "aria-label": "Color of " + entry.name,
+    oninput(ev: any) { entry.color = ev.target.value; on.checked = true; touch(); } });
+  const on = h("input", { type: "checkbox", onchange() { entry.color = on.checked ? color.value : ""; touch(); } });
+  const tint = rarityTint(S.proj, entry);
+  color.value = tint || "#ffffff";
+  on.checked = !!tint;
+  return h("div", { class: "types-row types-more" }, tick("Colored name", on), color);
+}
+
 export function typesTab() {
   const t = S.proj.system.types;
   const box = h("div", { class: "dbform single" });
@@ -69,7 +81,7 @@ export function typesTab() {
     "Skill types label the three combat classes — only Physical, Magical and Heal affect the damage formula. " +
     "Weapon and armor types decide who can use what (Actors and Classes ▸ Equipment). " +
     "Equipment types are the slots of the Equip menu: add one and every hero can wear something there. " +
-    "Currency types, enemy categories and item rarities are planning labels for your game's money, monster families and loot tiers. " +
+    "Currency types and enemy categories are planning labels for your game's money and monster families. Item rarities color the names of your loot. " +
     "Renaming or reordering is always safe."));
   const cols = h("div", { class: "types-cols" });
   cols.appendChild(typeColumn(t.elements, "Elements",
@@ -89,7 +101,7 @@ export function typesTab() {
   cols.appendChild(typeColumn(t.enemyCategories, "Enemy Categories",
     () => ({ id: RA.nextId(t.enemyCategories), name: "New Category" })));
   cols.appendChild(typeColumn(t.itemRarities, "Item Rarities",
-    () => ({ id: RA.nextId(t.itemRarities), name: "New Rarity" })));
+    () => ({ id: RA.nextId(t.itemRarities), name: "New Rarity" }), undefined, rarityLook));
   box.appendChild(cols);
   return box;
 }

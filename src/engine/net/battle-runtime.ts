@@ -77,6 +77,7 @@ import { stateLine, takesStates, wildTarget } from "../../shared/state-rules.js"
 import { useItemStates, type ItemStates } from "../state/item-states.js";
 import { createBattleStates } from "../scenes/battle-states.js";
 import { createEnemyTurns } from "../scenes/enemy-turn.js";
+import { createUnleashes } from "../scenes/unleash.js";
 import { ServerInterp } from "./server-interp.js";
 import {
   rowOf,
@@ -340,10 +341,21 @@ export function createHeadlessBattle(
       const base = Number(en.d.stats[stat]) || 0, r = effRate(en, "param", stat, 1);
       return r === 1 ? base : Math.max(0, Math.floor(base * r));
     }
+    // Gear that uses a skill by itself (scenes/unleash.ts). Made before the stats, which ask it.
+    const unleashes = createUnleashes({
+      proj, rndf, enemies,
+      get states() { return states; },
+      heroes: () => livingP(),
+      fallen: () => party.filter((m: any) => m.hp <= 0 && !m.coopGone),
+      carrier: (b) => effCarrier(b),
+      stat: (b, key) => bStat(b, key),
+      obey: (order) => obey(order),
+      say: async (text) => log(text),
+    });
     function bStat(b: any, stat: string): number {
       const base = b && b.d ? enemyStat(b, stat) : param(b, stat);
       const buff = b && b.buffs && b.buffs[stat];
-      return buff ? Math.max(0, Math.floor(base * buffRate(buff.level))) : base;
+      return (buff ? Math.max(0, Math.floor(base * buffRate(buff.level))) : base) + unleashes.bonus(b, stat);
     }
     const lukOf = (b: any) => (b ? bStat(b, "luk") : 0);
     function clampVitalsB(b: any): void {
@@ -383,6 +395,8 @@ export function createHeadlessBattle(
           if (buff) f[k] = Math.max(0, Math.floor(f[k] * buffRate(buff.level)));
         }
       }
+      f.atk += unleashes.bonus(b, "atk");
+      f.mat += unleashes.bonus(b, "mat");
       return f;
     }
     function formulaBase(skill: any, attacker: any, target: any): number | null {
@@ -552,6 +566,7 @@ export function createHeadlessBattle(
     const foeTurns = createEnemyTurns({
       proj, rnd, rndf, enemies, tpActive, states, variance, formulaBase, formulaCrit, substitute: substituteFor, physToHit, magicEvaded,
       hitElements, afterHpDamage, heldOrder,
+      struck: unleashes.struck,
       foes: livingE,
       heroes: livingP,
       turn: () => turnNumber,
@@ -917,6 +932,9 @@ export function createHeadlessBattle(
           escapePending = true;
           return;
         }
+        if (c.type === "attack" && !c.plain) // the weapon may have other ideas
+          return unleashes.attack(a, c.target, () => obey({ ...c, plain: true }));
+        const standing = () => a.hp > 0 || !!c.unleashed;
         if (
           c.type === "attack" ||
           (c.type === "skill" && c.skill.scope === "enemy") ||
@@ -947,7 +965,7 @@ export function createHeadlessBattle(
           if (c.type === "attack")
             hits += Math.max(0, Math.floor(effSum(a, "special", "attackTimes") / 100));
           for (let t of targets) {
-            if (a.hp <= 0) break; // a counterattack or thorns got them
+            if (!standing()) break; // a counterattack or thorns got them
             const sub = substituteFor(t, livingE());
             if (sub) {
               log(foeName(sub) + " covers " + foeName(t) + "!");
@@ -955,7 +973,7 @@ export function createHeadlessBattle(
             }
             if (!skill || skill.type === "phys") {
               const cnt = effSum(t, "special", "counterAttack");
-              if (cnt > 0 && rndf() < cnt / 100) {
+              if (cnt > 0 && a.hp > 0 && rndf() < cnt / 100) {
                 log(foeName(t) + " counters " + a.name + "'s attack!");
                 let cdmg = variance(bStat(t, "atk") * 2 - bStat(a, "def") * 1.2);
                 cdmg = scaleDamage(cdmg, actorIncomingRate(a, "physical", isGuardingB(a), "phys"));
@@ -967,7 +985,7 @@ export function createHeadlessBattle(
               }
             } else if (skill.type !== "heal") {
               const mrf = effSum(t, "special", "magicReflect");
-              if (mrf > 0 && rndf() < mrf / 100) {
+              if (mrf > 0 && a.hp > 0 && rndf() < mrf / 100) {
                 log(foeName(t) + " reflects " + skill.name + "!");
                 const rBase = formulaBase(skill, a, a);
                 const rdmg =
@@ -993,7 +1011,7 @@ export function createHeadlessBattle(
             }
             let landed = false;
             let left = hits;
-            while (left > 0 && foeStanding(t) && a.hp > 0) {
+            while (left > 0 && foeStanding(t) && standing()) {
               left--;
               if ((!skill || skill.type === "phys") && physToHit(a, t) !== "hit") {
                 log(
@@ -1047,6 +1065,7 @@ export function createHeadlessBattle(
                 if (!skill || skill.type === "phys")
                   dmg = applyRowScale(dmg, rowDealtScale(rowOf(a)));
               }
+              if (unleashes.power(a) !== 1) dmg = scaleDamage(dmg, unleashes.power(a));
               const dtype = skill && skill.dmgType;
               if (dtype === "mp" || dtype === "mpDrain") {
                 const dealt = Math.min(enemyMp(t), dmg);
@@ -1077,7 +1096,7 @@ export function createHeadlessBattle(
               if (skill) await applySkillExtras(skill, t, a);
             }
             // Strikes left over once the enemy is down go to the next one.
-            const next = !everyone && left > 0 && a.hp > 0 && foeToHit(enemies, t);
+            const next = !everyone && left > 0 && standing() && foeToHit(enemies, t);
             if (next && next !== t) {
               hits = left;
               targets.push(next);
@@ -1133,6 +1152,7 @@ export function createHeadlessBattle(
               const rec = effRate(t, "special", "recovery", 1);
               if (rec !== 1) amount = Math.max(0, Math.floor(amount * rec));
             }
+            amount = Math.floor(amount * unleashes.power(a));
             if (c.skill.dmgType === "mp" && !wasFallen) {
               t.mp = clamp(t.mp + amount, 0, bStat(t, "mmp"));
               log(

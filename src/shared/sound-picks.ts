@@ -20,11 +20,11 @@ const ELEMENTS: [string, RegExp][] = [
   ["poison", /poison|venom|spore|toxic|acid/],
 ];
 const WEAPONS: [string, RegExp][] = [
-  ["arrow", /arrow|\bbow|shot|volley/],
+  ["arrow", /arrow|\bbow|shot|volley|boomerang|pistol/],
   ["claw", /claw|bite|fang|scratch|maul/],
-  ["stab", /stab|sting|spear|lance|pierc|thrust|dagger|knife|rapier/],
-  ["slash", /slash|sword|blade|edge|cut|cleave|katana|sabre|saber|axe|scythe/],
-  ["blunt", /crush|hammer|mace|club|staff|\brod\b|bash|smash|strike|slam|punch|fist|kick/],
+  ["stab", /stab|sting|spear|lance|pierc|thrust|dagger|knife|rapier|trident|halberd/],
+  ["slash", /slash|sword|blade|edge|cut|cleave|katana|sabre|saber|axe|scythe|scimitar|cleaver/],
+  ["blunt", /crush|hammer|mace|club|staff|\brod\b|\bwand|cudgel|flail|knuckle|bash|smash|strike|slam|punch|fist|kick/],
 ];
 const match = (table: [string, RegExp][], text: string): string | null => {
   for (const [sound, words] of table) if (words.test(text)) return sound;
@@ -40,10 +40,13 @@ export function skillSound(skill: any, critical?: boolean): string {
   return match(ELEMENTS, String(skill.element || "").toLowerCase()) || match(ELEMENTS, name) || (skill.stateId === 1 ? "poison" : "magic");
 }
 
-/** The sound of a plain attack: bows twang, hammers thud. */
-export function weaponSound(weapon: any, critical?: boolean): string {
+/** The sound of a plain attack: bows twang, hammers thud. A weapon whose name says
+ *  nothing ("Harvest Moon") sounds like others of its type, if the project is given. */
+export function weaponSound(weapon: any, critical?: boolean, project?: any): string {
   if (critical) return "crit";
-  return match(WEAPONS, String((weapon && weapon.name) || "").toLowerCase()) || "hit";
+  const types = (project && project.system && project.system.types && project.system.types.weaponTypes) || [];
+  const type = weapon && types.find((t: any) => t && t.id === weapon.wtypeId);
+  return match(WEAPONS, String((weapon && weapon.name) || "").toLowerCase()) || match(WEAPONS, String((type && type.name) || "").toLowerCase()) || "hit";
 }
 
 /** What the weather sounds like: rain patters, a storm thunders, snow brings wind. */
@@ -75,6 +78,6 @@ export function soundsUsedBy(project: any): string[] {
   const start = ((project && project.maps) || []).find((m: any) => m && m.id === sys.startMapId);
   if (start) { add(start.music); for (const l of start.ambience || []) add(l && l.key); }
   for (const s of (project && project.skills) || []) if (s && !s.animationId) { found.add(skillSound(s)); if (s.type !== "phys") found.add("magic"); }
-  for (const w of (project && project.weapons) || []) if (w && !w.animationId) found.add(weaponSound(w));
+  for (const w of (project && project.weapons) || []) if (w && !w.animationId) found.add(weaponSound(w, false, project));
   return [...found];
 }

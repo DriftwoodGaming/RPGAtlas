@@ -24,7 +24,7 @@ describe("the names of the icons", () => {
   });
   it("gives every icon a heading and a name of its own", () => {
     const groups = iconGroups(RA, ids);
-    expect(groups.map((g) => g.label)).toEqual(["Your icons", "Classics", ...ICON_GROUPS.map((g: any) => g[0]), "States"]);
+    expect(groups.map((g) => g.label)).toEqual(["Your icons", "Classics", ...new Set(ICON_GROUPS.map((g: any) => g[0])), "States"]);
     expect(groups.flatMap((g) => g.icons).length).toBe(ids.length);
     const classics = groups[1].icons.map((i) => i.name);
     expect(classics.length).toBe(128);

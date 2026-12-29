@@ -48,10 +48,12 @@ import { createBattleFx } from "./battle-fx.js";
 import { battleCrossing } from "./battle-cut.js";
 import { createBattleStates } from "./battle-states.js";
 import { createEnemyTurns } from "./enemy-turn.js";
+import { createUnleashes } from "./unleash.js";
 import { heroBefore, victoryScreen, type VictoryReport } from "./victory.js";
 import { tally } from "./victory-sums.js";
 import { stateText } from "./trait-text.js";
 import { STATE_LOOKS, stateLine, wildTarget } from "../../shared/state-rules.js";
+import { rarityColor } from "../../shared/rarity.js";
 import { skillSound, weaponSound } from "../../shared/sound-picks.js";
 import { animHitMs, playAnimation } from "../../shared/anim-player.js";
 import { EFFECTS, effectForSkill, effectForWeapon, flies, hitMs, isMelee, warmPictures } from "../../shared/battle-effects.js";
@@ -578,10 +580,26 @@ export const Battle: any = {
     }
     /** A battler's stat with its buff level applied (native: no buffs ⇒ the
      *  exact base value — floor(int × 1)). */
+    // Gear that uses a skill by itself (./unleash.ts). Made before the stats, which ask it.
+    const unleashes = createUnleashes({
+      proj, rndf, enemies,
+      get states() { return states; },
+      heroes: () => livingP(),
+      fallen: () => party.filter((m: any) => m.hp <= 0 && !m.coopGone),
+      carrier: (b) => effCarrier(b),
+      stat: (b, key) => bStat(b, key),
+      obey: (order) => obey(order),
+      say: (text, ms) => say(text, ms),
+      flare(hero, piece) {
+        const at = actorElement(hero);
+        burst(at, "status", { color: rarityColor(proj, piece) || "#ffe08a", count: 18, radius: 44 });
+        floatText(at, "UNLEASH!", "unleash");
+      },
+    });
     function bStat(b: any, stat: string): number {
       const base = b && b.d ? enemyStat(b, stat) : param(b, stat);
       const buff = b && b.buffs && b.buffs[stat];
-      return buff ? Math.max(0, Math.floor(base * buffRate(buff.level))) : base;
+      return (buff ? Math.max(0, Math.floor(base * buffRate(buff.level))) : base) + unleashes.bonus(b, stat);
     }
     /** A battler's Luck (post-1.1), buff-aware via bStat: enemy record stat
      *  or actor param — both read 0 when the project never set Luck, so
@@ -631,6 +649,8 @@ export const Battle: any = {
           if (buff) f[k] = Math.max(0, Math.floor(f[k] * buffRate(buff.level)));
         }
       }
+      f.atk += unleashes.bonus(b, "atk");
+      f.mat += unleashes.bonus(b, "mat");
       return f;
     }
     /** The skill's formula evaluated for attacker/target, or null → the
@@ -1219,8 +1239,8 @@ export const Battle: any = {
       const from = battlerElement(by), to = battlerElement(on);
       const weapon = by.d ? null : RA.byId(proj.weapons || [], by.weaponId);
       // A skill whose name says nothing about the blow is struck with the weapon.
-      let key = skill ? effectForSkill(skill) : effectForWeapon(weapon);
-      if (skill && key === "blunt" && weapon && skillSound(skill) === "hit") key = effectForWeapon(weapon);
+      let key = skill ? effectForSkill(skill) : effectForWeapon(weapon, G.proj);
+      if (skill && key === "blunt" && weapon && skillSound(skill) === "hit") key = effectForWeapon(weapon, G.proj);
       if (!skill && by.d) key = ENEMY_BLOWS[by.d.sprite] || key;
       const color = skill && skill.color;
       if (key === "arrow") {
@@ -1233,7 +1253,7 @@ export const Battle: any = {
         await pause(210);
         swingWeapon(by, key);
       }
-      Sfx.play(skill ? skillSound(skill, critical) : weaponSound(weapon, critical));
+      Sfx.play(skill ? skillSound(skill, critical) : weaponSound(weapon, critical, G.proj));
       fx.effect(key, to, { color, to: from });
       const element = skill && skill.element && effectForSkill({ type: "magic", element: skill.element });
       if (element && element !== "magic") fx.effect(element, to, { scale: 0.85, delay: hitMs(key) * 0.6 });
@@ -1281,6 +1301,7 @@ export const Battle: any = {
     const foeTurns = createEnemyTurns({
       proj, rnd, rndf, enemies, tpActive, states, variance, formulaBase, formulaCrit, substitute: substituteFor, physToHit, magicEvaded,
       hitElements, afterHpDamage, heldOrder,
+      struck: unleashes.struck,
       foes: livingE,
       heroes: livingP,
       turn: () => turnNumber,
@@ -1752,6 +1773,10 @@ export const Battle: any = {
               escapePending = true;
               return;
             }
+            if (c.type === "attack" && !c.plain) // the weapon may have other ideas
+              return unleashes.attack(a, c.target, () => obey({ ...c, plain: true }));
+            // Armor can strike back with its wearer's last breath.
+            const standing = () => a.hp > 0 || !!c.unleashed;
             if (
               c.type === "attack" ||
               (c.type === "skill" && c.skill.scope === "enemy") ||
@@ -1798,7 +1823,7 @@ export const Battle: any = {
               let blows = 0, total = 0; // a combo is counted as it goes
               for (let t of targets) {
                 if (everyone) blows = total = 0;
-                if (a.hp <= 0) break; // a counterattack or thorns got them
+                if (!standing()) break; // a counterattack or thorns got them
                 // M3·C substitute: a healthy enemy with the trait shields a
                 // dying one (deterministic; native troops carry no flag).
                 const sub = substituteFor(t, livingE());
@@ -1811,7 +1836,7 @@ export const Battle: any = {
                 // preempts the whole hit — both rolls gated on the trait.
                 if (!skill || skill.type === "phys") {
                   const cnt = effSum(t, "special", "counterAttack");
-                  if (cnt > 0 && rndf() < cnt / 100) {
+                  if (cnt > 0 && a.hp > 0 && rndf() < cnt / 100) {
                     await say(foeName(t) + " counters " + a.name + "'s attack!", 600);
                     let cdmg = variance(bStat(t, "atk") * 2 - bStat(a, "def") * 1.2);
                     cdmg = scaleDamage(cdmg, actorIncomingRate(a, "physical", isGuardingB(a), "phys"));
@@ -1823,7 +1848,7 @@ export const Battle: any = {
                   }
                 } else if (skill.type !== "heal") {
                   const mrf = effSum(t, "special", "magicReflect");
-                  if (mrf > 0 && rndf() < mrf / 100) {
+                  if (mrf > 0 && a.hp > 0 && rndf() < mrf / 100) {
                     await say(foeName(t) + " reflects " + skill.name + "!", 600);
                     const rBase = formulaBase(skill, a, a);
                     const rdmg =
@@ -1849,7 +1874,7 @@ export const Battle: any = {
                 }
                 let landed = false;
                 let left = hits;
-                while (left > 0 && foeStanding(t) && a.hp > 0) {
+                while (left > 0 && foeStanding(t) && standing()) {
                   left--;
                   // M3·A: physical actions can miss/evade when hit/evade
                   // traits exist (Atlas-native: no traits → no roll → always
@@ -1929,6 +1954,7 @@ export const Battle: any = {
                     if (!skill || skill.type === "phys")
                       dmg = applyRowScale(dmg, rowDealtScale(rowOf(a)));
                   }
+                  if (unleashes.power(a) !== 1) dmg = scaleDamage(dmg, unleashes.power(a));
                   if (!anim && !struck.delete(t)) {
                     if (spell) await showSpell(a, [t], skill, true);
                     else await showBlow(a, t, skill, !!critical);
@@ -1999,7 +2025,7 @@ export const Battle: any = {
                   if (skill) await applySkillExtras(skill, t, a);
                 }
                 // Strikes left over once the enemy is down go to the next one.
-                const next = !everyone && left > 0 && a.hp > 0 && foeToHit(enemies, t);
+                const next = !everyone && left > 0 && standing() && foeToHit(enemies, t);
                 if (next && next !== t) {
                   hits = left;
                   targets.push(next);
@@ -2071,6 +2097,7 @@ export const Battle: any = {
                   const rec = effRate(t, "special", "recovery", 1);
                   if (rec !== 1) amount = Math.max(0, Math.floor(amount * rec));
                 }
+                amount = Math.floor(amount * unleashes.power(a));
                 if (c.skill.dmgType === "mp" && !wasFallen) {
                   // MP recover (MZ type 4): restores MP instead of HP.
                   t.mp = clamp(t.mp + amount, 0, bStat(t, "mmp"));

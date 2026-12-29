@@ -177,7 +177,11 @@ export function traitsEditor(e: any, emptyNote: string, more: TraitsOptions = {}
             t.value = db[0] ? db[0].id : 0;
           }
           redrawTraits();
-        } else redrawTraits(); // value label/control can change with the key
+        } else {
+          // 5% of the usual chance would be an odd start for these.
+          if (/^unleash/.test(t.key)) t.value = 150;
+          redrawTraits();
+        } // value label/control can change with the key
       });
       let valueControl;
       const key = String(t.key || "");

@@ -117,7 +117,8 @@ export interface SystemTypes {
    *  RA.migrateProject backfills the defaults at every load boundary. */
   currencyTypes?: IdType[];
   enemyCategories?: IdType[];
-  itemRarities?: IdType[];
+  /** `color` tints the names of such items; "" = none, absent = the usual one (shared/rarity.ts). */
+  itemRarities?: (IdType & { color?: string })[];
 }
 
 /** Per-action binding arrays (KeyboardEvent.code / PAD_BUTTONS names). */
@@ -625,9 +626,33 @@ export interface Item {
   learn?: number[];
   /** MZ effect 41 (escape, M3·C) — using it in battle flees the fight. */
   escapeBattle?: boolean;
-  /** Item rarity tag (system.types.itemRarities id). Organisational only —
-   *  nothing in the engine reads it. Absent/0 = no rarity. */
+  /** Item rarity tag (system.types.itemRarities id). It colors the
+   *  name in menus (shared/rarity.ts). Absent/0 = no rarity. */
   rarityId?: number;
+}
+
+/** Gear that uses a skill by itself now and then (src/shared/unleash.ts). */
+export interface Unleash {
+  skillId: number;
+  /** 0-100. */
+  chance: number;
+  /** Weapons: "" in place of an attack, "after" one, or on a "defeat". Armor: "" when hit
+   *  by anything, "phys", "magic", "guard" (hit while guarding), "dodge" or "fall". */
+  when?: string;
+  /** Armor: only for a hit of this element. */
+  element?: string;
+  /** "" as the skill says, "self" (the wearer) or "all" (everybody on that side). */
+  aim?: string;
+  /** How much of the gear's own strength counts, in percent. Absent = 100. */
+  gear?: number;
+  /** Damage and healing in percent. Absent = 100. */
+  power?: number;
+  /** Only while the wearer has this much HP or less, in percent. 0 = always. */
+  lowHp?: number;
+  /** At most this often in one battle. 0 = no limit. */
+  times?: number;
+  /** Said instead of the usual line. {name}, {gear} and {skill} are filled in. */
+  say?: string;
 }
 
 export interface Weapon {
@@ -641,9 +666,13 @@ export interface Weapon {
   params?: Params;
   /** What wearing it does besides its stats. */
   traits?: Trait[];
+  /** Skills it unleashes in battle. */
+  unleash?: Unleash[];
+  /** A sentence about it, for the shop and the menus. */
+  desc?: string;
   /** Battle animation played on normal attacks (Phase 5). Absent = legacy FX. */
   animationId?: number;
-  /** Item rarity tag (system.types.itemRarities id). Organisational only. */
+  /** Item rarity tag (system.types.itemRarities id). It colors the name in menus. */
   rarityId?: number;
 }
 
@@ -657,7 +686,11 @@ export interface Armor {
   params?: Params;
   /** What wearing it does besides its stats. */
   traits?: Trait[];
-  /** Item rarity tag (system.types.itemRarities id). Organisational only. */
+  /** Skills it unleashes in battle. */
+  unleash?: Unleash[];
+  /** A sentence about it, for the shop and the menus. */
+  desc?: string;
+  /** Item rarity tag (system.types.itemRarities id). It colors the name in menus. */
   rarityId?: number;
 }
 

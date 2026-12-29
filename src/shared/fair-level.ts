@@ -46,6 +46,9 @@ export function costOfFight(proj: any, enemies: any[], level: number): number {
   });
   if (!heroes.length || !enemies.length) return Infinity;
   const spell = 14 + level * 1.4; // what an ordinary spell adds
+  // The elements of the spells they know by now: a party with nothing but Fireball has a hard time with fire imps.
+  const known = new Set<string>((proj.actors || []).slice(0, PARTY).flatMap((a: any) => (((proj.classes || []).find((x: any) => x.id === a.classId) || {}).learnings || [])
+    .filter((l: any) => num(l.level) <= level).map((l: any) => skillOf(proj, l.skillId)).filter((s: any) => s && s.type === "magic" && s.element).map((s: any) => s.element)));
   // What each enemy does to the party in a round, and once as it falls.
   const hits = enemies.map((f) => {
     const from = { level, hp: 1, mp: 0, ...(f.stats || {}) };
@@ -66,9 +69,10 @@ export function costOfFight(proj: any, enemies: any[], level: number): number {
   enemies.forEach((e, i) => {
     // The heroes beat them one at a time, and those still standing hit back.
     const st = e.stats || {}, shut = 1 - Math.min(60, sum(e, "evadeChance")) / 100;
+    const magic = known.size ? Math.max(...[...known].map((el) => ((e.traits || []).some((t: any) => t.key === "absorb:" + el) ? 0 : rate(e, "element", el)))) : 1;
     const dealt = heroes.reduce((s: number, h: any) => s + Math.max(1,
       (h.atk * 2 - num(st.def) * 1.2) * rate(e, "special", "physDamage") * rate(e, "element", "physical") * shut,
-      ((spell + h.mat * 2 - num(st.mdf) * 1.5) * rate(e, "special", "magicDamage")) * 0.8), 0) * rate(e, "special", "damageTaken");
+      ((spell + h.mat * 2 - num(st.mdf) * 1.5) * rate(e, "special", "magicDamage")) * 0.8 * Math.min(1, magic)), 0) * rate(e, "special", "damageTaken");
     // Nobody is beaten in less than half a round: orders are given to one enemy at a time.
     const took = Math.max(0.5, (num(st.mhp) * (1 + sum(e, "riseAgain") / 100) * (1 + sum(e, "splitChance") / 100)) / Math.max(1, dealt) + (sum(e, "hpRegen") ? 0.3 : 0));
     for (let k = i; k < enemies.length; k++) lost += hits[k].round * took;

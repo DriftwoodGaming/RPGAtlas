@@ -5,6 +5,23 @@
 export const PATCH_NOTES = [
   {
     date: "December 29, 2026",
+    title: "Weapon Unleash and Armor Unleash, 257 new weapons and armors, and clubs",
+    summary:
+      "Weapons and armor can now use skills by themselves, new games start with a big armory, and each class uses the gear you would expect.",
+    items: [
+      "Weapon Unleash (Database, Weapons): a chance to use a skill in place of an attack, right after it, or when an enemy falls. The hero's stats count and so does the weapon, so a better weapon makes the same skill stronger.",
+      "Armor Unleash (Database, Armors): a chance to use a skill when the wearer is hit, by anything or only by one element, while guarding, after dodging, or when they fall. The Flamebath Robe heals the whole party when fire hits its wearer.",
+      "Each unleashed skill has its own chance, strength, target, HP limit, number of times a battle and battle message.",
+      "126 new weapons and 131 new pieces of armor, 95 of them with a skill to unleash. The Built-in… button on both tabs shows them in a gallery and adds them to an older game.",
+      "New weapon type: Club, with 17 weapons from the Wooden Club to the Hammer of Judgement. 57 new icons.",
+      "The ready-made classes no longer use everything. A Mage uses daggers, staves and wands and no heavy armor, a Cleric uses staves, wands, claws and clubs. Classes, Equipment has a new list that ticks what a ready-made class can use.",
+      "Names of rare gear are colored in the game's menus. Choose the colors in Types, Item Rarities.",
+      "New traits: Gear unleashes skills this often % and Strength of unleashed skills %. Weapons and armor also have a Description.",
+      "Changed: a physical skill with an element, such as Flame Slash, now really meets the enemy's weakness or resistance to it.",
+    ],
+  },
+  {
+    date: "December 29, 2026",
     title: "Skills from level 1 to 99, 752 new icons, and treasure with its picture",
     summary:
       "All eight classes are rebuilt with 132 new skills and traits that arrive at a level, and chests show the icon of what you find.",

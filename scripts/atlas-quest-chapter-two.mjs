@@ -287,6 +287,7 @@ export function chapterTwo(kit) {
     m.scatter(["starfish", "conch", "rock_sand", "seaweed", "driftwood"], 5, 3, 36, 27, 0.07, ["beach"]);
     return m.map;
   }
+  const gearNamed = (list, name) => project[list].find((x) => x.name === name).id;
   const goods = (items, weapons, armors) => [...items.map((id) => ({ kind: "item", id })), ...weapons.map((id) => ({ kind: "weapon", id })), ...armors.map((id) => ({ kind: "armor", id }))];
   function mend() {
     const B = "Marnie", take = (id, val) => ({ t: "item", kind: "item", id, op: "sub", val });
@@ -425,7 +426,7 @@ export function chapterTwo(kit) {
     m.put("cottage-beach", 13, 5).event("Hut door", 14, 7, page("", [tell("A sign: \"GONE SWIMMING. COCONUTS ON SHELF.\""), { t: "heal", full: true }, tell("You help yourself to one.", "HP and MP are full again!")], DOOR));
     m.road("sand", [[14, 8], [14, 9]], 1);
     m.put("scene-beach", 20, 15).put("campfire", 17, 15).prop("hammock", 10, 9).prop("surfboard", 11, 15).prop("market_stall", 18, 9).prop("crate_bottles", 20, 10).prop("beach_towel", 13, 16).prop("sandcastle", 9, 16).prop("tree_hollow", 23, 7);
-    m.event("Merchant", 18, 10, page("merchant", [say("Poppy", "Before you ask: I have a cousin with a boat."), say("Poppy", "Best goods for the best sailors!"), { t: "shop", goods: goods([2, 7, 6, 8], [9, 10, 8, 11], [9, 10, 7, 8]) }]));
+    m.event("Merchant", 18, 10, page("merchant", [say("Poppy", "Before you ask: I have a cousin with a boat."), say("Poppy", "Best goods for the best sailors!"), { t: "shop", goods: goods([2, 7, 6, 8], [9, 10, 8, 11, gearNamed("weapons", "Firestarter Wand")], [9, 10, 7, 8, gearNamed("armors", "Flamebath Robe")]) }]));
     m.event("Castaway", 11, 11, page("adventurer", [say("Barnaby", "Don't rescue me! I've only just got comfortable."), say("Barnaby", "North of here it snows. South of here it smokes.", "Those are stories for another day."), say("Barnaby", "But the reef ring to the south-east? \\c[2]Old Inky\\c[0]", "sits on a treasure there. Be strong, bring potions,", "and bring somebody who likes thunder.")]));
     m.event("Diver", 21, 14, page("dancer", [say("Lani", "The reef serpents used to be shy.", "Go round them if you can!")]));
     chest(m, 25, 9, give(4)); chest(m, 24, 16, gold(300));
@@ -441,13 +442,14 @@ export function chapterTwo(kit) {
     key(ITEM.silk, "Sea Silk", icon("Golden Thread"), "Golden threads from the sea. Strong enough to hang a bell on.");
     key(ITEM.tongue, "Bell's Tongue", icon("Golden Bell"), "The heavy part that makes a bell go BONG.");
     key(ITEM.clam, "Moon Clam", icon("Scallop Shell"), "It glows. Olly would cry with joy.");
+    const unleash = (skill, chance, more) => [{ skillId: project.skills.find((s) => s.name === skill).id, chance, ...more }];
     const gear = (list, id, name, icon, price, more) => put(list, { id, name, icon, price, ...more });
-    gear(project.weapons, 9, "Tideblade", 82, 950, { wtypeId: 2, params: { atk: 18, agi: 2 } });
-    gear(project.weapons, 10, "Pearl Staff", 78, 900, { wtypeId: 6, params: { atk: 6, mat: 15, mdf: 3 } });
-    gear(project.weapons, 11, "Coral Dagger", 75, 780, { wtypeId: 1, params: { atk: 15, agi: 5 } });
-    gear(project.weapons, 12, "Stormcaller", 77, 2400, { wtypeId: 6, params: { atk: 8, mat: 22, agi: 3 } });
-    gear(project.armors, 9, "Shell Mail", 89, 850, { atypeId: 4, etypeId: 4, params: { def: 12, mdf: 4 } });
-    gear(project.armors, 10, "Seasilk Robe", 91, 800, { atypeId: 2, etypeId: 4, params: { def: 7, mdf: 13 } });
+    gear(project.weapons, 9, "Tideblade", 82, 950, { wtypeId: 2, params: { atk: 18, agi: 2 }, unleash: unleash("Tidal Wave", 18) });
+    gear(project.weapons, 10, "Pearl Staff", 78, 900, { wtypeId: 6, params: { atk: 6, mat: 15, mdf: 3 }, unleash: unleash("Heal", 25, { when: "after" }) });
+    gear(project.weapons, 11, "Coral Dagger", 75, 780, { wtypeId: 1, params: { atk: 15, agi: 5 }, unleash: unleash("Quick Stab", 25, { when: "after" }) });
+    gear(project.weapons, 12, "Stormcaller", 77, 2400, { wtypeId: 6, params: { atk: 8, mat: 22, agi: 3 }, unleash: unleash("Thunder", 25) });
+    gear(project.armors, 9, "Shell Mail", 89, 850, { atypeId: 4, etypeId: 4, params: { def: 12, mdf: 4 }, unleash: unleash("Protect", 20, { aim: "self" }) });
+    gear(project.armors, 10, "Seasilk Robe", 91, 800, { atypeId: 2, etypeId: 4, params: { def: 7, mdf: 13 }, unleash: unleash("Regrowth", 30, { when: "magic" }) });
     gear(project.armors, 11, "Captain's Coat", 90, 2200, { atypeId: 3, etypeId: 4, params: { def: 16, mdf: 10, agi: 2 } });
     Object.assign(project.actors.find((a) => a.id === 4), { charset: "thief", level: 6, weaponId: 5, armorId: 1 });
 

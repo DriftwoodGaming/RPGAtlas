@@ -613,7 +613,7 @@ export function effectForSkill(skill: any): string { // eslint-disable-line @typ
   return known(skillSound(skill));
 }
 /** The effect of a plain attack with this weapon. */
-export const effectForWeapon = (weapon: unknown): string => known(weaponSound(weapon));
+export const effectForWeapon = (weapon: unknown, project?: unknown): string => known(weaponSound(weapon, false, project));
 const known = (sound: string) => (sound === "hit" ? "blunt" : EFFECTS[sound] ? sound : "magic");
 
 /** Do these cross the field, or strike where the target stands? */

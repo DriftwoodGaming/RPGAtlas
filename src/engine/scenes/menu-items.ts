@@ -10,7 +10,7 @@ import { Assets } from "../../shared/deps.js";
 import { el, esc, sysSe } from "../util.js";
 import { ctx } from "../state/engine-context.js";
 import { G, dbFor, invCount } from "../state/game-state.js";
-import { classLine, faceHtml, fillTabs, hpMp, openFrame, pickList, type Row } from "./menu-frame.js";
+import { classLine, faceHtml, fillTabs, hpMp, nameHtml, openFrame, pickList, type Row } from "./menu-frame.js";
 import { itemEffect, vitalsAfter, wasteReason } from "./party-info.js";
 import { gearRow, whatItDoes } from "./item-info.js";
 import type { GearKind } from "../../shared/equip-slots.js";
@@ -73,7 +73,7 @@ export async function itemsScene(use: (it: any, target: any) => unknown): Promis
     side.style.visibility = it ? "" : "hidden";
     if (!it) return;
     const what = whatItDoes(kind(), it);
-    intro.innerHTML = '<div class="mn-name">' + Assets.iconHtml(it.icon, "mn-bigicon") + "<b>" + esc(it.name) + '</b><span class="cnt">×' + invCount(kind(), it.id) + "</span></div>" +
+    intro.innerHTML = '<div class="mn-name">' + Assets.iconHtml(it.icon, "mn-bigicon") + "<b>" + nameHtml(it) + '</b><span class="cnt">×' + invCount(kind(), it.id) + "</span></div>" +
       (it.desc ? "<p>" + esc(it.desc) + "</p>" : "") + (what && what !== it.desc ? '<p class="mn-small">' + esc(what) + "</p>" : "");
     heading.textContent = kind() !== "item" ? "Who can wear it" : usable() ? (focus === "party" ? "Use it on…" : "What it would do") : "An important item. It can't be used up.";
     people.fill(G.party.map(partyRow), at);
@@ -97,7 +97,7 @@ export async function itemsScene(use: (it: any, target: any) => unknown): Promis
     bag = dbFor(kind()).filter((e: any) => invCount(kind(), e.id) > 0 &&
       (kind() !== "item" || !cats || !!e.keyItem === (tabs[tab].key === "keyItem")));
     list.fill(bag.map((e) => ({
-      html: Assets.iconHtml(e.icon, "menu-icon") + '<span class="mn-main"><b>' + esc(e.name) + "</b><span>" + esc(e.desc || whatItDoes(kind(), e)) + '</span></span><span class="cnt">×' + invCount(kind(), e.id) + "</span>",
+      html: Assets.iconHtml(e.icon, "menu-icon") + '<span class="mn-main"><b>' + nameHtml(e) + "</b><span>" + esc(e.desc || whatItDoes(kind(), e)) + '</span></span><span class="cnt">×' + invCount(kind(), e.id) + "</span>",
     })), at);
     empty.style.display = bag.length ? "none" : "";
   }

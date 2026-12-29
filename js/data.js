@@ -66,13 +66,16 @@ const RA = {
     { v: "dropDouble", l: "Party: double item drops" },
     // Post-1.1 — two-weapon fighting opens the hero's second weapon slot.
     { v: "dualWield", l: "Two-weapon fighting (second weapon slot)" },
+    // Weapon Unleash and Armor Unleash (src/shared/unleash.ts).
+    { v: "unleashChance", l: "Gear unleashes skills this often %" },
+    { v: "unleashPower", l: "Strength of unleashed skills %" },
     // What only enemies do (src/engine/scenes/enemy-turn.ts).
     { v: "fallSkill", l: "Uses a skill as it falls" },
     { v: "riseAgain", l: "Gets up once after falling, with HP %" },
     { v: "splitChance", l: "Chance to split in two when hurt %" },
   ],
   // Default category names seeded into proj.system.types (the Database ▸ Types tab).
-  WEAPON_TYPE_NAMES: ["Dagger", "Sword", "Axe", "Spear", "Bow", "Staff", "Wand", "Claw"],
+  WEAPON_TYPE_NAMES: ["Dagger", "Sword", "Axe", "Spear", "Bow", "Staff", "Wand", "Claw", "Club"],
   ARMOR_TYPE_NAMES: ["General Armor", "Magic Armor", "Light Armor", "Heavy Armor", "Shield"],
   EQUIP_TYPE_NAMES: ["Weapon", "Shield", "Head", "Body", "Accessory"],
   CURRENCY_TYPE_NAMES: ["Gold", "Gems", "Tokens"],
@@ -128,8 +131,8 @@ const RA = {
     return !rules.length || rules.some((t) => Number(t.value) === Number(itemId));
   },
   elementOfSkill(skill) {
+    if (skill && skill.element) return skill.element;
     if (!skill || skill.type === "phys") return "physical";
-    if (skill.element) return skill.element;
     const name = String(skill.name || "").toLowerCase();
     if (name.includes("fire") || name.includes("ember")) return "fire";
     if (name.includes("ice")) return "ice";
@@ -974,6 +977,271 @@ const RA = {
       });
     }
   },
+  // ---- the ready-made weapons and armor -------------------------------------
+  // One row each: [name, icon, kind, level, rarity, more]. The level is about where a
+  // hero wants it: stats and price follow from it and the kind (GEAR_SHAPES), and `more`
+  // changes or adds to them: params, traits, desc, and `unleash`, a list of
+  // [skill, chance, more] (src/shared/unleash.ts). They are numbered from GEAR_BASE, so
+  // the first hundred numbers stay free for a game's own.
+  GEAR_BASE: 101,
+  // What one point of strength at its level is worth in each stat.
+  GEAR_SHAPES: {
+    Dagger: { atk: 0.8, agi: 0.25 }, Sword: { atk: 1 }, Axe: { atk: 1.18, agi: -0.08 }, Spear: { atk: 1, agi: 0.08 }, Bow: { atk: 0.92, agi: 0.15 },
+    Staff: { atk: 0.45, mat: 0.68, mdf: 0.2 }, Wand: { atk: 0.3, mat: 0.82 }, Claw: { atk: 0.85, agi: 0.2 }, Club: { atk: 1, mdf: 0.15 },
+    "heavy body": { def: 1, mdf: 0.2 }, "light body": { def: 0.8, mdf: 0.35, agi: 0.1 }, "magic body": { def: 0.5, mdf: 0.85, mat: 0.12 },
+    "heavy head": { def: 0.32, mdf: 0.08 }, "light head": { def: 0.24, mdf: 0.16, agi: 0.05 }, "magic head": { def: 0.12, mdf: 0.3, mat: 0.12 },
+    shield: { def: 0.4, mdf: 0.12 }, buckler: { def: 0.26, agi: 0.12 }, tome: { mat: 0.22, mdf: 0.16 },
+    "heavy charm": { def: 0.18, atk: 0.12 }, charm: {},
+  },
+  WEAPON_ROWS() {
+    const { strikes, gives, has } = RA.MONSTER_TRAITS;
+    const rows = [];
+    // The six metals, each good at something of its own: [level, rarity, traits, luck].
+    const METALS = {
+      Bronze: [2, 1, []], Steel: [13, 1, []], Ember: [24, 2, [strikes("fire"), gives("Burn", 10)]], Crystal: [36, 2, [has("mpRegen", 2)]],
+      Golden: [50, 3, [], 0.25], Shadow: [64, 3, [has("lifeSteal", 6)]],
+    };
+    const PICTURES = {
+      Dagger: ["Dagger"], Sword: ["Short Sword", "Long Sword", "Scimitar", "Rapier", "Greatsword", "Katana"], Axe: ["Axe"], Spear: ["Spear"], Bow: ["Bow"],
+      Staff: ["Staff"], Wand: ["Wand"], Claw: ["Claws"], Club: ["Mace", "Mace", "Great Club", "Great Club", "Mace", "Great Club"],
+    };
+    const metals = Object.keys(METALS);
+    for (const [kind, pictures] of Object.entries(PICTURES)) metals.forEach((metal, i) => {
+      const [level, rarity, traits, luck] = METALS[metal], name = metal + " " + pictures[i % pictures.length];
+      rows.push([name, name, kind, level + (kind === "Axe" || kind === "Spear" ? 1 : 0), rarity, { ...(traits.length ? { traits } : {}), ...(luck ? { shape: { luk: luck } } : {}) }]);
+    });
+    return rows.concat([
+      ["Paring Knife", "Venom Blade", "Dagger", 6, 1, { traits: [gives("Bleed", 10)], desc: "Made for apples. It does not mind goblins." }],
+      ["Swift Stars", "Steel Throwing Star", "Dagger", 10, 2, { traits: [has("critChance", 6)], unleash: [["Quick Stab", 25, { when: "after" }]] }],
+      ["Venom Fang", "Venom Fang", "Dagger", 19, 3, { traits: [gives("Poison", 25)], unleash: [["Venom Blade", 22]] }],
+      ["Moon Dagger", "Moon Dagger", "Dagger", 31, 3, { unleash: [["Moonbeam", 20]], desc: "It hums a lullaby when the moon is out." }],
+      ["Shadow Stars", "Shadow Throwing Star", "Dagger", 45, 3, { unleash: [["Star Throw", 25]] }],
+      ["Twin Fangs", "Twin Daggers", "Dagger", 57, 4, { traits: [has("critChance", 12)], unleash: [["Dagger Dance", 22]] }],
+      ["Nightfall", "Bleeding Blade", "Dagger", 73, 4, { traits: [gives("Bleed", 30)], unleash: [["Fan of Knives", 22], ["Shadow Step", 40, { when: "defeat", times: 2 }]] }],
+      ["Last Whisper", "Backstab", "Dagger", 92, 5, { traits: [has("critChance", 20)], unleash: [["Assassinate", 14]], desc: "Nobody has ever heard the end of its story." }],
+
+      ["Flame Tongue", "Flame Tongue", "Sword", 20, 3, { traits: [strikes("fire")], unleash: [["Flame Slash", 25]] }],
+      ["Frostbrand", "Frostbrand", "Sword", 30, 3, { traits: [strikes("ice")], unleash: [["Ice Lance", 22]] }],
+      ["Thunder Edge", "Thunder Edge", "Sword", 42, 3, { traits: [strikes("thunder")], unleash: [["Thunderstorm", 20]] }],
+      ["Crimson Hunger", "Blood Sword", "Sword", 52, 4, { traits: [has("lifeSteal", 15)], unleash: [["Blood Sword", 25, { lowHp: 60 }]], desc: "The worse its bearer feels, the hungrier it gets." }],
+      ["Sunblade", "Sunblade", "Sword", 60, 4, { traits: [strikes("magic")], unleash: [["Radiant Blade", 24]] }],
+      ["Soul Eater", "Soul Sword", "Sword", 72, 4, { traits: [gives("Weakened", 20)], unleash: [["Soul Cutter", 25]] }],
+      ["Dawnbringer", "Golden Long Sword", "Sword", 86, 5, { traits: [strikes("magic")], unleash: [["Sword of Dawn", 22], ["Healing Rain", 30, { when: "defeat" }]], desc: "Where it wins, the party gets its strength back." }],
+      ["Blade of Legends", "Crystal Greatsword", "Sword", 97, 5, { traits: [has("critChance", 10), has("unleashPower", 120)], unleash: [["Champion's Blow", 20], ["Song of Heroes", 100, { when: "defeat", times: 1 }]] }],
+
+      ["Woodcutter's Axe", "Bronze Greataxe", "Axe", 7, 1, {}],
+      ["Quake Axe", "Quake Axe", "Axe", 22, 3, { unleash: [["Rockslide", 25]] }],
+      ["Blood Axe", "Blood Axe", "Axe", 34, 3, { traits: [has("lifeSteal", 10), gives("Bleed", 25)], unleash: [["Axe Whirl", 22, { power: 130 }]] }],
+      ["Temper Axe", "Ember Greataxe", "Axe", 47, 3, { unleash: [["Lose Temper", 60, { when: "defeat", aim: "self" }]], desc: "One fallen enemy, and there is no holding it." }],
+      ["Frost Cleaver", "Crystal Greataxe", "Axe", 61, 4, { traits: [strikes("ice")], unleash: [["Frozen Tomb", 20]] }],
+      ["Earthbreaker", "Shadow Greataxe", "Axe", 76, 4, { unleash: [["Earthshaker", 24]] }],
+      ["Titan's Axe", "Golden Greataxe", "Axe", 95, 5, { traits: [has("critChance", 10)], unleash: [["Titan Cleaver", 15]] }],
+
+      ["Guard's Halberd", "Steel Halberd", "Spear", 9, 2, { unleash: [["Power Strike", 18]] }],
+      ["Tide Trident", "Tide Trident", "Spear", 25, 3, { unleash: [["Tidal Wave", 22]] }],
+      ["Storm Spear", "Storm Spear", "Spear", 38, 3, { traits: [strikes("thunder")], unleash: [["Chain Lightning", 25, { power: 130 }]] }],
+      ["Moonlit Scythe", "Steel Scythe", "Spear", 49, 3, { unleash: [["Shadow Sweep", 22]] }],
+      ["Royal Lance", "Golden Halberd", "Spear", 65, 4, { traits: [strikes("magic")], unleash: [["Holy Lance", 22]] }],
+      ["Sea King's Trident", "Golden Trident", "Spear", 79, 4, { traits: [has("counterAttack", 10)], unleash: [["Great Wave", 24]] }],
+      ["Harvest Moon", "Reaper", "Spear", 94, 5, { traits: [gives("Doom", 8)], unleash: [["Reaper's Harvest", 20]] }],
+
+      ["Slingshot", "Slingshot", "Bow", 3, 1, { desc: "Every hero started somewhere." }],
+      ["Wooden Boomerang", "Wooden Boomerang", "Bow", 9, 2, { unleash: [["Double Shot", 22]], desc: "It comes back, and sometimes it hits twice." }],
+      ["Steel Crossbow", "Steel Crossbow", "Bow", 17, 2, { traits: [has("critChance", 5)] }],
+      ["Leaf Bow", "Leaf Bow", "Bow", 21, 3, { unleash: [["Regrowth", 28, { when: "after" }]], desc: "Its arrows grow leaves, and its friends get better." }],
+      ["Silver Pistol", "Steel Pistol", "Bow", 29, 3, { traits: [has("critChance", 10)], unleash: [["Aimed Shot", 28, { power: 130 }]] }],
+      ["Storm Crossbow", "Golden Crossbow", "Bow", 41, 3, { traits: [strikes("thunder")], unleash: [["Storm Arrow", 20]] }],
+      ["Star Bow", "Star Bow", "Bow", 55, 4, { unleash: [["Arrow Rain", 28, { power: 130 }]] }],
+      ["Moon Boomerang", "Moon Boomerang", "Bow", 63, 4, { traits: [has("attackTimes", 100)], shape: { atk: -0.3 }, unleash: [["Star Shot", 22]], desc: "Two hits, out and back." }],
+      ["Dragon Hunter", "Ember Crossbow", "Bow", 78, 4, { traits: [strikes("fire")], unleash: [["Dragon Arrow", 12]] }],
+      ["Falling Sky", "Star Arrow Rain", "Bow", 95, 5, { traits: [has("critChance", 15)], unleash: [["Falling Star Arrows", 22]] }],
+
+      ["Healer's Staff", "Healer's Staff", "Staff", 11, 2, { unleash: [["Heal", 30, { when: "after" }]] }],
+      ["Bard's Harp", "Bard's Harp", "Staff", 23, 3, { unleash: [["Battle Drums", 25, { when: "after", times: 1 }], ["Sweet Song", 20]] }],
+      ["Sage's Staff", "Sage's Staff", "Staff", 34, 3, { traits: [has("mpRegen", 2)], unleash: [["Magic Missile", 28, { power: 130 }]] }],
+      ["Silver Harp", "Silver Harp", "Staff", 47, 3, { unleash: [["Song of Heroes", 25, { when: "after", times: 1 }], ["Lullaby", 20]] }],
+      ["Staff of Spring", "Golden Crook", "Staff", 58, 4, { traits: [has("mpRegen", 3)], unleash: [["Healing Rain", 30, { when: "after" }]] }],
+      ["Hurricane Staff", "Crystal Crook", "Staff", 71, 4, { unleash: [["Hurricane", 26]] }],
+      ["Angel's Crook", "Angel's Grace", "Staff", 91, 5, { traits: [has("mpCost", 80)], unleash: [["Miracle", 20, { when: "after" }], ["Resurrection", 40, { when: "after", times: 1 }]], desc: "Those who fall near it don't stay down for long." }],
+
+      ["Firestarter Wand", "Firestarter Wand", "Wand", 8, 2, { unleash: [["Fireball", 30]], desc: "Please don't point it at the hay." }],
+      ["Snow Wand", "Snow Wand", "Wand", 18, 3, { unleash: [["Ice Shard", 30]] }],
+      ["Crane Fan", "Crane Fan", "Wand", 27, 3, { unleash: [["Gust", 32, { power: 130 }]] }],
+      ["Wave Fan", "Wave Fan", "Wand", 41, 3, { unleash: [["Tidal Wave", 30, { power: 150 }]] }],
+      ["Thunderhead", "Thunder Orb", "Wand", 54, 4, { unleash: [["Ball Lightning", 20]] }],
+      ["Black Star", "Shadow Orb", "Wand", 75, 4, { unleash: [["Black Hole", 22]] }],
+      ["Wand of Wishes", "Arcane Orb", "Wand", 95, 5, { traits: [has("mpRegen", 4)], unleash: [["Supernova", 18], ["Free Magic", 100, { when: "after", lowHp: 40, times: 1 }]] }],
+
+      ["Iron Knuckles", "Iron Knuckles", "Claw", 7, 1, {}],
+      ["Tiger Knuckles", "Tiger Knuckles", "Claw", 18, 3, { traits: [has("critChance", 8)], unleash: [["Pounce", 28]] }],
+      ["Lucky Paw", "Paw Charm", "Claw", 27, 3, { shape: { luk: 0.4 }, unleash: [["Lucky Charm", 35, { when: "after", times: 1 }], ["Raking Claws", 25]], desc: "Rub it before a battle." }],
+      ["Frost Claws", "Frost Claws", "Claw", 33, 3, { traits: [strikes("ice")], unleash: [["Frost Breath", 25, { power: 130 }]] }],
+      ["Dragon Claws", "Dragon Claws", "Claw", 48, 4, { traits: [strikes("fire")], unleash: [["Fire Breath", 28, { power: 150 }]] }],
+      ["Phantom Claws", "Fierce Claws", "Claw", 67, 4, { unleash: [["Phantom Blades", 28, { power: 170 }]] }],
+      ["Hands of Judgement", "Burning Fist", "Claw", 88, 5, { traits: [strikes("magic")], unleash: [["Judgement", 18]] }],
+
+      ["Wooden Club", "Wooden Club", "Club", 1, 1, {}],
+      ["Frying Pan", "Frying Pan", "Club", 5, 2, { traits: [gives("Dizzy", 15)], unleash: [["Big Club", 18]], desc: "Still smells of pancakes." }],
+      ["Spiked Club", "Spiked Club", "Club", 9, 1, { traits: [gives("Bleed", 15)] }],
+      ["Knotted Cudgel", "Knotted Cudgel", "Club", 16, 1, {}],
+      ["Bone Club", "Bone Club", "Club", 19, 2, { unleash: [["Bone Crush", 28]] }],
+      ["Stone Club", "Stone Club", "Club", 26, 2, { unleash: [["Rockslide", 25]] }],
+      ["Thorn Club", "Thorn Club", "Club", 33, 3, { traits: [gives("Poison", 20)], unleash: [["Strangling Vines", 28, { power: 150 }]] }],
+      ["Holy Hammer", "Holy Hammer", "Club", 43, 3, { traits: [strikes("magic")], unleash: [["Holy Smite", 30, { power: 130 }]] }],
+      ["Thunder Hammer", "Thunder Hammer", "Club", 59, 4, { traits: [strikes("thunder"), gives("Stun", 10)], unleash: [["Thunderstorm", 25]] }],
+      ["Morning Light", "Golden Flail", "Club", 75, 4, { traits: [strikes("magic")], unleash: [["Rain of Light", 25, { power: 130 }], ["Healing Rain", 35, { when: "defeat" }]] }],
+      ["Hammer of Judgement", "Golden Hammer", "Club", 96, 5, { traits: [strikes("magic")], unleash: [["Great Cross", 24], ["Prayer for Everybody", 60, { when: "defeat" }]] }],
+    ]);
+  },
+  ARMOR_ROWS() {
+    const { tough, drinks, never, starts, has } = RA.MONSTER_TRAITS;
+    const rate = (key, value) => ({ type: "param", key, value });
+    const rows = [];
+    /** Some plain pieces of one kind: the same name with four materials or colors. */
+    const line = (kind, what, list, more) => { for (const [first, level, rarity, name] of list) rows.push([name || first + " " + what, first + " " + what, kind, level, rarity || 1, more || {}]); };
+    line("heavy body", "Chainmail", [["Bronze", 3], ["Steel", 11], ["Golden", 34, 2], ["Shadow", 46, 2]]);
+    line("heavy body", "Breastplate", [["Bronze", 6], ["Steel", 18], ["Golden", 54, 3], ["Shadow", 68, 3]]);
+    line("light body", "Tunic", [["Green", 2, 1, "Traveler's Tunic"], ["Blue", 11, 1, "Scout's Tunic"], ["Red", 28, 2, "Duelist's Tunic"], ["Violet", 45, 2, "Night Tunic"]]);
+    line("light body", "Cloak", [["Green", 7, 1, "Hunter's Cloak"], ["Blue", 19, 1, "Rain Cloak"], ["Red", 37, 2, "Hero's Cloak"], ["Violet", 60, 3, "Royal Cloak"]], { traits: [has("evadeChance", 4)] });
+    line("magic body", "Robe", [["Blue", 4, 1, "Apprentice's Robe"], ["Green", 14, 1, "Scholar's Robe"], ["Red", 29, 2, "Fire Mage's Robe"], ["Violet", 50, 3, "Archmage's Robe"]]);
+    line("heavy head", "Helm", [["Bronze", 4], ["Steel", 15, 1, "Knight's Helm"], ["Golden", 38, 2], ["Shadow", 62, 3]]);
+    line("heavy head", "Great Helm", [["Bronze", 9], ["Steel", 25, 2], ["Golden", 51, 3], ["Shadow", 77, 3]], { shape: { def: 0.08, agi: -0.04 } });
+    line("heavy head", "Horned Helm", [["Bronze", 7], ["Steel", 21, 2], ["Golden", 44, 2], ["Shadow", 70, 3]], { shape: { atk: 0.12, def: -0.06 } });
+    line("light head", "Cap", [["Green", 2], ["Blue", 9], ["Red", 20], ["Violet", 36, 2]]);
+    line("light head", "Hood", [["Green", 6], ["Blue", 16], ["Red", 31, 2], ["Violet", 53, 3]], { traits: [has("evadeChance", 2)] });
+    line("magic head", "Wizard Hat", [["Blue", 3], ["Green", 13], ["Red", 30, 2], ["Violet", 49, 3]]);
+    line("shield", "Round Shield", [["Bronze", 2], ["Steel", 12], ["Golden", 35, 2], ["Shadow", 57, 3]]);
+    line("shield", "Kite Shield", [["Bronze", 7], ["Steel", 19], ["Golden", 47, 2], ["Shadow", 71, 3]], { shape: { mdf: 0.1 } });
+    line("shield", "Tower Shield", [["Bronze", 10], ["Steel", 27, 2], ["Golden", 55, 3], ["Shadow", 82, 3]], { shape: { def: 0.12, agi: -0.08 }, traits: [has("guardDamage", 80)] });
+    line("heavy charm", "Gauntlet", [["Bronze", 5], ["Steel", 16], ["Golden", 40, 2], ["Shadow", 63, 3]]);
+    line("heavy charm", "Greaves", [["Bronze", 8], ["Steel", 22], ["Golden", 45, 2], ["Shadow", 69, 3]], { shape: { atk: -0.12, def: 0.06, agi: 0.06 } });
+    line("charm", "Gloves", [["Green", 5], ["Blue", 17], ["Red", 33, 2], ["Violet", 52, 3]], { shape: { atk: 0.12, def: 0.06 } });
+    line("charm", "Boots", [["Green", 4], ["Blue", 15], ["Red", 32, 2], ["Violet", 51, 3]], { shape: { agi: 0.2, def: 0.05 } });
+    line("charm", "Scarf", [["Green", 6], ["Blue", 18], ["Red", 35, 2], ["Violet", 56, 3]], { shape: { luk: 0.2, mdf: 0.08 } });
+    return rows.concat([
+      ["Thorn Mail", "Thorn Mail", "heavy body", 22, 3, { traits: [has("thorns", 15)], unleash: [["Strangling Vines", 25, { when: "phys" }]], desc: "Hugging its wearer is a mistake you make once." }],
+      ["Storm Mail", "Storm Mail", "heavy body", 30, 3, { traits: [tough("thunder")], unleash: [["Jolt", 28, { power: 150 }]] }],
+      ["Healing Mail", "Healing Mail", "heavy body", 41, 3, { traits: [has("hpRegen", 3)], unleash: [["Mend Wounds", 25, { aim: "self" }]] }],
+      ["Dragon Mail", "Dragon Mail", "heavy body", 72, 4, { traits: [tough("fire", 40), never("Burn", "Terrified")], unleash: [["Firestorm", 25]] }],
+      ["Never-Ending Mail", "Split Armor", "heavy body", 90, 5, { traits: [rate("mhp", 110)], unleash: [["Revive", 100, { when: "fall", aim: "self", times: 1, power: 300 }], ["Protect", 30, { aim: "self" }]], desc: "It has been broken a hundred times, and its wearer never." }],
+
+      ["Leaf Cloak", "Leaf Cloak", "light body", 24, 3, { traits: [has("hpRegen", 2)], unleash: [["Regrowth", 40, { aim: "self", lowHp: 60 }]] }],
+      ["Smoke Cloak", "Smoke Cloak", "light body", 33, 3, { traits: [has("evadeChance", 10)], unleash: [["Smoke Screen", 50, { when: "dodge" }]], desc: "Strike at it, and there is only smoke." }],
+      ["Vampire Cloak", "Vampire Cloak", "light body", 54, 4, { traits: [never("Bleed", "Charmed")], unleash: [["Life Drain", 30, { power: 200 }]] }],
+      ["Cloak of the Lost", "Dark Mist", "light body", 74, 4, { traits: [has("evadeChance", 12)], unleash: [["Vanish", 25], ["Wall of Thorns", 20, { when: "phys" }]] }],
+
+      ["Flamebath Robe", "Flamebath Robe", "magic body", 23, 3, { traits: [tough("fire")], unleash: [["Group Heal", 50, { element: "fire" }]], desc: "Fire that hits it turns into a warm bath for the whole party." }],
+      ["Snowfall Robe", "Snowfall Robe", "magic body", 34, 3, { traits: [tough("ice")], unleash: [["Blizzard", 50, { element: "ice", power: 150 }], ["Blizzard", 12, { when: "phys" }]] }],
+      ["Star Robe", "Star Robe", "magic body", 57, 4, { traits: [has("mpRegen", 3)], unleash: [["Falling Stars", 30, { when: "magic" }]] }],
+      ["Phoenix Robe", "Phoenix Robe", "magic body", 73, 4, { traits: [drinks("fire")], unleash: [["Resurrection", 70, { when: "fall", aim: "self", times: 1 }]], desc: "Out of the ashes, once in every battle." }],
+      ["Angel's Robe", "Angel's Robe", "magic body", 91, 5, { traits: [has("magicDamage", 85)], unleash: [["Miracle", 45, { lowHp: 40, times: 2 }]] }],
+
+      ["Fox Mask", "Fox Mask", "light head", 27, 3, { traits: [has("evadeChance", 6)], unleash: [["Shadow Step", 50, { when: "dodge", times: 2 }]] }],
+      ["Shadow Mask", "Shadow Mask", "light head", 59, 4, { traits: [has("critChance", 6)], unleash: [["Evil Curse", 25, { when: "phys", power: 150 }]] }],
+      ["Silver Tiara", "Silver Tiara", "magic head", 21, 2, { traits: [never("Silenced")] }],
+      ["Witch's Hat", "Witch's Hat", "magic head", 37, 3, { unleash: [["Frog Hex", 22]], desc: "Whoever pokes the witch goes home as a frog." }],
+      ["Golden Tiara", "Golden Tiara", "magic head", 66, 4, { traits: [never("Silenced", "Confused"), has("mpCost", 90)] }],
+
+      ["Spiked Shield", "Spiked Shield", "shield", 24, 3, { traits: [has("thorns", 10)], unleash: [["Shield Bash", 60, { when: "guard" }]], desc: "Guard with it, and the enemy regrets it." }],
+      ["Frost Shield", "Frost Shield", "shield", 36, 3, { traits: [tough("ice")], unleash: [["Frost Breath", 50, { when: "guard", power: 130 }]] }],
+      ["Mirror Shield", "Mirror Shield", "shield", 43, 4, { traits: [has("magicReflect", 15)], unleash: [["Mirror", 25, { when: "magic", aim: "self" }]] }],
+      ["Sun Shield", "Sun Shield", "shield", 64, 4, { unleash: [["Holy Ground", 45, { when: "guard" }], ["Shield Wall", 12]] }],
+      ["Feather Buckler", "Feather Buckler", "buckler", 14, 2, { traits: [has("evadeChance", 6)] }],
+      ["Quiver", "Quiver", "buckler", 6, 1, { shape: { def: -0.2, atk: 0.15 } }],
+      ["Throwing Hook", "Grappling Hook", "buckler", 26, 2, { shape: { atk: 0.1 }, unleash: [["Trip", 18, { when: "phys" }]] }],
+      ["Parrying Fan", "Crane Fan", "buckler", 48, 3, { traits: [has("counterAttack", 12), has("evadeChance", 5)] }],
+      ["Spellbook", "Blue Tome", "tome", 5, 1, {}],
+      ["Book of Herbs", "Green Tome", "tome", 17, 2, { traits: [never("Poison")], unleash: [["Regrowth", 15]] }],
+      ["Book of Flames", "Red Tome", "tome", 28, 3, { traits: [tough("fire", 70)], unleash: [["Ember Rain", 28, { power: 130 }]] }],
+      ["Book of Prayers", "White Tome", "tome", 42, 3, { unleash: [["Healing Rain", 50, { lowHp: 50, times: 2 }]] }],
+      ["Book of Secrets", "Black Tome", "tome", 67, 4, { traits: [has("mpRegen", 2)], unleash: [["Silence", 25, { when: "magic" }], ["Black Hole", 12]] }],
+
+      ["Leather Belt", "Leather Belt", "charm", 3, 1, { shape: { def: 0.15 }, params: { mhp: 10 } }],
+      ["Champion's Belt", "Champion's Belt", "charm", 42, 3, { shape: { atk: 0.2 }, params: { mhp: 80 } }],
+      ["Ruby Ring", "Ruby Ring", "charm", 12, 2, { shape: { atk: 0.15 }, traits: [tough("fire", 70)] }],
+      ["Sapphire Ring", "Sapphire Ring", "charm", 12, 2, { shape: { mat: 0.15 }, traits: [tough("ice", 70)] }],
+      ["Emerald Ring", "Emerald Ring", "charm", 14, 2, { shape: { agi: 0.15 }, traits: [never("Poison", "Deadly Poison")] }],
+      ["Onyx Ring", "Onyx Ring", "charm", 38, 3, { traits: [has("critChance", 8), never("Curse")] }],
+      ["Diamond Ring", "Diamond Ring", "charm", 58, 4, { shape: { mdf: 0.2 }, traits: [has("magicDamage", 85)] }],
+      ["Guardian Band", "Guardian Band", "charm", 31, 3, { shape: { def: 0.12 }, unleash: [["Protect", 25, { aim: "self" }]] }],
+      ["Ember Band", "Ember Band", "charm", 25, 2, { shape: { mdf: 0.1 }, traits: [tough("fire", 60)], unleash: [["Fire Ward", 100, { element: "fire", times: 1 }]] }],
+      ["Sun Amulet", "Sun Amulet", "charm", 20, 2, { shape: { mdf: 0.1 }, traits: [has("hpRegen", 3)] }],
+      ["Moon Amulet", "Moon Amulet", "charm", 20, 2, { shape: { mdf: 0.1 }, traits: [has("mpRegen", 3)] }],
+      ["Sea Amulet", "Sea Amulet", "charm", 35, 3, { shape: { mdf: 0.15 }, traits: [never("Soaked", "In a Bubble")], unleash: [["Spring of Magic", 15, { when: "magic", times: 1 }]] }],
+      ["Heart Amulet", "Heart Amulet", "charm", 16, 3, { shape: { mdf: 0.1 }, unleash: [["Heal", 60, { aim: "self", lowHp: 35 }]], desc: "It beats faster when its wearer is in trouble." }],
+      ["Ruby Earrings", "Ruby Earrings", "charm", 23, 2, { shape: { mdf: 0.08 }, traits: [never("Charmed", "Confused")] }],
+      ["Sapphire Earrings", "Sapphire Earrings", "charm", 23, 2, { shape: { mdf: 0.08 }, traits: [never("Sleep", "Silenced")] }],
+      ["Jade Earrings", "Jade Earrings", "charm", 28, 2, { shape: { mdf: 0.08 }, traits: [has("magicEvade", 8)] }],
+      ["Pearl Bracelet", "Pearl Bracelet", "charm", 10, 2, { shape: { mdf: 0.1 }, params: { mmp: 20 } }],
+      ["Amber Bracelet", "Amber Bracelet", "charm", 18, 2, { shape: { agi: 0.1 }, traits: [tough("thunder", 60)] }],
+      ["Wing Boots", "Wing Boots", "charm", 46, 4, { shape: { agi: 0.3 }, traits: [has("evadeChance", 8), starts("Float")] }],
+      ["Spark Charm", "Star Dust", "charm", 40, 4, { shape: { luk: 0.15 }, traits: [has("unleashChance", 150)], desc: "Whatever else its wearer has on wakes up more often." }],
+      ["Echo Bell", "Golden Bell", "charm", 55, 4, { shape: { mat: 0.1 }, traits: [has("unleashPower", 130)], desc: "Every skill its wearer's gear unleashes rings out louder." }],
+      ["Phoenix Charm", "Phoenix Feather Charm", "charm", 50, 4, { shape: { mdf: 0.12 }, unleash: [["Revive", 100, { when: "fall", aim: "self", times: 1 }]], desc: "Gets its wearer back up, once in every battle." }],
+      ["Crown of Echoes", "Trophy", "charm", 98, 5, { shape: { atk: 0.15, mat: 0.15 }, traits: [has("unleashChance", 200), has("unleashPower", 125)] }],
+    ]);
+  },
+  /** What each of the ready-made classes can use. Everything else is ruled out for them,
+   *  a type you add later is not. */
+  CLASS_GEAR: {
+    Warrior: ["Dagger|Sword|Axe|Spear|Club", "General Armor|Light Armor|Heavy Armor|Shield"],
+    Mage: ["Dagger|Staff|Wand", "General Armor|Magic Armor"],
+    Cleric: ["Staff|Wand|Claw|Club", "General Armor|Magic Armor|Light Armor|Shield"],
+    Rogue: ["Dagger|Sword|Bow|Claw", "General Armor|Light Armor"],
+    Paladin: ["Sword|Spear|Club", "General Armor|Light Armor|Heavy Armor|Shield"],
+    Ranger: ["Dagger|Sword|Spear|Bow", "General Armor|Light Armor"],
+    "Dark Knight": ["Sword|Axe|Spear", "General Armor|Light Armor|Heavy Armor|Shield"],
+    Sage: ["Dagger|Staff|Wand", "General Armor|Magic Armor"],
+  },
+  /** Trophies of the big ones: [weapon or armor, 1 in so many]. */
+  GEAR_DROPS: {
+    "Orc Warchief": ["Temper Axe", 8], "Old Treant": ["Leaf Bow", 4], Minotaur: ["Quake Axe", 4], Vampire: ["Vampire Cloak", 8], Phoenix: ["Flamebath Robe", 3],
+    Hydra: ["Venom Fang", 3], Kraken: ["Tide Trident", 3], Reaper: ["Moonlit Scythe", 6], "Red Dragon": ["Dragon Claws", 5], "Ice Dragon": ["Frostbrand", 3],
+    "Swamp Witch": ["Witch's Hat", 10], "Fire Spirit": ["Firestarter Wand", 12],
+  },
+  /** Add the ready-made gear, what the first eight pieces unleash, and what each class can use. */
+  addGearLibrary(project) {
+    const types = RA.defaultTypes(), states = RA.defaultStates();
+    const find = (list, name, what) => {
+      const found = list.find((x) => x.name === name);
+      if (!found) throw new Error("No built-in " + what + " is called " + name);
+      return found;
+    };
+    const unleashes = (rows) => rows.map(([skill, chance, more]) => ({ skillId: find(project.skills, skill, "skill").id, chance, ...more }));
+    const ARMOR = { "heavy body": [4, 4], "light body": [3, 4], "magic body": [2, 4], "heavy head": [4, 3], "light head": [3, 3], "magic head": [2, 3],
+      shield: [5, 2], buckler: [3, 2], tome: [2, 2], "heavy charm": [4, 5], charm: [1, 5] };
+    const add = (list, [name, icon, kind, level, rarity, more], n) => {
+      const armor = ARMOR[kind], strength = (armor ? 4 + 0.75 * level : 4 + 0.8 * level) * [1, 1, 1.05, 1.1, 1.18, 1.3][rarity], params = {};
+      const shape = { ...RA.GEAR_SHAPES[kind] };
+      for (const [k, v] of Object.entries(more.shape || {})) shape[k] = (shape[k] || 0) + v;
+      for (const [k, v] of Object.entries(shape)) { const by = Math.round(strength * v); if (by) params[k] = by; }
+      const cost = (40 + 8 * Math.pow(level, 1.75)) * [1, 1, 1.4, 2, 3, 5][rarity] * (armor ? 0.7 : 1), step = cost < 1000 ? 10 : 100;
+      list.push({
+        id: RA.GEAR_BASE + n, name, icon: RA.iconNamed(icon) || find(states, icon, "icon").icon, price: Math.round(cost / step) * step,
+        ...(armor ? { atypeId: armor[0], etypeId: armor[1] } : { wtypeId: find(types.weaponTypes, kind, "weapon type").id }), rarityId: rarity,
+        params: { ...params, ...more.params },
+        ...(more.desc ? { desc: more.desc } : {}),
+        ...(more.traits ? { traits: more.traits.flat().map((t) => ({ ...t, ...(t.type === "state" ? { key: t.key.replace(/[^:]+$/, (s) => String(find(states, s, "state").id)) } : {}) })) } : {}),
+        ...(more.unleash ? { unleash: unleashes(more.unleash) } : {}),
+      });
+    };
+    Object.assign(find(project.weapons, "Flame Sword", "weapon"), { rarityId: 2, traits: [RA.MONSTER_TRAITS.strikes("fire")], unleash: unleashes([["Fireball", 20]]) });
+    Object.assign(find(project.weapons, "Gale Bow", "weapon"), { rarityId: 2, unleash: unleashes([["Gust", 20]]) });
+    RA.WEAPON_ROWS().forEach((row, n) => add(project.weapons, row, n));
+    RA.ARMOR_ROWS().forEach((row, n) => add(project.armors, row, n));
+    for (const [name, gear] of Object.entries(RA.CLASS_GEAR)) {
+      const [weapons, armors] = gear.map((g) => g.split("|"));
+      find(project.classes, name, "class").cannotWear = {
+        weaponTypes: types.weaponTypes.filter((t) => !weapons.includes(t.name)).map((t) => t.id),
+        armorTypes: types.armorTypes.filter((t) => !armors.includes(t.name)).map((t) => t.id),
+      };
+    }
+    for (const [name, [piece, denominator]] of Object.entries(RA.GEAR_DROPS)) {
+      const enemy = find(project.enemies, name, "enemy"), weapon = project.weapons.find((w) => w.name === piece);
+      enemy.drops = [...(enemy.drops || []), { kind: weapon ? "weapon" : "armor", id: (weapon || find(project.armors, piece, "armor")).id, denominator }];
+    }
+    return project;
+  },
   // How a trait is written below.
   MONSTER_TRAITS: {
     weak: (key, value) => ({ type: "element", key, value: value || 150 }),
@@ -1171,6 +1439,8 @@ const RA = {
     ["Magic", "Fire Bolt|Fire Orb|Fire Rain|Fire Wave|Fire Crescent|Fire Lance|Fire Burst|Fire Nova|Fire Ward|Fire Pillar|Ice Bolt|Ice Orb|Ice Rain|Ice Wave|Ice Crescent|Ice Lance|Ice Burst|Ice Nova|Ice Ward|Ice Pillar|Thunder Bolt|Thunder Orb|Thunder Rain|Thunder Wave|Thunder Crescent|Thunder Lance|Thunder Burst|Thunder Nova|Thunder Ward|Thunder Pillar|Water Bolt|Water Orb|Water Rain|Water Wave|Water Crescent|Water Lance|Water Burst|Water Nova|Water Ward|Water Pillar|Wind Bolt|Wind Orb|Wind Rain|Wind Wave|Wind Crescent|Wind Lance|Wind Burst|Wind Nova|Wind Ward|Wind Pillar|Earth Bolt|Earth Orb|Earth Rain|Earth Wave|Earth Crescent|Earth Lance|Earth Burst|Earth Nova|Earth Ward|Earth Pillar|Light Bolt|Light Orb|Light Rain|Light Wave|Light Crescent|Light Lance|Light Burst|Light Nova|Light Ward|Light Pillar|Shadow Bolt|Shadow Orb|Shadow Rain|Shadow Wave|Shadow Crescent|Shadow Lance|Shadow Burst|Shadow Nova|Shadow Ward|Shadow Pillar|Poison Bolt|Poison Orb|Poison Rain|Poison Wave|Poison Crescent|Poison Lance|Poison Burst|Poison Nova|Poison Ward|Poison Pillar|Arcane Bolt|Arcane Orb|Arcane Rain|Arcane Wave|Arcane Crescent|Arcane Lance|Arcane Burst|Arcane Nova|Arcane Ward|Arcane Pillar"],
     ["Techniques", "Quick Slash|Blood Slash|Golden Slash|Dark Slash|Triple Slash|Fierce Claws|Cross Slash|Crimson Cross|Holy Cross Slash|Whirlwind Slash|Fire Whirl|Shadow Whirl|Triple Thrust|Dragon Thrust|Ground Smash|Meteor Smash|Straight Punch|Iron Punch|Rising Fist|Burning Fist|Shield Bash|Holy Bash|War Cry|Rally|Terrible Roar|Taunting Shout|Take Aim|Weak Spot|Hunter's Mark|Three Arrows|Fire Arrows|Poison Arrows|Arrow Rain|Star Arrow Rain|Piercing Arrow|Flaming Arrow|Frozen Arrow|Storm Arrow|Light Arrow|Venom Arrow|Quick Step|Shadow Step|Charge|Backstab|Assassinate|Pickpocket|Snatch|Smoke Screen|Poison Smoke|Dark Mist|Silent Steps|Broken Shield|Split Armor|Mighty Arm|Giant's Arm|Venom Blade|Bleeding Blade|Twin Daggers|Crossed Swords|Crossed Axes|Sword and Star|Soul Sword|Blood Sword"],
     ["Help and trouble", "Green Cross|Golden Cross|Healing Heart|Healing Light|Nature's Heart|Party Hearts|Healing Rain|Healing Spring|Angel's Grace|Fallen Wings|Prayer|Dark Prayer|Hex Barrier|Golden Barrier|Dark Barrier|Red Aura|Blue Aura|Golden Aura|Violet Aura|Green Aura|Rise|Great Rise|Magic Rise|Fall|Magic Fall|Bright Idea|Hypnosis|Dizzy Spin|Whirlpool|Star Circle|Blood Circle|Holy Circle|Portal|Shadow Gate|Falling Meteor|Ice Comet|Shooting Star|Dark Star|Black Hole|Galaxy|Magic Hand|Fire Hand|Shadow Hand|Tornado|Fire Tornado|Earthquake|Lava Quake|Climbing Thorns|Blood Vines|Stop Time|Haste Clock|Slow Clock|Lullaby|Battle Hymn|Healing Song|Holy Grail|Life Exchange|Evil Eye|Dragon's Might|Phoenix Flame|Reaper"],
+    ["Weapons", "Wooden Club|Knotted Cudgel|Spiked Club|Thorn Club|Stone Club|Bone Club|Frying Pan|Bronze Great Club|Steel Great Club|Golden Great Club|Crystal Great Club|Ember Great Club|Shadow Great Club|Ember Claws|Crystal Claws|Iron Knuckles|Tiger Knuckles|Dragon Claws|Frost Claws|Flame Tongue|Frostbrand|Thunder Edge|Sunblade|Venom Fang|Moon Dagger|Quake Axe|Blood Axe|Storm Spear|Tide Trident|Leaf Bow|Star Bow|Healer's Staff|Sage's Staff|Firestarter Wand|Snow Wand|Holy Hammer|Thunder Hammer"],
+    ["Armor", "Flamebath Robe|Snowfall Robe|Phoenix Robe|Star Robe|Angel's Robe|Thorn Mail|Storm Mail|Dragon Mail|Healing Mail|Smoke Cloak|Vampire Cloak|Leaf Cloak|Mirror Shield|Spiked Shield|Sun Shield|Frost Shield|Feather Buckler|Wing Boots|Phoenix Feather Charm|Witch's Hat"],
   ],
   /** The number of a built-in icon by its name ("Fire Bolt"). */
   iconNamed(name) {
@@ -2498,7 +2768,7 @@ const DataDefaults = (() => {
         { id: 5, name: "Iron Shield",  icon: 55, price: 150, atypeId: 5, etypeId: 2, params: { def: 5 } },
         { id: 6, name: "Steel Helm",   icon: 59, price: 140, atypeId: 4, etypeId: 3, params: { def: 4 } },
         { id: 7, name: "Golden Mail",  icon: 88, price: 900, atypeId: 4, etypeId: 4, params: { def: 14, mdf: 6 } },
-        { id: 8, name: "Swift Boots",  icon: 95, price: 420, atypeId: 3, etypeId: 5, params: { def: 2, agi: 6 } },
+        { id: 8, name: "Swift Boots",  icon: 95, price: 420, atypeId: 1, etypeId: 5, params: { def: 2, agi: 6 } },
       ],
       enemies: [
         { id: 1, name: "Slime", sprite: "slime", color: "#5aa84f",
@@ -2559,6 +2829,8 @@ const DataDefaults = (() => {
     proj.system.switches[1] = "Wolf Hunt Lost";
     RA.addMonsterLibrary(proj);
     RA.addHeroLibrary(proj);
+    RA.addGearLibrary(proj);
+    for (const s of proj.skills) if (!s.element) s.element = RA.elementOfSkill(s); // as every loaded game has it
     proj.maps = [buildVillage(), buildCave(), buildInterior()];
     // Like every new Show Text, the starter game's messages shrink to fit.
     (function fit(node) {

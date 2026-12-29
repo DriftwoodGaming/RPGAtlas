@@ -72,7 +72,7 @@ describe("bringing them into an older game", () => {
     q.states = [{ id: 4, name: "Poison" }];
     q.animations = [];
     q.classes = [{ id: 3, name: "Baker", icon: 5, base: { mhp: 1 }, growth: {}, traits: [], learnings: [] }];
-    q.enemies = []; q.troops = []; q.maps = []; q.actors = []; q.items = [];
+    q.enemies = []; q.troops = []; q.maps = []; q.actors = []; q.items = []; q.weapons = []; q.armors = [];
     return q;
   };
   const lost = (q: any) => collectRefs(q).filter((r: any) => ["skill", "state", "animation"].includes(r.kind) && !q[r.kind + "s"].some((x: any) => x.id === r.id));

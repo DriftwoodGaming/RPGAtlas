@@ -53,6 +53,15 @@ const tiles = vm.runInContext(`(() => {
   }
   return JSON.stringify(out);
 })()`, sandbox);
+
+// Skills, states, animations, classes, weapons and armor are the ones every new project starts with:
+// each class learns from level 1 to 99 and is given traits along the way.
+vm.runInContext(read("js/data.js"), sandbox, { filename: "data" });
+const stock = JSON.parse(vm.runInContext("JSON.stringify(DataDefaults.newProject())", sandbox));
+for (const list of ["skills", "states", "animations", "classes", "weapons", "armors"]) project[list] = stock[list];
+Object.assign(project.system.types, { weaponTypes: stock.system.types.weaponTypes, armorTypes: stock.system.types.armorTypes });
+Object.assign(project.meta, { animLibrary: stock.meta.animLibrary, stateLibrary: stock.meta.stateLibrary });
+const gearNamed = (list, name) => project[list].find((x) => x.name === name).id;
 const TILES = JSON.parse(tiles);
 const idOf = new Map(TILES.map((t, i) => [t && t.plain, i]));
 const T = (key) => {
@@ -363,7 +372,7 @@ function village() {
         [say("Bren", "I'll be right here. I packed sandwiches.")]),
     ]),
     gone({ selfSw: "A" }));
-  const wares = [{ kind: "item", id: 1 }, { kind: "item", id: 3 }, { kind: "item", id: 5 }, { kind: "weapon", id: 5 }, { kind: "armor", id: 5 }, { kind: "armor", id: 6 }];
+  const wares = [{ kind: "item", id: 1 }, { kind: "item", id: 3 }, { kind: "item", id: 5 }, { kind: "weapon", id: 5 }, { kind: "weapon", id: gearNamed("weapons", "Frying Pan") }, { kind: "armor", id: 5 }, { kind: "armor", id: 6 }];
   m.event("Merchant", 22, 14, page("merchant", [say("Poppy", "Potions, bread and one slightly dented shield!", "Everything an adventurer needs."), { t: "shop", goods: wares }]));
   m.event("Guard", 21, 4,
     page("guard", [say("Guard Tam", "There are slimes in the woods. You can see them", "coming, so walk around them if you're tired."), say("Guard Tam", "Or don't! Each fight makes you stronger.")], { dir: DOWN }),
@@ -867,12 +876,6 @@ function lesson() {
 }
 
 // ------------------------------- database additions -------------------------------
-// Skills, states, animations and classes are the ones every new project starts with:
-// each class learns from level 1 to 99 and is given traits along the way.
-vm.runInContext(read("js/data.js"), sandbox, { filename: "data" });
-const stock = JSON.parse(vm.runInContext("JSON.stringify(DataDefaults.newProject())", sandbox));
-for (const list of ["skills", "states", "animations", "classes"]) project[list] = stock[list];
-Object.assign(project.meta, { animLibrary: stock.meta.animLibrary, stateLibrary: stock.meta.stateLibrary });
 const icon = (name) => vm.runInContext("RA", sandbox).iconNamed(name);
 
 const put = (list, entry) => { const i = list.findIndex((e) => e.id === entry.id); if (i < 0) list.push(entry); else list[i] = entry; };
@@ -891,9 +894,6 @@ for (const [id, nickname, profile, trait] of [
   [3, "Village Healer", "Has a cure for everything, and most of them taste of mint.", ["special", "recovery", 110]],
   [4, "Quick Fingers", "Always gone a moment before the trouble starts.", ["special", "evadeChance", 4]],
 ]) Object.assign(project.actors.find((a) => a.id === id), { nickname, profile, traits: [{ type: trait[0], key: trait[1], value: trait[2] }] });
-// Gear that does more than add numbers.
-for (const [id, type, key, value] of [[8, "special", "evadeChance", 3], [10, "element", "thunder", 80], [11, "element", "ice", 80]])
-  project.armors.find((a) => a.id === id).traits = [{ type, key, value }];
 put(project.states, { id: 8, name: "Float", icon: 15, color: "#a8dcff", restrict: "none", hpTurn: 0, minTurns: 3, maxTurns: 5, removeAtEnd: true, motion: "float", traits: [{ type: "special", key: "evadeChance", value: 20 }] });
 const troop = (id, name, enemies, pages = [], more = {}) => put(project.troops, { id, name, enemies, pages, ...more });
 const BOSS = { music: "ost:the-iron-regent" }, LAST_BOSS = { music: "ost:crown-of-the-last-hour" };
@@ -938,6 +938,10 @@ const two = chapterTwo({ MapMaker, project, T, S, V, Q, M, ITEM, TROOP, DOWN, LE
   put, stats, troop, blankQuest, goal, icon, BOSS, LAST_BOSS });
 function captainJory(m) { two.captainJory(m); }
 two.database();
+// Gear that does more than add numbers.
+for (const [id, type, key, value] of [[8, "special", "evadeChance", 3], [10, "element", "thunder", 80], [11, "element", "ice", 80]])
+  project.armors.find((a) => a.id === id).traits = [{ type, key, value }];
+for (const list of ["weapons", "armors"]) project[list].sort((a, b) => a.id - b.id);
 project.quests.push(...two.quests);
 
 // ------------------------------- the whole game -------------------------------

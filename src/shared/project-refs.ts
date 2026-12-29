@@ -257,6 +257,7 @@ export function collectRefs(p: any): ProjectRef[] {
       else if (key === "fallSkill" || key === "attackSkill") add("skill", t.value, "Trait");
     }
   };
+  const unleashes = (piece: any) => { for (const u of arr(piece.unleash)) if (u) add("skill", u.skillId, "Unleashed skill"); };
   for (const a of arr(p.actors)) {
     place = dbPlace("actor", a);
     add("class", a.classId, "Class");
@@ -279,8 +280,8 @@ export function collectRefs(p: any): ProjectRef[] {
       add("commonEvent", s.commonEventId, "Common event effect");
       for (const id of arr(s.learn)) add("skill", id, "Teaches skill");
     }
-  for (const w of arr(p.weapons)) { place = dbPlace("weapon", w); add("animation", w.animationId, "Animation"); traits(w.traits); }
-  for (const a of arr(p.armors)) { place = dbPlace("armor", a); traits(a.traits); }
+  for (const w of arr(p.weapons)) { place = dbPlace("weapon", w); add("animation", w.animationId, "Animation"); traits(w.traits); unleashes(w); }
+  for (const a of arr(p.armors)) { place = dbPlace("armor", a); traits(a.traits); unleashes(a); }
   for (const s of arr(p.states)) { place = dbPlace("state", s); traits(s.traits); add("state", s.becomes, "Turns into"); for (const id of arr(s.replaces)) add("state", id, "Replaces"); }
   for (const e of arr(p.enemies)) {
     place = dbPlace("enemy", e);

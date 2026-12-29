@@ -376,7 +376,11 @@ test.describe("custom project icons", () => {
 
     const picker = page.locator(".modal", { hasText: "Choose Icon" }).last();
     // 128 icons, one for each state, and the hundreds for items and skills.
-    const all = await page.evaluate(() => window.Assets.iconIds().length);
+    // The last row of the sheet may end in empty places, which are not offered.
+    const all = await page.evaluate(() => {
+      const more = window.RA.MORE_ICONS.flatMap(([, names]) => names.split("|")).length;
+      return window.Assets.iconIds().filter((id) => id < window.RA.MORE_ICON_BASE + more).length;
+    });
     expect(all).toBeGreaterThan(1000);
     await expect(picker.locator(".icon-choice")).toHaveCount(all);
     await picker.locator(".icon-picker-search").fill("fire bolt");

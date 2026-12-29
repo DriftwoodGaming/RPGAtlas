@@ -8,12 +8,13 @@
 import { Assets } from "../../shared/deps.js";
 import { traitSummary, type TraitSource } from "../../shared/trait-summary.js";
 import { traitsAt } from "../../shared/level-traits.js";
+import { pieceUnleashes } from "../../shared/unleash.js";
 import { chartMax, statChartSvg } from "../../shared/stat-chart.js";
 import { el, esc, sysSe } from "../util.js";
 import { ctx } from "../state/engine-context.js";
 import { G, activeGear, actorClass, actorRecord, learnedSkills } from "../state/game-state.js";
 import {
-  atTop, classLine, expGauge, expProgress, faceHtml, fillTabs, gauge, heroTab, hpMp, openFrame, placeFaces, stateChips, statesOn, statRows, type Hint,
+  atTop, classLine, expGauge, expProgress, faceHtml, fillTabs, gauge, heroTab, hpMp, nameHtml, openFrame, placeFaces, stateChips, statesOn, statRows, type Hint,
 } from "./menu-frame.js";
 import {
   allStats, chartAxes, comingUp, comparisons, fightStats, gearIn, gearSlots, statsOf, usesTp, type Stats,
@@ -26,7 +27,7 @@ function sourcesOf(a: any): TraitSource[] {
   return [
     { from: a.name, traits: traitsAt(actorRecord(a).traits, a.level) },
     { from: cls.name, traits: traitsAt(cls.traits, a.level) },
-    ...activeGear(a).map((g) => ({ from: g.piece.name, traits: g.piece.traits })),
+    ...activeGear(a).map((g) => ({ from: g.piece.name, traits: g.piece.traits, unleash: pieceUnleashes(ctx.proj, g.slot.kind, g.piece) })),
     ...statesOn(a).map(({ d }) => ({ from: d.name, traits: d.traits })),
   ];
 }
@@ -71,7 +72,7 @@ export async function statusScene(start: number, canEquip: boolean): Promise<num
     const gear = gearSlots(a).map((s) => {
       const piece = gearIn(a, s);
       return '<div class="mn-line">' + Assets.iconHtml(piece ? piece.icon : s.icon, "menu-icon" + (piece ? "" : " mn-off")) +
-        '<span class="mn-main"><span>' + esc(s.label) + "</span><b>" + (piece ? esc(piece.name) : s.neededBy ? "Kept free" : "Nothing") + "</b></span></div>";
+        '<span class="mn-main"><span>' + esc(s.label) + "</span><b>" + (piece ? nameHtml(piece) : s.neededBy ? "Kept free" : "Nothing") + "</b></span></div>";
     });
     const about = String(a.profile || "").trim();
     left.innerHTML = '<div class="mn-portrait">' + faceHtml(a) + '<div><div class="mn-heroname">' + esc(a.name) + "</div>" + (a.nickname ? '<div class="mn-nick">' + esc(a.nickname) + "</div>" : "") + '<div class="lv">' + classLine(a) +

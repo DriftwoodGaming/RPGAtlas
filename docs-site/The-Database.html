@@ -37,6 +37,7 @@
 <p>A class has:</p>
 <ul><li><strong>Skills learned</strong>: a level and a skill on each row. <strong>Browse…</strong> shows the skills with their pictures.</li><li><strong>Traits</strong>: what the class is good and bad at. <strong>From level</strong> says when a trait begins: a Warrior could get <em>Attack 110%</em> at level 10. Level 1 means always.</li></ul>
 <p><strong>Ready-made classes.</strong> <strong>Ready-made…</strong> shows eight classes with skills from level 1 to 99 and traits that arrive along the way. Add one as a new class, or give its skills and traits to the class you have open. That one keeps its name, icon, stats and equipment.</p>
+<p><strong>What they can use.</strong> Untick a weapon or armor type on the <strong>Equipment</strong> page and the class can't use it. The ready-made classes start with what you would expect: a Mage has daggers, staves and wands, and no heavy armor. <strong>Tick what a ready-made class can use</strong> copies those ticks to a class of yours.</p>
 <h3 id="skills">Skills</h3>
 <p>Actions used in battle (and sometimes the field). A skill has an <strong>icon</strong>, a type (<strong>physical / magical / heal</strong>), a <strong>power</strong>, an <strong>MP cost</strong>, and a <strong>scope</strong> (one enemy, all enemies, one ally, the whole party…). Skills can also <strong>inflict or cure <a href="Battles-and-States.html#states">states</a></strong>, play a custom <strong><a href="#animations">battle animation</a></strong>, and strike multiple times (<strong>Hits</strong>).</p>
 <p><strong>Built-in skills.</strong> New games start with 227 skills: 132 for heroes, the starter ones, and the monsters' own. <strong>Built-in…</strong> opens a gallery of them. Search by name or by what they do ("fire", "all allies"), click one to watch it, and press <strong>Add to my game</strong>. It brings the states and animations it needs.</p>
@@ -45,6 +46,16 @@
 <h3 id="weapons">Weapons</h3>
 <p>Equippable arms with parameters (attack power, etc.), an icon, and a price. Which classes can use which weapons is set in <strong>Classes ▸ Equipment</strong>, and for a single hero in <strong>Actors ▸ Equipment</strong>.</p>
 <p>Weapons and armor can have <strong>traits</strong> too: a ring that halves Fire damage, or a sword that sometimes poisons. For a <strong>two-handed weapon</strong>, add the trait <em>Equipment ▸ Keeps empty: Shield</em>.</p>
+<p>New games start with 134 weapons and 139 pieces of armor, from a Wooden Club to the Blade of Legends. <strong>Built-in…</strong> on both tabs shows the ready-made ones in a gallery. Search it ("fire", "heal"), or choose <em>Unleashes a skill</em>, and press <strong>Add to my game</strong>. A piece brings the skills and states it needs.</p>
+<h4 id="weapon-unleash">Weapon Unleash</h4>
+<p>A weapon can sometimes <strong>use a skill by itself</strong>. Press <strong>+ Add a skill to unleash</strong>, choose the skill, the <strong>Chance %</strong> and <strong>When</strong>:</p>
+<ul><li><strong>In place of an attack</strong>: the skill is used instead of the normal hit.</li><li><strong>Right after an attack, as an extra</strong>: the normal hit lands first. Good for a staff that heals.</li><li><strong>When an attack defeats an enemy</strong>.</li></ul>
+<p>Unleashed skills cost no MP. Their strength comes from the <strong>hero's own stats and from the weapon</strong>: a weapon that adds more to the stats makes the same skill stronger. The line under the settings says how much it adds. With <strong>Counts the weapon's strength %</strong> at 0, only the hero counts.</p>
+<h4 id="armor-unleash">Armor Unleash</h4>
+<p>Armor does the same when its <strong>wearer is hit</strong>: by anything, by a physical attack, by magic, while guarding, after dodging, or when they fall. <strong>Only by element</strong> waits for one element. For a robe that turns fire into a bath for the whole party, choose <em>Group Heal</em> and <em>Fire</em>.</p>
+<p>Both kinds also have:</p>
+<table><thead><tr><th>Setting</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Aimed at</strong></td><td>As the skill says, everybody on that side, or the wearer</td></tr><tr><td><strong>Skill strength %</strong></td><td>Makes the skill itself weaker or stronger</td></tr><tr><td><strong>Only below HP %</strong></td><td>It waits until the wearer is in trouble</td></tr><tr><td><strong>Times a battle</strong></td><td>1 is good for a charm that brings its wearer back</td></tr><tr><td><strong>Message in battle</strong></td><td>Your own words. {name} is the hero, {gear} the piece and {skill} the skill</td></tr></tbody></table>
+<p>A healing skill only goes off when it helps somebody, and one unleashed skill never sets off another. The traits <em>Gear unleashes skills this often %</em> and <em>Strength of unleashed skills %</em> make every piece a hero wears better at it.</p>
 <h3 id="armors">Armors</h3>
 <p>Equippable defense — same idea as weapons (defense parameters, icon, price, class permissions). <strong>Equip slot</strong> says where it is worn. The slots are your game's own <a href="#equipment-types">equipment types</a>.</p>
 <h3 id="enemies">Enemies</h3>
@@ -71,6 +82,8 @@
 <p>The named <strong>numbers</strong> your events read and write — quest stages, counters, puzzle values.</p>
 <h3 id="types">Types</h3>
 <p>The customizable <strong>lists</strong> that populate dropdowns elsewhere: <strong>elements</strong> (fire, ice…) and <strong>skill types</strong>, plus the <strong>weapon / armor / equip types</strong>. Edit these to fit your world's flavor (e.g. rename "Ice" to "Frost", add a "Holy" element) and they appear throughout the other tabs.</p>
+<h4 id="item-rarities">Item rarities</h4>
+<p>Each rarity can have a <strong>colored name</strong>. Items, weapons and armor of that rarity are shown in it in the game's menus.</p>
 <h4 id="equipment-types">Equipment types</h4>
 <p>Each equipment type is a <strong>slot</strong> in the game's Equip menu. Add as many as you like: a cape, gloves, a pet collar. For each one, choose if it <strong>holds a weapon</strong> or <strong>holds armor</strong>, and how many of it a hero can wear (two rings, for example). Every hero can use a new slot right away. To take a slot away from someone, untick it in <strong>Actors ▸ Equipment</strong> or <strong>Classes ▸ Equipment</strong>.</p>
 <h3 id="multiplayer">Multiplayer</h3>

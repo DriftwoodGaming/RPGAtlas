@@ -59,8 +59,14 @@ const RA: any = {
     return !rules.length || rules.some((t: any) => Number(t.value) === Number(itemId));
   },
   elementOfSkill(skill: any) {
+    if (skill && skill.element) return skill.element;
     if (!skill || skill.type === "phys") return "physical";
-    return skill.element || "physical";
+    // The same guesses as js/data.js, for a skill whose element was never chosen.
+    const name = String(skill.name || "").toLowerCase();
+    if (name.includes("fire") || name.includes("ember")) return "fire";
+    if (name.includes("ice")) return "ice";
+    if (name.includes("thunder") || name.includes("static")) return "thunder";
+    return name.includes("venom") || name.includes("spore") || skill.stateId === 1 ? "poison" : "magic";
   },
   commonEventEnabled(commonEvent: any, switches: any) {
     if (!commonEvent) return false;

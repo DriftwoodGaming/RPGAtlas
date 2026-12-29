@@ -1195,6 +1195,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 }
 .fx-number-damage { color: #fff1d0; }
 .fx-number-crit { color: #ffe263; font-size: 27px; }
+.fx-number-unleash { color: #ffd76a; font-size: 18px; letter-spacing: 1.5px; }
 .fx-number-heal { color: #8ff2ad; }
 .fx-number-state { color: #d8b6ff; font-size: 15px; }
 .fx-number-death { color: #fff; font-size: 18px; letter-spacing: 2px; }
