@@ -72,8 +72,8 @@ test("the player picks a window color and transparency, and the game remembers",
   const row = (label) => page.locator(".optionswin li", { hasText: label });
   const win = () => page.evaluate(() => { const s = getComputedStyle(document.querySelector("#stage")); return [s.getPropertyValue("--win-top-rgb").trim(), Number(s.getPropertyValue("--win-op"))]; });
   const before = await win();
-  await row("Window Color").click(); // the first one is what this game already has
-  await row("Window Color").click();
+  await row("Window Color").click({ position: { x: 20, y: 10 } }); // the first one is what this game already has
+  await row("Window Color").click({ position: { x: 20, y: 10 } });
   await expect.poll(async () => (await win())[0]).not.toBe(before[0]);
   await row("Window Transparency").locator('[data-d="1"]').click();
   await expect.poll(async () => (await win())[1]).not.toBe(before[1]);

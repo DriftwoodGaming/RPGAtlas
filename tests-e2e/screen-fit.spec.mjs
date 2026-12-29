@@ -66,10 +66,11 @@ test("a 3D map is drawn in the pixels of the window, and 3D Detail can lower tha
   await page.keyboard.press("Escape");
   await page.locator(".mainmenu").getByText("Options").click();
   const row = page.locator(".optionswin li", { hasText: "3D Detail" });
-  await row.click(); // Automatic to High: a slow test machine must not decide
+  // On its name: the middle of the row can be an arrow, which steps back.
+  await row.click({ position: { x: 20, y: 10 } }); // Automatic to High: a slow test machine must not decide
   await expect(row).toContainText("High");
   await expect.poll(drawn).toEqual([1224, 816]);
-  await row.click();
+  await row.click({ position: { x: 20, y: 10 } });
   await expect(row).toContainText("Low");
   await expect.poll(drawn).toEqual([816, 816]);
 });
