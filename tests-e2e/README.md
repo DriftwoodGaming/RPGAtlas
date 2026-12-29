@@ -16,6 +16,11 @@ npm run test:e2e          # headless, builds first (webServer does this for you)
 npx playwright show-report  # after a run, opens the HTML report
 ```
 
+The whole set takes long, so do not run it after every change. Run the specs for
+the parts you touched, for example `npx playwright test zones map-edge`, and let
+GitHub run everything on the pull request, where eight machines share the work
+(`e2e` in `.github/workflows/ci.yml`).
+
 The dev server is NOT used here (no `npm run dev`). `playwright.config.mjs`'s
 `webServer` block runs `npm run build && npm run preview -- --port 4173
 --strictPort` and waits for `http://localhost:4173` to answer before tests
@@ -186,9 +191,9 @@ A golden with no baseline for the current platform **fails** its first run:
 Playwright's default `updateSnapshots: "missing"` writes the picture, then
 reports "A snapshot doesn't exist". So after adding a golden, or changing one
 on purpose, the Linux copy is needed too. A failed CI `e2e` job uploads
-`tests-e2e/__snapshots__/linux/` as `e2e-golden-snapshots-linux`, which holds
-any newly written picture; for a changed one, take the "actual" picture from
-the `playwright-report` artifact. Compare it with the Windows picture, then
+`tests-e2e/__snapshots__/linux/` as `e2e-golden-snapshots-linux-N` (N is the
+number of the machine that failed), which holds any newly written picture; for a changed one, take the "actual" picture from
+the `playwright-report-N` artifact. Compare it with the Windows picture, then
 commit it.
 
 If Linux rendering ever turns out to be too unstable to pin down this way
