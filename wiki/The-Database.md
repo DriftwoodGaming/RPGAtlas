@@ -125,7 +125,7 @@ Game-wide presentation and rules. This tab is worth a careful look:
 | Setting | Effect |
 |---|---|
 | **Game Title** | Shown to players; used as the export filename |
-| **Screen shape, game width / height** | The game's resolution. Pick a classic or widescreen shape, or type your own size |
+| **Screen shape, game width / height** | The game's resolution. Pick a classic or widescreen shape, or type your own size. New projects start in **Large widescreen (1280 × 720)** |
 | **In a bigger window** | **Fill the window** (never stretched, bars where the shapes differ), **Fill it and show more at the sides** (a wider window shows more of the map instead of bars), **Whole steps** (2×, 3×: every pixel a perfect square), or **Stop at a set size** |
 | **Start in full screen** | Exported games fill the screen from the player's first key press or click |
 | **UI area size** | Keeps message windows and menus inside a smaller area in the middle of the screen |

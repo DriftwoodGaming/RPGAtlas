@@ -117,6 +117,11 @@ export function convertSystem(sys: RmSystem, report: ImportReport): SystemConver
     }
   }
 
+  // An RPG Maker game keeps its own shape. MV has no size here, and new Atlas
+  // projects are wider than the 816 x 624 its maps and pictures were made for.
+  patch.screenWidth = 816;
+  patch.screenHeight = 624;
+
   // MZ-only advanced{} → screen / UI / font sizing.
   const adv = sys.advanced;
   if (adv) {

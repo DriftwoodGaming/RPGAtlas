@@ -19,6 +19,7 @@ import { walkCommands } from "../event-editor/command-list";
 import { beginEdit, endEdit } from "../edit-scope";
 import { subTabs } from "../database/shared";
 import { shiftBuild } from "../../shared/blocks";
+import { mapSizeFor } from "../../shared/map-size";
 import { NEW_TEXT } from "../../shared/show-text";
 
   // ============================ map list ============================
@@ -43,7 +44,7 @@ import { NEW_TEXT } from "../../shared/show-text";
   }
   export function addMap() {
     const id = RA.nextId(S.proj.maps);
-    const m = DataDefaults.newMap(id, "Map " + id, 20, 15, Assets.T.grass);
+    const m = DataDefaults.newMap(id, "Map " + id, ...mapSizeFor(S.proj.system), Assets.T.grass);
     S.proj.maps.push(m);
     S.curMapId = id;
     rebuildMapList(); renderMap(); touch();

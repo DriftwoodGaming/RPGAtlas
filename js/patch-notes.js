@@ -5,6 +5,17 @@
 export const PATCH_NOTES = [
   {
     date: "December 28, 2026",
+    title: "New projects start in widescreen, and nobody looks squashed",
+    summary:
+      "A new project now opens in Large widescreen (1280 x 720), with characters and props that face the screen.",
+    items: [
+      "Empty maps are 27 x 15 tiles in a game of that size, so there are no dark bars at their sides.",
+      "Change either setting in Database, System, Screen.",
+      "Projects you already have stay as they are, and a game imported from RPG Maker keeps its own screen size.",
+    ],
+  },
+  {
+    date: "December 28, 2026",
     title: "Atlas Quest, chapter two: a boat and a sea to explore",
     summary:
       "The sample game is about twice as long: climb the lighthouse, fight the Gloom at the very top, then sail away to a new village.",

@@ -98,6 +98,8 @@ describe("System conversion (§1)", () => {
     expect(mz.db.system.windowOpacity).toBe(Math.round((192 / 255) * 100));
     // MV has no advanced block → those fields are left for the base default.
     expect(mv.db.system.fontSize).toBeUndefined();
+    // Except the screen: MV's own shape, not the wider one of a new project.
+    expect([mv.db.system.screenWidth, mv.db.system.screenHeight]).toEqual([816, 624]);
   });
   it("stores the victory/defeat/gameover jingles as music keys (M4·B)", () => {
     for (const conv of [mv, mz]) {
