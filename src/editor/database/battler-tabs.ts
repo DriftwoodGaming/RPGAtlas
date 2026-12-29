@@ -15,6 +15,7 @@ import {
 } from "../dom";
 import { touch } from "../persistence";
 import { animationPicker } from "./animation-gallery";
+import { gearEditor } from "./gear-tab";
 import { stateOps, statePicker } from "./state-gallery";
 import { getFormula, parseFormula } from "../../shared/formula";
 import {
@@ -33,19 +34,34 @@ export const actorsTab = () => listFormTab({
       const ci = Assets.charsetIndex(e.charset);
       if (ci >= 0) { preview.appendChild(Assets.faceCanvas(ci)); }
     }
-    box.appendChild(row(field("Name", nameRefresher(e, redrawList)), field("Class", sel(e, "classId", dbOpts(S.proj.classes))), field("Initial level", nIn(e, "level", 1, 99))));
-    const size = sizeButton(() => e.charset, rp);
-    box.appendChild(row(field("Sprite", characterSel(e, "charset", () => { rp(); size.refresh(); }, true)), field("Size", size.control), preview));
     if (e.row !== "back") e.row = "front";
-    box.appendChild(row(field("Initial weapon", sel(e, "weaponId", dbOpts(S.proj.weapons, "(none)"))),
-      field("Initial armor", sel(e, "armorId", dbOpts(S.proj.armors, "(none)"))),
-      field("Battle row", sel(e, "row", rowOpts()))));
-    // Two-weapon fighting (post-1.1): only read in play when the hero's class
-    // carries the "Two-weapon fighting" bonus (Classes ▸ Traits).
-    if (e.weapon2Id == null) e.weapon2Id = 0;
-    box.appendChild(row(field("Second weapon (needs the class's Two-weapon fighting bonus)",
-      sel(e, "weapon2Id", dbOpts(S.proj.weapons, "(none)")))));
-    rp();
+    const tabs = h("div");
+    // The Equipment page depends on the class, so a new class rebuilds it.
+    const drawTabs = () => {
+      tabs.innerHTML = "";
+      tabs.appendChild(subTabs("actors", [
+        { label: "Looks & story", build: buildLooks },
+        { label: "Equipment", build: () => gearEditor(e, "actor") },
+        { label: "Traits", build: () => traitsEditor(e, "No traits of their own. This hero only has those of their class and gear.",
+          { about: "These belong to the hero and stay with them in any class. They add to the class's traits: matching rates multiply." }) },
+      ]));
+    };
+    box.appendChild(row(field("Name", nameRefresher(e, redrawList)), field("Class", sel(e, "classId", dbOpts(S.proj.classes), drawTabs)),
+      field("Initial level", nIn(e, "level", 1, 99)), field("Battle row", sel(e, "row", rowOpts()))));
+    drawTabs();
+    box.appendChild(tabs);
+
+    function buildLooks() {
+      const p = h("div");
+      const size = sizeButton(() => e.charset, rp);
+      p.appendChild(row(field("Sprite", characterSel(e, "charset", () => { rp(); size.refresh(); }, true)), field("Size", size.control), preview));
+      if (e.maxLevel == null) e.maxLevel = 0;
+      p.appendChild(row(field("Nickname (optional)", tIn(e, "nickname")), field("Highest level (0 = no limit)", nIn(e, "maxLevel", 0, 99))));
+      const about = h("textarea", { rows: 3, oninput(ev: any) { e.profile = ev.target.value; touch(); } }, e.profile || "");
+      p.appendChild(field("About this hero (players read it in the Status menu)", about));
+      rp();
+      return p;
+    }
   },
 });
 
@@ -69,6 +85,7 @@ export const classesTab = () => listFormTab({
     box.appendChild(subTabs("classes", [
       { label: "Stats & curve", build: buildStats },
       { label: "Traits", build: buildTraits },
+      { label: "Equipment", build: () => gearEditor(e, "class") },
       { label: "Skills learned", build: buildLearnings },
     ]));
 

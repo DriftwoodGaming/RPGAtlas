@@ -93,12 +93,23 @@ export interface IdType {
   name: string;
 }
 
+/** A place on the body: one entry of Equipment Types is one slot (or `count`
+ *  of them) in the Equip menu. See shared/equip-slots.ts. */
+export interface EquipType extends IdType {
+  /** What goes there. Absent: type 1 holds weapons, every other type armor. */
+  holds?: "weapon" | "armor";
+  /** How many can be worn at once, 1 to 4. Absent = 1. */
+  count?: number;
+}
+/** What an actor or class cannot wear. Absent = nothing is ruled out. */
+export interface GearLimits { slots?: number[]; weaponTypes?: number[]; armorTypes?: number[] }
+
 export interface SystemTypes {
   elements: KeyedType[];
   skillTypes: KeyedType[];
   weaponTypes: IdType[];
   armorTypes: IdType[];
-  equipTypes: IdType[];
+  equipTypes: EquipType[];
   /** Organisational planning lists (currencies / enemy families / loot tiers).
    *  Optional because importers and older saves may omit them —
    *  RA.migrateProject backfills the defaults at every load boundary. */
@@ -219,6 +230,13 @@ export interface SystemData {
   fontSize: number;
   windowOpacity: number;
   windowColor: string;
+  /** Colors of HP, MP, TP and EXP, words and bars; a missing one is the
+   *  built-in color (shared/ui-colors.ts). */
+  uiColors?: Partial<Record<"hpText" | "hpBar" | "mpText" | "mpBar" | "tpText" | "tpBar" | "expText" | "expBar", string>>;
+  /** The picture on every bar: a BAR_STYLES key (shared/bar-art.ts), or the
+   *  author's own picture instead. */
+  barStyle?: string;
+  barPicture?: string;
   /** logical system-sound key -> procedural SE name. */
   sounds: Record<string, string>;
   /** logical music slot (title/battle/…) -> theme name. */
@@ -368,8 +386,19 @@ export interface Actor {
   icon?: number;
   /** Starting battle row (Phase 5). Absent = "front". */
   row?: "front" | "back";
-  /** Second weapon (post-1.1 two-weapon fighting). Only read when the hero's
-   *  class carries the `special`/`dualWield` trait; absent = classic. */
+  /** Starting gear in every other slot, by slot key ("slot:2", "slot:5:2"). */
+  equips?: Record<string, number>;
+  /** The hero's own traits. They stay when the hero changes class. */
+  traits?: Trait[];
+  cannotWear?: GearLimits;
+  /** Shown under the name in the Status menu. */
+  nickname?: string;
+  /** A few lines about the hero for the Status menu. */
+  profile?: string;
+  /** The highest level they can reach. Absent = no limit of their own. */
+  maxLevel?: number;
+  /** Second weapon (post-1.1 two-weapon fighting). Only read when the hero or
+   *  their class carries the `special`/`dualWield` trait; absent = classic. */
   weapon2Id?: number;
 }
 
@@ -385,6 +414,7 @@ export interface ClassDef {
   base: Params;
   growth: Params;
   traits: Trait[];
+  cannotWear?: GearLimits;
   learnings?: Learning[];
 }
 
@@ -604,7 +634,11 @@ export interface Weapon {
   icon?: number;
   price?: number;
   wtypeId?: number;
+  /** The equipment type it is worn as. Absent = the first weapon slot. */
+  etypeId?: number;
   params?: Params;
+  /** What wearing it does besides its stats. */
+  traits?: Trait[];
   /** Battle animation played on normal attacks (Phase 5). Absent = legacy FX. */
   animationId?: number;
   /** Item rarity tag (system.types.itemRarities id). Organisational only. */
@@ -619,6 +653,8 @@ export interface Armor {
   atypeId?: number;
   etypeId?: number;
   params?: Params;
+  /** What wearing it does besides its stats. */
+  traits?: Trait[];
   /** Item rarity tag (system.types.itemRarities id). Organisational only. */
   rarityId?: number;
 }
@@ -1465,8 +1501,9 @@ export interface CmdChangeParam { t: "changeParam"; actorId: number; param: stri
 /** Teach or remove a skill (RM Change Skills). Stored as an extra learned skill
  *  (learn) or a suppression of an otherwise-known one (forget). */
 export interface CmdChangeSkill { t: "changeSkill"; actorId: number; op: "learn" | "forget"; skillId: number; }
-/** Force-equip a weapon or armor (RM Change Equipment). itemId 0 unequips. */
-export interface CmdChangeEquip { t: "changeEquip"; actorId: number; slot: "weapon" | "armor"; itemId: number; }
+/** Force-equip a weapon or armor (RM Change Equipment). itemId 0 unequips.
+ *  `slot` can also be an equipment type's id; "armor" with 0 takes off all armor. */
+export interface CmdChangeEquip { t: "changeEquip"; actorId: number; slot: "weapon" | "armor" | number; itemId: number; }
 /** Rename an actor (RM Change Name). */
 export interface CmdChangeName { t: "changeName"; actorId: number; name: string; }
 /** Change an actor's class (RM Change Class); HP/MP are re-clamped after. */
@@ -2002,6 +2039,11 @@ export interface GameMap {
   /** Hide the corner minimap on this map (Phase 5): false = hidden;
    *  absent/true = shown when system.minimap is on. */
   minimap?: boolean;
+  /** Everybody walks on this map, whatever the Dash option says. */
+  noRunning?: boolean;
+  /** The menu's Save is off and autosaves wait on this map. A Save Game event
+   *  command (a save point) still works. */
+  noSaving?: boolean;
   /** Free-form author notes for this map (Phase 3 Stage E). Editor-only:
    *  purely additive, absent = no note; the engine never reads it. */
   notes?: string;

@@ -138,8 +138,8 @@ emits one report line. Re-importing after a phase ships picks up the real transl
 | `characterName`+`characterIndex` | `charset` | `= M1·A` | name+index → Atlas single-charset key (importer slices the 8-block MV/MZ `$`-less sheet, or uses `$name` big-charset directly). |
 | `faceName`+`faceIndex` | face (Assets) | `≈ M1·A` | imported into the face library; index preserved via naming. |
 | `battlerName` (SV) | — | `−` | SV battler; report. |
-| `equips[]` | `weaponId`,`armorId` | `≈ M1·A` | Atlas actor carries one weapon + one armor id; MZ's multi-slot equip array is reduced to first weapon + first armor, **rest → report line** per actor. Full equip slots are **not** a planned feature. |
-| `nickname`,`profile` | — | `− (report)` | Atlas actor has no nickname/profile field; the **commands** that change them are `+ M2·C`, but the static values are report-only. |
+| `equips[]` | `weaponId`,`armorId`,`gear` | `=` | Since 2.11.0 every equipment type is a slot (`src/shared/equip-slots.ts`), so the whole array is imported. |
+| `nickname`,`profile` | `nickname`,`profile` | `=` | Since 2.11.0; shown in the Status menu. |
 | `traits[]` | — (actors have no traits in Atlas) | `+ M3·B` | Atlas puts traits on `ClassDef` only. Actor-level traits are folded into a synthesized per-actor note or merged onto the class at import — **decision deferred to M0·B decision log**; provisionally `≈` merge-onto-class with report. |
 | `initialLevel`/`maxLevel` | `level` / — | `≈` | maxLevel dropped (Atlas caps elsewhere); report if <99. |
 | `icon` (n/a in MZ) | `icon` | n/a | Atlas-only optional. |
@@ -269,7 +269,7 @@ See §11 (flag bits) and §12b (A1–A5 autotile conversion).
 | `battleback1/2Name` | per-map battleback | `+ M4·A` | §1. |
 | `note` | `GameMap.notes` | `= M1·B` | preserved verbatim (editor-only field). |
 | `autoplayBgm`/`autoplayBgs` | (as bgm/bgs) | `≈` | flags honored in M1·B (store) / M4·B (semantics). |
-| `disableDashing` | — | `−` | report. |
+| `disableDashing` | `noRunning` | `=` | Since 2.11.0 (Map Properties ▸ General ▸ No running here). |
 | `events[]` | `events[]` (`MapEvent`) | via §8/§9 | see events + pages below. |
 
 ### `data/Map###.json events[].pages[]` → `EventPage`

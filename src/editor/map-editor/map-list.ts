@@ -732,6 +732,7 @@ import { NEW_TEXT } from "../../shared/show-text";
     }
     redrawNight();
     const miniW = { show: m.minimap !== false };
+    const rulesW = { noRunning: !!m.noRunning, noSaving: !!m.noSaving };
     // Map features (Project Compass M4·A): edge looping, parallax background,
     // per-map battle background. All optional — empty = classic behavior.
     const loopW = { h: !!(m.loop && m.loop.h), v: !!(m.loop && m.loop.v) };
@@ -777,6 +778,9 @@ import { NEW_TEXT } from "../../shared/show-text";
             field("Width", nIn(work, "width", 5, 200)), field("Height", nIn(work, "height", 5, 200))),
           row(field("Tileset", sel(work, "tilesetId", dbOpts(tilesets))), field("Music", sel(work, "music", MUSIC_OPTS()))),
           ticks(tick("Show on the minimap", chk(miniW, "show"), "Only when the game's minimap is on (Database ▸ System ▸ Map systems)."))),
+        group("Rules on this map", ticks(
+          tick("No running here", chk(rulesW, "noRunning"), "Everybody walks, even with the run button held or Dash set to Always."),
+          tick("No saving here", chk(rulesW, "noSaving"), "Save is off in the menu. A Save Game event (a save point) still works."))),
         group("Background sounds", hint("Rain, birds, waves… they loop under the music."), ambBox),
         group("Map edges", ticks(
           tick("Loop left ↔ right", chk(loopW, "h"), "Walk off one side and appear on the other."),
@@ -857,6 +861,7 @@ import { NEW_TEXT } from "../../shared/show-text";
           if (Object.keys(byRegion).length) m.encounters.byRegion = byRegion;
           if (nightTroops.length) m.encounters.byTime = { night: nightTroops };
           if (miniW.show) delete m.minimap; else m.minimap = false;
+          for (const rule of ["noRunning", "noSaving"] as const) if (rulesW[rule]) m[rule] = true; else delete m[rule];
           // Map features (M4·A) — absent fields keep the classic engine path.
           if (loopW.h || loopW.v) m.loop = { ...(loopW.h ? { h: true } : {}), ...(loopW.v ? { v: true } : {}) };
           else delete m.loop;

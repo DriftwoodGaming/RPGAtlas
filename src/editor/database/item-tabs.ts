@@ -8,7 +8,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { RA, editorState as S } from "../editor-state";
-import { h, tIn, nIn, sel, chk, field, row, tick, ticks, dbOpts, switchOpts, typeSelOpts } from "../dom";
+import { h, tIn, nIn, sel, chk, field, group, row, tick, ticks, dbOpts, switchOpts, typeSelOpts } from "../dom";
 import { touch } from "../persistence";
 import { animationPicker } from "./animation-gallery";
 import { cutOpts } from "./battle-cut-preview";
@@ -17,7 +17,8 @@ import { openMonsterGallery } from "./monster-gallery";
 import { enemyThumb, membersOf, troopPicture } from "./monster-words";
 import { stateOps, statePicker } from "./state-gallery";
 import { cmdListWidget } from "../event-editor/command-list";
-import { PARAM_KEYS, listFormTab, nameRefresher, iconPickerField, subTabs } from "./shared";
+import { STAT_KEYS, listFormTab, nameRefresher, iconPickerField, subTabs, traitsEditor } from "./shared";
+import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots";
 import { damageFormulaEditor, extraEffectsEditor } from "./battler-tabs";
 
 export const itemsTab = () => listFormTab({
@@ -70,6 +71,19 @@ export const itemsTab = () => listFormTab({
   },
 });
 
+/** The equipment types that hold weapons, or armor. */
+function slotOpts(kind: GearKind): any[] {
+  return RA.typeList(S.proj, "equipTypes").filter((x: any) => kindOfType(x) === kind).map((x: any) => ({ v: x.id, l: x.name }));
+}
+/** What a weapon or armor does besides its stats. */
+function gearTraits(e: any) {
+  return group("Traits", traitsEditor(e, "No traits. It only adds the stats above.", {
+    gear: true,
+    about: "What the hero gets while wearing it: a fire ring that halves Fire damage, a sword that can poison. " +
+      "For a two-handed weapon, add Equipment ▸ Keeps empty: Shield.",
+  }));
+}
+
 export const weaponsTab = () => listFormTab({
   kind: "weapons",
   list: () => S.proj.weapons,
@@ -77,15 +91,20 @@ export const weaponsTab = () => listFormTab({
   form(e: any, box: any, redrawList: any) {
     e.params = e.params || {};
     if (e.rarityId == null) e.rarityId = 0;
+    const slots = slotOpts("weapon");
+    // Worth asking only in a game with more than one place for a weapon.
+    if (slots.length > 1 && !slots.some((o: any) => o.v === e.etypeId)) e.etypeId = typeOfPiece(S.proj, "weapon", e);
     box.appendChild(row(field("Name", nameRefresher(e, redrawList)), iconPickerField(e, redrawList),
-      field("Type", sel(e, "wtypeId", typeSelOpts("weaponTypes"))), field("Price", nIn(e, "price", 0)),
+      field("Type", sel(e, "wtypeId", typeSelOpts("weaponTypes"))),
+      ...(slots.length > 1 ? [field("Equip slot", sel(e, "etypeId", slots))] : []), field("Price", nIn(e, "price", 0)),
       field("Rarity", sel(e, "rarityId", typeSelOpts("itemRarities", "(none)")))));
     const pr = h("div", { class: "frow" });
-    for (const k of PARAM_KEYS) { if (e.params[k] == null) e.params[k] = 0; pr.appendChild(field(k.toUpperCase() + " +", nIn(e.params, k, -999, 999))); }
+    for (const k of STAT_KEYS) { if (e.params[k] == null) e.params[k] = 0; pr.appendChild(field(k.toUpperCase() + " +", nIn(e.params, k, -999, k === "mhp" || k === "mmp" ? 9999 : 999))); }
     box.appendChild(pr);
     // Normal-attack battle animation (Phase 5). "(default FX)" = legacy hit FX.
     if (e.animationId == null) e.animationId = 0;
     box.appendChild(field("Attack animation", animationPicker(e, "animationId", "(automatic)")));
+    box.appendChild(gearTraits(e));
   },
 });
 
@@ -98,11 +117,12 @@ export const armorsTab = () => listFormTab({
     if (e.rarityId == null) e.rarityId = 0;
     box.appendChild(row(field("Name", nameRefresher(e, redrawList)), iconPickerField(e, redrawList), field("Price", nIn(e, "price", 0))));
     box.appendChild(row(field("Type", sel(e, "atypeId", typeSelOpts("armorTypes"))),
-      field("Equip slot", sel(e, "etypeId", typeSelOpts("equipTypes"))),
+      field("Equip slot", sel(e, "etypeId", slotOpts("armor"))),
       field("Rarity", sel(e, "rarityId", typeSelOpts("itemRarities", "(none)")))));
     const pr = h("div", { class: "frow" });
-    for (const k of PARAM_KEYS) { if (e.params[k] == null) e.params[k] = 0; pr.appendChild(field(k.toUpperCase() + " +", nIn(e.params, k, -999, 999))); }
+    for (const k of STAT_KEYS) { if (e.params[k] == null) e.params[k] = 0; pr.appendChild(field(k.toUpperCase() + " +", nIn(e.params, k, -999, k === "mhp" || k === "mmp" ? 9999 : 999))); }
     box.appendChild(pr);
+    box.appendChild(gearTraits(e));
   },
 });
 

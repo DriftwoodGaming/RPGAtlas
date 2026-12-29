@@ -18,10 +18,11 @@ import type {
   Item,
   Skill,
   SkillScope,
+  Trait,
   Weapon,
 } from "../../../shared/schema";
 import type { ImportReport } from "./report";
-import type { RmArmor, RmDamage, RmEffect, RmItem, RmList, RmSkill, RmWeapon } from "./raw-types";
+import type { RmArmor, RmDamage, RmEffect, RmItem, RmList, RmSkill, RmTrait, RmWeapon } from "./raw-types";
 import { paramsFromArray } from "./convert-system";
 import { paramKey } from "./slug";
 import { parseFormula } from "../../../shared/formula";
@@ -388,7 +389,10 @@ export function convertItems(list: RmList<RmItem>, report: ImportReport): Item[]
 // Weapons & Armors
 // ---------------------------------------------------------------------------
 
-export function convertWeapons(list: RmList<RmWeapon>): Weapon[] {
+/** The trait rows of a weapon or armor, which it keeps. */
+type GearTraits = (owner: string, rows: RmTrait[] | undefined) => Trait[];
+
+export function convertWeapons(list: RmList<RmWeapon>, traitsOf: GearTraits = () => []): Weapon[] {
   const out: Weapon[] = [];
   for (const w of (list || []).filter(notNull)) {
     const weapon: Weapon = { id: w.id, name: w.name };
@@ -398,14 +402,14 @@ export function convertWeapons(list: RmList<RmWeapon>): Weapon[] {
     if (w.animationId && w.animationId > 0) weapon.animationId = w.animationId;
     const params = paramsFromArray(w.params);
     if (Object.keys(params).length) weapon.params = params;
-    // Trait rows merge onto the wearers' classes (M3·B, D6) — see
-    // convert-battlers.mergeEquipTraits.
+    const traits = traitsOf(w.name, w.traits);
+    if (traits.length) weapon.traits = traits;
     out.push(weapon);
   }
   return out;
 }
 
-export function convertArmors(list: RmList<RmArmor>): Armor[] {
+export function convertArmors(list: RmList<RmArmor>, traitsOf: GearTraits = () => []): Armor[] {
   const out: Armor[] = [];
   for (const a of (list || []).filter(notNull)) {
     const armor: Armor = { id: a.id, name: a.name };
@@ -415,6 +419,8 @@ export function convertArmors(list: RmList<RmArmor>): Armor[] {
     if (a.etypeId) armor.etypeId = a.etypeId;
     const params = paramsFromArray(a.params);
     if (Object.keys(params).length) armor.params = params;
+    const traits = traitsOf(a.name, a.traits);
+    if (traits.length) armor.traits = traits;
     out.push(armor);
   }
   return out;

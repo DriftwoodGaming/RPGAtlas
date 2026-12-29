@@ -331,10 +331,58 @@
   }
  ],
  "actors": [
-  {"id":1,"name":"Ardan","classId":1,"level":1,"charset":"hero","weaponId":1,"armorId":1,"row":"front"},
-  {"id":2,"name":"Mira","classId":2,"level":1,"charset":"heroine","weaponId":3,"armorId":3,"row":"back"},
-  {"id":3,"name":"Bren","classId":3,"level":1,"charset":"cleric","weaponId":3,"armorId":1,"row":"back"},
-  {"id":4,"name":"Slip","classId":4,"level":6,"charset":"thief","weaponId":5,"armorId":1,"row":"front"}
+  {
+   "id": 1,
+   "name": "Ardan",
+   "classId": 1,
+   "level": 1,
+   "charset": "hero",
+   "weaponId": 1,
+   "armorId": 1,
+   "row": "front",
+   "nickname": "Keeper of the Shore",
+   "profile": "Grew up beside the lighthouse and knows every rock on the beach.",
+   "traits": [{"type":"state","key":"1","value":75}]
+  },
+  {
+   "id": 2,
+   "name": "Mira",
+   "classId": 2,
+   "level": 1,
+   "charset": "heroine",
+   "weaponId": 3,
+   "armorId": 3,
+   "row": "back",
+   "nickname": "Storm Watcher",
+   "profile": "Counts the seconds between lightning and thunder, just for fun.",
+   "traits": [{"type":"element","key":"thunder","value":80}]
+  },
+  {
+   "id": 3,
+   "name": "Bren",
+   "classId": 3,
+   "level": 1,
+   "charset": "cleric",
+   "weaponId": 3,
+   "armorId": 1,
+   "row": "back",
+   "nickname": "Village Healer",
+   "profile": "Has a cure for everything, and most of them taste of mint.",
+   "traits": [{"type":"special","key":"recovery","value":110}]
+  },
+  {
+   "id": 4,
+   "name": "Slip",
+   "classId": 4,
+   "level": 6,
+   "charset": "thief",
+   "weaponId": 5,
+   "armorId": 1,
+   "row": "front",
+   "nickname": "Quick Fingers",
+   "profile": "Always gone a moment before the trouble starts.",
+   "traits": [{"type":"special","key":"evadeChance","value":4}]
+  }
  ],
  "classes": [
   {
@@ -491,7 +539,16 @@
   {"id":5,"name":"Iron Shield","icon":55,"price":150,"atypeId":5,"etypeId":2,"params":{"def":5}},
   {"id":6,"name":"Steel Helm","icon":59,"price":140,"atypeId":4,"etypeId":3,"params":{"def":4}},
   {"id":7,"name":"Golden Mail","icon":88,"price":900,"atypeId":4,"etypeId":4,"params":{"def":14,"mdf":6}},
-  {"id":8,"name":"Swift Boots","icon":95,"price":420,"atypeId":3,"etypeId":5,"params":{"def":2,"agi":6}},
+  {
+   "id": 8,
+   "name": "Swift Boots",
+   "icon": 95,
+   "price": 420,
+   "atypeId": 3,
+   "etypeId": 5,
+   "params": {"def":2,"agi":6},
+   "traits": [{"type":"special","key":"evadeChance","value":3}]
+  },
   {"id":9,"name":"Shell Mail","icon":89,"price":850,"atypeId":4,"etypeId":4,"params":{"def":12,"mdf":4}},
   {"id":10,"name":"Seasilk Robe","icon":91,"price":800,"atypeId":2,"etypeId":4,"params":{"def":7,"mdf":13}},
   {"id":11,"name":"Captain's Coat","icon":90,"price":2200,"atypeId":3,"etypeId":4,"params":{"def":16,"mdf":10,"agi":2}}
@@ -2226,11 +2283,11 @@
    },
    "ambience": [{"key":"builtin:forest","vol":0.35}],
    "hd2d": {
-    "tilt": 48,
+    "tilt": 35,
     "ambient": 0.95,
     "shadows": 0.4,
     "sun": {"azimuth":70,"elevation":32},
-    "bloom": 0.25,
+    "bloom": 0.35,
     "lut": "warm",
     "timeOfDay": 8,
     "enabled": true,
@@ -2238,7 +2295,12 @@
     "dropShadows": true,
     "water": true,
     "fxaa": true,
-    "edge": "fill"
+    "edge": "fill",
+    "materials": true,
+    "ssao": 0.45,
+    "pointShadows": 0.5,
+    "vignette": 0.25,
+    "weather": "motes"
    }
   },
   {

@@ -256,7 +256,7 @@ class Translator {
       case 316: this.changeExpLevel(c, out, "level"); return;
       case 317: this.changeParam(c, out); return;
       case 318: this.changeSkill(c, out); return;
-      case 319: out.push({ t: "changeEquip", actorId: num(p[0]), slot: num(p[1]) === 0 ? "weapon" : "armor", itemId: num(p[2]) }); return;
+      case 319: out.push({ t: "changeEquip", actorId: num(p[0]), slot: num(p[1]) > 1 ? num(p[1]) : "weapon", itemId: num(p[2]) }); return;
       case 320: out.push({ t: "changeName", actorId: num(p[0]), name: String(p[1] ?? "") }); return;
       case 321: this.changeClass(c, out); return;
       case 322: this.changeActorImage(c, out); return;

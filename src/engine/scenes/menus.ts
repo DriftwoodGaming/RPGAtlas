@@ -34,7 +34,9 @@ import {
 } from "../state/game-state.js";
 import { saveLoadMenu } from "../state/save.js";
 import { playTime, playTimeText } from "../state/play-time.js";
-import { bar, classLine, expProgress, faceHtml, hpMp, iconEntryHtml, placeFaces, stateChips } from "./menu-frame.js";
+import { atTop, bar, classLine, expGauge, expProgress, faceHtml, hpMp, iconEntryHtml, placeFaces, stateChips } from "./menu-frame.js";
+import { fightStats, statsOf } from "./party-info.js";
+import { statName } from "./trait-text.js";
 import { itemsScene } from "./menu-items.js";
 import { skillsScene } from "./menu-skills.js";
 import { equipScene } from "./menu-equip.js";
@@ -53,6 +55,7 @@ import {
   applyTextScale,
   textScale,
 } from "../state/player-options.js";
+import { applyWindowLook, toHex, windowColor, windowOpacity } from "../state/window-tone.js";
 import { TEXT_SCALE_STEPS } from "../../shared/a11y.js";
 
 // The battle and shop scenes read these from here.
@@ -110,13 +113,17 @@ async function menuFormation(): Promise<void> {
   }
 }
 
-/** One hero in the main menu; a click opens their Status. */
+/** One hero in the main menu; a click opens their Status. A wide screen has
+ *  room for their stats too (css/play.css, .menupanel). */
 function heroCard(a: any, i: number): string {
-  const exp = expProgress(a);
+  const left = expProgress(a).left;
+  const stats = statsOf(a);
   return (
     '<div class="arow" data-hero="' + i + '">' + faceHtml(a) + '<div class="ainfo"><div class="mn-cardtop"><b>' + esc(a.name) + '</b><span class="lv">' +
     classLine(a) + "</span>" + stateChips(a) + '<span class="browrow' + (a.row === "back" ? " back" : "") + '">' + (a.row === "back" ? "Back" : "Front") + "</span></div>" +
-    hpMp(a) + '<span class="mn-exp" title="' + exp.left + ' EXP to the next level"><i style="width:' + (exp.need ? (exp.have / exp.need) * 100 : 0) + '%"></i></span></div></div>'
+    '<div class="mn-cardbars">' + hpMp(a) + "</div>" +
+    '<div class="mn-cardexp" title="' + (atTop(a) ? "At the highest level" : left + " EXP to the next level") + '">' + expGauge(a) + "</div></div>" +
+    '<div class="mn-cardstats">' + fightStats().map((s) => "<span>" + esc(statName(s)) + "<b>" + stats[s] + "</b></span>").join("") + "</div></div>"
   );
 }
 
@@ -141,6 +148,13 @@ export async function openMenu(): Promise<void> {
   const infoBox = el("div", "menu-info");
   const hintBox = el("div", "win-help");
   panel.append(partyBox, infoBox, hintBox);
+  // The party fills the screen up to the command window, whose width depends on
+  // its words, the font and the player's Text Size.
+  const beside = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => makeRoom());
+  function makeRoom(): void {
+    const menu = ctx.uiLayer.querySelector(".mainmenu");
+    if (menu && menu.offsetWidth) panel.style.setProperty("--menu-w", menu.offsetWidth + "px");
+  }
   ctx.uiLayer.append(shade, panel);
   function refreshPanel() {
     partyBox.innerHTML = G.party.map(heroCard).join("");
@@ -184,7 +198,7 @@ export async function openMenu(): Promise<void> {
       if (show("formation")) add("formation", 20, "Formation", "Choose who fights in front and who stays back.", !!G.formationDisabled);
       add("journal", 16, "Journal", "Read about your quests.");
       add("options", 46, "Options", "Sound, text and controls.");
-      if (show("save")) add("save", 44, "Save", "Keep your progress.", !!G.saveDisabled);
+      if (show("save")) add("save", 44, "Save", "Keep your progress.", !!G.saveDisabled || !!(ctx.map && ctx.map.noSaving));
       add("load", 45, "Load", "Go back to an earlier point.");
       add("title", 47, "To Title", "Leave this game.");
       const statusAt = entries.findIndex((e) => e.act === "status");
@@ -194,6 +208,11 @@ export async function openMenu(): Promise<void> {
         start: idx,
         onSelect: (at: number) => { hintBox.textContent = entries[at].about; },
         bind(list: any) {
+          makeRoom();
+          if (beside) {
+            beside.disconnect();
+            beside.observe(ctx.uiLayer.querySelector(".mainmenu"));
+          }
           partyBox.onclick = (e: any) => {
             const card = e.target.closest(".arow");
             if (!card || statusAt < 0) return;
@@ -235,6 +254,7 @@ export async function openMenu(): Promise<void> {
       }
     }
   } finally {
+    if (beside) beside.disconnect();
     panel.remove();
     shade.remove();
     ctx.menuOpen = false;
@@ -296,45 +316,102 @@ function choiceRow(label: any, list: any, getVal: any, setVal: any): any {
     },
   };
 }
+// Window colors a player can pick from. All are dark enough for light words.
+const WINDOW_COLORS: [string, string][] = [
+  ["Midnight", "#12182e"], ["Ocean", "#0c3148"], ["Teal", "#0b3b3a"], ["Forest", "#16381f"], ["Moss", "#33391a"],
+  ["Bronze", "#43341a"], ["Ember", "#4a2412"], ["Wine", "#451521"], ["Rose", "#4a1f3c"], ["Royal", "#2c1a4c"],
+  ["Slate", "#2b323e"], ["Charcoal", "#17181c"],
+];
+const BRIGHTEST = 160; // the end of a color slider: any brighter and the words get lost
+const channel = (i: number): number => parseInt(windowColor().slice(1 + i * 2, 3 + i * 2), 16);
+function setLook(key: "windowColor" | "windowOpacity", value: any): void {
+  if (value == null) {
+    delete ctx.playerOptions[key];
+    saveOptions();
+  } else setOpt(key, value);
+  applyWindowLook();
+}
+function windowColorRow(): any {
+  const list: [string, string | null][] = [["Game's Own", null], ...WINDOW_COLORS];
+  const at = () => {
+    const own = ctx.playerOptions.windowColor;
+    return own ? list.findIndex((c) => c[1] === own) : 0;
+  };
+  return {
+    label: "Window Color", group: "Windows", column: true, live: true,
+    get: () => (at() < 0 ? "My Own" : list[at()][0]),
+    adjust(dir: any) { setLook("windowColor", list[(Math.max(at(), 0) + dir + list.length) % list.length][1]); },
+  };
+}
+const colorRow = (label: string, i: number): any => ({
+  ...sliderRow(label, () => Math.min(1, channel(i) / BRIGHTEST), (v: any) => {
+    const rgb = [channel(0), channel(1), channel(2)];
+    rgb[i] = Math.round(Math.round(v * 10) / 10 * BRIGHTEST);
+    setLook("windowColor", toHex(rgb));
+  }),
+  live: true,
+});
+/** Fully see-through would leave words on the bare map, so it stops before. */
+const seeThroughRow = (): any =>
+  sliderRow("Window Transparency", () => 1 - windowOpacity(), (v: any) => setLook("windowOpacity", 100 - Math.min(80, Math.round(v * 10) * 10)));
+
 export async function optionsMenu(): Promise<void> {
   let idx = 0;
+  /** Two columns where they fit: 62em across, measured in this text size. */
+  const arrange = () => {
+    const win = ctx.uiLayer.querySelector(".optionswin-wide");
+    if (win) win.classList.toggle("two", ctx.uiLayer.clientWidth >= 62 * parseFloat(getComputedStyle(win).fontSize));
+  };
+  const grouped = (group: string, ...rows: any[]) => {
+    rows[0].group = group;
+    return rows;
+  };
   while (true) {
     const rows: any[] = [
-      sliderRow("Master Volume", () => audioVol("master"), (v: any) => setOptAudio("master", v)),
-      sliderRow("Music Volume", () => audioVol("bgm"), (v: any) => setOptAudio("bgm", v)),
-      sliderRow("Ambience Volume", () => audioVol("bgs"), (v: any) => setOptAudio("bgs", v)),
-      sliderRow("SFX Volume", () => audioVol("se"), (v: any) => setOptAudio("se", v)),
-      choiceRow("Text Speed", OPT_TEXT_SPEED, () => ctx.playerOptions.textSpeed || 2, (v: any) => setOptTextSpeed(v)),
-      choiceRow("Battle Speed", OPT_BATTLE_SPEED, () => ctx.playerOptions.battleSpeed || 1, (v: any) => setOpt("battleSpeed", v)),
-      choiceRow("Dash", OPT_DASH, () => ctx.playerOptions.dashMode || "hold", (v: any) => setOpt("dashMode", v)),
-      choiceRow("Screen Shake", OPT_SHAKE, () => (ctx.playerOptions.shakeScale == null ? 1 : ctx.playerOptions.shakeScale), (v: any) => setOpt("shakeScale", v)),
+      ...grouped("Sound",
+        sliderRow("Master Volume", () => audioVol("master"), (v: any) => setOptAudio("master", v)),
+        sliderRow("Music Volume", () => audioVol("bgm"), (v: any) => setOptAudio("bgm", v)),
+        sliderRow("Ambience Volume", () => audioVol("bgs"), (v: any) => setOptAudio("bgs", v)),
+        sliderRow("SFX Volume", () => audioVol("se"), (v: any) => setOptAudio("se", v))),
+      ...grouped("Playing",
+        choiceRow("Text Speed", OPT_TEXT_SPEED, () => ctx.playerOptions.textSpeed || 2, (v: any) => setOptTextSpeed(v)),
+        choiceRow("Battle Speed", OPT_BATTLE_SPEED, () => ctx.playerOptions.battleSpeed || 1, (v: any) => setOpt("battleSpeed", v)),
+        choiceRow("Dash", OPT_DASH, () => ctx.playerOptions.dashMode || "hold", (v: any) => setOpt("dashMode", v))),
       // Accessibility (Phase 7 Stage B)
-      choiceRow("Reduced Motion", [["Auto", "auto"], ["On", "on"], ["Off", "off"]],
-        () => ctx.playerOptions.reducedMotion || "auto",
-        (v: any) => { setOpt("reducedMotion", v); applyMotionClass(); }),
-      choiceRow("Text Size", TEXT_SCALE_STEPS.map((s) => [s[0], s[1]]),
-        () => textScale(),
-        (v: any) => { setOpt("textScale", v); applyTextScale(); }),
-      choiceRow("Colorblind Assist", [["Off", false], ["On", true]],
-        () => !!ctx.playerOptions.colorAssist,
-        (v: any) => { setOpt("colorAssist", v); applyColorAssist(); }),
-      choiceRow("Touch Buttons", [["Auto", "auto"], ["On", "on"], ["Off", "off"]],
-        () => ctx.playerOptions.touchControls || "auto",
-        (v: any) => { setOpt("touchControls", v); refreshTouchControls(); }),
-      ...(canFullscreen() ? [choiceRow("Fullscreen", [["Off", false], ["On", true]], isFullscreen, setFullscreen)] : []),
-      choiceRow("Picture Size", [["Automatic", "auto"], ["Fill Screen", "fit"], ["Sharp Pixels", "whole"], ["Original", "original"]],
-        () => ctx.playerOptions.pictureSize || "auto",
-        (v: any) => { setOpt("pictureSize", v); fitStage(); }),
-      choiceRow("3D Detail", [["Automatic", "auto"], ["High", "high"], ["Low", "low"]],
-        () => ctx.playerOptions.pictureDetail || "auto",
-        (v: any) => setOpt("pictureDetail", v)),
-      { label: "Controls", nav: true },
-      { label: "Back", nav: true },
+      ...grouped("Easy to read and see",
+        choiceRow("Text Size", TEXT_SCALE_STEPS.map((s) => [s[0], s[1]]),
+          () => textScale(),
+          (v: any) => { setOpt("textScale", v); applyTextScale(); arrange(); }),
+        choiceRow("Colorblind Assist", [["Off", false], ["On", true]],
+          () => !!ctx.playerOptions.colorAssist,
+          (v: any) => { setOpt("colorAssist", v); applyColorAssist(); }),
+        choiceRow("Reduced Motion", [["Auto", "auto"], ["On", "on"], ["Off", "off"]],
+          () => ctx.playerOptions.reducedMotion || "auto",
+          (v: any) => { setOpt("reducedMotion", v); applyMotionClass(); }),
+        choiceRow("Screen Shake", OPT_SHAKE, () => (ctx.playerOptions.shakeScale == null ? 1 : ctx.playerOptions.shakeScale), (v: any) => setOpt("shakeScale", v))),
+      ...grouped("Windows", windowColorRow(), colorRow("Red", 0), colorRow("Green", 1), colorRow("Blue", 2), seeThroughRow(),
+        { label: "Back to the Game's Own Look", nav: true, act: "look" }),
+      ...grouped("Screen",
+        choiceRow("Picture Size", [["Automatic", "auto"], ["Fill Screen", "fit"], ["Sharp Pixels", "whole"], ["Original", "original"]],
+          () => ctx.playerOptions.pictureSize || "auto",
+          (v: any) => { setOpt("pictureSize", v); fitStage(); }),
+        ...(canFullscreen() ? [choiceRow("Fullscreen", [["Off", false], ["On", true]], isFullscreen, setFullscreen)] : []),
+        choiceRow("3D Detail", [["Automatic", "auto"], ["High", "high"], ["Low", "low"]],
+          () => ctx.playerOptions.pictureDetail || "auto",
+          (v: any) => setOpt("pictureDetail", v)),
+        choiceRow("Touch Buttons", [["Auto", "auto"], ["On", "on"], ["Off", "off"]],
+          () => ctx.playerOptions.touchControls || "auto",
+          (v: any) => { setOpt("touchControls", v); refreshTouchControls(); })),
+      { label: "Controls", nav: true, end: true },
+      { label: "Back", nav: true, end: true },
     ];
-    const i = await showList(rows, { title: "Options", className: "optionswin optionswin-wide", start: idx });
+    const i = await showList(rows, { title: "Options", className: "optionswin optionswin-wide", start: idx, bind: arrange });
     if (i < 0 || i === rows.length - 1) return; // Back / cancel
     idx = i;
-    if (rows[i] && rows[i].label === "Controls") await controlsMenu();
+    if (rows[i].act === "look") {
+      setLook("windowColor", null);
+      setLook("windowOpacity", null);
+    } else if (rows[i].label === "Controls") await controlsMenu();
   }
 }
 // Controls submenu (Options ▸ Controls): per-device rebinders + reset to author defaults.

@@ -12,6 +12,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { registerCommand, type InterpContext } from "../registry.js";
+import { forceGear } from "../../../shared/equip-slots.js";
 import { putState } from "../../../shared/state-rules.js";
 
 /** Run `fn` over the targeted party member(s): id 0 = the whole party. */
@@ -90,11 +91,13 @@ export function registerActorCommands(): void {
     });
   });
 
-  // ---- 319 Change Equipment (force-equip a slot; itemId 0 = unequip) ----
+  // ---- 319 Change Equipment (force-equip a slot; itemId 0 = unequip). `slot`
+  // is "weapon", "armor" or the id of an equipment type. ----
   registerCommand("changeEquip", (c: any, { state, services }: InterpContext) => {
     const id = Number(c.itemId) || 0;
+    const where = Number(c.slot) || (c.slot === "armor" ? "armor" : "weapon");
     forEachActor(state, c.actorId, (a: any) => {
-      if (c.slot === "armor") a.armorId = id; else a.weaponId = id;
+      forceGear(services.getProj(), a, where, id);
       clampVitals(a, services);
     });
     services.refreshAllPages();
@@ -111,7 +114,8 @@ export function registerActorCommands(): void {
     const cid = Number(c.classId) || 0;
     forEachActor(state, c.actorId, (a: any) => {
       a.classId = cid;
-      services.sanitizeEquipment(a);
+      // Gear the new class can't wear goes back in the bag.
+      for (const loose of services.sanitizeEquipment(a) || []) services.addInv(loose.kind, loose.id, 1);
       clampVitals(a, services);
     });
     services.refreshAllPages();

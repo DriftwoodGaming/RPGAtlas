@@ -8,13 +8,14 @@
 
 import { Assets, RA, Sfx, editorState as S } from "../editor-state";
 import { characterSel, pictureSel } from "../art-picker";
-import { h, tIn, nIn, sel, chk, rangeIn, field, row, tick, ticks, tickStrip, dbOpts, hourOpts, DIR_OPTS, SE_OPTS, MUSIC_OPTS, ME_OPTS } from "../dom";
+import { h, tIn, nIn, sel, chk, field, row, tick, ticks, tickStrip, dbOpts, hourOpts, DIR_OPTS, SE_OPTS, MUSIC_OPTS, ME_OPTS } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
 import { subTabs } from "./shared";
 import { characterArt, treeArt, wayPicker } from "../billboard-choice";
 import { characterBillboard, playerBillboard, propBillboard } from "../../shared/billboard";
 import { battleCutSettings } from "./battle-cut-preview";
+import { uiLookSettings } from "./ui-look";
 import { openHudDesigner } from "./hud-designer";
 
 export function systemTab() {
@@ -31,7 +32,7 @@ export function systemTab() {
     { label: "Map systems", build: buildMapSystems },
     { label: "Screen", build: buildScreen },
     { label: "Visual UI / HUD", build: buildVisualHud },
-    { label: "Windows & fonts", build: buildWindowsFonts },
+    { label: "Windows & fonts", build: uiLookSettings },
     { label: "Audio", build: buildAudio },
   ]));
   return box;
@@ -269,23 +270,6 @@ export function systemTab() {
       h("button", { class: "primary hud-open-designer", onclick: openHudDesigner }, "Open Visual UI / HUD Designer…"),
     ));
     p.appendChild(h("div", { class: "dim" }, "The player's HUD toggle still hides or restores the entire authored layout. Minimap widgets also respect each map's Show on the minimap setting."));
-    return p;
-  }
-
-  function buildWindowsFonts() {
-    const p = h("div");
-    const fontOpts: any = RA.FONTS.slice();
-    fontOpts.stringValues = true;
-    p.appendChild(row(field("Message font", sel(s, "fontText", fontOpts)),
-      field("Menu font", sel(s, "fontMenu", fontOpts))));
-    const windowColor = h("input", {
-      type: "color",
-      value: RA.normalizeWindowColor(s.windowColor),
-      oninput(e: any) { s.windowColor = RA.normalizeWindowColor(e.target.value); touch(); },
-    });
-    p.appendChild(row(field("Font size (px)", nIn(s, "fontSize", 8, 48)),
-      field("Window opacity", rangeIn(s, "windowOpacity", 0, 100, "%")),
-      field("Window color", windowColor)));
     return p;
   }
 

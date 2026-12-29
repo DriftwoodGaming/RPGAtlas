@@ -42,10 +42,10 @@ const legacy = evaluate(`RA.migrateProject({
 })`);
 assert.equal(legacy.system.windowColor, "#12182e", "migration backfills legacy projects");
 
-const systemTabSource = fs.readFileSync("src/editor/database/system-tab.ts", "utf8");
+const systemTabSource = fs.readFileSync("src/editor/database/ui-look.ts", "utf8");
 // The window palette lives in src/shared/stage-style.ts, which the game and the
 // editor's Show Text preview share; the System tab editor moved to database/system-tab.ts in
-// Stage C Package 3.
+// Stage C Package 3, and its Windows & fonts page to database/ui-look.ts.
 const engineSource = fs.readFileSync("src/shared/stage-style.ts", "utf8");
 const playCss = fs.readFileSync("css/play.css", "utf8");
 assert.match(systemTabSource, /field\("Window color"/, "System tab exposes the color picker");

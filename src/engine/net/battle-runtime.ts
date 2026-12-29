@@ -144,6 +144,7 @@ function rebuildBattler(lo: BattlerLoadout): any {
   if (lo.weaponId != null) a.weaponId = Number(lo.weaponId) || 0;
   if (lo.weapon2Id != null) a.weapon2Id = Number(lo.weapon2Id) || 0;
   if (lo.armorId != null) a.armorId = Number(lo.armorId) || 0;
+  if (lo.equips) a.equips = { ...lo.equips };
   sanitizeEquipment(a);
   a.row = lo.row === "back" ? "back" : "front";
   a.hp = clamp(Number(lo.hp) || 0, 0, param(a, "mhp"));

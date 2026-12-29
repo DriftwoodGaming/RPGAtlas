@@ -8,7 +8,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { RA, editorState as S } from "../editor-state";
-import { h, field } from "../dom";
+import { countOfType, kindOfType, MAX_PER_TYPE } from "../../shared/equip-slots";
+import { h, field, sel } from "../dom";
 import { touch } from "../persistence";
 import { openEventSearcher } from "../tools/event-searcher";
 
@@ -20,7 +21,7 @@ function uniqueTypeKey(prefix: any, list: any) {
   return key;
 }
 
-function typeColumn(list: any, label: any, blank: any, lockedNote?: any) {
+function typeColumn(list: any, label: any, blank: any, lockedNote?: any, more?: (entry: any) => any) {
   const col = h("div", { class: "types-col" });
   col.appendChild(h("div", { class: "types-col-head" }, label));
   const rows = h("div", { class: "types-rows" });
@@ -38,6 +39,7 @@ function typeColumn(list: any, label: any, blank: any, lockedNote?: any) {
         },
       }, "✕");
       rows.appendChild(h("div", { class: "types-row" }, num, input, del));
+      if (more) rows.appendChild(more(entry));
     });
   }
   redraw();
@@ -48,13 +50,25 @@ function typeColumn(list: any, label: any, blank: any, lockedNote?: any) {
   return col;
 }
 
+/** What an equipment type holds, and how many of it a hero can wear. */
+function slotSettings(entry: any) {
+  const holds = { v: kindOfType(entry) }, count = { v: countOfType(entry) };
+  const kinds: any = [{ v: "weapon", l: "Holds a weapon" }, { v: "armor", l: "Holds armor" }];
+  kinds.stringValues = true;
+  const counts = Array.from({ length: MAX_PER_TYPE }, (_, i) => ({ v: i + 1, l: i ? "Wear " + (i + 1) : "Wear one" }));
+  return h("div", { class: "types-row types-more" },
+    sel(holds, "v", kinds, () => { entry.holds = holds.v; }),
+    sel(count, "v", counts, () => { if (count.v > 1) entry.count = count.v; else delete entry.count; }));
+}
+
 export function typesTab() {
   const t = S.proj.system.types;
   const box = h("div", { class: "dbform single" });
   box.appendChild(h("div", { class: "dim", style: "margin-bottom:10px" },
     "Define the categories your game uses. Elements drive resistances (set them on Classes ▸ Traits and pick one per skill). " +
     "Skill types label the three combat classes — only Physical, Magical and Heal affect the damage formula. " +
-    "Weapon, armor and equipment types tag equipment for organisation. " +
+    "Weapon and armor types decide who can use what (Actors and Classes ▸ Equipment). " +
+    "Equipment types are the slots of the Equip menu: add one and every hero can wear something there. " +
     "Currency types, enemy categories and item rarities are planning labels for your game's money, monster families and loot tiers. " +
     "Renaming or reordering is always safe."));
   const cols = h("div", { class: "types-cols" });
@@ -68,7 +82,8 @@ export function typesTab() {
   cols.appendChild(typeColumn(t.armorTypes, "Armor Types",
     () => ({ id: RA.nextId(t.armorTypes), name: "New Armor Type" })));
   cols.appendChild(typeColumn(t.equipTypes, "Equipment Types",
-    () => ({ id: RA.nextId(t.equipTypes), name: "New Slot" })));
+    () => ({ id: RA.nextId(t.equipTypes), name: "New Slot" }),
+    "To take a slot away from some heroes, untick it in Classes or Actors ▸ Equipment.", slotSettings));
   cols.appendChild(typeColumn(t.currencyTypes, "Currency Types",
     () => ({ id: RA.nextId(t.currencyTypes), name: "New Currency" })));
   cols.appendChild(typeColumn(t.enemyCategories, "Enemy Categories",

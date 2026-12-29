@@ -12,19 +12,20 @@ import { clamp, el, esc, sysSe } from "../util.js";
 import { pushUI, removeUI } from "../ui-stack.js";
 import { inputPromptGlyph } from "../input.js";
 import { ctx } from "../state/engine-context.js";
-import { actorClass, expForLevel, param } from "../state/game-state.js";
-import { gaugeColors } from "../state/player-options.js";
+import { actorClass, expForLevel, param, topLevel } from "../state/game-state.js";
+import type { Vital } from "../../shared/ui-colors.js";
 import { allStats, type Stats } from "./party-info.js";
-import { statName, stateText } from "./trait-text.js";
+import { statName, stateText, traitText } from "./trait-text.js";
 
 // ---------------------------------------------------------------- pictures
 
+/** A short bar for a line of text. `color` is any CSS color. */
 export function bar(cur: any, max: any, color: any): string {
   const pct = max > 0 ? clamp((cur / max) * 100, 0, 100) : 0;
   return (
     '<span class="bar"><span class="bar-fill" style="width:' +
     pct +
-    "%;background:" +
+    "%;background-color:" +
     color +
     '"></span></span>'
   );
@@ -48,27 +49,40 @@ export function placeFaces(container: any): void {
   }
 }
 
+const VITAL_NAMES: Record<Vital, string> = { hp: "HP", mp: "MP", tp: "TP", exp: "EXP" };
+/** The color of its bar; its words get theirs from the class "v-hp" and so on. */
+export const vitalColor = (kind: Vital): string => "var(--" + kind + "-bar)";
 /** One gauge: name, bar, numbers. `after` shows what it would become. */
-export function gauge(label: string, cur: number, max: number, color: string, after = cur): string {
+export function gauge(kind: Vital, cur: number, max: number, after = cur): string {
   const pct = (n: number) => (max > 0 ? clamp((n / max) * 100, 0, 100) : 0);
-  const low = Math.min(cur, after), high = Math.max(cur, after);
-  return '<span class="mn-gauge"><span class="mn-dim">' + label + '</span><span class="mn-track">' +
-    '<i style="width:' + pct(low) + "%;background:" + color + '"></i>' +
-    (high > low ? '<i class="ghost" style="left:' + pct(low) + "%;width:" + (pct(high) - pct(low)) + "%;background:" + color + '"></i>' : "") +
+  const low = Math.min(cur, after), high = Math.max(cur, after), color = vitalColor(kind);
+  const hurt = kind === "hp" && cur * 4 <= max ? " v-low" : "";
+  return '<span class="mn-gauge v-' + kind + hurt + '"><span class="mn-dim">' + VITAL_NAMES[kind] + '</span><span class="mn-track">' +
+    '<i style="width:' + pct(low) + "%;background-color:" + color + '"></i>' +
+    (high > low ? '<i class="ghost" style="left:' + pct(low) + "%;width:" + (pct(high) - pct(low)) + "%;background-color:" + color + '"></i>' : "") +
     '</span><span class="mn-num">' + (after !== cur ? cur + " → <b>" + after + "</b>" : cur) + "/" + max + "</span></span>";
 }
 export function hpMp(a: any, after?: { hp: number; mp: number }): string {
-  const c = gaugeColors();
-  return gauge("HP", a.hp, param(a, "mhp"), c.hp, after && after.hp) + gauge("MP", a.mp, param(a, "mmp"), c.mp, after && after.mp);
+  return gauge("hp", a.hp, param(a, "mhp"), after && after.hp) + gauge("mp", a.mp, param(a, "mmp"), after && after.mp);
+}
+export function expGauge(a: any): string {
+  const exp = expProgress(a);
+  return gauge("exp", exp.have, exp.need);
 }
 /** Just the MP bar, for a tab too narrow for numbers. */
 export function mpBar(a: any): string {
   const max = param(a, "mmp"), pct = max > 0 ? clamp((a.mp / max) * 100, 0, 100) : 0;
-  return '<i class="mn-track" title="' + a.mp + "/" + max + ' MP"><i style="width:' + pct + "%;background:" + gaugeColors().mp + '"></i></i>';
+  return '<i class="mn-track" title="' + a.mp + "/" + max + ' MP"><i style="width:' + pct + "%;background-color:" + vitalColor("mp") + '"></i></i>';
+}
+/** Is this hero as strong as they can get? */
+export function atTop(a: any): boolean {
+  const top = topLevel(a);
+  return !!top && a.level >= top;
 }
 /** Progress from this level to the next. */
 export function expProgress(a: any): { have: number; need: number; left: number } {
   const from = expForLevel(a.level), to = expForLevel(a.level + 1);
+  if (atTop(a)) return { have: 1, need: 1, left: 0 };
   return { have: clamp(a.exp - from, 0, to - from), need: to - from, left: Math.max(0, to - a.exp) };
 }
 export function classLine(a: any): string {
@@ -97,7 +111,16 @@ export function statLine(piece: any): string {
   return Object.entries((piece && piece.params) || {})
     .filter(([, v]) => Number(v))
     .map(([k, v]) => statName(k) + " " + (Number(v) > 0 ? "+" : "−") + Math.abs(Number(v)))
-    .join(" · ") || "No stats";
+    .join(" · ") || (((piece && piece.traits) || []).length ? "Special effects" : "No stats");
+}
+/** What wearing it does besides its stats, in words. */
+export function pieceTraits(piece: any): string[] {
+  return ((piece && piece.traits) || []).map(traitText).filter(Boolean);
+}
+/** Stats and effects together, for a line of its own. */
+export function pieceLine(piece: any): string {
+  const effects = pieceTraits(piece);
+  return [...(effects.length && statLine(piece) === "Special effects" ? [] : [statLine(piece)]), ...effects].join(" · ");
 }
 
 /** Every stat on its own line: its name, a bar, its number, and the difference.
@@ -117,7 +140,8 @@ export function statRows(now: Stats, other: Stats | null, scale: Stats, mode: "s
 
 // ------------------------------------------------------------------ window
 
-export interface Hint { keys: string[]; label: string }
+/** `extra` ones are left out unless the screen is wide, `handy` ones where it is narrow. */
+export interface Hint { keys: string[]; label: string; extra?: boolean; handy?: boolean }
 export interface Frame {
   win: HTMLElement;
   tabs: HTMLElement;
@@ -156,7 +180,7 @@ export function openFrame(title: string, icon: number, className: string): Frame
     setHints(list) {
       hints.innerHTML = "";
       for (const h of list) {
-        const group = el("span", "mn-hint");
+        const group = el("span", "mn-hint" + (h.extra ? " extra" : h.handy ? " handy" : ""));
         h.keys.forEach((key) => {
           const b = el("button", "mn-key", inputPromptGlyph(key) || esc(h.label));
           b.setAttribute("type", "button");

@@ -277,7 +277,7 @@ const TROOP = { slimes: 1, bats: 2, ghosts: 4, wasps: 5, wolf: 12, caps: 13, sha
 function village() {
   const m = new MapMaker(M.village, "Meridian Village", 40, 32, "grass", {
     music: "town", ambience: [{ key: "builtin:forest", vol: 0.35 }],
-  }).look("morning", { tilt: 48 });
+  }).look("morning", { tilt: 35, bloom: 0.35, materials: true, ssao: 0.45, pointShadows: 0.5, vignette: 0.25, weather: "motes" });
   m.blob("clover", 9, 13, 6, 4).blob("meadow", 30, 14, 6, 4).blob("flowers", 26, 27, 5, 3).blob("meadow", 12, 27, 4, 3).blob("tallgrass", 35, 24, 3, 4);
 
   // Roads: north to the woods, a square in the middle, a lane to each door.
@@ -873,6 +873,16 @@ put(project.enemies, { id: 14, name: "The Gloom", boss: true, sprite: "demon", c
 put(project.enemies, { id: 15, name: "Shore Crab", sprite: "crab", color: "#d8714f", stats: stats(60, 16, 14, 4, 6, 8), exp: 24, gold: 30, actions: [{ skillId: 0, weight: 5 }] });
 // The spell-casters stand behind the fighters, and Mira learns to lift someone off the ground.
 for (const [id, row] of [[1, "front"], [2, "back"], [3, "back"], [4, "front"]]) project.actors.find((a) => a.id === id).row = row;
+// Who they are, and what stays with them in any class (the Status menu shows it).
+for (const [id, nickname, profile, trait] of [
+  [1, "Keeper of the Shore", "Grew up beside the lighthouse and knows every rock on the beach.", ["state", "1", 75]],
+  [2, "Storm Watcher", "Counts the seconds between lightning and thunder, just for fun.", ["element", "thunder", 80]],
+  [3, "Village Healer", "Has a cure for everything, and most of them taste of mint.", ["special", "recovery", 110]],
+  [4, "Quick Fingers", "Always gone a moment before the trouble starts.", ["special", "evadeChance", 4]],
+]) Object.assign(project.actors.find((a) => a.id === id), { nickname, profile, traits: [{ type: trait[0], key: trait[1], value: trait[2] }] });
+// Gear that does more than add numbers.
+for (const [id, type, key, value] of [[8, "special", "evadeChance", 3], [10, "element", "thunder", 80], [11, "element", "ice", 80]])
+  project.armors.find((a) => a.id === id).traits = [{ type, key, value }];
 put(project.states, { id: 8, name: "Float", icon: 15, color: "#a8dcff", restrict: "none", hpTurn: 0, minTurns: 3, maxTurns: 5, removeAtEnd: true, motion: "float", traits: [{ type: "special", key: "evadeChance", value: 20 }] });
 put(project.skills, { id: 26, name: "Levitate", icon: 15, type: "heal", power: 0, mp: 3, scope: "ally", color: "#a8dcff", formula: "0", stateId: 8, stateChance: 100, desc: "Lifts one ally off the ground. Physical attacks miss them more often." });
 const mage = project.classes.find((c) => c.id === 2);

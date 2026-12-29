@@ -4,6 +4,47 @@
 
 export const PATCH_NOTES = [
   {
+    date: "December 29, 2026",
+    version: "2.11.0",
+    title: "RPGAtlas 2.11.0: menus that use the whole screen",
+    summary:
+      "The game's menus fill a wide screen, HP and MP have their own colors, bars have pictures, and heroes can wear anything you can think of.",
+    items: [
+      "Also in this version: chapter two of Atlas Quest, and new projects that start in widescreen. The entries below tell you more.",
+      "Projects from older versions open as before. Heroes get the new equipment slots right away, empty until you make something to wear.",
+    ],
+  },
+  {
+    date: "December 29, 2026",
+    title: "Wide menus, colorful bars, and a window color for every player",
+    summary:
+      "The main menu, Status, Items, Skills, Equip, Save, Options and the shop now make use of a widescreen game.",
+    items: [
+      "The party fills the main menu right up to the command list, in any screen shape, and the two never overlap. Each hero shows HP, MP, EXP and their stats.",
+      "HP is green, MP is blue and EXP is purple in every window. Choose your own colors in Database, System, Windows & fonts, and watch them in a sample window.",
+      "Bars have a picture now: polished glass, crystal, potion, dragon scales, stones, ribbon, or one of your own.",
+      "Players can choose the Window Color and Window Transparency in the game's Options.",
+      "The shop shows what an item does, and who gets stronger with a piece of gear, before you buy it.",
+    ],
+  },
+  {
+    date: "December 29, 2026",
+    title: "Heroes with their own traits, and as many equipment slots as you like",
+    summary:
+      "Every equipment type you add in Database, Types is now a slot that heroes and classes can use.",
+    items: [
+      "Add a cape, gloves or a pet collar in Database, Types, Equipment Types. Choose if it holds a weapon or armor, and how many a hero can wear.",
+      "Actors and Classes have an Equipment page: starting gear, which slots they have, and which weapons and armor they can use.",
+      "Actors have a Traits page, like classes and enemies. These traits stay with the hero when they change class.",
+      "Weapons and armor can have traits too: a ring against fire, a sword that poisons, or a two-handed weapon that keeps the shield slot empty.",
+      "The Status menu has new Elements and Traits lists. They show resistances, bonuses and penalties, and where each one comes from.",
+      "Actors can have a nickname, a few words about them, and a highest level.",
+      "Map Properties has two new rules: No running here, and No saving here.",
+      "Games imported from RPG Maker bring all of their equipment, hero traits, nicknames and no-dash maps along.",
+      "In Atlas Quest, Meridian Village has a new camera angle, softer light, deeper shadows and drifting motes.",
+    ],
+  },
+  {
     date: "December 28, 2026",
     title: "New projects start in widescreen, and nobody looks squashed",
     summary:

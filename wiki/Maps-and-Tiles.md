@@ -15,6 +15,7 @@ passability, shadows, map properties, encounters, and the optional HD-2D height 
   - Rename and **resize** the map.
   - Set the map's **music**.
   - Configure **random encounters** (troops + rate).
+  - Set **rules**: **No running here** makes everybody walk, and **No saving here** turns off Save in the menu.
   - Enable **HD-2D** rendering and its options (camera tilt, bloom, depth of field, fog, lights).
 
 > Resizing keeps the tiles you've already painted where possible. It's safe to grow a map as your

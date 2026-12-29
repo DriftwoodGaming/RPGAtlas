@@ -72,12 +72,6 @@
           win.style.left = "50%";
           win.style.top = "50%";
           win.style.transform = "translate(-50%, -50%)";
-          win.style.width = "760px";
-          win.style.height = "560px";
-          win.style.minWidth = "760px";
-          win.style.minHeight = "560px";
-          win.style.maxWidth = "760px";
-          win.style.maxHeight = "560px";
           win.appendChild(el("div", "win-title", "Journal"));
 
           const filterRow = el("div", "journal-filters");

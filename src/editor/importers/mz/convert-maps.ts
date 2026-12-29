@@ -225,6 +225,8 @@ export function convertMap(
   const enc = convertEncounters(m, report);
   if (enc) map.encounters = enc;
 
+  if (m.disableDashing) map.noRunning = true;
+
   if (m.note && m.note.trim()) map.notes = m.note;
 
   // The map-name banner stays a friendly skip (locked decision, matrix §16).

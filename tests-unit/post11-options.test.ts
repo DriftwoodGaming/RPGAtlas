@@ -160,11 +160,13 @@ describe("two-weapon fighting (trait 55, post-1.1)", () => {
     );
     expect(actors[0].weaponId).toBe(3);
     expect(actors[0].weapon2Id).toBe(4);
-    expect(actors[0].armorId).toBe(7);
+    expect(actors[0].equips).toEqual({ "slot:3": 7 });
+    // The second weapon takes the shield's place, as in RM.
+    expect(classes[0].cannotWear).toEqual({ slots: [2] });
     // No bogus "extra equipment" line for the second weapon itself.
     expect(report.lines.some((l) => /extra equipment/i.test(String(l.what)))).toBe(false);
   });
-  it("without dual wield, slot 2 is still read as armor (classic path)", () => {
+  it("without dual wield, slot 2 holds the shield", () => {
     const report = new ImportReport();
     const classes = convertClasses(
       [null, { id: 1, name: "Plain", params: [], traits: [], learnings: [] } as unknown as RmClass],
@@ -175,7 +177,7 @@ describe("two-weapon fighting (trait 55, post-1.1)", () => {
       classes, report, [""], [""],
     );
     expect(actors[0].weaponId).toBe(3);
-    expect(actors[0].armorId).toBe(9);
+    expect(actors[0].equips).toEqual({ "slot:2": 9 });
     expect(actors[0].weapon2Id).toBeUndefined();
   });
 });

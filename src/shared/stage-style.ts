@@ -6,6 +6,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { RA } from "./deps.js";
+import { resolvePlaybackSheet } from "./asset-library.js";
+import { setBarArt } from "./bar-art.js";
+import { setUiColors } from "./ui-colors.js";
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -46,5 +49,13 @@ export function styleStage(stage: HTMLElement, uiLayer: HTMLElement, s: any): { 
   set("--ui-text", theme.text);
   set("--ui-accent", theme.accent);
   set("--ui-muted", theme.muted);
+  setUiColors(stage, s.uiColors);
+  styleBars(stage, s);
   return { width, height };
+}
+
+/** The pictures on the bars. The author's own one may only be there once the
+ *  imported art is loaded, so the game calls this again then. */
+export function styleBars(stage: HTMLElement, s: any): void {
+  setBarArt(stage, s.barStyle, s.barPicture ? resolvePlaybackSheet(String(s.barPicture)) : null);
 }

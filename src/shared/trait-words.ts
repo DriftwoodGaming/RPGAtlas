@@ -70,6 +70,10 @@ export function traitWords(proj: any, t: any): string {
     return change ? skillTypeName(proj, key) + " skills are " + Math.abs(change) + "% " + (change > 0 ? "stronger" : "weaker") : "";
   }
   if (t.type === "equip") {
+    if (after.startsWith("slot:")) {
+      const slot = nameIn(RA.typeList(proj, "equipTypes"), after.slice(5), "Slot") + " slot";
+      return key.startsWith("lock:") ? "The " + slot + " can't be changed" : "Nothing goes in the " + slot;
+    }
     if (key.startsWith("lock:")) return "The " + after + " can't be changed";
     if (key.startsWith("seal:")) return "Can't use any " + after;
     return "";

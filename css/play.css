@@ -29,6 +29,11 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   font-family: var(--font-text);
   /* --ui-scale: the player's Text Size option (Phase 7) over the author size */
   font-size: calc(var(--font-size) * var(--ui-scale, 1));
+  /* HP, MP, TP and EXP: words, then bars (shared/ui-colors.ts) */
+  --hp-text: #7ee68c; --mp-text: #8fbcff; --tp-text: #f3c765; --exp-text: #d6b8ff;
+  --hp-bar: #58c46a; --mp-bar: #5a8ad8; --tp-bar: #d9a941; --exp-bar: #a87be0;
+  /* the light and shade on every bar, and its empty part (shared/bar-art.ts) */
+  --bar-fill: none; --bar-track: none;
 }
 /* 100%: a canvas may hold more pixels than the game's own size (engine/screen.ts). */
 #glcanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; image-rendering: pixelated; }
@@ -69,13 +74,19 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   color: var(--ui-text, #f0f2f8);
   user-select: none; -webkit-user-select: none; /* fast clicks shouldn't drag-select menu text */
 }
+/* Very see-through windows (Options, or the game's own setting). */
+.see-through .win { text-shadow: 0 1px 2px #000, 0 0 4px rgba(0,0,0,0.9); }
+.win ::-webkit-scrollbar, .win::-webkit-scrollbar { width: 9px; }
+.win ::-webkit-scrollbar-track { background: rgba(0,0,0,0.25); border-radius: 5px; }
+.win ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ui-border, #c8d4f0) 50%, transparent); border-radius: 5px; }
+.win ::-webkit-scrollbar-thumb:hover { background: var(--ui-border, #c8d4f0); }
 .win-title {
-  font-weight: 700; color: #aeccf0; font-size: 14px;
+  font-weight: 700; color: #aeccf0; font-size: 0.94em;
   margin-bottom: 8px; padding-bottom: 7px;
   border-bottom: 1px solid rgba(170,190,240,0.18); /* header rule — separates title from the list */
 }
 .listwin .win-title { text-align: center; }   /* menu titles are centered over their list */
-.win-help { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(170,190,240,0.25); font-size: 12px; color: #b8c2dc; min-height: 16px; }
+.win-help { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(170,190,240,0.25); font-size: 0.8em; color: #b8c2dc; min-height: 16px; }
 
 .menu-list { list-style: none; margin: 0; padding: 0; max-height: 380px; overflow-y: auto; }
 .menu-list li {
@@ -85,7 +96,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .menu-list li.sel { background: rgba(90,130,220,0.45); outline: 1px solid #9ab8f0; outline-offset: -1px; }
 .menu-list li.disabled { color: #6a7088; }
 .menu-list.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
-.menu-list .cnt { color: #9ab0d8; font-size: 12px; margin-left: 8px; }
+.menu-list .cnt { color: #9ab0d8; font-size: 0.8em; margin-left: 8px; }
 .icon-sprite {
   display: inline-block; width: 32px; height: 32px; flex: 0 0 32px;
   background-image: var(--icon-set-url); background-position: var(--icon-x) var(--icon-y);
@@ -95,6 +106,10 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 
 /* default list position: center */
 .listwin { left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 230px; max-width: 88%; }
+/* Something about the lit row, beside the list. */
+.listwin.with-side { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0 12px; }
+.with-side > .win-title { grid-column: 1 / -1; }
+.with-side > .menu-list { max-height: none; }
 
 /* ---------- message window ---------- */
 .msgwin {
@@ -207,7 +222,29 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 
 /* ---------- options / controls (centered, inherits .listwin positioning) ---------- */
 .optionswin { min-width: 320px; }                /* shared layout class — also Controls + pick-an-action */
-.optionswin-wide { min-width: 420px; }           /* Options root only: room for the slider value column */
+/* The Options window takes the height it needs and shows two columns where the
+   screen has room (menus.ts adds "two"). */
+.optionswin-wide { width: min(94%, 33em); max-width: none; max-height: calc(100% - 20px); display: flex; flex-direction: column; }
+.optionswin-wide .win-title { flex: none; }
+.optionswin-wide .menu-list { flex: 0 1 auto; min-height: 0; max-height: none; padding-right: 2px; }
+.optionswin-wide.two { width: 61em; }
+.optionswin-wide.two .menu-list { columns: 2; column-gap: 26px; }
+.optionswin-wide .menu-list li { min-height: 32px; padding-top: 3px; padding-bottom: 3px; gap: 10px; break-inside: avoid; }
+.optionswin-wide .menu-list li .opt-value { gap: 6px; }
+.optionswin-wide .opt-value .opt-cur { width: 14.5em; }
+.menu-list li.endrow { column-span: all; }
+.menu-list li.endrow:nth-last-child(2) { margin-top: 12px; }
+/* A heading over the first row of a group. */
+.menu-list li.grouped { position: relative; margin-top: 30px; }
+.menu-list li.grouped:first-child { margin-top: 26px; }
+.menu-list li.grouped::before {
+  content: attr(data-group); position: absolute; left: 0; right: 0; top: -26px; height: 23px; line-height: 21px;
+  padding-left: 2px; font-size: 0.87em; font-weight: 700; color: var(--ui-muted, #9adcff);
+  border-bottom: 1px solid rgba(170,190,240,0.2);
+}
+.two .menu-list li.newcolumn { break-before: column; }
+.two .menu-list li.grouped.sel { outline: none; box-shadow: inset 0 0 0 1px #9ab8f0; }
+.two .menu-list li.grouped { margin-top: 0; padding-top: 3px; border-top: 26px solid transparent; background-clip: padding-box; }
 .optionswin .menu-list li {
   display: flex; align-items: center; justify-content: space-between; gap: 28px;
 }
@@ -226,7 +263,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .menu-list li.sel .opt-value .opt-arrow { opacity: 1; color: #cfe0ff; }
 /* Fixed (not min-) width so every ◄/► lines up vertically across sliders and word-rows. */
 .opt-value .opt-cur {
-  width: 200px; text-align: center; letter-spacing: 1px; font-size: 13px;
+  width: 200px; text-align: center; letter-spacing: 1px; font-size: 0.87em;
 }
 .opt-value .opt-bar { color: #cfe0ff; }
 .opt-value .opt-pct {
@@ -257,8 +294,16 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 
 /* ---------- main menu ---------- */
 .menu-shade { position: absolute; inset: 0; z-index: 4; background: rgba(5,7,16,0.45); }
-.mainmenu { left: auto; right: 14px; top: 14px; transform: none; min-width: 160px; }
-.menupanel { left: 14px; top: 14px; width: min(500px, calc(100% - 210px)); z-index: 15; }
+.mainmenu { left: auto; right: 14px; top: 14px; transform: none; min-width: 160px; max-height: calc(100% - 28px); display: flex; flex-direction: column; }
+.mainmenu .menu-list { flex: 0 1 auto; min-height: 0; max-height: none; }
+/* The party fills the screen up to the command window; --menu-w is how wide
+   that is (menus.ts), so the two never touch. */
+.menupanel {
+  left: 14px; top: 14px; width: calc(100% - 38px - var(--menu-w, 176px)); max-height: calc(100% - 28px); z-index: 15;
+  display: flex; flex-direction: column; container-type: inline-size;
+}
+.menu-party { flex: 0 1 auto; min-height: 0; overflow: hidden auto; margin: 0 -8px; padding: 0 8px; }
+.menupanel > :not(.menu-party) { flex: none; }
 .arow { display: flex; gap: 12px; align-items: center; padding: 8px; margin: 0 -8px 2px; border-radius: 8px; cursor: pointer; }
 .arow:hover { background: rgba(90,130,220,0.22); }
 .arow + .arow { border-top: 1px solid rgba(170,190,240,0.15); }
@@ -277,6 +322,27 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .menu-place { color: var(--ui-text, #f0f2f8); font-weight: 600; }
 .menu-gold { margin-left: auto; color: var(--ui-accent, #ffd86a); font-weight: 700; }
 .menupanel .win-help { font-size: 0.9em; }
+.mn-cardbars { display: grid; gap: 3px; }
+.mn-cardstats { display: none; }
+.arow .mn-gauge .mn-dim { flex-basis: 2.4em; }
+@container (min-width: 46em) {
+  .arow { gap: 18px; padding: 11px 10px; }
+  .arow .aface { width: 88px; height: 88px; }
+  .arow .ainfo { gap: 6px; font-size: 1em; }
+  .mn-cardbars { gap: 5px; }
+  .mn-cardstats {
+    flex: none; width: 17.5em; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 16px; align-content: center;
+    padding-left: 18px; border-left: 1px solid rgba(170,190,240,0.18); font-size: 0.93em;
+  }
+  .mn-cardstats span { display: flex; justify-content: space-between; gap: 8px; color: #b8c2dc; }
+  .mn-cardstats b { color: var(--ui-text, #f0f2f8); font-variant-numeric: tabular-nums; }
+}
+@container (max-width: 21em) {
+  .arow { gap: 8px; }
+  .arow .aface { width: 40px; height: 40px; }
+  .mn-cardtop { flex-wrap: wrap; gap: 0 8px; }
+  .mn-cardexp { display: none; }
+}
 
 /* ---------- full-screen menus: Skills, Equip, Status, Items ----------
    Sizes are in em, so the author's font size and the player's Text Size both
@@ -300,7 +366,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .mn-tab.sel { background: rgba(90,130,220,0.45); border-color: var(--ui-accent, #ffd86a); }
 .mn-tab:hover, .mn-turn:hover { background: rgba(90,130,220,0.3); }
 .mn-tabtext { flex: 1; min-width: 0; display: grid; padding-left: 4px; }
-.mn-tabtext .mn-track { display: block; height: 6px; margin-top: 4px; }
+.mn-tabtext .mn-track { display: block; height: 7px; margin: 5px 2px 2px; }
 .mn-tabtext > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mn-tabtext > span { font-size: 0.8em; color: #b8c2dc; }
 @container (max-width: 8.4em) { .mn-tab .aface { width: 26px; height: 26px; } .mn-tabtext { padding-left: 1px; } .mn-class { display: none; } }
@@ -311,8 +377,6 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   min-width: 0; min-height: 0; padding: 8px; border-radius: 8px; overflow: hidden auto;
   background: rgba(5,8,20,0.42); border: 1px solid rgba(170,190,240,0.16);
 }
-.scene-win ::-webkit-scrollbar { width: 8px; }
-.scene-win ::-webkit-scrollbar-thumb { background: rgba(170,190,240,0.35); border-radius: 4px; }
 .mn-foot { flex: none; display: flex; align-items: center; gap: 14px; min-height: 28px; }
 .mn-note { flex: 1; min-width: 0; color: var(--ui-accent, #ffd86a); }
 .mn-hints { display: flex; gap: 14px; color: #c9d3ec; font-size: 0.93em; white-space: nowrap; }
@@ -364,22 +428,42 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 /* gauges and stat rows */
 .mn-gauge, .mn-main > .mn-gauge { display: flex; align-items: center; gap: 7px; font-size: 0.87em; color: inherit; }
 .mn-gauge .mn-dim { flex: 0 0 2.2em; }
-.mn-track { position: relative; flex: 1; min-width: 30px; height: 9px; border-radius: 5px; overflow: hidden; background: rgba(0,0,0,0.55); }
-.mn-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
-.mn-track .ghost { opacity: 0.5; border-radius: 0 5px 5px 0; }
+.mn-track { position: relative; flex: 1; min-width: 30px; height: 13px; }
+.mn-track i { position: absolute; left: 0; top: 0; bottom: 0; }
+.mn-track .ghost { opacity: 0.5; }
 .mn-num { flex: none; min-width: 5em; text-align: right; font-variant-numeric: tabular-nums; }
-.mn-exp { position: relative; display: block; height: 4px; border-radius: 2px; background: rgba(0,0,0,0.5); overflow: hidden; }
-.mn-exp i { position: absolute; left: 0; top: 0; bottom: 0; background: #c9a2f2; }
 .mn-stat { display: flex; align-items: center; gap: 8px; padding: 3px 4px; border-radius: 5px; }
 .mn-stat-name { flex: 0 0 5.4em; }
 .mn-stat .mn-num { min-width: 2.6em; }
 .mn-preview .mn-stat .mn-num { min-width: 5.6em; }
 .mn-by { flex: 0 0 2.9em; text-align: right; font-variant-numeric: tabular-nums; }
-.mn-stat .mn-track i { background: #7f9fe0; }
-.mn-stat.up .mn-track .diff { background: var(--up); }
-.mn-stat.down .mn-track .diff { background: var(--down); }
+.mn-stat .mn-track { height: 11px; }
+.mn-stat .mn-track i { background-color: #7f9fe0; }
+.mn-stat.up .mn-track .diff { background-color: var(--up); }
+.mn-stat.down .mn-track .diff { background-color: var(--down); }
 .mn-stat.up { background: color-mix(in srgb, var(--up) 11%, transparent); }
 .mn-stat.down { background: color-mix(in srgb, var(--down) 11%, transparent); }
+
+/* The author's colors for HP, MP, TP and EXP, wherever they are written. */
+.v-hp { --v: var(--hp-text); } .v-mp { --v: var(--mp-text); } .v-tp { --v: var(--tp-text); } .v-exp { --v: var(--exp-text); }
+.mn-gauge[class*="v-"] > .mn-dim, .mn-gauge[class*="v-"] > .mn-num, .bvital[class*="v-"] > .blabel, .bvital[class*="v-"] > .bnum { color: var(--v); }
+.mn-gauge[class*="v-"] > .mn-dim, .bvital > .blabel { font-weight: 700; }
+.v-hp.v-low { --v: #ffb35c; }
+
+/* ---------- bars: a framed, worn track and a fill with light and shade on it ---------- */
+.bar, .mn-track, .foe-hp, .vic-bar, .atbbar, .hud-gauge-track {
+  overflow: hidden; border-radius: 5px;
+  background: var(--bar-track) 0 0 / auto 100% repeat-x, rgba(6,8,18,0.82);
+  box-shadow: 0 0 0 1px rgba(4,6,14,0.95), 0 0 0 2px color-mix(in srgb, var(--ui-border, #c8d4f0) 55%, #20263c);
+}
+.bar-fill, .mn-track i, .foe-fill, .vic-bar i, .atb-fill, .hud-gauge-fill {
+  background-image: var(--bar-fill); background-size: auto 100%; background-repeat: repeat-x; border-radius: 3px;
+}
+/* The bright edge where the fill ends. */
+.bar-fill, .mn-track i:not(.ghost), .foe-fill, .vic-bar i, .atb-fill, .hud-gauge-fill { box-shadow: inset -2px 0 1px -0.5px rgba(255,255,255,0.65); }
+.own-bars :is(.bar-fill, .mn-track i, .foe-fill, .vic-bar i, .atb-fill, .hud-gauge-fill) { background-blend-mode: multiply; }
+.plain-bars :is(.bar, .mn-track, .vic-bar, .atbbar) { box-shadow: none; background-color: rgba(0,0,0,0.55); }
+.plain-bars :is(.bar-fill, .mn-track i, .vic-bar i, .atb-fill, .hud-gauge-fill) { box-shadow: none; }
 
 /* the stat polygon (src/shared/stat-chart.ts) */
 .stat-chart { display: block; width: 100%; max-height: 270px; margin: 0 auto; font-family: inherit; }
@@ -407,7 +491,45 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .mn-facts dd { margin: 0; }
 
 /* Status */
+.scene-win { container: scene / inline-size; }
+@container scene (max-width: 62em) { .mn-hint.extra { display: none; } }
 .statusscene .mn-body { grid-template-columns: minmax(190px, 1fr) minmax(0, 2.4fr); }
+/* Narrow, or very large text: one column that scrolls as a whole. */
+@container scene (max-width: 38em) {
+  .mn-hint.handy { display: none; }
+  .statusscene .mn-body { display: block; overflow: hidden auto; }
+  .statusscene .mn-panel { overflow: visible; margin-bottom: 10px; }
+  .statusscene .mn-charted { grid-template-columns: minmax(0, 1fr); }
+  .mn-preview .mn-track { visibility: hidden; flex-basis: 0; min-width: 0; }
+  .mn-preview .mn-legend { white-space: normal; text-align: center; }
+  .mn-preview .mn-stat { gap: 2px; }
+  .mn-preview .mn-stat > .mn-num { min-width: 0; }
+}
+.mn-herotraits { margin-top: 10px; }
+.mn-nick { font-size: 0.93em; font-style: italic; color: #d5def5; }
+.mn-about { margin: 8px 0 0; font-size: 0.93em; color: #d8e0f4; white-space: pre-wrap; }
+/* Wide screens: hero, stats and traits side by side, each with its own scroll. */
+@container scene (min-width: 70em) {
+  .statusscene .mn-body { grid-template-columns: minmax(0, 1fr) minmax(0, 3.05fr); }
+  .mn-herorest { display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); gap: 10px; padding: 0; border: 0; background: none; overflow: hidden; }
+  .mn-herostats, .mn-herotraits { min-height: 0; margin: 0; padding: 8px; border-radius: 8px; overflow: hidden auto; background: rgba(5,8,20,0.42); border: 1px solid rgba(170,190,240,0.16); }
+  .statusscene .stat-chart { max-height: 330px; }
+  .statusscene .mn-charted { gap: 14px; }
+  .statusscene .mn-stat { padding-top: 5px; padding-bottom: 5px; }
+}
+.tr-elements { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6em, 1fr)); gap: 5px; }
+.tr-element { display: flex; justify-content: space-between; gap: 6px; padding: 2px 8px; border-radius: 6px; font-size: 0.9em; background: rgba(120,140,200,0.12); color: #b8c2dc; }
+.tr-element b { font-weight: 600; }
+.tr-element.good, .tr-row.good { --mood: var(--up); }
+.tr-element.bad, .tr-row.bad { --mood: var(--down); }
+.tr-element.good, .tr-element.bad { color: var(--ui-text, #f0f2f8); background: color-mix(in srgb, var(--mood) 17%, transparent); }
+.tr-element.good b, .tr-element.bad b { font-weight: 700; color: var(--mood); }
+.tr-group { margin-bottom: 7px; }
+.tr-title { font-size: 0.87em; font-weight: 700; color: #b8c2dc; }
+.tr-row { display: flex; align-items: baseline; gap: 7px; padding: 2px 4px; line-height: 1.3; }
+.tr-row > i { flex: none; width: 8px; height: 8px; border-radius: 2px; rotate: 45deg; background: var(--mood, #8f9cc0); }
+.tr-row > span { flex: 1; min-width: 0; }
+.tr-row > small { flex: none; max-width: 42%; text-align: right; font-size: 0.82em; color: #a9b5d4; }
 .mn-herocard { container-type: inline-size; }
 .mn-herostats .mn-track { min-width: 14px; }
 .mn-herostats .mn-stat { gap: 6px; }
@@ -421,12 +543,11 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .mn-vitals { display: grid; gap: 6px; margin: 12px 0 6px; }
 .mn-line { display: flex; align-items: center; gap: 6px; min-height: 40px; }
 .mn-versus { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.mn-versus > span { min-width: 15em; text-align: center; }
+.mn-versus > span { flex: 0 1 auto; min-width: min(15em, 100% - 5.5em); text-align: center; }
 .mn-versus b { color: var(--ui-accent, #ffd86a); }
 .mn-charted { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 8px; align-items: center; }
 .mn-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .mn-chip { display: flex; align-items: center; padding: 1px 10px 1px 6px; border-radius: 7px; background: rgba(90,130,220,0.2); }
-.mn-traits { margin: 0; padding-left: 20px; columns: 2; }
 
 /* Equip */
 .equipscene .mn-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -434,24 +555,33 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
    goes below them. */
 .mn-preview { container-type: size; display: flex; flex-direction: column; }
 .mn-preview > * { flex: none; }
-.mn-preview .stat-chart { max-height: clamp(150px, 100cqh - 19em, 232px); }
+.mn-preview .stat-chart { max-height: clamp(150px, 100cqh - 19em, 300px); }
 @container (max-height: 26em) { .mn-preview > .stat-chart { order: 1; margin-top: 10px; } }
 
 .bar {
-  display: inline-block; width: 110px; height: 8px; vertical-align: middle;
-  background: rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden; margin-left: 4px;
+  display: inline-block; width: 110px; height: 11px; vertical-align: middle; margin-left: 4px;
 }
-.bar-fill { display: block; height: 100%; border-radius: 4px; }
+.bar-fill { display: block; height: 100%; }
 
 .savewin, .shopwin { min-width: 340px; }
-.savewin { width: 460px; }
+.savewin { width: min(94%, 44em); max-width: none; }
+.savewin .menu-list { max-height: none; }
+.shopgoods { width: min(94%, 68em); height: min(calc(100% - 24px), 36em); max-width: none; }
+.shopgoods .menu-list li { display: flex; align-items: center; gap: 2px; }
+.shopgoods .menu-list .cnt { margin-left: auto; padding-left: 10px; font-size: 0.87em; }
+.shopgoods .menu-list li.disabled .icon-sprite { opacity: 0.45; }
+.shop-hero { display: flex; align-items: center; gap: 9px; padding: 5px 2px; }
+.shop-hero + .shop-hero { border-top: 1px solid rgba(170,190,240,0.12); }
+.shop-hero .aface { width: 44px; height: 44px; }
+.shop-hero.dim > * { opacity: 0.55; }
 .savewin .menu-list li { display: flex; align-items: center; gap: 12px; min-height: 66px; margin-bottom: 4px; border: 1px solid rgba(170,190,240,0.16); }
 .save-faces { display: flex; gap: 4px; }
-.save-faces .aface { width: 42px; height: 42px; }
+.save-faces .aface { width: 52px; height: 52px; }
 .menu-list li.disabled .mn-main > span { color: inherit; }
 
 /* Formation: two columns per hero, front (left) and back (right), as in battle */
-.formationwin { width: 400px; }
+.formationwin { width: min(94%, 32em); max-width: none; }
+.formationwin .menu-list { max-height: none; }
 .formationwin .menu-list li { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .formationwin .form-spot {
   flex: 0 0 60px; height: 60px; border-radius: 8px;
@@ -467,12 +597,8 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: 760px;
-  height: 560px;
-  max-width: 760px;
-  max-height: 560px;
-  min-width: 760px;
-  min-height: 560px;
+  width: min(calc(100% - 28px), 1120px);
+  height: min(calc(100% - 28px), 680px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -485,8 +611,8 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   overflow: hidden;
 }
 .journal-left {
-  flex: 0 0 240px;
-  min-width: 240px;
+  flex: 0 0 clamp(200px, 32%, 340px);
+  min-width: 0;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -512,7 +638,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   flex: 0 0 auto;
 }
 .journal-filter {
-  flex: 1 1 0;
+  flex: 1 1 0; font: inherit;
   border: 1px solid rgba(170,190,240,0.35);
   background: rgba(18,24,46,0.65);
   color: #d8e0f4;
@@ -585,7 +711,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   justify-content: flex-end;
   flex: 0 0 auto;
 }
-.journalwin .modal-btns button {
+.journalwin .modal-btns button { font: inherit;
   border: 1px solid rgba(170,190,240,0.35);
   background: rgba(18,24,46,0.65);
   color: #d8e0f4;
@@ -744,15 +870,13 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 /* ---- health bars (battle-bars.ts): the loss is seen twice, first in the bar,
    then in the pale part that follows it ---- */
 .foe-hp {
-  position: relative; display: block; box-sizing: border-box; height: 9px; width: clamp(54px, var(--thick, 80px) * 0.8, 116px);
-  border: 1px solid rgba(6,8,18,0.9); border-radius: 5px; overflow: hidden; pointer-events: none;
-  background: rgba(8,10,20,0.78); box-shadow: 0 0 0 1px rgba(225,232,255,0.5), 0 1px 3px 1px rgba(0,0,0,0.6);
+  position: relative; display: block; box-sizing: border-box; height: 10px; width: clamp(54px, var(--thick, 80px) * 0.8, 116px); pointer-events: none;
   transition: opacity 0.3s;
 }
 .foe-hp[hidden] { display: none; }
 .foe-hp i { position: absolute; inset: 0 auto 0 0; width: var(--hp, 100%); }
-.foe-lag { background: #fff3cf; transition: width 0.55s ease-in 0.4s; }
-.foe-fill { background: linear-gradient(rgba(255,255,255,0.34), rgba(255,255,255,0) 55%, rgba(0,0,0,0.2)), var(--hp-color, #58c46a); transition: width 0.16s ease-out, background-color 0.3s; }
+.foe-lag { border-radius: 3px; background: #fff3cf; transition: width 0.55s ease-in 0.4s; }
+.foe-fill { background-color: var(--hp-color, #58c46a); transition: width 0.16s ease-out, background-color 0.3s; }
 .foe-hp.mid .foe-fill { background-color: #e6b93c; }
 .foe-hp.low .foe-fill { background-color: #e2523f; }
 #stage.color-assist .foe-hp .foe-fill { background-color: var(--hp-color, #e69f00); }
@@ -765,7 +889,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   transition: opacity 0.6s 0.7s;
 }
 .boss-row b { font-size: 15px; line-height: 18px; color: #ffe2a8; text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 8px #000; }
-.boss-row .foe-hp { grid-column: 1 / -1; width: 100%; height: 14px; border-radius: 7px; }
+.boss-row .foe-hp { grid-column: 1 / -1; width: 100%; height: 17px; }
 .boss-row.gone { opacity: 0; }
 /* A line in a list of fighters to pick from. */
 .foe-pick { display: flex; align-items: center; gap: 8px; }
@@ -887,7 +1011,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .browrow.back { color: #b9d4ff; background: rgba(110,160,255,0.18); }
 .bvital { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 5px; }
 .bvital .blabel { font-size: 11px; color: #9ab0d8; }
-.bvital .bnum { white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; }
+.bvital .bnum { min-width: 3.9em; text-align: right; white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; }
 .bvital .bar { flex: 1; width: auto; min-width: 14px; margin: 0; }
 .bstates { flex: 0 1 auto; display: flex; gap: 3px; }
 .state-chip {
@@ -956,12 +1080,13 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .vic-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 1px 8px; }
 .vic-top b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vic-gain { margin-left: auto; color: var(--up); font-weight: 700; white-space: nowrap; }
+.vic-hero .vic-gain { color: var(--exp-text); }
 .vic-hero.fallen .vic-gain { color: #ff8f7a; }
 .vic-up { display: none; padding: 0 8px; border-radius: 9px; font-size: 0.82em; font-weight: 800; color: #2a1c00; background: var(--ui-accent, #ffd86a); }
 .vic-hero.up .vic-up { display: inline-block; animation: vic-pop 0.4s ease-out; }
 @keyframes vic-pop { 0% { scale: 0.4; } 60% { scale: 1.18; } }
-.vic-bar { height: 11px; border-radius: 6px; overflow: hidden; background: rgba(0,0,0,0.5); border: 1px solid rgba(170,190,240,0.3); }
-.vic-bar i { display: block; height: 100%; background: linear-gradient(#ffe89a, #e9a93a); }
+.vic-bar { height: 13px; margin: 2px; }
+.vic-bar i { display: block; height: 100%; background-color: var(--exp-bar); }
 .vic-next, .vic-have { font-size: 0.86em; color: #b8c2dc; font-variant-numeric: tabular-nums; }
 .vic-better { opacity: 0; transition: opacity 0.35s; display: flex; flex-wrap: wrap; gap: 1px 11px; font-size: 0.9em; color: #d5def5; }
 .vic-hero.grown .vic-better { opacity: 1; }
@@ -1086,17 +1211,13 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .fx-anim-flipbook canvas { display: block; image-rendering: pixelated; }
 
 /* ---------- battle v2 (Phase 5): ATB gauges + CTB order strip ---------- */
-.atbbar {
-  position: relative; display: block; height: 5px; margin-top: 3px;
-  background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden;
-}
+.atbbar { position: relative; display: block; height: 6px; margin: 3px 2px 1px; }
 .brow .atbbar { flex: 0 0 100%; }
-.enemy-spr .atbbar { position: absolute; top: calc(100% + 19px); left: 50%; width: 64px; margin: 0 0 0 -32px; background: rgba(8,10,20,.6); }
+.enemy-spr .atbbar { position: absolute; top: calc(100% + 19px); left: 50%; width: 64px; margin: 0 0 0 -32px; }
 .atb-fill {
-  display: block; height: 100%; width: 0;
-  background: linear-gradient(90deg, #4f7fd0, #79c2f0); border-radius: 3px;
+  display: block; height: 100%; width: 0; background-color: #5c9ce0;
 }
-.atb-fill.full { background: linear-gradient(90deg, #f0c04f, #ffe79a); }
+.atb-fill.full { background-color: #f5cb5c; }
 .ctb-order {
   display: flex; gap: 5px; flex-wrap: wrap;
   padding: 0 8px 6px; justify-content: center;
@@ -1117,7 +1238,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 }
 .hud-widget {
   position: absolute; overflow: auto; padding: 7px 10px; border-radius: 8px;
-  background: color-mix(in srgb, var(--hud-panel) 88%, transparent);
+  background: color-mix(in srgb, var(--own-panel, var(--hud-panel)) var(--own-op, 88%), transparent);
   border: 1px solid color-mix(in srgb, var(--hud-border) 72%, transparent);
   box-shadow: 0 2px 10px rgba(0,0,0,.5);
   color: var(--hud-text); font: 600 12px/1.45 var(--font-menu, "Segoe UI", sans-serif);
@@ -1127,20 +1248,21 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .hud-text { display: flex; align-items: center; }
 .hud-gauge { display: flex; flex-direction: column; justify-content: center; }
 .hud-gauge-value { color: var(--hud-muted); font-variant-numeric: tabular-nums; text-align: right; }
-.hud-gauge-track { height: 10px; margin-top: 5px; overflow: hidden; border-radius: 999px; background: rgba(0,0,0,.48); border: 1px solid color-mix(in srgb, var(--hud-border) 45%, transparent); }
-.hud-gauge-fill { height: 100%; width: 0; border-radius: inherit; transition: width .15s linear; }
+.hud-gauge-track { flex: none; height: 13px; margin: 5px 2px 2px; }
+.hud-gauge-fill { height: 100%; width: 0; transition: width .15s linear; }
 .hud-menu { pointer-events: auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px; }
 .hud-menu .hud-widget-title { flex: 0 0 100%; }
 .hud-menu-command { padding: 5px 9px; color: var(--hud-text); background: rgba(255,255,255,.08); border: 1px solid color-mix(in srgb, var(--hud-border) 55%, transparent); border-radius: 5px; font: inherit; cursor: pointer; }
 .hud-menu-command:hover, .hud-menu-command:focus-visible { color: var(--hud-accent); border-color: var(--hud-accent); background: rgba(255,255,255,.14); outline: none; }
 .hud-menu-command:active { transform: translateY(1px); }
 .minimap {
-  padding: 0; line-height: 0; overflow: hidden; background: var(--hud-panel);
+  padding: 0; line-height: 0; overflow: hidden; background: var(--own-panel, var(--hud-panel));
 }
 .minimap canvas { display: block; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); }
 /* As small as its text allows; hud-layout.ts picks the corner and the limits. */
 .quest-hud { overflow: hidden; }
-.quest-hud.covered { visibility: hidden; }
+.quest-hud.covered, .quest-hud.tiny { visibility: hidden; }
+.quest-hud.cramped { mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
 .qh-quest + .qh-quest { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.12); }
 .qh-name { color: var(--hud-accent); font-weight: 700; margin-bottom: 1px; }
 .qh-obj { opacity: .92; }

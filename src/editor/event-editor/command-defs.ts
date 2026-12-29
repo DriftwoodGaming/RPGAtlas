@@ -22,6 +22,7 @@ import { openLocationPicker } from "./location-picker";
 import { messagePreview } from "./message-preview";
 import { textCodeBar, textCodesHelp } from "./text-codes";
 import { NEW_TEXT } from "../../shared/show-text";
+import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots";
 
   // Speech-balloon glyph names (Project Compass M2·A), RM balloon ids 1–15;
   // 11–15 are custom slots in RM, kept as generic "Balloon N".
@@ -44,6 +45,12 @@ import { NEW_TEXT } from "../../shared/show-text";
   const PARAM_LABEL: Record<string, string> = { mhp: "Max HP", mmp: "Max MP", atk: "Attack", def: "Defense", mat: "M.Attack", mdf: "M.Defense", agi: "Agility", luk: "Luck" };
   const actorOnlyOpts = () => S.proj.actors.map((a: any) => ({ v: a.id, l: a.name }));
   const actorPartyOpts = () => [{ v: 0, l: "Entire Party" }, ...actorOnlyOpts()];
+  /** What Change Equipment's `slot` means: "weapon", "armor" or an equipment type's id. */
+  const equipWhere = (slot: any): { name: string; kind: GearKind; list: any[]; typeId: number } => {
+    const type = RA.byId(RA.typeList(S.proj, "equipTypes"), Number(slot));
+    const kind = type ? kindOfType(type) : slot === "armor" ? "armor" : "weapon";
+    return { name: type ? type.name : kind, kind, list: kind === "armor" ? S.proj.armors : S.proj.weapons, typeId: type ? type.id : 0 };
+  };
   const actorLabel = (id: any) => (Number(id) === 0 ? "Entire Party" : (RA.byId(S.proj.actors, id) || { name: "#" + id }).name);
   // Multi-currency wallet (Currency Types list). Id 1 — the list's first
   // entry — is the classic gold purse; ids ≥ 2 are wallet balances. Commands
@@ -255,7 +262,7 @@ import { NEW_TEXT } from "../../shared/show-text";
       case "changeLevel": return "Change Level: " + actorLabel(c.actorId) + " " + (c.op === "sub" ? "−" : "+") + (c.value || 0);
       case "changeParam": return "Change " + (PARAM_LABEL[c.param] || c.param) + ": " + actorLabel(c.actorId) + " " + (c.op === "sub" ? "−" : "+") + (c.value || 0);
       case "changeSkill": return (c.op === "forget" ? "Forget" : "Learn") + " Skill: " + actorLabel(c.actorId) + " — " + dbName(S.proj.skills, c.skillId);
-      case "changeEquip": return "Change Equipment: " + actorLabel(c.actorId) + " " + (c.slot === "armor" ? "armor" : "weapon") + " = " + (c.itemId ? dbName(c.slot === "armor" ? S.proj.armors : S.proj.weapons, c.itemId) : "(none)");
+      case "changeEquip": return "Change Equipment: " + actorLabel(c.actorId) + " " + equipWhere(c.slot).name + " = " + (c.itemId ? dbName(equipWhere(c.slot).list, c.itemId) : "(none)");
       case "changeName": return "Change Name: " + actorLabel(c.actorId) + " → " + (c.name || "");
       case "changeClass": return "Change Class: " + actorLabel(c.actorId) + " → " + dbName(S.proj.classes, c.classId);
       case "changeActorImage": return "Change Actor Image: " + actorLabel(c.actorId) + " → " + (c.charset || "(none)");
@@ -1612,18 +1619,23 @@ import { NEW_TEXT } from "../../shared/show-text";
       } },
     { t: "changeEquip", label: "Change Equipment", make: () => ({ t: "changeEquip", actorId: S.proj.actors[0] ? S.proj.actors[0].id : 1, slot: "weapon", itemId: 0 }),
       form(c: any, box: any) {
-        const w = { actorId: c.actorId || (S.proj.actors[0] ? S.proj.actors[0].id : 1), slot: c.slot || "weapon", itemId: c.itemId || 0 };
+        const w = { actorId: c.actorId || (S.proj.actors[0] ? S.proj.actors[0].id : 1), slot: String(c.slot || "weapon"), itemId: c.itemId || 0 };
         const entry = h("span");
+        const slots: any = [{ v: "weapon", l: "Weapon" }, { v: "armor", l: "Any armor slot" }];
+        const main = typeOfPiece(S.proj, "weapon", null);
+        for (const x of RA.typeList(S.proj, "equipTypes")) if (x.id !== main) slots.push({ v: String(x.id), l: x.name });
+        slots.stringValues = true;
         function redraw() {
-          const arr = w.slot === "armor" ? S.proj.armors : S.proj.weapons;
+          const { list, kind, typeId } = equipWhere(w.slot);
           entry.innerHTML = "";
-          entry.appendChild(sel(w, "itemId", dbOpts(arr, "(none / unequip)")));
+          entry.appendChild(sel(w, "itemId", dbOpts(typeId ? list.filter((x) => typeOfPiece(S.proj, kind, x) === typeId) : list, "(none / unequip)")));
         }
         box.appendChild(row(field("Hero", sel(w, "actorId", dbOpts(S.proj.actors))),
-          field("Slot", sel(w, "slot", [{ v: "weapon", l: "Weapon" }, { v: "armor", l: "Armor" }], redraw)),
+          field("Slot", sel(w, "slot", slots, redraw)),
           field("Equip", entry)));
+        box.appendChild(h("div", { class: "dim" }, "A piece always goes to the slot it is made for. Any armor slot with (none) takes off all armor."));
         redraw();
-        return () => { c.actorId = Number(w.actorId); c.slot = w.slot; c.itemId = Number(w.itemId) || 0; };
+        return () => { c.actorId = Number(w.actorId); c.slot = Number(w.slot) || w.slot; c.itemId = Number(w.itemId) || 0; };
       } },
     { t: "changeName", label: "Change Name", make: () => ({ t: "changeName", actorId: S.proj.actors[0] ? S.proj.actors[0].id : 1, name: "" }),
       form(c: any, box: any) {

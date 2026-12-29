@@ -37,6 +37,7 @@ import {
   expForLevel,
   sanitizeEquipment,
 } from "./state/game-state.js";
+import { styleBars } from "../shared/stage-style.js";
 import { applyWindowTone } from "./state/window-tone.js";
 import { applyScreenSettings, initScreen } from "./screen.js";
 import {
@@ -297,6 +298,7 @@ async function boot(): Promise<void> {
   // carry their assets embedded (RPGATLAS_ASSETS) and skip the library entirely.
   if (!(window as any).RPGATLAS_ASSETS) {
     await initAssetLibrary(await createPlaytestAssetStore());
+    if (ctx.proj.system.barPicture) styleBars(ctx.stage, ctx.proj.system);
   }
   await Promise.all([Assets.loadIconSet(ctx.proj.assets.icons), Assets.loadExternalAssets(ctx.proj)]);
   Plugins.runAll();

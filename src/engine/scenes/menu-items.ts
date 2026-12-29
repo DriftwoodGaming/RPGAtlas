@@ -6,15 +6,14 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { Assets, RA } from "../../shared/deps.js";
+import { Assets } from "../../shared/deps.js";
 import { el, esc, sysSe } from "../util.js";
 import { ctx } from "../state/engine-context.js";
-import { G, actorClass, canActorEquip, dbFor, invCount } from "../state/game-state.js";
-import { change as diffMark, classLine, faceHtml, fillTabs, hpMp, openFrame, pickList, statLine, type Row } from "./menu-frame.js";
-import {
-  allStats, gearSlots, itemEffect, statsOf, statsWith, vitalsAfter, wasteReason,
-} from "./party-info.js";
-import { stateEffectText, statName } from "./trait-text.js";
+import { G, dbFor, invCount } from "../state/game-state.js";
+import { classLine, faceHtml, fillTabs, hpMp, openFrame, pickList, type Row } from "./menu-frame.js";
+import { itemEffect, vitalsAfter, wasteReason } from "./party-info.js";
+import { gearRow, whatItDoes } from "./item-info.js";
+import type { GearKind } from "../../shared/equip-slots.js";
 
 interface Tab { key: "item" | "weapon" | "armor" | "keyItem"; label: string; icon: number }
 const TABS: Tab[] = [
@@ -23,21 +22,6 @@ const TABS: Tab[] = [
   { key: "armor", label: "Armor", icon: 56 },
   { key: "keyItem", label: "Key Items", icon: 16 },
 ];
-
-function effectText(it: any): string {
-  const out: string[] = [];
-  if (it.revive) out.push("Brings a fallen hero back");
-  if (it.hp || it.hpPct) out.push("Restores " + [it.hp ? it.hp : "", it.hpPct ? it.hpPct + "%" : ""].filter(Boolean).join(" + ") + " HP");
-  if (it.mp || it.mpPct) out.push("Restores " + [it.mp ? it.mp : "", it.mpPct ? it.mpPct + "%" : ""].filter(Boolean).join(" + ") + " MP");
-  const state = stateEffectText(it);
-  if (state) out.push(state.join(" "));
-  for (const g of it.grow || []) out.push(statName(g.stat) + " +" + g.amount + " for good");
-  for (const id of it.learn || []) {
-    const s = RA.byId(ctx.proj.skills, Number(id));
-    if (s) out.push("Teaches " + s.name);
-  }
-  return out.join(". ") + (out.length ? "." : "");
-}
 
 /** `use` applies one item to one hero and says whether it did anything. */
 export async function itemsScene(use: (it: any, target: any) => unknown): Promise<void> {
@@ -74,36 +58,21 @@ export async function itemsScene(use: (it: any, target: any) => unknown): Promis
 
   function partyRow(a: any): Row {
     const it = picked();
-    const name = (extra = "") => "<b>" + esc(a.name) + ' <span class="lv">' + classLine(a) + "</span>" + extra + "</b>";
     if (kind() === "item") {
       const e = itemEffect(it, a);
       const waste = usable() ? wasteReason(e, a) : "";
       return {
-        html: faceHtml(a) + '<span class="mn-main">' + name() + hpMp(a, usable() && !waste ? vitalsAfter(e, a) : undefined) + "</span>",
+        html: faceHtml(a) + '<span class="mn-main"><b>' + esc(a.name) + ' <span class="lv">' + classLine(a) + "</span></b>" + hpMp(a, usable() && !waste ? vitalsAfter(e, a) : undefined) + "</span>",
         dim: !!waste,
       };
     }
-    const fits = canActorEquip(a, kind(), it.id);
-    // Two weapon slots: measure against the one this piece would help more.
-    const slots = gearSlots(a).filter((s) => s.kind === kind());
-    const on = slots.some((s) => a[s.key] === it.id);
-    const now = statsOf(a);
-    const gain = (st: any) => allStats().reduce((sum, s) => sum + st[s] - now[s], 0);
-    const next = slots.map((s) => statsWith(a, { [s.key]: it.id })).sort((x, y) => gain(y) - gain(x))[0];
-    const bits = fits && next ? allStats().filter((s) => next[s] !== now[s])
-      .map((s) => '<span class="mn-bit">' + statName(s) + " " + diffMark(next[s] - now[s]) + "</span>").join(" ") : "";
-    return {
-      html: faceHtml(a) + '<span class="mn-main">' + name(on ? ' <span class="mn-tag">On</span>' : "") + "<span>" +
-        (!fits ? "Doesn't suit a " + esc(actorClass(a).name) : on ? "Wearing one already" : bits || "No change") + "</span></span>",
-      dim: !fits,
-    };
+    return gearRow(a, kind() as GearKind, it);
   }
-  const whatItDoes = (it: any): string => (kind() === "item" ? effectText(it) : statLine(it));
   function drawSide(at = 0): void {
     const it = picked();
     side.style.visibility = it ? "" : "hidden";
     if (!it) return;
-    const what = whatItDoes(it);
+    const what = whatItDoes(kind(), it);
     intro.innerHTML = '<div class="mn-name">' + Assets.iconHtml(it.icon, "mn-bigicon") + "<b>" + esc(it.name) + '</b><span class="cnt">×' + invCount(kind(), it.id) + "</span></div>" +
       (it.desc ? "<p>" + esc(it.desc) + "</p>" : "") + (what && what !== it.desc ? '<p class="mn-small">' + esc(what) + "</p>" : "");
     heading.textContent = kind() !== "item" ? "Who can wear it" : usable() ? (focus === "party" ? "Use it on…" : "What it would do") : "An important item. It can't be used up.";
@@ -128,7 +97,7 @@ export async function itemsScene(use: (it: any, target: any) => unknown): Promis
     bag = dbFor(kind()).filter((e: any) => invCount(kind(), e.id) > 0 &&
       (kind() !== "item" || !cats || !!e.keyItem === (tabs[tab].key === "keyItem")));
     list.fill(bag.map((e) => ({
-      html: Assets.iconHtml(e.icon, "menu-icon") + '<span class="mn-main"><b>' + esc(e.name) + "</b><span>" + esc(e.desc || whatItDoes(e)) + '</span></span><span class="cnt">×' + invCount(kind(), e.id) + "</span>",
+      html: Assets.iconHtml(e.icon, "menu-icon") + '<span class="mn-main"><b>' + esc(e.name) + "</b><span>" + esc(e.desc || whatItDoes(kind(), e)) + '</span></span><span class="cnt">×' + invCount(kind(), e.id) + "</span>",
     })), at);
     empty.style.display = bag.length ? "none" : "";
   }

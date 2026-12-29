@@ -13,6 +13,10 @@
 
 import { RA, RPGAtlasQuests } from "../../shared/deps.js";
 import { clamp, sysSe } from "../util.js";
+import {
+  gearId, pieceAllowed, pieceById, setGear, slotBlocked, slotDefs, tidyGear,
+  type GearKind, type LoosePiece, type SlotDef,
+} from "../../shared/equip-slots.js";
 import { ctx, fns } from "./engine-context.js";
 import { defaultWorld } from "./default-world.js";
 
@@ -53,12 +57,48 @@ export function stateTraitRows(states: any): any[] {
   }
   return out;
 }
-/** Effective trait carrier for an ACTOR (class + state traits) — a plain
- *  `{traits}` object usable with RA.traitRate/traitSum/traitsOf. */
+/** The hero's own entry in Database ▸ Actors. Its traits stay with them
+ *  whatever class they change to. */
+export function actorRecord(a: any): any {
+  return RA.byId(ctx.proj.actors || [], a.actorId) || {};
+}
+const withRows = (c: any, extra: any[]): any => (extra.length ? { traits: [...(c.traits || []), ...extra] } : c);
+/** Traits of the hero themselves: class, actor and states, without gear. What
+ *  slots they have and what they may wear is decided by these. */
+export function ownCarrier(a: any): any {
+  return withRows(actorClass(a), [...(actorRecord(a).traits || []), ...stateTraitRows(a.states)]);
+}
+/** Effective trait carrier for an ACTOR (class, actor, states and the gear they
+ *  wear) — a plain `{traits}` object usable with RA.traitRate/traitSum/traitsOf. */
 export function actorEffCarrier(a: any): any {
-  const c = actorClass(a);
-  const extra = stateTraitRows(a.states);
-  return extra.length ? { traits: [...(c.traits || []), ...extra] } : c;
+  return withRows(ownCarrier(a), activeGear(a).flatMap((g) => g.piece.traits || []));
+}
+
+// ---- equipment slots (shared/equip-slots.ts) ----
+const gearLimits = (a: any): any[] => [(actorClass(a) || {}).cannotWear, actorRecord(a).cannotWear];
+/** The slots this hero has, in the order of Database ▸ Types. */
+export function slotsOf(a: any): SlotDef[] {
+  const limits = gearLimits(a);
+  return slotDefs(ctx.proj, canDualWield(a)).filter((s) => !slotBlocked(limits, s.typeId));
+}
+/** Does one of these traits seal the slot, or (`rule` "lock") hold it as it is? */
+export function slotRuled(carrier: any, slot: SlotDef, rule: "seal" | "lock"): boolean {
+  return RA.traitsOf(carrier, "equip", rule + ":" + slot.kind).length > 0 ||
+    RA.traitsOf(carrier, "equip", rule + ":slot:" + slot.typeId).length > 0;
+}
+export interface WornPiece { slot: SlotDef; piece: any }
+/** What the hero wears that counts. A sealed slot gives nothing (trait 54): one
+ *  the hero has sealed, or one another piece needs, as a two-handed sword does. */
+export function activeGear(a: any): WornPiece[] {
+  const own = ownCarrier(a);
+  const worn = slotsOf(a)
+    .map((slot) => ({ slot, piece: pieceById(ctx.proj, slot.kind, gearId(a, slot.key)) }))
+    .filter((g) => g.piece && !slotRuled(own, g.slot, "seal"));
+  return worn.filter((g) => !sealingPiece(worn, g.slot));
+}
+/** The worn piece that keeps this slot empty, if there is one. */
+export function sealingPiece(worn: WornPiece[], slot: SlotDef): WornPiece | null {
+  return worn.find((g) => g.slot.typeId !== slot.typeId && (g.piece.traits || []).length && slotRuled(g.piece, slot, "seal")) || null;
 }
 export function skillMpCost(a: any, skill: any): number {
   return Math.max(
@@ -114,19 +154,30 @@ export function skillBlocked(a: any, skill: any): boolean {
   }
   return false;
 }
-export function canActorEquip(a: any, kind: any, itemId: any): boolean {
-  return RA.canEquip(actorClass(a), kind, itemId);
+export function canActorEquip(a: any, kind: GearKind, itemId: any): boolean {
+  if (!itemId) return true;
+  const piece = pieceById(ctx.proj, kind, itemId);
+  return !!piece && pieceAllowed(ctx.proj, gearLimits(a), kind, piece) && RA.canEquip(ownCarrier(a), kind, itemId);
 }
 /** Two-weapon fighting (post-1.1): the `special`/`dualWield` trait opens a
  *  second weapon slot (`a.weapon2Id`). Native classes never carry the key. */
 export function canDualWield(a: any): boolean {
-  return RA.traitsOf(actorEffCarrier(a), "special", "dualWield").length > 0;
+  return RA.traitsOf(ownCarrier(a), "special", "dualWield").length > 0;
 }
-export function sanitizeEquipment(a: any): void {
-  if (!canActorEquip(a, "weapon", a.weaponId)) a.weaponId = 0;
-  if (!canActorEquip(a, "armor", a.armorId)) a.armorId = 0;
-  if (a.weapon2Id && (!canDualWield(a) || !canActorEquip(a, "weapon", a.weapon2Id)))
-    a.weapon2Id = 0;
+/** Moves every piece to a slot it belongs in, takes off what this hero can't
+ *  wear (any more) and answers with it, for the bag. */
+export function sanitizeEquipment(a: any): LoosePiece[] {
+  return tidyGear(ctx.proj, a, slotsOf(a), (kind, piece) => canActorEquip(a, kind, piece.id));
+}
+/** Takes off what another worn piece leaves no room for, and answers with it. */
+export function dropSealed(a: any): LoosePiece[] {
+  const active = new Set(activeGear(a).map((g) => g.slot.key)), own = ownCarrier(a);
+  return slotsOf(a).flatMap((slot) => {
+    const id = gearId(a, slot.key);
+    if (!id || active.has(slot.key) || slotRuled(own, slot, "seal")) return [];
+    setGear(a, slot.key, 0);
+    return [{ kind: slot.kind, id }];
+  });
 }
 export function param(a: any, stat: any): number {
   const c = actorClass(a);
@@ -136,21 +187,9 @@ export function param(a: any, stat: any): number {
   // Permanent per-actor bonus from the Change Parameters command (Project
   // Compass M2·C). Absent on every actor that never ran it → identical value.
   if (a.paramPlus) v += a.paramPlus[stat] || 0;
-  const w = RA.byId(ctx.proj.weapons, a.weaponId),
-    ar = RA.byId(ctx.proj.armors, a.armorId);
-  // Seal Equip (M3·B trait 54): a sealed slot contributes nothing, whether the
-  // class seals it or a state does.
-  const eff = actorEffCarrier(a);
-  const sealed = (kind: string) =>
-    (eff.traits || []).length && RA.traitsOf(eff, "equip", "seal:" + kind).length > 0;
-  if (w && w.params && !sealed("weapon")) v += w.params[stat] || 0;
-  if (ar && ar.params && !sealed("armor")) v += ar.params[stat] || 0;
-  // Second weapon (post-1.1 dual wield) — the field only exists on heroes
-  // whose class grants it, so untouched actors take the exact old path.
-  if (a.weapon2Id) {
-    const w2 = RA.byId(ctx.proj.weapons, a.weapon2Id);
-    if (w2 && w2.params && !sealed("weapon")) v += w2.params[stat] || 0;
-  }
+  const gear = activeGear(a);
+  for (const g of gear) if (g.piece.params) v += g.piece.params[stat] || 0;
+  const eff = withRows(ownCarrier(a), gear.flatMap((g) => g.piece.traits || []));
   v = Math.floor(v * RA.traitRate(eff, "param", stat, 1));
   // Luck floors at 0 (a missing Luck must read as neutral 0, not 1); the
   // classic seven keep their ≥1 floor.
@@ -177,8 +216,9 @@ export function learnedSkills(a: any): any[] {
     .map((l: any) => l.skillId);
   if (a.skills) for (const id of a.skills) if (!ids.includes(id)) ids.push(id);
   // Add-Skill traits (M3·B, `skill`/`add:<id>`) grant for real — from the
-  // class and from active states. M1's inert numeric-key rows never match.
-  for (const t of [...(c.traits || []), ...stateTraitRows(a.states)]) {
+  // class, the actor, their gear and active states. M1's inert numeric-key
+  // rows never match.
+  for (const t of actorEffCarrier(a).traits || []) {
     if (t && t.type === "skill" && String(t.key).startsWith("add:")) {
       const id = Number(String(t.key).slice(4)) || 0;
       if (id && !ids.includes(id)) ids.push(id);
@@ -203,19 +243,30 @@ export function makeActor(actorId: any): any {
     weaponId: d.weaponId || 0,
     armorId: d.armorId || 0,
     weapon2Id: d.weapon2Id || 0,
+    equips: { ...(d.equips || {}) },
     hp: 1,
     mp: 1,
     // battle row (Phase 5): "front" unless the actor is authored back-row
     row: d.row === "back" ? "back" : "front",
   };
+  if (d.nickname) a.nickname = d.nickname;
+  if (d.profile) a.profile = d.profile;
   sanitizeEquipment(a);
+  dropSealed(a);
   a.hp = param(a, "mhp");
   a.mp = param(a, "mmp");
   return a;
 }
+/** The highest level this hero can reach, or 0 for no limit. */
+export function topLevel(a: any): number {
+  return Number(actorRecord(a).maxLevel) || 0;
+}
 /** `quiet` leaves out the level-up sound: the victory screen plays its own. */
 export function gainExp(a: any, amount: any, log: any, quiet = false): void {
   a.exp += amount;
+  const top = topLevel(a);
+  // A hero at their highest level keeps no EXP for later.
+  if (top) a.exp = Math.min(a.exp, Math.max(expForLevel(top), expForLevel(a.level)));
   while (a.exp >= expForLevel(a.level + 1)) {
     const before = learnedSkills(a).map((s: any) => s.id);
     a.level++;

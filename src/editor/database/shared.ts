@@ -20,7 +20,6 @@ import {
 } from "./bulk";
 
 export const STAT_KEYS = ["mhp", "mmp", "atk", "def", "mat", "mdf", "agi", "luk"];
-export const PARAM_KEYS = ["atk", "def", "mat", "mdf", "agi", "luk"];
 export const TRAIT_SKILL_TYPES = [
   { v: "phys", l: "Physical skills" },
   { v: "magic", l: "Magical skills" },
@@ -53,7 +52,10 @@ export function traitDefault(type: any) {
 // equip lock/seal, and debuff chances — in plain language.
 // ---------------------------------------------------------------------------
 
-function traitKeyOptions(t: any) {
+/** `gear`: the traits are a weapon's or armor's. `about` replaces the note on top. */
+export interface TraitsOptions { gear?: boolean; about?: string }
+
+function traitKeyOptions(t: any, gear = false) {
   if (t.type === "param") {
     const opts: any = STAT_KEYS.map((k) => ({ v: k, l: k.toUpperCase() }));
     for (const k of STAT_KEYS) opts.push({ v: "debuff:" + k, l: "Debuff chance: " + k.toUpperCase() });
@@ -92,21 +94,29 @@ function traitKeyOptions(t: any) {
     return opts;
   }
   if (t.type === "equip") {
-    const opts: any = [
-      { v: "weapon", l: "Weapon" }, { v: "armor", l: "Armor" },
-      { v: "lock:weapon", l: "Lock weapon slot" }, { v: "lock:armor", l: "Lock armor slot" },
-      { v: "seal:weapon", l: "Seal weapon slot" }, { v: "seal:armor", l: "Seal armor slot" },
+    const slots = RA.typeList(S.proj, "equipTypes");
+    const opts: any = gear ? [] : [
+      { v: "weapon", l: "Weapon", group: "Can only use these" }, { v: "armor", l: "Armor", group: "Can only use these" },
+      { v: "lock:weapon", l: "Lock every weapon slot", group: "Can't change what is worn" },
+      { v: "lock:armor", l: "Lock every armor slot", group: "Can't change what is worn" },
     ];
+    for (const s of slots) opts.push({ v: "lock:slot:" + s.id, l: (gear ? "Can't be changed: " : "Lock slot: ") + s.name, group: "Can't change what is worn" });
+    const empty = gear ? "Needs a slot empty" : "Can't use the slot at all";
+    for (const s of slots) opts.push({ v: "seal:slot:" + s.id, l: (gear ? "Keeps empty: " : "Seal slot: ") + s.name, group: empty });
+    opts.push({ v: "seal:weapon", l: gear ? "Keeps empty: every weapon slot" : "Seal every weapon slot", group: empty },
+      { v: "seal:armor", l: gear ? "Keeps empty: every armor slot" : "Seal every armor slot", group: empty });
     opts.stringValues = true;
     return opts;
   }
-  const opts: any = RA.TRAIT_SPECIALS.slice();
+  // A piece of gear can't open the second hand it would be held in.
+  const opts: any = RA.TRAIT_SPECIALS.filter((s: any) => !gear || s.v !== "dualWield");
   opts.stringValues = true;
   return opts;
 }
 
 function traitValueLabel(t: any) {
   const key = String(t.key || "");
+  if (t.type === "equip") return "(always on)";
   if (t.type === "param") return key.startsWith("debuff:") ? "Debuff chance %" : "Stat rate %";
   if (t.type === "element") return key.startsWith("attack:") ? "(always on)" : key.startsWith("absorb:") ? "% of the damage heals" : "Damage taken %";
   if (t.type === "state") {
@@ -126,7 +136,7 @@ function traitValueLabel(t: any) {
 /** Build the trait-list editor for any record with a `traits` array (M3·B:
  *  shared by Classes, Enemies, and States). `emptyNote` is the friendly line
  *  shown when the list is empty. */
-export function traitsEditor(e: any, emptyNote: string) {
+export function traitsEditor(e: any, emptyNote: string, more: TraitsOptions = {}) {
   e.traits = Array.isArray(e.traits) ? e.traits : [];
   const p = h("div");
   const traitBox = h("div", { class: "trait-list" });
@@ -137,9 +147,10 @@ export function traitsEditor(e: any, emptyNote: string) {
       typeOpts.stringValues = true;
       const typeSelect = sel(t, "type", typeOpts, (type: any) => {
         Object.assign(t, traitDefault(type));
+        if (more.gear && type === "equip") Object.assign(t, { key: "seal:slot:" + (RA.typeList(S.proj, "equipTypes")[1] || { id: 1 }).id, value: 100 });
         redrawTraits();
       });
-      const keySelect = sel(t, "key", traitKeyOptions(t), () => {
+      const keySelect = sel(t, "key", traitKeyOptions(t, more.gear), () => {
         if (t.type === "equip") {
           const db = t.key === "armor" ? S.proj.armors : S.proj.weapons;
           if (!String(t.key).includes(":") && !db.some((item: any) => item.id === Number(t.value))) {
@@ -201,7 +212,8 @@ export function traitsEditor(e: any, emptyNote: string) {
   }
   redrawTraits();
   p.appendChild(h("div", { class: "dim" },
-    "Rates use 100% as normal, 50% as half, and 0% as immunity. Multiple matching rates multiply. Equipment permissions become a whitelist for that slot."));
+    (more.about ? more.about + " " : "") + "Rates use 100% as normal, 50% as half, and 0% as immunity. Multiple matching rates multiply." +
+    (more.gear ? "" : " Naming a weapon or armor they can use leaves out all the others.")));
   p.appendChild(traitBox);
   return p;
 }

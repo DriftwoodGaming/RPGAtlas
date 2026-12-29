@@ -12,7 +12,7 @@
 import { clamp, esc, sysSe } from "../util.js";
 import { showList } from "../ui-stack.js";
 import { ctx } from "./engine-context.js";
-import { G, sanitizeEquipment, param } from "./game-state.js";
+import { G, addInv, sanitizeEquipment, param } from "./game-state.js";
 import { defaultWorld } from "./default-world.js";
 import { clearTickTimers } from "../../shared/sim/timers.js";
 import { loadMap, initPlayer, syncFollowers } from "../scenes/map-runtime.js";
@@ -47,7 +47,7 @@ export function loadSlots(): number[] {
  *  saving isn't event-locked (M2·C Save Access), and a map is loaded. A full
  *  storage is swallowed — an autosave must never interrupt play. */
 export function autosaveNow(): void {
-  if (!ctx.proj.system.autosave || G.saveDisabled || !ctx.map) return;
+  if (!ctx.proj.system.autosave || G.saveDisabled || !ctx.map || ctx.map.noSaving) return;
   saves.writeSlot(AUTOSAVE_SLOT, buildSavePayload());
 }
 
@@ -180,7 +180,8 @@ async function applySave(d: any): Promise<void> {
   G.party = d.party || [];
   G.inv = d.inv || { item: {}, weapon: {}, armor: {} };
   G.party.forEach((a: any) => {
-    sanitizeEquipment(a);
+    // Gear that fits nowhere since the game was updated goes back in the bag.
+    for (const loose of sanitizeEquipment(a)) addInv(loose.kind, loose.id, 1);
     a.hp = Math.min(a.hp, param(a, "mhp"));
     a.mp = Math.min(a.mp, param(a, "mmp"));
   });

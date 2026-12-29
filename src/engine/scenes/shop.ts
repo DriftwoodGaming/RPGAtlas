@@ -14,15 +14,36 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { RA } from "../../shared/deps.js";
-import { sysSe } from "../util.js";
+import { el, esc, sysSe } from "../util.js";
 import { showList } from "../ui-stack.js";
 import { ctx } from "../state/engine-context.js";
 import {
   G, dbFor, invCount, addInv, currencyBalance, addCurrency, currencyName,
 } from "../state/game-state.js";
 import { iconEntryHtml } from "./menus.js";
+import { gearRow, whatItDoes } from "./item-info.js";
+import { placeFaces } from "./menu-frame.js";
 import type { ShopGood, ShopTransaction } from "../../shared/net/protocol.js";
 import { MAX_SHOP_TRANSACTIONS } from "../../shared/net/protocol.js";
+
+/** Beside the goods: what the lit one does, and who in the party it is for. */
+function goodsPanel(goods: () => { kind: string; e: any }[]) {
+  const box = el("div", "mn-panel shop-info");
+  return {
+    side: box,
+    onSelect(at: number) {
+      const it = goods()[at];
+      box.style.visibility = it ? "" : "hidden";
+      if (!it) return;
+      const { kind, e } = it, what = whatItDoes(kind, e);
+      const rows = kind === "item" ? [] : G.party.map((a: any) => gearRow(a, kind as any, e));
+      box.innerHTML = '<div class="mn-intro"><div class="mn-name">' + iconEntryHtml(e) + "</div>" +
+        (e.desc ? "<p>" + esc(e.desc) + "</p>" : "") + (what && what !== e.desc ? '<p class="mn-small">' + esc(what) + "</p>" : "") + "</div>" +
+        (rows.length ? '<div class="mn-heading">Who can wear it</div>' + rows.map((r: { html: string; dim: boolean }) => '<div class="shop-hero' + (r.dim ? " dim" : "") + '">' + r.html + "</div>").join("") : "");
+      placeFaces(box);
+    },
+  };
+}
 
 export const Shop: any = {
   async run(goods: any, currencyId?: any, onTransaction?: (line: ShopTransaction) => void) {
@@ -42,6 +63,7 @@ export const Shop: any = {
         { title: "Shop — " + goldLine(), className: "shopwin" },
       );
       if (i < 0 || i === 2) return;
+      let at = 0; // stay on the same line for the next one
       if (i === 0) {
         while (true) {
           const entries = goods
@@ -59,17 +81,11 @@ export const Shop: any = {
                 invCount(gd.kind, gd.id) +
                 "</span>",
               disabled: currencyBalance(cid) < e.price || invCount(gd.kind, gd.id) >= 99,
-              help:
-                e.desc ||
-                (e.params
-                  ? Object.entries(e.params)
-                      .map(([k, v]) => k.toUpperCase() + "+" + v)
-                      .join(" ")
-                  : ""),
             })),
-            { title: "Buy — " + goldLine(), className: "shopwin" },
+            { title: "Buy — " + goldLine(), className: "shopwin shopgoods", start: at, ...goodsPanel(() => entries.map(({ gd, e }: any) => ({ kind: gd.kind, e }))) },
           );
           if (bi < 0) break;
+          at = bi;
           const { gd, e } = entries[bi];
           addCurrency(cid, -e.price);
           addInv(gd.kind, gd.id, 1);
@@ -78,11 +94,11 @@ export const Shop: any = {
         }
       } else {
         while (true) {
-          const owned = [];
+          const owned: { kind: string; e: any }[] = [];
           for (const kind of ["item", "weapon", "armor"]) {
             for (const idStr of Object.keys(G.inv[kind])) {
               const e = RA.byId(dbFor(kind), +idStr);
-              if (e) owned.push({ kind, e });
+              if (e && !e.keyItem) owned.push({ kind, e }); // the story still needs those
             }
           }
           if (!owned.length) {
@@ -101,9 +117,10 @@ export const Shop: any = {
                 unit +
                 "</span>",
             })),
-            { title: "Sell — " + goldLine(), className: "shopwin" },
+            { title: "Sell — " + goldLine(), className: "shopwin shopgoods", start: at, ...goodsPanel(() => owned) },
           );
           if (si < 0) break;
+          at = si;
           const { kind, e } = owned[si];
           addInv(kind, e.id, -1);
           addCurrency(cid, Math.floor(e.price / 2));

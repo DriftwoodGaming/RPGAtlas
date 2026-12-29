@@ -138,32 +138,35 @@ export function convertTrait(t: RmTrait, ctx: TraitConvertCtx): Trait | null {
       return { type: "skill", key: "seal:" + t.dataId, value: 100 };
     case 51:
     case 52:
-      // Equip Weapon/Armor Type — Atlas `canEquip` keys on "weapon"/"armor" with
-      // item-id values, so a "*Type" key never matches (equipment stays free);
-      // preserved for a later phase.
-      ctx.report.add({
-        area: ctx.area,
-        kind: "partial",
-        what: ctx.owner + ": equip restriction",
-        detail: "an equip-by-type rule was kept but isn't enforced yet",
-        code: t.code,
-      });
-      return {
-        type: "equip",
-        key: t.code === 51 ? "weaponType" : "armorType",
-        value: t.dataId,
-      };
+      // Equip Weapon/Armor Type. Classes and actors turn these into the ticks
+      // of their Equipment page (convert-battlers.ts); nothing else has them.
+      if (ctx.area !== "Classes" && ctx.area !== "Actors")
+        ctx.report.add({
+          area: ctx.area,
+          kind: "partial",
+          what: ctx.owner + ": equip restriction",
+          detail: "only heroes and classes decide what can be worn",
+          code: t.code,
+        });
+      return null;
     case 53:
     case 54: {
-      // Lock/Seal Equip (M3·B). MZ equip-type dataId 1 is the weapon slot;
-      // everything else folds into Atlas's single armor slot.
-      const slot = t.dataId === 1 ? "weapon" : "armor";
+      // Lock/Seal Equip (M3·B). MZ equip-type dataId 1 is the weapon slot; the
+      // others are the project's own equipment types (2.11).
+      const slot = t.dataId === 1 ? "weapon" : "slot:" + t.dataId;
       const op = t.code === 53 ? "lock:" : "seal:";
       return { type: "equip", key: op + slot, value: 100 };
     }
     case 55:
       // Slot Type (post-1.1): dual wield converts — the trait opens the
       // hero's second weapon slot. dataId 0 (normal) carries no information.
+      if (t.dataId === 1 && ctx.area === "Equipment") {
+        ctx.report.add({
+          area: "Equipment", kind: "partial", what: ctx.owner + ": two-weapon fighting",
+          detail: "a class or a hero can have a second weapon slot, a piece of equipment can't",
+        });
+        return null;
+      }
       if (t.dataId === 1) {
         ctx.report.bump("dual-wield", () => ({
           area: "Battlers",
