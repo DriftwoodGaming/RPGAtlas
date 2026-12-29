@@ -5,6 +5,18 @@
 export const PATCH_NOTES = [
   {
     date: "December 28, 2026",
+    version: "2.10.0",
+    title: "RPGAtlas 2.10.0, now with a soundtrack",
+    summary:
+      "10 new original songs come with RPGAtlas, free to use in any game you make or sell.",
+    items: [
+      "There is a song for the title screen, a town, a festival, an airship, a dungeon, a battle, a villain, the final boss, friendship and the ending.",
+      "The entry below tells you where to find and hear them.",
+      "Projects from older versions open as before, and your games sound the same until you choose a new song.",
+    ],
+  },
+  {
+    date: "December 28, 2026",
     title: "A soundtrack for your game",
     summary:
       "10 new recorded songs come with RPGAtlas, from the title screen to the final boss and the ending.",
