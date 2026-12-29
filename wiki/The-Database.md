@@ -110,6 +110,9 @@ search by name or by what they do ("poison", "heals"), click one to read about i
 It brings its skills and states along, and a troop to meet it in. **Add all that are missing** fills up a game
 from before there were so many. Nothing you made or changed is touched.
 
+**On the map** says how an enemy behaves when it is fought there, without a battle screen: as a guard, an
+archer, a coward and so on. See [Fights on the Map](Fights-on-the-Map).
+
 Tick **This is a boss** for a wide health bar at the
 top of the battle and a bigger end. See [Battles & States](Battles-and-States#health-bars-and-bosses).
 
@@ -210,6 +213,7 @@ Game-wide presentation and rules. This tab is worth a careful look:
 | **Enemy health bars** | **Always shown**, **After the first hit**, or **Never** — see [Battles & States](Battles-and-States#health-bars-and-bosses) |
 | **Call out weak and resisted hits** | Shows WEAK! or RESISTED over a hit when its element matters |
 | **Screen effects & victory screen** | How the map gives way to a battle and comes back, with a preview, and the screen that counts up the rewards — see [Battles & States](Battles-and-States#screen-effects-into-battle-and-back) |
+| **Action Combat** | Its own page: which moves players have in [fights on the map](Fights-on-the-Map), what is shown, and how each weapon type moves |
 | **Eight-direction movement** | Optionally combine horizontal + vertical input into diagonal tile steps without allowing corner-cutting |
 | **Party followers** | Party members trail the leader on the map |
 | **Minimap** | Corner minimap + quest-tracker HUD in play (M / gamepad Select toggles; per-map opt-out in Map Properties) |

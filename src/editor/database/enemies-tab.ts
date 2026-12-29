@@ -13,6 +13,7 @@ import { touch } from "../persistence";
 import { fairWords } from "../../shared/fair-level";
 import { categoryOrder, enemyCategory, openMonsterGallery } from "./monster-gallery";
 import { enemyFacts, enemyThumb, walkerOf } from "./monster-words";
+import { enemyStore, foeForm } from "../foe-form";
 import { stateOpts } from "./state-gallery";
 import { listFormTab, nameRefresher, subTabs, traitsEditor } from "./shared";
 
@@ -130,6 +131,9 @@ export const enemiesTab = () => listFormTab({
     box.appendChild(subTabs("enemies", [
       { label: "Stats & rewards", build: buildStats },
       { label: "Actions (AI)", build: buildActions },
+      { label: "On the map", build: () => h("div", null,
+        h("div", { class: "dim" }, "How it behaves in fights right on the map (Action Combat). Every event that uses this enemy starts out like this, and can still be changed on its own."),
+        foeForm(enemyStore(e))) },
       // M3·B: enemies carry their own traits (element/state rates, counters…).
       { label: "Traits", build: () => traitsEditor(e, "No traits. This enemy uses the engine's normal rules.") },
     ]));

@@ -113,25 +113,15 @@ was — projects made before this behave identically.
 
 ---
 
-## Action Combat events
+## Enemies on the map
 
-Event pages can also act as real-time map enemies. In the page's **Action Combat** section:
+An event can be an enemy that is fought right on the map, without a battle screen. Choose **Map Enemy**
+from the ready-made events and click the map, or open any event and press **Make this an enemy…** at the
+top left. It then has a character, such as Guard, Archer, Coward or Boss, and you decide what happens when
+it is beaten: it is gone, it comes back after a while, a Self-Switch or a switch goes ON, or the commands of
+the page run.
 
-- Turn **Enabled** on.
-- Pick an **Enemy** from the Database. HP 0 uses that enemy's database HP.
-- Tick **Rewards** to pay the enemy's EXP, gold and drops when it is beaten, just like a battle.
-- Pick an **AI** behavior. **None** keeps the normal event movement; **Chase player** makes the
-  enemy close distance when the player is nearby.
-- Set optional **Touch damage**, **Knockback**, and **Invuln frames**.
-- Choose a **Defeat switch** if you want the event to change pages when defeated; otherwise it erases
-  for the current play session.
-
-During play, use the remappable **Attack** action on the map to swing the sword. A swing checks the
-tile in front of the player plus its short-lived visual collider, damages each enemy once, flashes
-the target, and applies knockback when the next tile is open. Enemies with **Touch damage** can
-strike from the adjacent tile; assign **Chase player** AI when you want them to actively pursue the
-player.
-Defeated action-combat enemies also count for Kill quest objectives that target the same enemy.
+[Fights on the Map](Fights-on-the-Map) explains all of it.
 
 For player-facing instructions, write text such as `Press \input[attack] to swing.` The prompt shows
 the player's current keyboard or gamepad binding instead of assuming a specific key.
@@ -397,8 +387,8 @@ of the map, given long enough. The **Max wander** box on the event page is the l
 many tiles the event may get from the spot you placed it, in any direction. `0` means no limit
 (and is how every event behaves until you change it).
 
-A wandering shopkeeper with **3** stays in their shop. An Action Combat enemy set to **Chase**
-gives up at the end of its rope instead of following the player across the world. If something
+A wandering shopkeeper with **3** stays in their shop. (Enemies on the map have their own settings for
+this: **How far** and **Turns back after**.) If something
 carries a leashed event out of range, it finds its own way back.
 
 ---

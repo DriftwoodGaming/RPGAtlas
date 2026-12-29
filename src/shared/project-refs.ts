@@ -225,7 +225,11 @@ export function collectRefs(p: any): ProjectRef[] {
       });
       add("quest", c.questId, "Page condition");
       add("quest", c.objectiveQuestId, "Page condition");
-      if (page.combat && page.combat.enabled) add("enemy", page.combat.enemyId, "Action Combat");
+      if (page.combat && page.combat.enabled) {
+        add("enemy", page.combat.enemyId, "Enemy on the map");
+        add("switch", page.combat.defeatSwitch, "When the enemy is beaten", { writes: true });
+        for (const ph of arr((page.combat.own || {}).phases)) add("enemy", ph.helper, "Calls for help on the map");
+      }
     }
     walkCommandTree(commands, command);
   });
@@ -285,6 +289,7 @@ export function collectRefs(p: any): ProjectRef[] {
   for (const s of arr(p.states)) { place = dbPlace("state", s); traits(s.traits); add("state", s.becomes, "Turns into"); for (const id of arr(s.replaces)) add("state", id, "Replaces"); }
   for (const e of arr(p.enemies)) {
     place = dbPlace("enemy", e);
+    for (const ph of arr((e.map || {}).phases)) add("enemy", ph.helper, "Calls for help on the map");
     for (const a of arr(e.actions)) {
       if (a.act === "call") add("enemy", a.enemyId, "Calls for help");
       if (!a.act) add("skill", a.skillId, "Enemy action");

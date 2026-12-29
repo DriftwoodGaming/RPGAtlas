@@ -21,18 +21,19 @@ import { playersOnMap } from "../shared/sim/players.js";
 import { isMuted } from "./net/moderation.js";
 import { Plugins } from "./plugin-runtime.js";
 import {
-  drawMapCombatOverlay,
   drawMapParallax,
   tilePassable,
   walkFrame,
   vehicleDrawables,
 } from "./scenes/map-runtime.js";
+import { drawFightGround, drawFightOver, fightLook } from "./scenes/fight-draw.js";
+import { updateCombatHud } from "./combat-hud.js";
 import { bushAt } from "./scenes/tile-behavior.js";
 import { updateHud } from "./hud.js";
 import { drawPresentation } from "./scenes/presentation-runtime.js";
 import { hdDetail } from "./screen.js";
 import { billboardOf } from "./billboards.js";
-import { cameraView, hdIsLive, mapLens, mapTilt, screenPlacer, type Placer } from "./camera.js";
+import { cameraView, hdIsLive, groundPlacer, mapLens, mapTilt, screenPlacer, type Placer } from "./camera.js";
 import { buildLights } from "../shared/blocks.js";
 import { flatPieces } from "./flat-pieces.js";
 import { VariantCache } from "../shared/variant-cache.js";
@@ -47,6 +48,7 @@ const TILE = Assets.TILE;
 
 export async function render(): Promise<void> {
   if (!ctx.g2d) return;
+  updateCombatHud(); // the bars and slots of Action Combat
   updateHud(); // minimap + quest tracker (Phase 5; hides itself off-map)
   const scene = seenScene();
   if (scene === "title" || scene === "gameover") return; // backdrop persists
@@ -88,6 +90,8 @@ export async function render(): Promise<void> {
   const alpha = clamp(ctx.loopAcc / TICK_MS, 0, 1);
   const ip = (pv: any, cv: any) => (pv == null ? cv : pv + (cv - pv) * alpha);
   const pix = ip(p.prx, p.rx), piy = ip(p.pry, p.ry);
+  // Where somebody is drawn: they lean into a blow, or back before one.
+  const seenX = (d: any): number => ip(d.prx, d.rx) + (d.nudge ? d.nudge.x : 0), seenY = (d: any): number => ip(d.pry, d.ry) + (d.nudge ? d.nudge.y : 0);
   // The follow camera (scroll offset, edge clamp, looping axes) — shared with
   // tap-to-move, which has to invert it (camera.ts).
   const { camX, camY, viewW, viewH, zoom, loopH, loopV } = cameraView(pix, piy, hdLive);
@@ -96,7 +100,7 @@ export async function render(): Promise<void> {
     if (rt.erased || !rt.page || rt.charsetIdx < 0) continue;
     // Transparent, set by a move-route step (the player has always had this
     // flag; events gained it with move routes). Unset ⇒ drawn as before.
-    if (rt.transparent) continue;
+    if (rt.transparent || fightLook(rt).hidden) continue;
     drawables.push(rt);
   }
   // Phase 5: parked vehicles + party followers (followers hide while riding)
@@ -158,11 +162,11 @@ export async function render(): Promise<void> {
           const base = bushy
             ? bushFadedFrame(idx, d.dir, frame)
             : Assets.charFrameCanvas(idx, d.dir, frame);
-          if (struck(d)) return hitFrame(base);
           const alpha = entityAlpha(d);
+          if (struck(d) && alpha > 0.5) return hitFrame(base);
           return alpha < 1 ? fadedFrame(base, alpha) : base;
         })(),
-        rx: ip(d.prx, d.rx), ry: ip(d.pry, d.ry),
+        rx: seenX(d), ry: seenY(d),
         pr: pri === "below" ? 0 : pri === "above" ? 2 : 1,
         billboard: billboardOf(d),
       });
@@ -225,6 +229,7 @@ export async function render(): Promise<void> {
     const flat = flatPieces(ctx.map, G.timeOfDay);
     drawBuf(ctx.lowerBuf);
     if (flat) drawBuf(flat.lower);
+    if (scene === "map") drawFightGround(g, (wx, wy, lift = 0) => ({ x: wx - camX, y: wy - lift - camY, k: 1 }));
     for (const d of drawables) {
       const idx = d === p ? p.charsetIdx : d.charsetIdx;
       const frame = walkFrame(d);
@@ -235,8 +240,8 @@ export async function render(): Promise<void> {
       // the save/restore below is the only difference on the classic path.
       const alpha = entityAlpha(d);
       if (alpha < 1) { g.save(); g.globalAlpha = alpha; }
-      for (const sy of charYs(Math.round(ip(d.pry, d.ry) * TILE - 8 - camY))) {
-        for (const sx of charXs(Math.round(ip(d.prx, d.rx) * TILE - camX))) {
+      for (const sy of charYs(Math.round(seenY(d) * TILE - 8 - camY))) {
+        for (const sx of charXs(Math.round(seenX(d) * TILE - camX))) {
           if (bushy) drawCharBush(g, idx, d.dir, frame, sx, sy);
           else Assets.drawChar(g, idx, d.dir, frame, sx, sy);
           if (struck(d) && idx >= 0) {
@@ -253,7 +258,11 @@ export async function render(): Promise<void> {
   // Everything painted over the map finds its place through this, so it stays on
   // its character in the tilted HD-2D view too.
   const place = screenPlacer(camX, camY, hdLive, shakeX, shakeY);
-  drawMapCombatOverlay(ctx.g2d, place, pix, piy);
+  if (scene === "map") {
+    const ground = groundPlacer(camX, camY, hdLive, shakeX, shakeY);
+    if (hdLive) drawFightGround(ctx.g2d, ground);
+    drawFightOver(ctx.g2d, place, ground, seenX(p), seenY(p), ip);
+  }
   // MP4·A: name tags + social bubbles float above remote players (both render
   // paths, since they paint on the 2D overlay). No-op in solo (no remotes).
   if (scene === "map" && remotePlayers.length)
@@ -422,18 +431,18 @@ function makeBushFadedFrame(src: any): any {
 /** A character's move-route opacity as an alpha multiplier (255 = opaque,
  *  which is every character until a route changes it). */
 function entityAlpha(d: any): number {
-  const o = d && d.opacity;
-  if (o == null) return 1;
-  return Math.max(0, Math.min(255, Number(o) || 0)) / 255;
+  const o = d && d.opacity, look = d ? fightLook(d).alpha : 1;
+  if (o == null) return look;
+  return (look * Math.max(0, Math.min(255, Number(o) || 0))) / 255;
 }
 /** The same frame at a lower opacity, for the HD path — which takes a canvas
  *  per sprite, so the fade is baked in the way bushFadedFrame bakes its own. */
 function fadedFrame(src: any, alpha: number): any {
   return fadedFrames.get(src, "a" + Math.round(alpha * 255), () => makeFadedFrame(src, alpha));
 }
-/** Did the player's sword just hit this one? */
-const struck = (d: any): boolean => !!(d.combat && d.combat.hurtFlash > 0);
-/** The same frame lit up nearly white, for the moment a sword lands. */
+/** Did a blow just land on this one? */
+const struck = (d: any): boolean => fightLook(d).lit;
+/** The same frame lit up nearly white, for the moment a blow lands. */
 function hitFrame(src: any): any {
   return fadedFrames.get(src, "hit", () => {
     const c = makeFadedFrame(src, 1);

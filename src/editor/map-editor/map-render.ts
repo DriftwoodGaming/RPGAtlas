@@ -17,6 +17,7 @@ import { layerView, shadowIndex, entryArray, BLEND_COMPOSITE } from "../../share
 import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
 import { buildGridOf, coverAt, hasBuild } from "../../shared/blocks";
 import { drawPiecesFlat } from "../../shared/build-flat";
+import { drawRanges, foeOfEvent } from "../foe-picture";
 import { poseOf } from "../../shared/event-page";
 
   // ============================ map rendering ============================
@@ -479,7 +480,14 @@ import { poseOf } from "../../shared/event-page";
             g.globalAlpha = 1;
           }
         }
+        const enemy = interactiveEvents ? foeOfEvent(S.proj, ev) : null;
+        if (enemy) {
+          g.fillStyle = "#ff7a66";
+          g.beginPath(); g.arc((ev.x + 0.86) * TILE, (ev.y + 0.14) * TILE, 5, 0, 7); g.fill();
+        }
       }
+      const chosen = interactiveEvents && m.events.includes(v.selectedEvent) ? foeOfEvent(S.proj, v.selectedEvent) : null;
+      if (chosen) drawRanges(g, chosen.foe, v.selectedEvent.x + 0.5, v.selectedEvent.y + 0.5, (x, y) => [x * TILE, y * TILE], 1 / v.zoom);
     }
     // start marker
     if (v.system.startMapId === m.id) {

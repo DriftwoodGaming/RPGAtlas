@@ -42,7 +42,8 @@ hundreds. See [Making Your Game Multiplayer](wiki/Making-Your-Game-Multiplayer.m
 [`wiki/`](wiki/Home.md), including the
 [Plugin & Script API reference](wiki/Plugin-and-Script-API.md) and the
 [Migration Guide](wiki/Migration-Guide.md). Make a new game from the *Atlas Quest* sample to
-play a complete short adventure in 3D, then open its maps to see how it was made.
+play a complete short adventure in 3D, or from the *Thornwood* sample for an action game that is fought
+right on the map, then open the maps to see how they were made.
 
 🎮 **Coming from RPG Maker MV / MZ?** **File ▸ Import from RPG Maker…** brings your own MV or MZ
 project in — maps, database, events, switches/variables, and common events — with a plain-language

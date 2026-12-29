@@ -316,22 +316,30 @@ const RA = {
     }
     return base;
   },
+  // An enemy fought right on the map. What it is like there is in src/shared/map-foe.ts;
+  // the shape of this record is ActionCombat in src/shared/schema.ts.
   defaultActionCombat() {
-    return {
-      enabled: false,
-      enemyId: 0,
-      ai: "none",
-      hp: 0,
-      touchDamage: 0,
-      knockbackTiles: 1,
-      invulnFrames: 24,
-      defeatSelfSwitch: "",
-    };
+    return { enabled: false, enemyId: 0 };
   },
-  ACTION_COMBAT_AI: [
-    { v: "none", l: "None" },
-    { v: "chase", l: "Chase player" },
-  ],
+  // Until version 2.12 a page listed plain numbers: touch damage, "chase" and so on.
+  // They become the nearest settings of today, so older games play on as they did.
+  convertActionCombat(page) {
+    const old = page.combat && typeof page.combat === "object" ? page.combat : {}, num = (v) => Math.max(0, Number(v) || 0);
+    const out = { enabled: !!old.enabled, enemyId: Number(old.enemyId) || 0 };
+    for (const key of ["own", "rewards", "gone", "back", "defeatSwitch", "runs"]) if (old[key] !== undefined) out[key] = old[key];
+    if (["A", "B", "C", "D"].includes(old.defeatSelfSwitch)) out.defeatSelfSwitch = old.defeatSelfSwitch;
+    const was = ["ai", "touchDamage", "knockbackTiles", "invulnFrames", "hp"].some((k) => Object.prototype.hasOwnProperty.call(old, k));
+    if (!was || !out.enabled || out.own) return out;
+    const hurts = num(old.touchDamage), range = num(page.chaseRange) || 5, roams = page.moveType === "random" || page.moveType === "chase";
+    // An enemy saved before there was a choice went after the player if it could hurt them.
+    const chases = old.ai === "chase" || page.moveType === "chase" || (old.ai === undefined && page.moveType === "random" && hurts > 0);
+    out.own = {
+      kind: "wanderer", idle: roams ? "wander" : "stand", fight: chases ? "chase" : "ignore", touch: hurts > 0, damage: hurts,
+      sight: old.ai === "chase" ? 5 : range, walls: false, leash: num(page.maxDistance), roam: num(page.maxDistance) || 8,
+      push: old.knockbackTiles === undefined ? 1 : num(old.knockbackTiles), solid: old.invulnFrames === undefined ? 24 : num(old.invulnFrames), hp: num(old.hp),
+    };
+    return out;
+  },
   defaultCommonEvent() {
     return {
       id: 0,
@@ -483,10 +491,17 @@ const RA = {
     { key: "hud", label: "Minimap / HUD" },
     { key: "pagePrev", label: "Previous Hero / Tab" },
     { key: "pageNext", label: "Next Hero / Tab" },
+    { key: "guard", label: "Guard", combat: true },
+    { key: "dodge", label: "Dodge", combat: true },
+    { key: "quick1", label: "Quick Slot 1", combat: true },
+    { key: "quick2", label: "Quick Slot 2", combat: true },
+    { key: "quick3", label: "Quick Slot 3", combat: true },
+    { key: "quick4", label: "Quick Slot 4", combat: true },
+    { key: "switchHero", label: "Change Hero", combat: true },
   ],
   // Added after games were already saving their own controls. Until someone binds
   // them on purpose, they give way to any action that already uses the key.
-  INPUT_YIELDING: ["pagePrev", "pageNext"],
+  INPUT_YIELDING: ["pagePrev", "pageNext", "guard", "dodge", "quick1", "quick2", "quick3", "quick4", "switchHero"],
   // Default bindings. keyboard = arrays of KeyboardEvent.code; gamepad = arrays of PAD_BUTTONS
   // names. Attack keeps F for older players and J for the previous remappable-action default.
   defaultInput() {
@@ -498,6 +513,8 @@ const RA = {
         dash: ["ShiftLeft", "ShiftRight"], attack: ["KeyF", "KeyJ"],
         hud: ["KeyM"],
         pagePrev: ["KeyQ", "PageUp"], pageNext: ["KeyE", "PageDown"],
+        guard: ["KeyC", "KeyK"], dodge: ["KeyV", "KeyL"], switchHero: ["KeyR"],
+        quick1: ["Digit1"], quick2: ["Digit2"], quick3: ["Digit3"], quick4: ["Digit4"],
       },
       gamepad: {
         // Directions bind both the D-Pad and the left stick (the poller synthesizes
@@ -507,6 +524,9 @@ const RA = {
         ok: ["face_south"], cancel: ["face_east"], dash: ["face_west"], attack: ["face_north"],
         hud: ["select"],
         pagePrev: ["bumper_l"], pageNext: ["bumper_r"],
+        // On the map the bumpers choose a quick slot and use it, so the slots need no buttons.
+        guard: ["trigger_l"], dodge: ["trigger_r"], switchHero: ["stick_r"],
+        quick1: [], quick2: [], quick3: [], quick4: [],
       },
       stickDeadzone: 0.5,
     };
@@ -1351,6 +1371,50 @@ const RA = {
       "Mire Serpent": { category: "Beast", traits: [tough("poison", 0), weak("ice", 140), gives("Bleed", 10)] },
     };
   },
+  // What the built-in enemies are like when they walk about on the map: a kind from
+  // FOE_KINDS (src/shared/map-foe.ts) and what is different about this one. `helper`
+  // names the enemy that comes to help.
+  MONSTERS_ON_MAP() {
+    const kind = (kind, more) => ({ kind, ...(more || {}) }), slow = { speed: 2 }, fast = { speed: 4 };
+    const boss = (attacks, ...phases) => ({ kind: "boss", attacks, phases }), at = (below, more) => ({ below, pace: 3, ...more });
+    return {
+      Slime: kind("wanderer", slow), "Cave Bat": kind("chaser", { idle: "wander", attacks: [], touch: true, sight: 5, leash: 10 }),
+      "Orc Brute": kind("guard", { attacks: ["strike", "slam"], speed: 2 }), Ghost: kind("wanderer", { walls: false, sight: 6, speed: 2, leash: 0 }),
+      Golem: kind("guard", { attacks: ["slam"], speed: 1, push: 0, steady: true, pace: 1 }), Wasp: kind("charger", { ...fast, sight: 5 }),
+      "Dusk Wolf": kind("chaser", { call: 6 }), Gloomcap: kind("ambusher", { attacks: ["ring"], fight: "stay", pace: 1 }), Boneguard: kind("guard"),
+      "Cinder Imp": kind("archer", { attacks: ["shot", "skill"] }), Shardling: kind("turret", { attacks: ["spread"] }), "Mire Serpent": kind("ambusher", { attacks: ["strike", "charge"], sight: 3 }),
+      "Sewer Rat": kind("wanderer", { fleeAt: 35, sight: 4 }), "Goblin Sneak": kind("chaser", { sight: 6, fleeAt: 30, leash: 10 }), "Web Spider": kind("ambusher", { sight: 3 }),
+      "Giant Toad": kind("charger", { ...slow, sight: 5 }), "Spiked Snail": kind("wanderer", { speed: 1, push: 0 }), "Wild Boar": kind("charger"), "Rock Crab": kind("patroller", { speed: 2, push: 0 }),
+      "Snapping Plant": kind("ambusher", { fight: "stay", push: 0 }), "Prickly Cactus": kind("turret", { attacks: ["ring"], touch: true, sight: 4 }), Jellyfish: kind("wanderer", { speed: 1, sight: 3 }),
+      Razorfish: kind("chaser", { attacks: [], touch: true }), "Horned Beetle": kind("charger", slow), Zombie: kind("chaser", { speed: 1, sight: 6 }),
+      Bandit: kind("patroller", { fleeAt: 25, call: 6 }), "Will-o'-Wisp": kind("archer", { fight: "chase", attacks: ["shot"], sight: 5, walls: false }), Scorpion: kind("wanderer", { attacks: ["strike"] }),
+      "Storm Hawk": kind("charger", { ...fast, sight: 7 }), "Living Bomb": kind("chaser", { attacks: ["slam"], sight: 5, speed: 3, pace: 1 }), Scarecrow: kind("ambusher", { sight: 3, idle: "stand" }),
+      "Magma Slime": kind("wanderer", { attacks: ["shot"] }), "Frost Slime": kind("wanderer", { attacks: ["shot"] }), "Goblin Shaman": kind("archer", { attacks: ["shot", "skill"], call: 7 }),
+      "Cave Bear": kind("guard", { idle: "wander", attacks: ["strike", "slam"] }), "Rock Turtle": kind("guard", { speed: 1, push: 0, attacks: ["slam"] }), "Pumpkin Fiend": kind("turret", { attacks: ["spread", "skill"] }),
+      "Blood Bat": kind("chaser", { attacks: ["charge"], touch: true }), Mimic: kind("ambusher", { idle: "stand", sight: 1, attacks: ["strike", "charge"], speed: 3 }),
+      "Fire Spirit": kind("archer", { attacks: ["shot", "spread"] }), "Ice Spirit": kind("archer", { attacks: ["shot", "ring"], ...slow }), "Storm Spirit": kind("archer", { attacks: ["spread"], ...fast }),
+      "Lizard Warrior": kind("patroller", { call: 5 }), Mummy: kind("guard", { speed: 1, sight: 6 }), "Dream Cap": kind("turret", { attacks: ["ring", "skill"], sight: 5, pace: 1 }), "Snow Wolf": kind("chaser", { attacks: ["strike", "charge"], call: 7 }),
+      "Watching Eye": kind("turret", { attacks: ["shot", "spread"] }), Harpy: kind("charger", { ...fast, attacks: ["charge", "spread"] }), "Cursed Tome": kind("archer", { attacks: ["spread", "skill"] }),
+      "Haunted Blade": kind("chaser", { attacks: ["strike", "charge"], pace: 3 }), "Thunder Eel": kind("patroller", { attacks: ["strike", "ring"] }), "Bone Mage": kind("archer", { attacks: ["shot", "skill"] }),
+      Gargoyle: kind("ambusher", { idle: "stand", attacks: ["strike", "charge"], sight: 3, push: 0 }), "Swamp Witch": kind("archer", { attacks: ["shot", "skill"] }), Yeti: kind("chaser", { attacks: ["slam", "shot"], speed: 3 }),
+      "Clockwork Guard": kind("patroller", { idle: "square", push: 0, steady: true }), Cyclops: kind("guard", { attacks: ["slam", "shot"], speed: 2, push: 0 }), Sandworm: kind("ambusher", { attacks: ["slam", "charge"], sight: 4 }),
+      "Dark Sorcerer": kind("archer", { attacks: ["skill", "spread", "ring"] }), "Black Knight": kind("guard", { attacks: ["strike", "charge"], sight: 7, leash: 12, steady: true }),
+      "Iron Golem": kind("guard", { attacks: ["slam", "ring"], speed: 1, push: 0, steady: true }),
+      "King Slime": boss(["slam", "charge"], at(60, { say: "Blub! Blub blub!", helper: "Slime", count: 2 }), at(30, { attacks: ["slam", "ring"], speed: 4, say: "{name} wobbles with rage!" })),
+      "Queen Wasp": boss(["charge", "spread"], at(65, { say: "{name} buzzes an order.", helper: "Wasp", count: 2 }), at(30, { attacks: ["charge", "ring"], speed: 5 })),
+      "Orc Warchief": boss(["strike", "slam"], at(60, { say: "To me, brothers!", helper: "Orc Brute", count: 1 }), at(30, { attacks: ["strike", "slam", "charge"], pace: 4, speed: 4, say: "{name} loses his temper!" })),
+      "Old Treant": { ...boss(["slam", "ring"], at(50, { say: "Something grows between its roots.", helper: "Snapping Plant", count: 2 })), speed: 1 },
+      Minotaur: boss(["charge", "strike"], at(40, { attacks: ["charge", "slam"], pace: 4, speed: 4, say: "{name} sees red!" })),
+      Vampire: boss(["strike", "spread"], at(60, { say: "Children of the night!", helper: "Blood Bat", count: 2 }), at(25, { attacks: ["charge", "ring"], speed: 5 })),
+      Phoenix: boss(["charge", "spread"], at(50, { attacks: ["charge", "ring"], speed: 5 })),
+      "Pit Demon": boss(["slam", "spread"], at(60, { say: "Come and play, little ones!", helper: "Cinder Imp", count: 2 }), at(30, { attacks: ["slam", "ring", "charge"], pace: 4 })),
+      Hydra: { ...boss(["strike", "spread"], at(60, { attacks: ["strike", "spread", "ring"], say: "{name} grows a new head!" }), at(30, { pace: 4, say: "{name} grows another head!" })), speed: 2 },
+      Kraken: { ...boss(["slam", "ring"], at(50, { attacks: ["slam", "ring", "spread"], say: "The water boils!" })), speed: 2 },
+      Reaper: boss(["strike", "charge", "ring"], at(50, { pace: 4, speed: 5 })),
+      "Red Dragon": boss(["spread", "slam", "strike"], at(60, { attacks: ["spread", "charge", "ring"] }), at(30, { pace: 4, speed: 4, say: "{name} roars. The ground shakes!" })),
+      "Ice Dragon": boss(["spread", "slam", "strike"], at(60, { attacks: ["ring", "charge", "slam"] }), at(30, { pace: 4, speed: 4, say: "A freezing wind rises!" })),
+    };
+  },
   // Troops, by the names of who is in them. A boss's troop has the boss's name.
   MONSTER_TROOP_ROWS: [
     ["Rat Pack", "Sewer Rat", "Sewer Rat", "Sewer Rat"], ["Goblin Ambush", "Goblin Sneak", "Goblin Shaman", "Goblin Sneak"], ["Spider Nest", "Web Spider", "Web Spider"],
@@ -1415,6 +1479,10 @@ const RA = {
       });
     }
     for (const [row, name] of waiting) row.enemyId = find(enemies, name, "enemy");
+    for (const [name, map] of Object.entries(RA.MONSTERS_ON_MAP())) {
+      for (const phase of map.phases || []) if (phase.helper) phase.helper = find(enemies, phase.helper, "enemy");
+      enemies.find((x) => x.name === name).map = map;
+    }
     for (const [name, ...members] of RA.MONSTER_TROOP_ROWS) troops.push({ id: troops.length + 1, name, enemies: members.map((m) => find(enemies, m, "enemy")) });
     return project;
   },
@@ -1822,22 +1890,7 @@ const RA = {
       if (!m.heights || m.heights.length !== n) m.heights = new Array(n).fill(0);
       for (const ev of m.events || []) {
         for (const page of ev.pages || []) {
-          const hadCombatAi = page.combat && Object.prototype.hasOwnProperty.call(page.combat, "ai");
-          page.combat = Object.assign(RA.defaultActionCombat(), page.combat || {});
-          page.combat.enabled = !!page.combat.enabled;
-          page.combat.enemyId = Number(page.combat.enemyId) || 0;
-          if (!hadCombatAi && page.combat.enabled && page.moveType === "random" && Number(page.combat.touchDamage) > 0) {
-            page.combat.ai = "chase";
-          } else if (!RA.ACTION_COMBAT_AI.some((ai) => ai.v === page.combat.ai)) {
-            page.combat.ai = RA.defaultActionCombat().ai;
-          }
-          page.combat.hp = Math.max(0, Number(page.combat.hp) || 0);
-          page.combat.touchDamage = Math.max(0, Number(page.combat.touchDamage) || 0);
-          page.combat.knockbackTiles = Math.max(0, Number(page.combat.knockbackTiles) || 0);
-          page.combat.invulnFrames = Math.max(0, Number(page.combat.invulnFrames) || 0);
-          if (!["", "A", "B", "C", "D"].includes(page.combat.defeatSelfSwitch)) {
-            page.combat.defeatSelfSwitch = "";
-          }
+          page.combat = RA.convertActionCombat(page);
         }
       }
     }
@@ -2142,6 +2195,11 @@ const RA = {
     // every entry path runs (editor load/import, engine boot, standalone export),
     // so normalizing here fixes them all at once.
     if (Array.isArray(p.maps)) for (const m of p.maps) RA.normalizeMapPlanes(m);
+    // Enemies on the map from before version 2.12, in files of any age: the version-gated
+    // steps above only see very old ones.
+    if (Array.isArray(p.maps))
+      for (const m of p.maps) for (const ev of (m && m.events) || [])
+        for (const page of (ev && ev.pages) || []) if (page && page.combat) page.combat = RA.convertActionCombat(page);
     // Project-owned 32×32 icon cells. Normalize at every supported load
     // boundary, including already-current v2 projects.
     p.assets = p.assets && typeof p.assets === "object" ? p.assets : {};
@@ -2663,6 +2721,7 @@ const DataDefaults = (() => {
         input: RA.defaultInput(),
         battleSystem: "turn", atbWait: true,       // Phase 5 battle mode
         followers: false, minimap: false,          // Phase 5 map systems
+        abs: { helpers: true },                    // Action Combat: friends who walk along fight as well
         eightDirectionMovement: false,             // optional diagonal grid steps
         hudDesign: RA.defaultHudDesign(),           // visual HUD + message layout
         vehicles: {},                              // Phase 5 vehicles (boat/ship/airship)

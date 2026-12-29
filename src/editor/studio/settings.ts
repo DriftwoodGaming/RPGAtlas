@@ -15,9 +15,12 @@ import { runAct, setMode } from "../workspace";
 import { pushUndo } from "../map-editor/history";
 import { openMapProps } from "../map-editor/map-list";
 import { heightsOf } from "../map-editor/painting";
+import { foeOfEvent } from "../foe-picture";
+import { strengthWords } from "../foe-form";
+import { foeSentence } from "../../shared/map-foe";
 import { openEventEditor } from "../event-editor/event-editor";
 import {
-  quickBoss, quickChest, quickDoor, quickGift, quickHealingCrystal, quickInnkeeper, quickLockedDoor, quickMonster, quickQuestGiver,
+  quickBoss, quickChest, quickDoor, quickGift, quickHealingCrystal, quickInnkeeper, quickLockedDoor, quickMapEnemy, quickMonster, quickQuestGiver,
   quickSavePoint, quickShopkeeper, quickSign, quickTransfer, quickVillager,
 } from "../event-editor/quick-events";
 import { renderObjectsPanel } from "../advanced/adv-objects";
@@ -227,7 +230,7 @@ function forLight(m: any) {
 const QUICK: [string, (c: any) => void][] = [
   ["Transfer", quickTransfer], ["Door", quickDoor], ["Locked Door", quickLockedDoor], ["Sign", quickSign], ["Chest", quickChest],
   ["Villager", quickVillager], ["Shopkeeper", quickShopkeeper], ["Innkeeper", quickInnkeeper], ["Gift NPC", quickGift], ["Quest Giver", quickQuestGiver],
-  ["Monster", quickMonster], ["Boss", quickBoss], ["Save Point", quickSavePoint], ["Healing Crystal", quickHealingCrystal],
+  ["Monster", quickMonster], ["Boss", quickBoss], ["Map Enemy", quickMapEnemy], ["Save Point", quickSavePoint], ["Healing Crystal", quickHealingCrystal],
 ];
 function forEvents() {
   const ev = S.selectedEvent;
@@ -240,6 +243,8 @@ function forEvents() {
     } })));
     root.appendChild(h("div", { class: "set-btns" }, btn("Edit Event…", "events", () => openEventEditor(S.selectedEvent), "wide primary"),
       btn("Copy", "copy", () => runAct("copy")), btn("Delete", "trash", () => runAct("event-delete"), "danger")));
+    const enemy = foeOfEvent(S.proj, ev);
+    if (enemy) root.appendChild(note(foeSentence(enemy.enemy.name, enemy.foe) + " " + strengthWords(enemy.enemy, enemy.foe)));
     root.appendChild(note("Drag it on the map to move it. Double-click to open it."));
   }
   root.appendChild(head("Ready-made events"));

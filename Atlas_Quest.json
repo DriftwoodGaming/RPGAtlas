@@ -6864,7 +6864,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"knock"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Nobody answers. Elder Rowan is out in the square."}]
       }
      ]
@@ -6884,7 +6884,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"door"},{"t":"transfer","mapId":2,"x":9,"y":12,"dir":3}]
       }
      ]
@@ -6904,7 +6904,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"door"},{"t":"transfer","mapId":3,"x":9,"y":12,"dir":3}]
       }
      ]
@@ -6924,7 +6924,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"It is quiet inside. Bren must be out for a walk."}]
       }
      ]
@@ -6944,7 +6944,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"It is quiet inside. Bren must be out for a walk."}]
       }
      ]
@@ -6964,7 +6964,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":1,"op":"add","val":2},
@@ -6981,7 +6981,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -7001,7 +7001,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\\c[2]VILLAGE NEWS\\c[0]\nThe lighthouse at Driftwood Shore is still dark.\nBoats are asked to stay in harbour."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Lost: one ginger cat. Answers to Biscuit.\nOr to the sound of a biscuit tin."}
@@ -7024,7 +7024,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fenn","text":"Fish bite better when the lighthouse is lit.\nThey like to see what they're eating."}
        ]
@@ -7047,7 +7047,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Cluck."}]
       }
      ]
@@ -7067,7 +7067,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Odell","text":"Big pumpkins this year. Small carrots.\nThe rabbits and I have an understanding."}]
       }
      ]
@@ -7087,7 +7087,7 @@
        "trigger": "auto",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"access","kind":"menu","enabled":false},
         {"t":"wait","frames":30},
@@ -7116,7 +7116,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -7136,7 +7136,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"The woods are straight up the north road."}]
       },
       {
@@ -7148,7 +7148,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"Follow the road north, through the woods.\nThree old \\c[2]rune stones\\c[0] keep the cave shut.\nTouch all three and it will open."}
        ]
@@ -7162,7 +7162,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"You found a crystal? Wonderful!\nTake it through the cave to the shore.\nThe lighthouse stands on the eastern cliff."}
        ]
@@ -7176,7 +7176,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -7188,7 +7188,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"A boat of your own! Your grandmother would\nhave been out of the door before breakfast."}
        ]
@@ -7210,7 +7210,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -7222,7 +7222,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -7242,7 +7242,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Bren","text":"Off to Whispering Cave? With no healer?\nThat's brave. Or silly. Often it's both."},
         {
@@ -7269,7 +7269,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -7289,7 +7289,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Poppy","text":"Potions, bread and one slightly dented shield!\nEverything an adventurer needs."},
         {
@@ -7323,7 +7323,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Guard Tam","text":"There are slimes in the woods. You can see them\ncoming, so walk around them if you're tired."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Guard Tam","text":"Or don't! Each fight makes you stronger."}
@@ -7338,7 +7338,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Guard Tam","text":"The fog has gone. I can see all the way\nto the hills. I didn't know we had hills!"}
        ]
@@ -7360,7 +7360,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Two \\c[2]dusk wolves\\c[0] came down with the fog.\nThey've made their den past the river,\nright beside a rune stone."},
         {
@@ -7382,7 +7382,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Cross the bridge, then look to the south-east.\nSave your strength for them."}
        ]
@@ -7396,7 +7396,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Not a howl all morning! Here, you earned this."},
         {"t":"questComplete","questId":3}
@@ -7411,7 +7411,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"The road is safe again. Good hunting."}]
       },
       {
@@ -7423,7 +7423,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -7435,7 +7435,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Two \\c[2]dusk wolves\\c[0] came down with the fog.\nThey've made their den past the river,\nright beside a rune stone."},
         {
@@ -7457,7 +7457,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Cross the bridge, then look to the south-east.\nSave your strength for them."}
        ]
@@ -7471,7 +7471,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"Not a howl all morning! Here, you earned this."},
         {"t":"questComplete","questId":3}
@@ -7486,7 +7486,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"The road is safe again. Good hunting."}]
       }
      ]
@@ -7507,7 +7507,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Have you seen my cat? He's ginger and round\nand his name is Biscuit."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"He chased a glowing bug into the woods\nand he won't come home!"},
@@ -7525,7 +7525,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Biscuit likes shiny things.\nAnd naps. Mostly naps."}]
       },
       {
@@ -7537,7 +7537,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"BISCUIT! You're back!\nThank you, thank you, thank you!"},
         {"t":"questComplete","questId":4},
@@ -7554,7 +7554,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Biscuit says thank you too.\nHe says it by sitting on my head."}]
       },
       {
@@ -7566,7 +7566,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -7579,7 +7579,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Have you seen my cat? He's ginger and round\nand his name is Biscuit."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"He chased a glowing bug into the woods\nand he won't come home!"},
@@ -7597,7 +7597,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Biscuit likes shiny things.\nAnd naps. Mostly naps."}]
       },
       {
@@ -7609,7 +7609,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"BISCUIT! You're back!\nThank you, thank you, thank you!"},
         {"t":"questComplete","questId":4},
@@ -7626,7 +7626,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Biscuit says thank you too.\nHe says it by sitting on my head."}]
       }
      ]
@@ -7646,7 +7646,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -7659,7 +7659,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Purrrrr."}]
       },
       {
@@ -7671,7 +7671,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -7684,7 +7684,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Purrrrr."}]
       }
      ]
@@ -7704,7 +7704,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Grandma Wren","text":"When I was a girl I sailed by that lamp.\nBring it back, dears. Some of us have boats."}
        ]
@@ -7727,7 +7727,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Woof! It wags its whole body."}]
       }
      ]
@@ -7747,7 +7747,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"heal"},
         {"t":"heal","full":true},
@@ -7772,7 +7772,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"North: the Whispering Woods\nWatch your step in the fog."}]
       }
      ]
@@ -7792,7 +7792,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"if","cond":{"kind":"switch","id":1,"val":true},"then":[{"t":"transfer","mapId":4,"x":9,"y":34,"dir":3}],"else":[]}]
       }
      ]
@@ -7812,7 +7812,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"if","cond":{"kind":"switch","id":1,"val":true},"then":[{"t":"transfer","mapId":4,"x":10,"y":34,"dir":3}],"else":[]}]
       }
      ]
@@ -7832,7 +7832,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {
          "t": "if",
@@ -7862,7 +7862,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {
          "t": "if",
@@ -7892,7 +7892,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"South: the coast road\nIt is a long walk. Bring sandwiches."}]
       }
      ]
@@ -8287,7 +8287,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -8307,7 +8307,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marlow","text":"Welcome to the Sleepy Lantern!\nA warm bed is 10 \\g, and breakfast is free."},
         {
@@ -8357,7 +8357,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Lark","text":"I'm writing a song about the lighthouse.\nIt needs a better ending. No pressure."}]
       },
       {
@@ -8369,7 +8369,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Lark","text":"\"And the lamp was lit, and the boats came home!\"\nSee? Much better ending."}]
       },
       {
@@ -8381,7 +8381,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Lark","text":"A bell that stills the sea? Oh, that's good.\nThat's a second verse!"}]
       }
      ]
@@ -8401,7 +8401,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"I heard something in the fog last night.\nNot the wind. Something \\c[2]hungry\\c[0], that eats light."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"It didn't like Mira's lantern one bit.\nFire and holy light, that's what I'd use."}
@@ -8416,7 +8416,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -8436,7 +8436,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"door"},{"t":"transfer","mapId":1,"x":31,"y":8,"dir":0}]
       }
      ]
@@ -8547,7 +8547,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Tilda","text":"Oh, hello! Forgive me if I don't get up.\nThis fog has given me a terrible cough."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Tilda","text":"Could you bring me a \\c[2]Potion\\c[0]?\nPoppy sells them in the square."},
@@ -8563,7 +8563,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {
          "t": "if",
@@ -8586,7 +8586,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Tilda","text":"Good as new! Go carefully out there."}]
       }
      ]
@@ -8606,7 +8606,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A soft bed with a patchwork quilt."}]
       }
      ]
@@ -8626,7 +8626,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"door"},{"t":"transfer","mapId":1,"x":5,"y":17,"dir":0}]
       }
      ]
@@ -8719,7 +8719,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Sorrel","text":"Rest at my fire if you like. The crystal there\nwill remember how far you've come."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Sorrel","text":"Three rune stones: one on the mossy cliff,\none in the fairy glade, one by the wolves' den."}
@@ -8742,7 +8742,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"heal"},
         {"t":"heal","full":true},
@@ -8767,7 +8767,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Moss has grown over the letters.\nYou brush it away."},
         {"t":"se","name":"magic"},
@@ -8797,7 +8797,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rune hums happily."}]
       }
      ]
@@ -8817,7 +8817,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":2,"op":"add","val":1},
@@ -8834,7 +8834,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -8854,7 +8854,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Tiny lights dance around the stone.\nThey seem to be waiting for you."},
         {"t":"se","name":"magic"},
@@ -8884,7 +8884,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rune hums happily."}]
       }
      ]
@@ -8904,7 +8904,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A round ginger cat is asleep on the moss.\nIt looks far too comfortable to move."}]
       },
       {
@@ -8916,7 +8916,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"balloon","target":"this","balloonId":4,"wait":true},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"Biscuit?\" The cat opens one eye."},
@@ -8935,7 +8935,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -8955,7 +8955,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Claw marks cover the stone,\nbut the letters still shine."},
         {"t":"se","name":"magic"},
@@ -8985,7 +8985,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rune hums happily."}]
       }
      ]
@@ -9006,7 +9006,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":12,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -9018,7 +9018,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -9039,7 +9039,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":12,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -9051,7 +9051,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -9071,7 +9071,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":2,"op":"add","val":1},
@@ -9088,7 +9088,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -9108,7 +9108,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"step"},{"t":"transfer","mapId":5,"x":7,"y":27,"dir":3}]
       }
      ]
@@ -9128,7 +9128,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A curtain of pale light hums across the path.\nThree empty circles are carved into the ground.\n\\v[1] of them are glowing."}
        ]
@@ -9142,7 +9142,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -9162,7 +9162,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A curtain of pale light hums across the path.\nThree empty circles are carved into the ground.\n\\v[1] of them are glowing."}
        ]
@@ -9176,7 +9176,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -9196,7 +9196,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"WHISPERING CAVE\nPlease wake the stones before entering."}]
       }
      ]
@@ -9217,7 +9217,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":17,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -9229,7 +9229,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -9250,7 +9250,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":1,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -9262,7 +9262,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -9283,7 +9283,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":20,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -9295,7 +9295,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -9316,7 +9316,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":1,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -9328,7 +9328,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -9349,7 +9349,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":13,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -9361,7 +9361,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -9382,7 +9382,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":4,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -9394,7 +9394,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -9414,7 +9414,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":5,"op":"add","val":3},
@@ -9431,7 +9431,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -9451,7 +9451,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":3,"op":"add","val":2},
@@ -9468,7 +9468,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -9488,7 +9488,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"South: Meridian Village\nNorth: the old camp\nEast: over the river to Whispering Cave"}]
       }
      ]
@@ -9508,7 +9508,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"transfer","mapId":1,"x":19,"y":1,"dir":0}]
       }
      ]
@@ -9528,7 +9528,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"transfer","mapId":1,"x":20,"y":1,"dir":0}]
       }
      ]
@@ -10041,7 +10041,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"lever"},
         {"t":"var","id":2,"op":"add","val":1},
@@ -10070,7 +10070,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lever is already down."}]
       }
      ]
@@ -10090,7 +10090,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"lever"},
         {"t":"var","id":2,"op":"add","val":1},
@@ -10119,7 +10119,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lever is already down."}]
       }
      ]
@@ -10139,7 +10139,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Much too hot to walk through.\nTwo pipes lead away, one west and one east."}]
       },
       {
@@ -10151,7 +10151,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -10171,7 +10171,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Much too hot to walk through.\nTwo pipes lead away, one west and one east."}]
       },
       {
@@ -10183,7 +10183,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -10204,7 +10204,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":2,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -10216,7 +10216,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -10237,7 +10237,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":14,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -10249,7 +10249,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -10270,7 +10270,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":8,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -10282,7 +10282,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -10303,7 +10303,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":18,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -10315,7 +10315,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -10335,7 +10335,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":4,"op":"add","val":1},
@@ -10352,7 +10352,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -10372,7 +10372,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"armor","id":2,"op":"add","val":1},
@@ -10390,7 +10390,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -10410,7 +10410,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"heal"},
         {"t":"heal","full":true},
@@ -10435,7 +10435,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Whoever carved this was in a hurry:\n\"It wakes when you touch the crystal.\""}]
       }
      ]
@@ -10455,7 +10455,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The crystal sings, very softly.\nIt sounds like the sea."},
         {
@@ -10500,7 +10500,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"An empty stone bowl. It still feels warm."}]
       }
      ]
@@ -10520,7 +10520,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"transfer","mapId":4,"x":32,"y":5,"dir":0}]
       }
      ]
@@ -10540,7 +10540,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"transfer","mapId":4,"x":33,"y":5,"dir":0}]
       }
      ]
@@ -10560,7 +10560,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Fog rolls in from the sea. It feels cold.\nBetter find that crystal before going on."},
         {"t":"move","target":"player","steps":["left"],"wait":true}
@@ -10575,7 +10575,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"transfer","mapId":6,"x":4,"y":8,"dir":0}]
       },
       {
@@ -10587,7 +10587,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"transfer","mapId":7,"x":4,"y":8,"dir":0}]
       }
      ]
@@ -10607,7 +10607,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Fog rolls in from the sea. It feels cold.\nBetter find that crystal before going on."},
         {"t":"move","target":"player","steps":["left"],"wait":true}
@@ -10622,7 +10622,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"transfer","mapId":6,"x":4,"y":9,"dir":0}]
       },
       {
@@ -10634,7 +10634,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"transfer","mapId":7,"x":4,"y":9,"dir":0}]
       }
      ]
@@ -10778,7 +10778,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"transfer","mapId":5,"x":29,"y":3,"dir":1}]
       }
      ]
@@ -10798,7 +10798,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A sign reads: GONE FISHING."}]
       }
      ]
@@ -10818,7 +10818,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"knock"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"We're not coming out until it's light!\""}]
       }
      ]
@@ -10838,7 +10838,7 @@
        "trigger": "auto",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"wait","frames":20},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"There it is. No light at all."},
@@ -10859,7 +10859,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -10879,7 +10879,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"You carry a crystal! Oh, thank the tides.\nI am Isolde. I kept that lamp for thirty years."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"The \\c[2]Gloom\\c[0] came up out of the deep and drank\nthe light. Now it sits at the very top,\ncurled around my empty lamp."},
@@ -10903,7 +10903,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Poppy","text":"Surprised to see me? I took the long way round.\nA good merchant goes where the trouble is."},
         {
@@ -10938,7 +10938,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Fisherman","text":"Forty years, and never a night this dark.\nEven the fish are bumping into things."}
        ]
@@ -10960,7 +10960,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Nell","text":"I'm not scared. I'm just standing\nvery close to this lantern."}]
       }
      ]
@@ -10980,7 +10980,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"heal"},
         {"t":"heal","full":true},
@@ -11006,7 +11006,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":19,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -11018,7 +11018,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -11039,7 +11039,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":4,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -11051,7 +11051,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -11071,7 +11071,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":6,"op":"add","val":1},
@@ -11088,7 +11088,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -11108,7 +11108,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":7,"op":"add","val":1},
@@ -11125,7 +11125,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -11145,7 +11145,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":2,"op":"add","val":2},
@@ -11162,7 +11162,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -11182,7 +11182,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"door"},{"t":"transfer","mapId":9,"x":10,"y":12,"dir":3}]
       }
      ]
@@ -11413,7 +11413,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"transfer","mapId":5,"x":29,"y":3,"dir":1}]
       }
      ]
@@ -11433,7 +11433,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A sign reads: GONE FISHING."}]
       }
      ]
@@ -11453,7 +11453,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"knock"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"They've all run down to the beach!"}]
       }
      ]
@@ -11473,7 +11473,7 @@
        "trigger": "auto",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"access","kind":"menu","enabled":false},
         {"t":"music","theme":"ost:the-long-way-home"},
@@ -11524,7 +11524,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -11544,7 +11544,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"Never saw the sea spin like that."}]
       },
       {
@@ -11556,7 +11556,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"You lit the lamp. I owe you every sunrise\nI've got left. And now I need a sailor."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"Those whirlpools? There's a cure. The \\c[2]Tide Bell\\c[0]\nof \\c[2]Bellhaven\\c[0], over to the east.\nWhen it rings, the sea lies down and sleeps."},
@@ -11579,7 +11579,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"Bellhaven is due east, past the little islands.\nKeep away from the reef they call the Teeth."}
        ]
@@ -11593,7 +11593,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Captain Jory","text":"I heard it! Clear across the water, I heard it!\nThe whole sea is yours now. Bring me back a shell."}
        ]
@@ -11615,7 +11615,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A small blue boat. The name on the side\nsays \\c[2]MINNOW\\c[0]."}]
       },
       {
@@ -11627,7 +11627,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {
          "t": "choices",
@@ -11656,7 +11656,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -11668,7 +11668,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -11688,7 +11688,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -11700,7 +11700,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -11720,7 +11720,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -11732,7 +11732,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -11752,7 +11752,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"I'll polish that crystal every day.\nCome and climb the stairs any time."}]
       }
      ]
@@ -11772,7 +11772,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Elder Rowan","text":"I walked all night to see this.\nMy knees will complain. My eyes won't."}]
       },
       {
@@ -11784,7 +11784,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -11804,7 +11804,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Fisherman","text":"Best morning in forty years."}]
       }
      ]
@@ -11824,7 +11824,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Nell","text":"I wasn't scared at all.\nWell. Only until I saw you."}]
       }
      ]
@@ -11844,7 +11844,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Poppy","text":"Everything is half price today!\nNo, sorry. Everything is the same price.\nBut I'm smiling."},
         {"t":"shop","goods":[{"kind":"item","id":1},{"kind":"item","id":2},{"kind":"item","id":3}]}
@@ -11867,7 +11867,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hunter Vale","text":"No fog, no wolves. I might take up fishing."}]
       },
       {
@@ -11879,7 +11879,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -11899,7 +11899,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -11912,7 +11912,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pip","text":"Can Biscuit live in the lighthouse?\nHe's very good at sitting near lamps."}]
       },
       {
@@ -11924,7 +11924,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -11944,7 +11944,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -11957,7 +11957,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Purrrrr."}]
       },
       {
@@ -11969,7 +11969,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -11989,7 +11989,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"door"},{"t":"transfer","mapId":9,"x":10,"y":12,"dir":3}]
       }
      ]
@@ -12009,7 +12009,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"heal"},
         {"t":"heal","full":true},
@@ -12333,7 +12333,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"stairs"},{"t":"transfer","mapId":10,"x":7,"y":3,"dir":0}]
       }
      ]
@@ -12353,7 +12353,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The keeper's notebook lies open."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"Ground floor: keep it swept.\"\n\"Stairwell: keep ALL THREE lanterns burning.\nShadows gather on the steps if you don't.\""},
@@ -12378,7 +12378,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":21,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -12390,7 +12390,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -12410,7 +12410,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":1,"op":"add","val":3},
@@ -12427,7 +12427,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -12447,7 +12447,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"door"},
         {
@@ -12546,7 +12546,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"stairs"},{"t":"transfer","mapId":9,"x":13,"y":4,"dir":0}]
       }
      ]
@@ -12566,7 +12566,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"stairs"},{"t":"transfer","mapId":11,"x":7,"y":3,"dir":0}]
       }
      ]
@@ -12586,7 +12586,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A cold storm lantern."},
         {"t":"se","name":"fire"},
@@ -12615,7 +12615,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lantern burns bright and steady."}]
       }
      ]
@@ -12635,7 +12635,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A cold storm lantern."},
         {"t":"se","name":"fire"},
@@ -12664,7 +12664,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lantern burns bright and steady."}]
       }
      ]
@@ -12684,7 +12684,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A cold storm lantern."},
         {"t":"se","name":"fire"},
@@ -12713,7 +12713,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The lantern burns bright and steady."}]
       }
      ]
@@ -12733,7 +12733,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A curtain of shadow hangs over the stairs.\nIt is so cold that your breath freezes."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Three lanterns stand unlit around the room."}
@@ -12748,7 +12748,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -12769,7 +12769,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":22,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -12781,7 +12781,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -12802,7 +12802,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":23,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -12814,7 +12814,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -12834,7 +12834,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":3,"op":"add","val":2},
@@ -12852,7 +12852,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -12943,7 +12943,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"stairs"},{"t":"transfer","mapId":10,"x":13,"y":4,"dir":0}]
       }
      ]
@@ -12963,7 +12963,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"stairs"},
         {
@@ -12991,7 +12991,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The keeper's log, thirty years of it.\nThe last page is in a hurry:"},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"It has gone to the top. It is drinking the lamp.\"\n\"FIRE makes it flinch. Holy light does too.\"\n\"If you are reading this: rest first. Then climb.\""}
@@ -13014,7 +13014,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -13026,7 +13026,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Keeper Isolde","text":"Tea? The kettle has been busy all week.\nThe whole coast wants to see the lamp."}
        ]
@@ -13048,7 +13048,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Neatly made. The blanket has little boats on it."}]
       }
      ]
@@ -13068,7 +13068,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":2,"op":"add","val":2},
@@ -13085,7 +13085,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -13105,7 +13105,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"heal"},
         {"t":"heal","full":true},
@@ -13202,7 +13202,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"stairs"},{"t":"transfer","mapId":11,"x":13,"y":4,"dir":0}]
       }
      ]
@@ -13222,7 +13222,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Fog, fog, and more fog."}]
       }
      ]
@@ -13242,7 +13242,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"music","theme":"none"},
         {"t":"shake","power":5,"speed":6,"duration":40,"wait":true},
@@ -13275,7 +13275,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -13295,7 +13295,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Gloom is wrapped around the empty lamp.\nYou can't reach it."}]
       },
       {
@@ -13307,7 +13307,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The great lamp is empty and cold."},
         {"t":"item","kind":"item","id":9,"op":"sub","val":1},
@@ -13443,7 +13443,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"stairs"},{"t":"transfer","mapId":11,"x":13,"y":4,"dir":0}]
       }
      ]
@@ -13463,7 +13463,7 @@
        "trigger": "auto",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"access","kind":"menu","enabled":false},
         {"t":"wait","frames":50},
@@ -13490,7 +13490,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -13502,7 +13502,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -13522,7 +13522,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Whispering Crystal hums in its cradle,\nwarm and steady."}]
       }
      ]
@@ -13542,7 +13542,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Far to the east, white water turns in circles.\nBeyond it, islands. Lots of islands."}]
       },
       {
@@ -13554,7 +13554,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The sea lies flat and blue, all the way out.\nYou can count the islands now."}]
       }
      ]
@@ -13689,7 +13689,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"transfer","mapId":1,"x":19,"y":29,"dir":3}]
       }
      ]
@@ -13709,7 +13709,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Meridian Village"}]
       }
      ]
@@ -13729,7 +13729,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"transfer","mapId":7,"x":18,"y":19,"dir":0}]
       }
      ]
@@ -13749,7 +13749,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"DRIFTWOOD HARBOUR\nEast: Bellhaven\nFar east: here be whirlpools"}]
       }
      ]
@@ -13769,7 +13769,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"transfer","mapId":15,"x":6,"y":16,"dir":2}]
       }
      ]
@@ -13790,7 +13790,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The gull looks at you.\nIt looks at your lunch."}]
       }
      ]
@@ -13810,7 +13810,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nIt is caught on the rocks, shining like a coin."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Pretty! I wonder what it's for?"}
@@ -13825,7 +13825,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nIt is caught on the rocks, shining like a coin."},
         {"t":"se","name":"coin"},
@@ -13845,7 +13845,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -13865,7 +13865,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":2,"op":"add","val":3},
@@ -13882,7 +13882,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -13902,7 +13902,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":27,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -13914,7 +13914,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -13934,7 +13934,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":11,"op":"add","val":1},
@@ -13952,7 +13952,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -13972,7 +13972,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"step"},{"t":"transfer","mapId":17,"x":17,"y":27,"dir":3}]
       }
      ]
@@ -13992,7 +13992,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"ECHO GROTTO\n(Echo Grotto) (echo grotto)"}]
       }
      ]
@@ -14012,7 +14012,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"shake","power":4,"speed":6,"duration":30,"wait":true},
         {"t":"se","name":"water"},
@@ -14039,7 +14039,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14059,7 +14059,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"shake","power":4,"speed":6,"duration":30,"wait":true},
         {"t":"se","name":"water"},
@@ -14086,7 +14086,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14106,7 +14106,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"shake","power":4,"speed":6,"duration":30,"wait":true},
         {"t":"se","name":"water"},
@@ -14133,7 +14133,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14153,7 +14153,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"shake","power":4,"speed":6,"duration":30,"wait":true},
         {"t":"se","name":"water"},
@@ -14180,7 +14180,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14200,7 +14200,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"shake","power":4,"speed":6,"duration":30,"wait":true},
         {"t":"se","name":"water"},
@@ -14227,7 +14227,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14247,7 +14247,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"shake","power":4,"speed":6,"duration":30,"wait":true},
         {"t":"se","name":"water"},
@@ -14274,7 +14274,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14294,7 +14294,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"shake","power":4,"speed":6,"duration":30,"wait":true},
         {"t":"se","name":"water"},
@@ -14321,7 +14321,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14341,7 +14341,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"shake","power":4,"speed":6,"duration":30,"wait":true},
         {"t":"se","name":"water"},
@@ -14368,7 +14368,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14388,7 +14388,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"shake","power":4,"speed":6,"duration":30,"wait":true},
         {"t":"se","name":"water"},
@@ -14415,7 +14415,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14435,7 +14435,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"shake","power":4,"speed":6,"duration":30,"wait":true},
         {"t":"se","name":"water"},
@@ -14462,7 +14462,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14482,7 +14482,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"shake","power":4,"speed":6,"duration":30,"wait":true},
         {"t":"se","name":"water"},
@@ -14509,7 +14509,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14529,7 +14529,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"shake","power":4,"speed":6,"duration":30,"wait":true},
         {"t":"se","name":"water"},
@@ -14556,7 +14556,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14576,7 +14576,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":24,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -14588,7 +14588,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14608,7 +14608,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":26,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -14620,7 +14620,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14640,7 +14640,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":26,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -14652,7 +14652,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14672,7 +14672,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":24,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -14684,7 +14684,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14705,7 +14705,7 @@
        "priority": "same",
        "through": false,
        "pose": 1,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fenn","text":"Ahoy! Caught nothing but wet socks today."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fenn","text":"Some islands have chests on them.\nSteer right up to the sand and go ashore."}
@@ -14721,7 +14721,7 @@
        "priority": "same",
        "through": false,
        "pose": 1,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Fenn","text":"Flat as a pond! Even the socks have gone."}]
       }
      ]
@@ -14741,7 +14741,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"transfer","mapId":18,"x":6,"y":12,"dir":2}]
       }
      ]
@@ -14761,7 +14761,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Something very large looks up at you\nwith one very large eye."},
         {
@@ -14797,7 +14797,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14817,7 +14817,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":12,"op":"add","val":1},
@@ -14836,7 +14836,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -14856,7 +14856,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A door of blue ice, with no handle.\nBehind it, something enormous is snoring."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Let's not. Not today, anyway."}
@@ -14879,7 +14879,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The rock is far too hot to climb.\nA sign says: \"COME BACK IN CHAPTER THREE\"."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Who writes these signs?"}
@@ -14902,7 +14902,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":28,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -14914,7 +14914,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -14934,7 +14934,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":28,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -14946,7 +14946,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -15202,7 +15202,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {
          "t": "choices",
@@ -15231,7 +15231,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -15243,7 +15243,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -15263,7 +15263,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -15275,7 +15275,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -15295,7 +15295,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -15307,7 +15307,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -15328,7 +15328,7 @@
        "priority": "same",
        "through": false,
        "pose": 1,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A bell as big as a cottage.\nThere is nothing inside to strike it with,\nand its rope has rotted through."}
        ]
@@ -15343,7 +15343,7 @@
        "priority": "same",
        "through": false,
        "pose": 1,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The new rope gleams like honey."},
         {
@@ -15394,7 +15394,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"bell"},
         {"t":"wait","frames":40},
@@ -15418,7 +15418,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"door"},{"t":"transfer","mapId":16,"x":9,"y":12,"dir":3}]
       }
      ]
@@ -15438,7 +15438,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"knock"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Somebody inside is snoring in time\nwith the waves."}]
       }
      ]
@@ -15458,7 +15458,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"knock"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A note says: \"At the beach. Obviously.\""}]
       }
      ]
@@ -15478,7 +15478,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"knock"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\"If that's the bell, it's three days late!\""}]
       }
      ]
@@ -15498,7 +15498,7 @@
        "trigger": "auto",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"wait","frames":20},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Bellhaven! It's... very quiet.\nShouldn't there be a bell?"},
@@ -15514,7 +15514,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -15534,7 +15534,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"Visitors! By boat! Through THAT sea!\nI'm Marnie. I keep the Tide Bell."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"It has kept these waters calm for longer\nthan anyone can count. Then, three nights ago,\na great wave came right up the hill."},
@@ -15555,7 +15555,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {
          "t": "if",
@@ -15605,7 +15605,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"Go on. Up the steps. You should be the one\nto ring it."}]
       },
       {
@@ -15617,7 +15617,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Marnie","text":"Listen to that. Nothing but little waves.\nSail anywhere you like, friends."}]
       }
      ]
@@ -15637,7 +15637,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Slip","text":"Didn't do it. Wasn't there.\nWhat are we talking about?"}]
       },
       {
@@ -15649,7 +15649,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Slip","text":"The bell's tongue? I saw it all! A \\c[2]giant turtle\\c[0]\nwith barnacles like dinner plates.\nPicked it up and swam off, \\c[2]south-east\\c[0]."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Slip","text":"Into Echo Grotto. I'd have chased it,\nbut I'm one person and it's a small boat's worth\nof turtle."},
@@ -15677,7 +15677,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -15697,7 +15697,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Coral","text":"Everything here fell off a ship.\nI didn't push it. Much."},
         {
@@ -15735,7 +15735,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hake","text":"Fresh fish! Well. Friday's fish.\nNobody has been out since the sea went mad."}]
       },
       {
@@ -15747,7 +15747,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Hake","text":"Fresh fish! REALLY fresh! Look, it's blinking!"}]
       }
      ]
@@ -15767,7 +15767,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Kell","text":"\\c[2]Jellyfish\\c[0], right where we haul the boats in!\nThree of the wobbly things. I've been stung\nin places I can't mention."},
         {
@@ -15789,7 +15789,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Kell","text":"In the shallows, just south of here.\nThree of them. Fire upsets them."}]
       },
       {
@@ -15801,7 +15801,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Kell","text":"Not a wobble left! Take this.\nI was saving it for my wedding,\nbut I'd rather have my ankles."},
         {"t":"questComplete","questId":6}
@@ -15816,7 +15816,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Kell","text":"First paddle in a week. Lovely."}]
       }
      ]
@@ -15836,7 +15836,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Grandpa Finn","text":"Past the reef there's an island with a palm\nhut on it. Best coconuts in the world."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Grandpa Finn","text":"Past THAT there's ice, and fire, and Old Inky.\nYou'll want a few more levels for Old Inky."}
@@ -15860,7 +15860,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Dot","text":"The whirlpools make a noise like the bath\nwhen you pull out the plug."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Dot","text":"I think somebody pulled out the plug."}
@@ -15876,7 +15876,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Dot","text":"Somebody put the plug back in!"}]
       }
      ]
@@ -15897,7 +15897,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The cat has opinions about the fish stall."}]
       }
      ]
@@ -15917,7 +15917,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"\\c[2]BELLHAVEN\\c[0]\nRing times: sunrise, noon and sunset.\n(Crossed out: \"until further notice\")"},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The Drowsy Gull: soup of the day is OFF.\nAsk Olly why. Bring a handkerchief."}
@@ -15940,7 +15940,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Out past the reef, the sea is full of\nslow white circles. There is no way through."}]
       },
       {
@@ -15952,7 +15952,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Blue water, all the way to the snow\non that little island in the north."}]
       }
      ]
@@ -15972,7 +15972,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nThe wind has blown it all the way up here."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Pretty! I wonder what it's for?"}
@@ -15987,7 +15987,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nThe wind has blown it all the way up here."},
         {"t":"se","name":"coin"},
@@ -16007,7 +16007,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -16027,7 +16027,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nThe last tide left it on the sand."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Mira","text":"Pretty! I wonder what it's for?"}
@@ -16042,7 +16042,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Long golden threads, softer than hair.\nThe last tide left it on the sand."},
         {"t":"se","name":"coin"},
@@ -16062,7 +16062,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -16083,7 +16083,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":24,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -16095,7 +16095,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -16116,7 +16116,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":24,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -16128,7 +16128,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -16149,7 +16149,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":24,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -16161,7 +16161,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -16181,7 +16181,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":7,"op":"add","val":1},
@@ -16198,7 +16198,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -16218,7 +16218,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"heal"},
         {"t":"heal","full":true},
@@ -16243,7 +16243,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Welcome to BELLHAVEN\nPopulation: 14, and a turtle"}]
       }
      ]
@@ -16494,7 +16494,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -16514,7 +16514,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Pearl","text":"Welcome to the Drowsy Gull! Mind the gull.\nA warm bed is 10 \\g, and breakfast is free."},
         {
@@ -16564,7 +16564,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Olly","text":"Soup of the day? There IS no soup of the day!\nYou can't make moonlight chowder without a\n\\c[2]moon clam\\c[0], and they only grow in Echo Grotto."},
         {
@@ -16586,7 +16586,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {
          "t": "if",
@@ -16613,7 +16613,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Olly","text":"Soup of the day is ON! Tell EVERYONE!"},
         {"t":"heal","full":true},
@@ -16637,7 +16637,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"chirp"},{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The gull is, in fact, drowsy."}]
       }
      ]
@@ -16657,7 +16657,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Salt","text":"That turtle's no thief. Old Barnacle has lived\nin the grotto since before the bell was cast."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Salt","text":"Something's got into him. Something \\c[2]dark\\c[0].\nCame washing in on the tide, the very morning\nyour lighthouse lit up again."}
@@ -16680,7 +16680,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"se","name":"door"},{"t":"transfer","mapId":15,"x":11,"y":10,"dir":0}]
       }
      ]
@@ -16786,7 +16786,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A great bronze wheel. The water listens to it."},
         {
@@ -16814,7 +16814,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A great bronze wheel. The water listens to it."},
         {
@@ -16850,7 +16850,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water spins so hard that you can't cross.\nSomething in this hall must control it."}]
       },
       {
@@ -16862,7 +16862,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -16882,7 +16882,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -16894,7 +16894,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water spins so hard that you can't cross.\nSomething in this hall must control it."}]
       }
      ]
@@ -16914,7 +16914,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water spins so hard that you can't cross.\nSomething in this hall must control it."}]
       },
       {
@@ -16926,7 +16926,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -16946,7 +16946,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       },
       {
@@ -16958,7 +16958,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The water spins so hard that you can't cross.\nSomething in this hall must control it."}]
       }
      ]
@@ -16978,7 +16978,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"Scratched into the rock:\n\"EAST tide opens the gate.\"\n\"WEST tide feeds the cook.\""}]
       }
      ]
@@ -16998,7 +16998,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"lever"},
         {"t":"wait","frames":20},
@@ -17017,7 +17017,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"It won't move again. It doesn't need to."}]
       }
      ]
@@ -17037,7 +17037,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A gate of spinning water. You can see yourself in it,\nlooking puzzled."}]
       },
       {
@@ -17049,7 +17049,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -17069,7 +17069,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A gate of spinning water. You can see yourself in it,\nlooking puzzled."}]
       },
       {
@@ -17081,7 +17081,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -17102,7 +17102,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":27,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -17114,7 +17114,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -17135,7 +17135,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":29,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -17147,7 +17147,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -17167,7 +17167,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"armor","id":9,"op":"add","val":1},
@@ -17184,7 +17184,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -17204,7 +17204,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A clam the size of a hat, glowing softly blue."},
         {"t":"se","name":"coin"},
@@ -17222,7 +17222,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -17243,7 +17243,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":28,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -17255,7 +17255,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -17275,7 +17275,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"weapon","id":10,"op":"add","val":1},
@@ -17292,7 +17292,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -17312,7 +17312,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":7,"op":"add","val":2},
@@ -17329,7 +17329,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -17350,7 +17350,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":26,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -17362,7 +17362,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -17383,7 +17383,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"battle","troopId":29,"escape":true,"lose":false,"onWin":[{"t":"selfsw","key":"A","val":true}]}]
       },
       {
@@ -17395,7 +17395,7 @@
        "trigger": "action",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": []
       }
      ]
@@ -17415,7 +17415,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"heal"},
         {"t":"heal","full":true},
@@ -17440,7 +17440,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":2,"op":"add","val":3},
@@ -17457,7 +17457,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -17477,7 +17477,7 @@
        "trigger": "touch",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"music","theme":"none"},
         {"t":"shake","power":5,"speed":6,"duration":50,"wait":true},
@@ -17517,7 +17517,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"So peaceful in here now.\nI shall listen for the bell."}]
       },
       {
@@ -17529,7 +17529,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Old Barnacle","text":"BONG, it went. Did you hear it?\nAhh. I slept like a stone."}]
       }
      ]
@@ -17549,7 +17549,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"transfer","mapId":14,"x":29,"y":33,"dir":0}]
       }
      ]
@@ -17569,7 +17569,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"transfer","mapId":14,"x":29,"y":33,"dir":0}]
       }
      ]
@@ -17695,7 +17695,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {
          "t": "choices",
@@ -17724,7 +17724,7 @@
        "trigger": "touch",
        "priority": "below",
        "through": true,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"A sign: \"GONE SWIMMING. COCONUTS ON SHELF.\""},
         {"t":"heal","full":true},
@@ -17748,7 +17748,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Poppy","text":"Before you ask: I have a cousin with a boat."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Poppy","text":"Best goods for the best sailors!"},
@@ -17790,7 +17790,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Barnaby","text":"Don't rescue me! I've only just got comfortable."},
         {"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Barnaby","text":"North of here it snows. South of here it smokes.\nThose are stories for another day."},
@@ -17814,7 +17814,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"Lani","text":"The reef serpents used to be shy.\nGo round them if you can!"}]
       }
      ]
@@ -17834,7 +17834,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"item","kind":"item","id":4,"op":"add","val":1},
@@ -17851,7 +17851,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -17871,7 +17871,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"chest"},
         {"t":"gold","op":"add","val":300},
@@ -17888,7 +17888,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [{"t":"text","shrinkWidth":true,"shrinkHeight":true,"name":"","text":"The chest is empty."}]
       }
      ]
@@ -17908,7 +17908,7 @@
        "trigger": "action",
        "priority": "same",
        "through": false,
-       "combat": {"enabled":false,"enemyId":0,"ai":"none","hp":0,"touchDamage":0,"knockbackTiles":1,"invulnFrames":24,"defeatSelfSwitch":""},
+       "combat": {"enabled":false,"enemyId":0},
        "commands": [
         {"t":"se","name":"heal"},
         {"t":"heal","full":true},

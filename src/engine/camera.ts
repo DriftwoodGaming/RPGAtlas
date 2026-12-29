@@ -129,3 +129,18 @@ export function screenPlacer(camX: number, camY: number, hdLive: boolean, shakeX
     return { x: at.sx, y: at.sy, k: on(wx + 1).sx - at.sx };
   };
 }
+
+/** Turns a point on the ground, in map pixels, into a point on the screen; `lift` is how
+ *  far above it, `k` how big one map pixel looks there. For marks that lie flat. */
+export type GroundPlacer = (wx: number, wy: number, lift?: number) => { x: number; y: number; k?: number };
+export function groundPlacer(camX: number, camY: number, hdLive: boolean, shakeX = 0, shakeY = 0): GroundPlacer {
+  const zoom = viewZoom(hdLive), TILE = Assets.TILE;
+  if (!hdLive) return (wx, wy, lift = 0) => ({ x: (wx - camX) * zoom + shakeX, y: (wy - lift - camY) * zoom + shakeY, k: zoom });
+  const cam = makeCam(camX + shakeX / zoom, camY + shakeY / zoom, ctx.SCREEN_W, ctx.SCREEN_H, zoom, mapTilt(), mapLens());
+  return (wx, wy, lift = 0) => {
+    const up = groundPx(Math.round(wx / TILE - 0.5), Math.round(wy / TILE - 0.5), TILE) + lift + 1;
+    const at = projectToScreen(cam, [wx, up, wy]);
+    if (!at.visible) return { x: -9999, y: -9999, k: zoom };
+    return { x: at.sx, y: at.sy, k: projectToScreen(cam, [wx + 1, up, wy]).sx - at.sx };
+  };
+}

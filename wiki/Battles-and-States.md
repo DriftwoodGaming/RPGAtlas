@@ -324,9 +324,8 @@ They work on classes and states too, except for splitting and the last skill, wh
 **The fair level** shown in the Database is a guide. It weighs the enemy's attacks and skills against your
 own heroes without counting healing and luck, so play a fight before you trust it.
 
-The same enemy database entries can also power real-time **Action Combat** events on maps. See
-[Events](Events#action-combat-events) for sword-swing enemies, touch damage, knockback, and defeat
-self-switches.
+The same enemies can also be fought right on the map, without a battle screen. Their **On the map** page in
+Database ▸ Enemies says how they behave there. See [Fights on the Map](Fights-on-the-Map).
 
 ---
 

@@ -163,6 +163,14 @@ export const classesTab = () => listFormTab({
   },
 });
 
+/** How long a skill needs until it can be used again in a fight on the map; 0 = by its MP. */
+function cooldownField(e: any): any {
+  const wait = { get v() { return e.mapCooldown || 0; }, set v(v: number) { if (Number(v) > 0) e.mapCooldown = Number(v); else delete e.mapCooldown; } };
+  const f = field("Ready again on the map after (seconds)", nIn(wait, "v", 0, 600, 0.5));
+  f.title = "Only for fights right on the map (Action Combat). 0 = automatic: the more MP it costs, the longer it takes.";
+  return f;
+}
+
 export const skillsTab = () => listFormTab({
   kind: "skills",
   list: () => S.proj.skills,
@@ -207,6 +215,7 @@ export const skillsTab = () => listFormTab({
       p.appendChild(row(
         field("Battle animation", animationPicker(e, "animationId", "(automatic)")),
         field("Hits", nIn(e, "hits", 1, 8)),
+        cooldownField(e),
         field("After-use common event", sel(e, "commonEventId", dbOpts(S.proj.commonEvents || [], "(none)")))));
       return p;
     }

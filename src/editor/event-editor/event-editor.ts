@@ -29,6 +29,7 @@ import { poseOf } from "../../shared/event-page";
 import { characterBillboard } from "../../shared/billboard";
 import { CHASE_RANGE } from "../../shared/chase";
 import { characterArt, followGame, wayPicker } from "../billboard-choice";
+import { mapEnemyBody } from "./map-enemy";
 import { sizeButton } from "../char-size";
 import { fitPicture } from "../picture-fit";
 
@@ -346,48 +347,32 @@ import { fitPicture } from "../picture-fit";
       const sees = propRow("Sees this far", nIn(range, "v", 1, 30));
       sees.title = "How many tiles away it notices the player. Give it the Player touch trigger, and catching the player runs its commands.";
       sees.hidden = pg.moveType !== "chase";
+      // An enemy of Action Combat has its own way to move (see below).
+      const movement = h("div", { class: "prop-rows" },
+        propRow("Movement", sel(pg, "moveType", [{ v: "fixed", l: "Fixed" }, { v: "random", l: "Random" }, { v: "chase", l: "Chase the player" }], () => { sees.hidden = pg.moveType !== "chase"; })),
+        sees,
+        // Wander leash (post-2.0). 0 keeps the old "wander anywhere"
+        // behaviour, so every existing page reads exactly as it did.
+        propRow("Max wander", nIn(pg, "maxDistance", 0, 99)),
+        h("div", { class: "dim" },
+          "Max wander: how many tiles this event may get from where you placed it. 0 means no limit. " +
+          "A wandering shopkeeper with 3 stays in their shop."));
       const behSection = section("Behaviour", [
         h("div", { class: "prop-rows" },
           propRow("Trigger", sel(pg, "trigger", [
             { v: "action", l: "Action button" }, { v: "touch", l: "Player touch" },
             { v: "auto", l: "Autorun" }, { v: "parallel", l: "Parallel" }])),
-          propRow("Movement", sel(pg, "moveType", [{ v: "fixed", l: "Fixed" }, { v: "random", l: "Random" }, { v: "chase", l: "Chase the player" }], () => { sees.hidden = pg.moveType !== "chase"; })),
-          sees,
-          // Wander leash (post-2.0). 0 keeps the old "wander anywhere"
-          // behaviour, so every existing page reads exactly as it did.
-          propRow("Max wander", nIn(pg, "maxDistance", 0, 99)),
-          h("div", { class: "dim" },
-            "Max wander: how many tiles this event may get from where you placed it — 0 means no limit. " +
-            "A wandering shopkeeper with 3 stays in their shop, and an Action Combat enemy set to Chase gives up at the end of its rope instead of following the player across the map."),
+          movement,
           propRow("Priority", sel(pg, "priority", [{ v: "below", l: "Below player" }, { v: "same", l: "Same as player" }, { v: "above", l: "Above player" }])),
           tick("Through", chk(pg, "through"), "Nothing blocks it, and it blocks nothing.")),
       ]);
       pg.combat = Object.assign(RA.defaultActionCombat(), pg.combat || {});
-      const combatBadge = h("span", { class: "ev-badge" }, pg.combat.enabled ? "enabled" : "");
-      combatBadge.style.display = pg.combat.enabled ? "" : "none";
-      const refreshCombatBadge = () => {
-        combatBadge.textContent = pg.combat.enabled ? "enabled" : "";
-        combatBadge.style.display = pg.combat.enabled ? "" : "none";
-      };
-      const combatSection = section("Action Combat", [
-        h("div", { class: "prop-rows" },
-          tick("Enabled", chk(pg.combat, "enabled"), "The player can fight this event right on the map."),
-          propRow("Enemy", sel(pg.combat, "enemyId", dbOpts(S.proj.enemies, "(none)"))),
-          tick("Rewards", chk(pg.combat, "rewards"), "Beating it gives the enemy's EXP, gold and drops, just like a battle."),
-          h("div", { class: "subhead" }, "Enemy AI"),
-          propRow("AI", sel(pg.combat, "ai", RA.ACTION_COMBAT_AI || [{ v: "none", l: "None" }])),
-          propRow("HP override", nIn(pg.combat, "hp", 0, 9999)),
-          propRow("Touch damage", nIn(pg.combat, "touchDamage", 0, 999)),
-          propRow("Knockback", nIn(pg.combat, "knockbackTiles", 0, 4)),
-          propRow("Invuln frames", nIn(pg.combat, "invulnFrames", 0, 180)),
-          propRow("Defeat switch", sel(pg.combat, "defeatSelfSwitch",
-            [{ v: "", l: "(erase event)" }, { v: "A", l: "Self-Switch A" }, { v: "B", l: "Self-Switch B" }, { v: "C", l: "Self-Switch C" }, { v: "D", l: "Self-Switch D" }])),
-          h("div", { class: "dim" },
-            "Players use the remappable Attack action to swing. Enemy AI controls extra movement such as chasing; Touch damage controls adjacent strikes. In messages, use \\input[attack] for an input-aware prompt. HP 0 uses the selected enemy's database HP.")),
-      ], combatBadge);
-      combatSection.addEventListener("change", refreshCombatBadge);
+      const fights = !!pg.combat.enabled;
+      const enemySection = section("Enemy on the map", mapEnemyBody(pg, redrawPage), fights ? h("span", { class: "ev-badge" }, "Action Combat") : null);
+      enemySection.classList.add("ev-enemy");
+      if (fights) movement.replaceWith(h("div", { class: "dim" }, "It walks and fights by itself, as chosen under Enemy on the map."));
 
-      const left = h("div", { class: "event-ide-col event-ide-left" }, condSection, appSection, behSection, combatSection);
+      const left = h("div", { class: "event-ide-col event-ide-left" }, enemySection, condSection, appSection, behSection);
 
       // ---- center pane: command list OR Atlas Graph (Phase 4) ----
       const mode = pg.graph ? (viewPref.get(pg) || "graph") : "list";
@@ -407,7 +392,8 @@ import { fitPicture } from "../picture-fit";
         if (!pg.commands.length) rowsBox.appendChild(h("div", { class: "ev-insp-empty" }, t("The graph compiles to no commands yet.")));
         const el = h("div", { class: "cmdlist-wrap" },
           h("div", { class: "cmdbtns" },
-            h("div", { class: "cmdbanner-title" }, h("span", null, t("Commands")), h("span", { class: "ev-cmd-count" }, "(" + pg.commands.length + ")")),
+            h("div", { class: "cmdbanner-title" }, h("span", null, t("Commands")), h("span", { class: "ev-cmd-count" }, "(" + pg.commands.length + ")"),
+              pg.combat.enabled && pg.combat.runs ? h("span", { class: "dim" }, "run when it is beaten") : null),
             h("div", { class: "ev-ro-note" }, t("Compiled from the graph — read-only"))),
           rowsBox);
         return { el, redraw() {} };
@@ -445,7 +431,7 @@ import { fitPicture } from "../picture-fit";
       cw = pg.graph && mode === "graph"
         ? graphEditorWidget(() => ev.pages[pageIdx], undoApi, onSelect)
         : pg.graph ? compiledPreview()
-        : cmdListWidget(() => ev.pages[pageIdx].commands, undoApi, onSelect);
+        : cmdListWidget(() => ev.pages[pageIdx].commands, undoApi, onSelect, pg.combat.enabled && pg.combat.runs ? "run when it is beaten" : "");
       // The host keeps the "center column has no intrinsic height" contract:
       // the widget absolute-fills it, the view bar sits above in normal flow.
       const center = h("div", { class: "event-ide-col event-ide-center" },

@@ -8,6 +8,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { RA, editorState as S } from "../editor-state";
+import { WEAPON_STYLES } from "../../shared/weapon-moves";
 import { h, tIn, nIn, sel, chk, field, group, row, tick, ticks, dbOpts, switchOpts, typeSelOpts, MUSIC_OPTS } from "../dom";
 import { touch } from "../persistence";
 import { animationPicker } from "./animation-gallery";
@@ -125,7 +126,11 @@ export const weaponsTab = () => listFormTab({
       field("Rarity", sel(e, "rarityId", typeSelOpts("itemRarities", "(none)")))));
     // Normal-attack battle animation (Phase 5). "(default FX)" = legacy hit FX.
     if (e.animationId == null) e.animationId = 0;
-    box.append(...gearRest(e, "weapon", field("Attack animation", animationPicker(e, "animationId", "(automatic)"))));
+    // How it moves in fights on the map (Action Combat), when it differs from its type.
+    const styles: any = [{ v: "", l: "(like its type)" }, ...WEAPON_STYLES.map((s) => ({ v: s.id, l: s.name }))];
+    styles.stringValues = true;
+    const style = { get v() { return e.mapStyle || ""; }, set v(v: string) { if (v) e.mapStyle = v; else delete e.mapStyle; } };
+    box.append(...gearRest(e, "weapon", h("div", { class: "frow" }, field("Attack animation", animationPicker(e, "animationId", "(automatic)")), field("On the map it moves like", sel(style, "v", styles)))));
   },
 });
 

@@ -15,6 +15,7 @@ import { subTabs } from "./shared";
 import { characterArt, treeArt, wayPicker } from "../billboard-choice";
 import { characterBillboard, playerBillboard, propBillboard } from "../../shared/billboard";
 import { battleCutSettings } from "./battle-cut-preview";
+import { actionCombatSettings } from "./action-combat-tab";
 import { uiLookSettings } from "./ui-look";
 import { openHudDesigner } from "./hud-designer";
 
@@ -30,6 +31,7 @@ export function systemTab() {
   box.appendChild(subTabs("system", [
     { label: "General", build: buildGeneral },
     { label: "Map systems", build: buildMapSystems },
+    { label: "Action Combat", build: actionCombatSettings },
     { label: "Screen", build: buildScreen },
     { label: "Visual UI / HUD", build: buildVisualHud },
     { label: "Windows & fonts", build: uiLookSettings },

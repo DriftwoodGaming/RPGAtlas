@@ -10,7 +10,7 @@ import {
   type TemplateId,
 } from "../src/shared/project-templates";
 
-const ALL_IDS: TemplateId[] = ["blank", "starter", "atlas-quest"];
+const ALL_IDS: TemplateId[] = ["blank", "starter", "atlas-quest", "thornwood"];
 
 describe("TEMPLATES", () => {
   it("has a descriptor for every id with non-empty label + description", () => {
@@ -23,7 +23,7 @@ describe("TEMPLATES", () => {
   });
 
   it("lists exactly the three ids, once each, in manager order", () => {
-    expect(TEMPLATES.map((t) => t.id)).toEqual(["blank", "starter", "atlas-quest"]);
+    expect(TEMPLATES.map((t) => t.id)).toEqual(["blank", "starter", "atlas-quest", "thornwood"]);
   });
 });
 

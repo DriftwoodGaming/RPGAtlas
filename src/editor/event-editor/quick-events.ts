@@ -1,7 +1,7 @@
 /* RPGAtlas — src/editor/event-editor/quick-events.ts
    Quick-event builders: place a ready-made event (Sign / Transfer / Chest /
    Villager / Shopkeeper / Innkeeper / Locked Door / Door / Save Point /
-   Healing Crystal / Monster / Boss / Gift NPC / Quest Giver) from a single small
+   Healing Crystal / Monster / Boss / Map Enemy / Gift NPC / Quest Giver) from a single small
    dialog without opening the full event editor. Each template generates
    ordinary pages and commands, so beginners can open the result afterwards and
    see exactly how it works.
@@ -26,6 +26,7 @@ import { flashStatus } from "../map-editor/status";
 import { editCommand } from "./command-defs";
 import { openLocationPicker } from "./location-picker";
 import { isBossTroop, monsterDefaults, monsterForm, monsterPages } from "./quick-monster";
+import { becomeEnemy, enemyFields, pickEnemy } from "./map-enemy";
 import { NEW_TEXT } from "../../shared/show-text";
 
   // ---- quick-event builders ----
@@ -395,6 +396,30 @@ import { NEW_TEXT } from "../../shared/show-text";
     });
   }
   export const quickBoss = (cell: any) => quickMonster(cell, true);
+  /** An enemy that is fought right on the map (Action Combat). */
+  export function quickMapEnemy(cell: any) {
+    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
+    pickEnemy(0, (enemy) => {
+      const page = mkPage({}, []), body = h("div", { class: "foe-quick" });
+      becomeEnemy(page, enemy);
+      const draw = () => body.replaceChildren(...enemyFields(page, draw, true), h("div", { class: "dim" }, "Double-click the finished event to change anything, or to add commands for when it is beaten."));
+      draw();
+      modal({
+        title: "New Map Enemy",
+        class: "roomy cmd-modal",
+        draft: true,
+        content: body,
+        buttons: [
+          { label: "Create", primary: true, onClick(close: any) {
+            close();
+            placeQuickEvent(cell, (RA.byId(S.proj.enemies, page.combat.enemyId) || enemy).name, [page]);
+          } },
+          { label: "Cancel" },
+        ],
+        dialogKeys: true,
+      });
+    });
+  }
   export function quickGift(cell: any) {
     if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
     const w: any = { charset: "villager_m", kind: "item",

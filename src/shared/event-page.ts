@@ -12,9 +12,17 @@ export function pageGone(ev: any, page: any): boolean {
     !page.charset && !(page.commands && page.commands.length) && !(page.combat && page.combat.enabled));
 }
 
-/** Does this running event ({ ev, page }) stand in the way? */
+/** Does this page have commands that this trigger starts? The commands of an enemy on
+ *  the map may be meant for the moment it is beaten: then talking to it or bumping into
+ *  it starts nothing. */
+export const startsBy = (page: any, trigger: string): boolean =>
+  !!page && page.trigger === trigger && !!(page.commands && page.commands.length) && !(page.combat && page.combat.enabled && page.combat.runs);
+
+/** Does this running event ({ ev, page }) stand in the way? An enemy that is falling or
+ *  still hiding doesn't. */
 export function blocksWay(rt: any): boolean {
   const page = rt && rt.page;
+  if (rt && rt.combat && (rt.combat.dead || rt.combat.hidden)) return false;
   return !!page && page.priority === "same" && !page.through && !pageGone(rt.ev, page);
 }
 

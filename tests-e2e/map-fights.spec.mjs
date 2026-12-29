@@ -1,6 +1,7 @@
 /* RPGAtlas — tests-e2e/map-fights.spec.mjs
-   A sword fight on the map pays like a battle when Rewards is ticked, and an
-   enemy left on an empty last page no longer blocks the way. GPL-3.0-or-later. */
+   Fights on the map: one from an older game pays like a battle when Rewards is ticked, and
+   an enemy left on an empty last page no longer blocks the way; and one with what there is
+   today: the display, guarding, quick slots, falling. GPL-3.0-or-later. */
 
 import { test, expect } from "@playwright/test";
 
@@ -25,6 +26,64 @@ function corner() {
   return p;
 }
 
+async function play(page, make, arg) {
+  await page.goto("/play.html");
+  await page.waitForFunction(() => window.DataDefaults && window.Assets);
+  await page.evaluate(([base, src, a]) => {
+    const p = (0, eval)("(" + base + ")")();
+    (0, eval)("(" + src + ")")(p, a);
+    localStorage.setItem("rpgatlas_project", JSON.stringify(p));
+  }, [corner.toString(), make.toString(), arg]);
+  await page.reload();
+  await page.getByText("New Game", { exact: true }).click();
+  await expect(page.locator(".titlewin")).toHaveCount(0);
+}
+const hero = (page) => page.evaluate(() => { const a = window.Atlas.game.party()[0]; return a ? { hp: a.hp, name: a.name } : null; });
+
+test("a hunter comes for the hero, who guards, uses a skill and wins", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await play(page, (p) => {
+    const e = p.maps[0].events[0], page1 = e.pages[0];
+    e.x += 4;
+    e.pages = [page1];
+    page1.combat = { enabled: true, enemyId: p.enemies[0].id, own: { kind: "chaser", hp: 60 }, rewards: true, runs: true, gone: "ever" };
+    page1.commands = [{ t: "gold", op: "add", val: 5 }];
+    p.system.abs = { hud: "map" };
+  });
+  const hud = page.locator(".fight-hud");
+  await expect(hud).toBeVisible();
+  await expect(hud).toContainText("Guard");
+  await expect(hud).toContainText("Dodge");
+  const exp = () => page.evaluate(() => window.Atlas.game.party()[0].exp), before = await exp();
+  const start = (await hero(page)).hp;
+  // It comes to him by itself. Behind the guard he loses little or nothing.
+  await page.keyboard.down("c");
+  await page.waitForTimeout(4000);
+  await page.keyboard.up("c");
+  expect((await hero(page)).hp).toBeGreaterThan(start / 2);
+  await expect(async () => {
+    await page.keyboard.press("1", { delay: 60 });
+    await page.keyboard.press("f", { delay: 60 });
+    expect(await exp()).toBe(before + 7);
+  }).toPass({ timeout: 15_000 });
+  // Its gold, and the gold from the commands that run when it is beaten.
+  await page.keyboard.press("Escape", { delay: 80 });
+  await expect(page.locator(".uilayer")).toContainText("1239");
+  expect(errors).toEqual([]);
+});
+
+test("when the last hero falls on the map, the game is over", async ({ page }) => {
+  await play(page, (p) => {
+    const page1 = p.maps[0].events[0].pages[0];
+    p.maps[0].events[0].pages = [page1];
+    p.system.party = p.system.party.slice(0, 1);
+    Object.assign(p.enemies[0].stats, { atk: 999 });
+    page1.combat = { enabled: true, enemyId: p.enemies[0].id, own: { kind: "chaser", hp: 9999 } };
+  });
+  await expect(page.locator(".uilayer, body").first()).toContainText(/game over/i, { timeout: 20_000 });
+});
+
 test("beating a map enemy pays EXP, gold and finds, and clears the way", async ({ page }) => {
   await page.goto("/play.html");
   await page.waitForFunction(() => window.DataDefaults && window.Assets);
@@ -39,8 +98,9 @@ test("beating a map enemy pays EXP, gold and finds, and clears the way", async (
     await page.keyboard.press("f", { delay: 80 });
     expect((await now()).exp).toBe(exp + 7);
   }).toPass({ timeout: 10_000 });
-  await page.keyboard.press("ArrowRight", { delay: 250 });
+  await page.keyboard.down("ArrowRight"); // held: the last stroke has to finish first
   await expect.poll(async () => (await now()).x).toBeGreaterThanOrEqual(2);
+  await page.keyboard.up("ArrowRight");
   await page.keyboard.press("Escape", { delay: 80 });
   await expect(page.locator(".uilayer")).toContainText("1234");
 });

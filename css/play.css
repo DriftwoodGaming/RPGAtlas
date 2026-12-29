@@ -1277,6 +1277,65 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   100% { box-shadow: 0 0 0 0 rgba(255,216,106,0); }
 }
 
+/* ---------- the display for fights on the map (src/engine/combat-hud.ts) ---------- */
+.fight-hud {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity 0.25s;
+  font: 600 13px/1.3 var(--font-menu, "Segoe UI", sans-serif); color: #f0f2f8;
+}
+.fight-hud.on { opacity: 1; }
+.fight-hud.away { opacity: 0; }
+.fh-low { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 14px; }
+.fh-lead {
+  display: flex; align-items: center; gap: 9px; padding: 7px 12px 7px 7px; border-radius: 10px;
+  background: rgba(12,16,32,0.72); border: 1px solid rgba(170,190,240,0.35); transition: border-color 0.2s;
+}
+.fh-lead .aface { width: 52px; height: 52px; }
+.fh-lead.hurt { border-color: #ff7a66; background: rgba(90,20,24,0.8); }
+.fh-lead.danger { border-color: #e2523f; }
+.fh-vitals { display: grid; gap: 2px; width: 196px; }
+.fh-vitals b { font-size: 15px; line-height: 1.15; }
+.fh-vitals b small { margin-left: 8px; font-size: 12px; font-weight: 600; color: #b8c6e6; }
+.fh-vitals .mn-track i { transition: width 0.18s ease-out; }
+.fh-friends { flex-basis: 100%; display: flex; gap: 8px; }
+.fh-friends:empty { display: none; }
+.fh-friend { display: grid; gap: 3px; width: 40px; }
+.fh-friend .aface { width: 36px; height: 36px; margin: 0 2px; border-radius: 9px; background: rgba(12,16,32,0.72); border: 1px solid rgba(170,190,240,0.35); }
+.fh-friend .mn-track { height: 7px; min-width: 0; }
+.fh-friend.fallen { opacity: 0.5; }
+.fh-slots { display: flex; align-items: flex-end; gap: 7px; }
+.fh-slot {
+  position: relative; width: 50px; height: 50px; padding: 0; display: grid; place-items: center; overflow: visible;
+  pointer-events: auto; cursor: pointer; border-radius: 10px; color: #f0f2f8; font: inherit;
+  background: rgba(12,16,32,0.72); border: 1px solid rgba(170,190,240,0.45);
+}
+.fh-slot:hover { border-color: #ffd86a; }
+.fh-slot .icon-sprite, .fh-slot > img, .fh-slot > canvas { width: 32px; height: 32px; }
+.fh-slot.empty { opacity: 0.45; pointer-events: none; }
+.fh-slot.poor > :first-child { opacity: 0.35; filter: grayscale(1); }
+.fh-slot.chosen { border: 2px solid #ffd86a; }
+.fh-cool { position: absolute; left: 0; right: 0; bottom: 0; height: 0; border-radius: 9px; background: rgba(4,6,14,0.72); }
+.fh-cost { position: absolute; right: 3px; bottom: 1px; font-size: 12px; color: #9ad0ff; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+.fh-slot.item .fh-cost { color: #fff; }
+.fh-slot.poor .fh-cost { color: #ff9a8a; }
+.fh-key { position: absolute; left: 50%; top: -13px; transform: translateX(-50%); }
+.fh-key .input-glyph { height: 21px; margin: 0; }
+.fh-padkeys { font-size: 12px; margin: 0 0 6px 4px; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+.fh-padkeys .input-glyph { height: 20px; margin: 0; vertical-align: middle; }
+.fh-tips { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-bottom: 6px; font-size: 14px; text-shadow: 0 1px 2px #000, 0 0 4px #000, 0 0 4px #000; }
+.fh-tips span { white-space: nowrap; }
+.fh-tips .input-glyph { height: 23px; margin: 0; vertical-align: middle; }
+.fh-boss {
+  position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: min(56%, 620px); text-align: center;
+  opacity: 0; transition: opacity 0.6s;
+}
+.fh-boss.on { opacity: 1; }
+.fh-boss b { display: block; margin-bottom: 3px; font-size: 17px; color: #ffe2a8; text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 8px #000; }
+.fh-boss .foe-hp { width: 100%; height: 17px; }
+/* With buttons on the screen, the thumbs need the lower corners. */
+body:has(#touch-controls:not([hidden])) :is(.fh-low, .fh-friends) { justify-content: center; }
+.quickscene .mn-slotkey { flex: none; width: 34px; text-align: center; }
+.quickscene .mn-slotkey .input-glyph { height: 26px; margin: 0; }
+
 @media (prefers-reduced-motion: reduce) {
   .enemy-spr canvas, .actor-spr canvas { animation: none; }
   .look-sway .battler-body, .look-shiver .battler-body { animation: none; }
@@ -1341,4 +1400,13 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 .touch-cancel { grid-area: 2 / 1; }
 .touch-dash { grid-area: 1 / 1; }
 .touch-attack { grid-area: 1 / 2; }
+/* Fights on the map (Action Combat): a third column under the thumb. */
+.touch-actions.fights { grid-template-columns: repeat(3, var(--btn)); }
+.fights .touch-switchHero { grid-area: 1 / 3; }
+.fights .touch-dash { grid-area: 2 / 1; }
+.fights .touch-guard { grid-area: 2 / 2; }
+.fights .touch-dodge { grid-area: 2 / 3; }
+.fights .touch-cancel { grid-area: 3 / 1; }
+.fights .touch-ok { grid-area: 3 / 2; }
+.fights .touch-attack { grid-area: 3 / 3; border-color: #ff9a7a; }
 .touch-btn.down, .touch-arrow.down { background: rgba(90,130,220,0.75); color: #fff; }

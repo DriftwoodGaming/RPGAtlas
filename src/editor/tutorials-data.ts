@@ -555,13 +555,70 @@ blocked; turn it off when the character really must arrive.</div>
 <h3>Part 6 — Keep a wanderer close to home</h3>
 <p>An event set to <b>Movement: Random</b> will wander wherever it can walk — eventually right
 off to the edge of the map. Set <b>Max wander</b> on the event page to how many tiles it may
-get from where you placed it. A shopkeeper with <b>3</b> stays in their shop; an Action Combat
-enemy set to Chase gives up at the end of its rope instead of following you across the world.
+get from where you placed it. A shopkeeper with <b>3</b> stays in their shop.
 <b>0</b> means no limit.</p>
 
 <p class="dim">Keep going: drag events to move them, <kbd>Ctrl+C</kbd>/<kbd>Ctrl+V</kbd> to copy
 between maps, and <b>Tools ▸ Event Searcher…</b> to find any text, switch, or variable across
 your whole game. The wiki's <b>Events</b> page covers every trigger and command.</p>
+`,
+  },
+  {
+    id: "map-fights",
+    icon: "⚔️",
+    title: "Fights Right on the Map",
+    blurb: "Enemies that hunt, shoot and hide, and a hero who strikes, guards and dodges. No battle screen.",
+    meta: "About 10 minutes · Easy",
+    html: `
+<p>Some games stop for a battle. In others you swing your sword right where you stand. RPGAtlas
+can do both, with the same heroes, weapons and monsters.</p>
+
+<h3>Part 1 — Your first enemy</h3>
+<ol>
+<li>Choose <b>Events</b> in the bar at the top, then <b>Map Enemy</b> under the ready-made events.</li>
+<li>Click a free spot on the map, not too close to where the player starts.</li>
+<li>Pick a monster in the gallery. Try the <b>Slime</b>. Press <b>Create</b>.</li>
+<li>Press <b>Play</b>. Walk up to it and press <kbd>F</kbd> to strike.</li>
+</ol>
+<div class="tut-tip">💡 Hold <kbd>F</kbd> and let go for a strong attack. Hold <kbd>C</kbd> to guard.
+Press <kbd>V</kbd> to dodge. When red shows up on the ground, don't stand there!</div>
+
+<h3>Part 2 — Give it a character</h3>
+<ol>
+<li>Double-click the enemy. The first part of the window is called <b>Enemy on the map</b>.</li>
+<li>Choose another <b>Character</b>: a <b>Guard</b> stays at its post, an <b>Archer</b> keeps away and
+shoots, an <b>Ambusher</b> hides, a <b>Coward</b> runs off.</li>
+<li>For more, press <b>Change what it does…</b>. One sentence at the side always tells you what
+you have made, and one word tells you how hard it is.</li>
+<li>Close the window. While the enemy is selected, the map shows how far it can see.</li>
+</ol>
+
+<h3>Part 3 — Open a gate when it is beaten</h3>
+<ol>
+<li>Double-click the enemy again and look for <b>Also turns ON</b>. Choose a switch, for example
+<i>Guard beaten</i>.</li>
+<li>Set <b>When beaten</b> to <b>Gone for good</b>.</li>
+<li>Make an event with a picture of a gate. Give it a second page with the condition that this
+switch is ON, no picture, and <b>Through</b> ticked. The gate opens when the guard falls.</li>
+</ol>
+<div class="tut-tip">💡 You can also tick <b>The commands of this page run when it is beaten</b> and let it
+say something, or drop a key.</div>
+
+<h3>Part 4 — A boss</h3>
+<ol>
+<li>Add another <b>Map Enemy</b> and choose the character <b>Boss</b>.</li>
+<li>Press <b>Change what it does…</b> and tick the attacks it may use.</li>
+<li>Press <b>+ change when it gets weaker</b>. Below 50% it can get faster, use other attacks or say
+something. Add a second change at 20% for a wild ending.</li>
+</ol>
+
+<h3>Part 5 — Rules for the whole game</h3>
+<p><b>Database ▸ System ▸ Action Combat</b> says which moves players have. Turn off dodging, or let friends
+fight along. There you also see how every kind of weapon moves: a spear reaches far, an axe is slow and
+strong, a bow shoots.</p>
+
+<p class="dim">Keep going: make a new game from the <b>Thornwood sample</b>. It is a short action game with every
+kind of enemy in it, made to be looked into. The wiki's <b>Fights on the Map</b> page has all the details.</p>
 `,
   },
   {

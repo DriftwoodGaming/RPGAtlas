@@ -42,10 +42,12 @@ assert.equal(def.stickDeadzone, 0.5);
 // Every action has a keyboard + gamepad binding array. "hud" toggles the
 // minimap/quest-tracker HUD (Phase 5).
 const actions = clone(evaluate("RA.INPUT_ACTIONS")).map((a) => a.key);
-assert.deepEqual(actions, ["up", "down", "left", "right", "ok", "cancel", "dash", "attack", "hud", "pagePrev", "pageNext"]);
+assert.deepEqual(actions, ["up", "down", "left", "right", "ok", "cancel", "dash", "attack", "hud", "pagePrev", "pageNext",
+  "guard", "dodge", "quick1", "quick2", "quick3", "quick4", "switchHero"]);
 for (const a of actions) {
   assert.ok(Array.isArray(def.keyboard[a]) && def.keyboard[a].length, "keyboard binding for " + a);
-  assert.ok(Array.isArray(def.gamepad[a]) && def.gamepad[a].length, "gamepad binding for " + a);
+  // A gamepad has too few buttons for the quick slots: the shoulder buttons go through them.
+  assert.ok(Array.isArray(def.gamepad[a]) && (def.gamepad[a].length || /^quick/.test(a)), "gamepad binding for " + a);
 }
 
 // 3. PAD_BUTTONS = 16 generic names in W3C Standard Gamepad index order.

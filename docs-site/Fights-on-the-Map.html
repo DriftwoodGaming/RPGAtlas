@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fights on the Map — RPGAtlas Docs</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<nav>
+<a class="brand" href="index.html">RPG<span>Atlas</span></a>
+<div class="tag">Chart your world. Tell your story.</div>
+<h3 id="rpgatlas-wiki">RPGAtlas Wiki</h3>
+<p><strong>Getting started</strong></p>
+<ul><li><a href="index.html">Home</a></li><li><a href="Installation-and-Setup.html">Installation & Setup</a></li><li><a href="Your-First-Game.html">Make Your First Game</a></li><li><a href="Your-Game-Is-a-Folder.html">Your Game Is a Folder</a></li><li><a href="The-Editor-Interface.html">The Editor Interface</a></li><li><a href="Coming-from-RPG-Maker.html">Coming from RPG Maker</a></li></ul>
+<p><strong>Building your world</strong></p>
+<ul><li><a href="Building-in-3D.html">Building in 3D</a></li><li><a href="Maps-and-Tiles.html">Maps & Tiles</a></li><li><a href="Advanced-Map-Editor.html">Advanced Map Editor</a></li><li><a href="Events.html">Events</a></li><li><a href="Dialogue-and-Cutscenes.html">Dialogue & Cutscenes</a></li><li><a href="The-Database.html">The Database</a></li><li><a href="Battles-and-States.html">Battles & States</a></li><li><a class="active" href="Fights-on-the-Map.html">Fights on the Map</a></li><li><a href="Characters-and-Custom-Assets.html">Characters & Custom Assets</a></li><li><a href="Adding-Your-Own-Art-and-Music.html">Adding Your Own Art and Music</a></li><li><a href="Audio.html">Audio</a></li></ul>
+<p><strong>Play together (online)</strong></p>
+<ul><li><a href="Making-Your-Game-Multiplayer.html">Making Your Game Multiplayer</a></li><li><a href="Hosting-a-World.html">Hosting a World</a></li><li><a href="Online-Safety.html">Online Safety (Parents & Teachers)</a></li></ul>
+<p><strong>Polish & ship</strong></p>
+<ul><li><a href="Message-Text-Codes.html">Message Text Codes</a></li><li><a href="Plugins.html">Plugins</a></li><li><a href="Publishing-Your-Game.html">Publishing Your Game</a></li></ul>
+<p><strong>Reference</strong></p>
+<ul><li><a href="Plugin-and-Script-API.html">Plugin & Script API</a></li><li><a href="Migration-Guide.html">Migration Guide</a></li><li><a href="Troubleshooting-and-FAQ.html">Troubleshooting & FAQ</a></li><li><a href="Resources-and-Glossary.html">Resources & Glossary</a></li></ul>
+</nav>
+<main>
+<h1 id="fights-on-the-map">Fights on the Map</h1>
+<p>Enemies can walk about on your maps and be fought right there: the player strikes, shoots, guards and dodges, without a battle screen. RPGAtlas calls this <strong>Action Combat</strong>. You can use it for a whole action game, or for one snake in a cellar. Battles in turns keep working beside it, and both use the same heroes, weapons, skills, states and rewards.</p>
+<p><strong>The quickest way to see it:</strong> make a new game from the <strong>Thornwood sample</strong> in the Project Manager. It is a short game about nothing else. Play it, then open its maps: an event in the top left corner of each map says what there is to look at.</p>
+<hr>
+<h2 id="put-an-enemy-on-a-map">Put an enemy on a map</h2>
+<ol><li>Choose <strong>Events</strong> in the bar at the top, then <strong>Map Enemy</strong> under the ready-made events.</li><li>Click the map where it should stand.</li><li>Pick an enemy from the gallery. Its picture, its strength and what it does are filled in.</li><li>Press <strong>Create</strong>, then playtest.</li></ol>
+<p>Any other event can become an enemy too. Open it and press <strong>Make this an enemy…</strong> at the top left. The same section turns it back with <strong>Not an enemy any more</strong>.</p>
+<p>In the event window you can choose:</p>
+<table><thead><tr><th>Setting</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Character</strong></td><td>Its way of behaving, see below</td></tr><tr><td><strong>Change what it does…</strong></td><td>All the settings, with a picture of how far it sees and reaches</td></tr><tr><td><strong>When beaten</strong></td><td>Gone until the next visit, gone for good, comes back after a while, or a Self-Switch goes ON so that another page shows</td></tr><tr><td><strong>Also turns ON</strong></td><td>A switch, for example the one that opens a gate</td></tr><tr><td><strong>Pays EXP, gold and drops</strong></td><td>As after a won battle</td></tr><tr><td><strong>The commands of this page run when it is beaten</strong></td><td>Give a key, say something, start a scene</td></tr></tbody></table>
+<p>While an enemy is selected, the map shows how far it sees, how far it strolls and how far it will follow.</p>
+<hr>
+<h2 id="characters">Characters</h2>
+<table><thead><tr><th>Character</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Wanderer</strong></td><td>Strolls about, and goes for the hero when they come close</td></tr><tr><td><strong>Guard</strong></td><td>Stands at its post, fights whoever comes near, then walks back</td></tr><tr><td><strong>Patroller</strong></td><td>Walks up and down, and attacks when it sees the hero</td></tr><tr><td><strong>Hunter</strong></td><td>Sees far, runs fast and follows a long way</td></tr><tr><td><strong>Archer</strong></td><td>Shoots from far away and backs off when the hero comes close</td></tr><tr><td><strong>Charger</strong></td><td>Lowers its head, then storms straight ahead. Dizzy when it hits a wall</td></tr><tr><td><strong>Ambusher</strong></td><td>Hides until the hero is right next to it, then jumps out</td></tr><tr><td><strong>Coward</strong></td><td>Runs away. Good for something worth catching</td></tr><tr><td><strong>Turret</strong></td><td>Never moves, and shoots at whoever it can see</td></tr><tr><td><strong>Boss</strong></td><td>Several attacks, can't be pushed, and changes when it is hurt</td></tr><tr><td><strong>Training dummy</strong></td><td>Only stands there and gets hit</td></tr></tbody></table>
+<p>A character is a starting point. <strong>Change what it does…</strong> opens a window where everything can be different: what it does before it sees the hero and after, how far it sees, whether walls block its view, how fast it is, how far it follows, below how much HP it runs away and whether it calls its friends. One sentence at the side always says in plain words what you have made, and one word says how hard it is for the heroes your game starts with.</p>
+<p><strong>Attacks.</strong> Tick as many as you like: Strike, Slam, Charge, Shot, Three shots, Ring of shots, and <strong>Its own skills</strong>, which uses the enemy's Actions list from the Database. Every attack is announced: a red shape on the ground shows where it will land.</p>
+<p><strong>Changes when it gets weaker.</strong> A boss can get new attacks or more speed below 50% of its HP, and again below 20%. Add as many changes as you need. A boss also gets a big health bar and can have its own music.</p>
+<p><strong>For one or for all?</strong> Database ▸ Enemies ▸ <strong>On the map</strong> sets what an enemy is like everywhere. What you change in an event is only for that event.</p>
+<hr>
+<h2 id="what-the-player-can-do">What the player can do</h2>
+<table><thead><tr><th></th><th>Keyboard</th><th>Gamepad (Xbox names)</th></tr></thead><tbody><tr><td><strong>Attack</strong></td><td>F or J</td><td>Y</td></tr><tr><td><strong>Strong attack</strong></td><td>Hold attack, then let go</td><td>Hold Y, then let go</td></tr><tr><td><strong>Guard</strong></td><td>Hold C or K</td><td>Hold LT</td></tr><tr><td><strong>Dodge</strong></td><td>V or L</td><td>RT</td></tr><tr><td><strong>Quick slots</strong></td><td>1 to 4</td><td>LB chooses, RB uses</td></tr><tr><td><strong>Change hero</strong></td><td>R</td><td>Press the right stick</td></tr></tbody></table>
+<p>On a touch screen the same buttons appear when there are enemies on the map. Players can change every key in Options, and you can set other ones in Database ▸ Controls. In messages write <code>\input[attack]</code>, <code>\input[guard]</code>, <code>\input[dodge]</code>, <code>\input[quick1]</code> or <code>\input[switchHero]</code>, so the right key is shown to everybody.</p>
+<ul><li><strong>Guard</strong> blocks what comes from the front. Raised at the very last moment it takes nothing at all, leaves the enemy dizzy and throws shots back.</li><li><strong>Dodge</strong> is a jump nothing can hit, even past an enemy.</li><li><strong>Quick slots</strong> hold skills and items. Players fill them in the pause menu, under <strong>Quick Slots</strong>. A skill needs a moment before it is ready again.</li><li><strong>Change hero</strong> lets another party member take the lead. When the hero falls, the next one steps in. When all have fallen, the game is over.</li><li><strong>Friends fight along</strong> if you allow it. They strike and heal by themselves.</li></ul>
+<hr>
+<h2 id="every-kind-of-weapon-moves-differently">Every kind of weapon moves differently</h2>
+<table><thead><tr><th>Weapon</th><th>How it fights</th><th>Held and let go</th></tr></thead><tbody><tr><td>Sword</td><td>Three wide cuts in a row; the third one pushes</td><td>Spin</td></tr><tr><td>Axe</td><td>Slow and heavy, with a big push</td><td>Splitting blow</td></tr><tr><td>Spear</td><td>Reaches two tiles, straight ahead</td><td>Long thrust</td></tr><tr><td>Dagger</td><td>Very quick and short. Much stronger from behind</td><td>Dash cut</td></tr><tr><td>Club</td><td>Leaves the enemy dizzy</td><td>Ground pound</td></tr><tr><td>Claws</td><td>A flurry of fast scratches</td><td>Pounce</td></tr><tr><td>Bow</td><td>Arrows from a safe distance</td><td>Piercing arrow</td></tr><tr><td>Staff</td><td>Slow, large balls of magic</td><td>Great orb</td></tr><tr><td>Wand</td><td>Quick little sparks</td><td>Fan of sparks</td></tr><tr><td>Bare hands</td><td>Quick jabs, close up</td><td>Big punch</td></tr></tbody></table>
+<p>RPGAtlas chooses by the name of the weapon type. Change it in Database ▸ System ▸ <strong>Action Combat</strong>, or for one weapon in Database ▸ Weapons, <strong>On the map it moves like</strong>.</p>
+<p>Damage follows the same rules as a battle: attack and defense, elements and weaknesses, criticals, states, traits, and <strong>Weapon Unleash</strong> and <strong>Armor Unleash</strong>. A sword that sets things on fire does so here too.</p>
+<hr>
+<h2 id="settings-for-the-whole-game">Settings for the whole game</h2>
+<p>Database ▸ System ▸ <strong>Action Combat</strong> says which of these moves players have, what is shown on the screen, whether health bars float over enemies, and how each weapon type moves.</p>
+<p>Players find <strong>Screen Shake</strong> and <strong>Reduced Motion</strong> in their Options, for calmer fights.</p>
+<hr>
+<h2 id="good-to-know">Good to know</h2>
+<ul><li><strong>Kill quests</strong> count enemies beaten on the map.</li><li><strong>Check My Project</strong> tells you about an enemy without a picture, or one that waits for a page that isn't there.</li><li><strong>Older games</strong> keep working. An enemy made before version 2.12 chases, hurts and falls as it did, and opens with the nearest settings of today.</li><li><strong>Online:</strong> in rooms and worlds that run on a server there are no fights on the map. Use battles there.</li></ul>
+<p><strong>Next:</strong> <a href="Battles-and-States.html">Battles & States →</a></p>
+<footer><p>RPGAtlas is free software under the <strong>GNU GPL v3.0 or later</strong>. Your games are yours. · <a href="index.html">Home</a> · <a href="Troubleshooting-and-FAQ.html">Troubleshooting</a> · <a href="Resources-and-Glossary.html">Glossary</a></p>
+<p>Generated from the <a href="https://github.com/DriftwoodGaming/RPGAtlas/tree/main/wiki">project wiki</a> by <code>scripts/build-docs-site.mjs</code>.</p></footer>
+</main>
+</div>
+</body>
+</html>

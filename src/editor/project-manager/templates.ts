@@ -19,6 +19,7 @@ import type { TemplateId } from "../../shared/project-templates";
 // Vite `?raw` keeps the type `string` (no 15k-line inferred JSON type in tsc) and
 // bundles the sample's bytes into this lazy manager chunk. The sample is blob-free.
 import atlasQuestRaw from "../../../Atlas_Quest.json?raw";
+import thornwoodRaw from "../../../Thornwood.json?raw";
 
 /** Build the ready project document for `templateId`, titled with the child's
  *  display name. Every path runs the result through `migrateProject` +
@@ -28,9 +29,9 @@ export function buildTemplateDocument(templateId: TemplateId, displayName: strin
   const title = (displayName || "").trim() || FALLBACK_FOLDER_NAME;
   let doc: any;
 
-  if (templateId === "atlas-quest") {
-    // The curated example adventure (the bundled sample project).
-    doc = JSON.parse(atlasQuestRaw);
+  if (templateId === "atlas-quest" || templateId === "thornwood") {
+    // The two finished example games (scripts/build-atlas-quest.mjs, build-thornwood.mjs).
+    doc = JSON.parse(templateId === "thornwood" ? thornwoodRaw : atlasQuestRaw);
   } else if (templateId === "blank") {
     // "A tiny empty world": one fresh grass map, start position centred on it,
     // and the sample's quests and switch names dropped so nothing points at maps

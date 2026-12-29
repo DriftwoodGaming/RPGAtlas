@@ -18,7 +18,7 @@ import { setStatus, flashStatus } from "./status";
 import {
   quickTransfer, quickSign, quickChest,
   quickVillager, quickShopkeeper, quickInnkeeper, quickLockedDoor,
-  quickDoor, quickSavePoint, quickHealingCrystal, quickMonster, quickBoss, quickGift, quickQuestGiver,
+  quickDoor, quickSavePoint, quickHealingCrystal, quickMonster, quickBoss, quickMapEnemy, quickGift, quickQuestGiver,
 } from "../event-editor/quick-events";
 import { openEventEditor } from "../event-editor/event-editor";
 import { setMode, refreshToolbar } from "../workspace";
@@ -312,6 +312,7 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
           { label: "Healing Crystal", onClick: () => quickHealingCrystal(cell) },
           { label: "Monster", onClick: () => quickMonster(cell) },
           { label: "Boss", onClick: () => quickBoss(cell) },
+          { label: "Map Enemy (Action Combat)", onClick: () => quickMapEnemy(cell) },
           { label: "Gift NPC", onClick: () => quickGift(cell) },
           { label: "Quest Giver", onClick: () => quickQuestGiver(cell) },
         ] },

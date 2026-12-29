@@ -16,6 +16,7 @@
 - [Dialogue & Cutscenes](Dialogue-and-Cutscenes)
 - [The Database](The-Database)
 - [Battles & States](Battles-and-States)
+- [Fights on the Map](Fights-on-the-Map)
 - [Characters & Custom Assets](Characters-and-Custom-Assets)
 - [Adding Your Own Art and Music](Adding-Your-Own-Art-and-Music)
 - [Audio](Audio)

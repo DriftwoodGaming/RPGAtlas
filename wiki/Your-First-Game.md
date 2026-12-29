@@ -191,6 +191,11 @@ Then open its maps and see how it was done:
 | **Echo Grotto** | A wheel that opens one side of a cave and closes the other |
 | **Lesson: Layers and Zones** | Extra layers and one zone of every kind |
 
+**Thornwood** is the second sample game: about twenty minutes, and every fight happens
+[right on the map](Fights-on-the-Map). A training yard teaches the moves, each kind of enemy behaves in its
+own way, and the Thorn King changes twice as he weakens. An event in the top left corner of each map says
+what there is to look at.
+
 ---
 
 ## You did it 🎉

@@ -6,7 +6,7 @@
    wire-up time and hands the bytes to Rust (§3.1). Copy is kid-friendly + final.
    docs/harbor-1-spec.md §5.3. GPL-3.0-or-later (see LICENSE). */
 
-export type TemplateId = "blank" | "starter" | "atlas-quest";
+export type TemplateId = "blank" | "starter" | "atlas-quest" | "thornwood";
 
 export interface TemplateDescriptor {
   id: TemplateId;
@@ -14,7 +14,7 @@ export interface TemplateDescriptor {
   description: string;
 }
 
-/** The three starter choices, in manager display order. */
+/** The starter choices, in manager display order. */
 export const TEMPLATES: TemplateDescriptor[] = [
   {
     id: "blank",
@@ -32,9 +32,15 @@ export const TEMPLATES: TemplateDescriptor[] = [
     description:
       "A complete short adventure. Play it, then look inside to see how it was made.",
   },
+  {
+    id: "thornwood",
+    label: "Thornwood sample",
+    description:
+      "An action game: strike, guard and dodge right on the map, and beat the Thorn King. Look inside to see how each enemy is set up.",
+  },
 ];
 
 /** Narrowing guard for an unknown template id from IPC/UI. */
 export function isTemplateId(x: unknown): x is TemplateId {
-  return x === "blank" || x === "starter" || x === "atlas-quest";
+  return x === "blank" || x === "starter" || x === "atlas-quest" || x === "thornwood";
 }

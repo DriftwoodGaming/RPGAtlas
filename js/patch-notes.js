@@ -5,6 +5,25 @@
 export const PATCH_NOTES = [
   {
     date: "December 29, 2026",
+    title: "Fights on the map, made new, and a second sample game: Thornwood",
+    summary:
+      "Action Combat is easy to find now, enemies have a character of their own, and players can guard, dodge, use skills and change heroes in the middle of a fight.",
+    items: [
+      "New sample game in New Project: Thornwood, a short action game with a training yard, three heroes and a boss who changes as he weakens. Open its maps to see how each enemy is set up.",
+      "Events, Map Enemy: click the map, pick a monster, done. Any other event becomes one with Make this an enemy… at the top left of its window.",
+      "Eleven characters for enemies: Wanderer, Guard, Patroller, Hunter, Archer, Charger, Ambusher, Coward, Turret, Boss and Training dummy. Change what it does… sets sight, speed, seven kinds of attack, running away, calling friends and changes when it gets weaker, and says in one sentence what you made and how hard it is.",
+      "The map shows how far the chosen enemy sees, strolls and follows. Database, Enemies, On the map sets what an enemy is like in every place.",
+      "Every kind of weapon moves differently: three cuts with a sword, slow axes, long spears, arrows, balls of magic. Hold the attack key for a strong attack.",
+      "Guard with C, dodge with V, change hero with R, and use skills and items from Quick Slots with 1 to 4. All of it works on gamepads and touch screens, and players can choose other keys.",
+      "Elements, states, criticals, traits, Weapon Unleash and Armor Unleash count on the map just as they do in battles.",
+      "Attacks are announced by a red shape on the ground. Health bars, a boss bar, damage numbers, and a small display with the hero, the friends and the slots.",
+      "Database, System, Action Combat has the rules for the whole game. Weapons can move like another kind, and skills have a time until they are ready again.",
+      "An enemy can be gone for good, come back after a while, turn a switch ON or run the commands of its page when it is beaten.",
+      "Enemies from older games keep the health, damage and behavior they had. A new guide in Help, Detailed Tutorials: Fights Right on the Map.",
+    ],
+  },
+  {
+    date: "December 29, 2026",
     title: "Weapon Unleash and Armor Unleash, 257 new weapons and armors, and clubs",
     summary:
       "Weapons and armor can now use skills by themselves, new games start with a big armory, and each class uses the gear you would expect.",

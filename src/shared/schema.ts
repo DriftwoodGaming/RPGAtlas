@@ -222,6 +222,8 @@ export interface SystemData {
   screenFit?: "fit" | "wide" | "whole" | "limit";
   /** Biggest size when screenFit is "limit". */
   screenScale: number;
+  /** Action Combat: fights right on the map. */
+  abs?: AbsSettings;
   /** How flat pictures are shown on 3D maps (shared/billboard.ts), for everyone
    *  without a choice of their own. Absent = they stand in the world. `player`
    *  (with friends and other players online) falls back to `characters`. */
@@ -443,6 +445,8 @@ export interface Skill {
   /** Battle animation played on use (Phase 5). Absent = the legacy
    *  painted effect its element or name asks for (battle-effects.ts). */
   animationId?: number;
+  /** Action Combat: seconds until it can be used again on the map. Absent = by its MP. */
+  mapCooldown?: number;
   /** Number of damage applications per use (Phase 5). Absent = 1. */
   hits?: number;
   /** Common event run after the skill resolves in battle (Phase 5) — the
@@ -674,6 +678,8 @@ export interface Weapon {
   animationId?: number;
   /** Item rarity tag (system.types.itemRarities id). It colors the name in menus. */
   rarityId?: number;
+  /** How it fights on the map (shared/weapon-moves.ts). Absent = like its type. */
+  mapStyle?: string;
 }
 
 export interface Armor {
@@ -773,6 +779,8 @@ export interface Enemy {
   /** A boss: a wide health bar at the top, a first line with its name, and a
    *  bigger end. Changes nothing about how strong it is. */
   boss?: boolean;
+  /** What it is like as an enemy on the map. Absent = guessed (shared/map-foe.ts). */
+  map?: FoeSettings;
 }
 
 /** A troop battle-event page condition (Phase 5). An empty cond never fires. */
@@ -1721,17 +1729,97 @@ export interface EventPageCondition {
   timeBand?: "morning" | "day" | "evening" | "night" | "";
 }
 
+/** What an enemy is like on the map (shared/map-foe.ts says what each value means).
+ *  Everything but `kind` is only there when it differs from what the kind brings. */
+export interface FoeSettings {
+  /** wanderer, guard, patroller, chaser, archer, charger, ambusher, coward, turret, boss, dummy */
+  kind?: string;
+  /** Before it has seen the hero: stand, wander, sides, updown, square, hide. */
+  idle?: string;
+  /** Tiles it strolls or patrols to each side of its place. */
+  roam?: number;
+  /** Once it has: chase, distance, stay, flee, ignore. */
+  fight?: string;
+  /** strike, slam, charge, shot, spread, ring, skill */
+  attacks?: string[];
+  /** Walking into the hero hurts them. */
+  touch?: boolean;
+  /** Tiles it sees, and whether walls are in the way. */
+  sight?: number;
+  walls?: boolean;
+  /** 1 to 5, and 1 to 4 for how quick its attacks are. */
+  speed?: number;
+  pace?: number;
+  /** Percent of the damage it would do, or a fixed amount instead (0 = by its stats). */
+  power?: number;
+  damage?: number;
+  /** Tiles from its place before it turns back; 0 = never. */
+  leash?: number;
+  /** Runs away below this percent of its HP; 0 = never. */
+  fleeAt?: number;
+  /** Friends within this many tiles join in; 0 = fights alone. */
+  call?: number;
+  /** HP; 0 = as in Database. */
+  hp?: number;
+  /** Tiles it is pushed by blows that push. */
+  push?: number;
+  /** Blows don't interrupt what it is doing. */
+  steady?: boolean;
+  /** Ticks after a hit in which it can't be hit again. */
+  solid?: number;
+  /** Music while it fights. */
+  music?: string;
+  phases?: FoePhase[];
+}
+/** Below `below` percent HP the enemy changes. */
+export interface FoePhase {
+  below: number;
+  say?: string;
+  attacks?: string[];
+  pace?: number;
+  speed?: number;
+  power?: number;
+  /** `count` enemies of this kind come to help. */
+  helper?: number;
+  count?: number;
+}
+
+/** An event page that is an enemy, fought right on the map. */
 export interface ActionCombat {
   enabled: boolean;
   enemyId: number;
-  ai: "none" | "chase" | string;
-  hp: number;
-  touchDamage: number;
-  knockbackTiles: number;
-  invulnFrames: number;
-  defeatSelfSwitch: "" | "A" | "B" | "C" | "D" | string;
+  /** What is different about this one; absent = as its Database entry says. */
+  own?: FoeSettings;
   /** Beating it pays the enemy's EXP, gold and drops. Absent = pays nothing. */
   rewards?: boolean;
+  /** Once beaten it stays away: "" = until the player comes back to this map,
+   *  "ever" = for good, "back" = for `back` seconds. */
+  gone?: "" | "ever" | "back";
+  back?: number;
+  /** Turned on when it is beaten; the event then goes on with the page that needs it. */
+  defeatSelfSwitch?: "" | "A" | "B" | "C" | "D" | string;
+  defeatSwitch?: number;
+  /** The page's commands run when it is beaten, and not when somebody talks to it. */
+  runs?: boolean;
+}
+
+/** Action Combat for the whole game (Database, System). Absent = nothing was changed. */
+export interface AbsSettings {
+  /** Which fighting style a weapon type has (shared/weapon-moves.ts). */
+  styles?: Record<string, string>;
+  /** false = off. */
+  guard?: boolean;
+  dodge?: boolean;
+  charge?: boolean;
+  slots?: boolean;
+  /** The player may change to another hero in the middle of a fight. */
+  switch?: boolean;
+  /** Friends who walk along fight as well. */
+  helpers?: boolean;
+  /** When the fighting display shows: with enemies on the map, only in a fight, never. */
+  hud?: "map" | "fight" | "never";
+  /** Health bars over enemies: once hurt, always, never. */
+  bars?: "hurt" | "always" | "never";
 }
 
 // ---- Atlas Graph (Phase 4): node-based visual scripting IR ----
