@@ -363,6 +363,7 @@ test.describe("rarity & category tags", () => {
 
 test.describe("custom project icons", () => {
   test("an icon sheet can be added and selected from the existing picker", async ({ page }) => {
+    test.setTimeout(90_000);
     await page.goto("/index.html");
     const saveIndicator = page.locator("#save-ind");
     await expect(saveIndicator).toBeVisible();
@@ -381,7 +382,8 @@ test.describe("custom project icons", () => {
     await expect(picker.getByRole("button", { name: "Add Icons…" })).toBeVisible();
     await picker.locator('input[type="file"]').setInputFiles("img/system/icon_set.png");
 
-    await expect(picker.locator(".icon-choice")).toHaveCount(2 * all);
+    // Cutting up a whole sheet takes about 10 seconds, and longer on a slow machine.
+    await expect(picker.locator(".icon-choice")).toHaveCount(2 * all, { timeout: 45_000 });
     await expect(picker.locator('.icon-choice[title="Icon 128"]')).toHaveClass(/sel/);
     await expect(picker.locator(".icon-picker-note")).toContainText("Added " + all + " icons");
     await expect.poll(() => page.evaluate(() => {
