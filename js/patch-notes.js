@@ -12,6 +12,7 @@ export const PATCH_NOTES = [
     items: [
       "Also in this version: skills from level 1 to 99, 752 new icons, 257 new weapons and armors, gear that unleashes skills, text sounds, and ready-made Switch and Gate events. The entries below tell you more.",
       "Fights on the map: the rewards of several enemies, a new level and what a boss says are shown above each other and no longer cover each other. Spells that hit everyone around the hero no longer look as if they strike the hero.",
+      "Choose Icon opens much faster in a project with icons of its own.",
       "Projects from older versions open as before, and their map enemies keep the health, damage and behavior they had. To see Thornwood, choose it in New Project.",
     ],
   },

@@ -314,6 +314,9 @@ test("words in the middle of a battle leave the party's health in view", async (
 });
 
 test("Remember Last Choice: a turn begins where the last one ended, or at the top", async ({ page }) => {
+  // Seven rounds are played to the end. GitHub draws without a graphics card, where one takes over 10 seconds.
+  test.setTimeout(180_000);
+  const asked = (hero) => expect(page.locator(".battle-log")).toHaveText(`What will ${hero} do?`, { timeout: 40_000 });
   await startGame(page, (p) => {
     p.system.party = [1];
     Object.assign(p.enemies[0].stats, { mhp: 9999, atk: 1 });
@@ -326,16 +329,16 @@ test("Remember Last Choice: a turn begins where the last one ended, or at the to
   await command(page, "Skills");
   await pick(page, "Prod");
   await pick(page, "Slime B");
-  await asked(page, "Ardan");
+  await asked("Ardan");
   // OK, OK, OK does it again.
   await chosen("Skills"); await ok();
   await chosen("Prod"); await ok();
   await chosen("Slime B"); await ok();
   await expect(page.locator(".battle-hurry")).toBeVisible();
-  await asked(page, "Ardan");
+  await asked("Ardan");
   await command(page, "Guard");
   await expect(page.locator(".battle-hurry")).toBeVisible();
-  await asked(page, "Ardan");
+  await asked("Ardan");
   await chosen("Guard");
 
   // Leave the fight, and turn it off in Options, Combat.
@@ -354,7 +357,7 @@ test("Remember Last Choice: a turn begins where the last one ended, or at the to
   await expect(page.locator(".mainmenu")).toHaveCount(0);
   await startBattle(page);
   for (let turn = 0; turn < 2; turn++) {
-    await asked(page, "Ardan");
+    await asked("Ardan");
     await chosen("Attack");
     await command(page, "Skills");
     await chosen("Poke");

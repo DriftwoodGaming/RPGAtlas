@@ -396,6 +396,8 @@ test.describe("custom project icons", () => {
     await picker.locator('input[type="file"]').setInputFiles({ name: "mine.png", mimeType: "image/png", buffer: sheet });
 
     await expect(picker.locator(".icon-choice")).toHaveCount(all + 16, { timeout: 20_000 });
+    // The styles hold a short address, never the whole sheet: that made every icon slow.
+    expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--icon-set-url").length)).toBeLessThan(300);
     await expect(picker.locator('.icon-choice[title="Icon 128"]')).toHaveClass(/sel/);
     await expect(picker.locator(".icon-picker-note")).toContainText("Added 16 icons");
     await expect.poll(() => page.evaluate(() => {
@@ -765,7 +767,7 @@ test.describe("detailed tutorials", () => {
 
     // The index lists the launch guides as clickable cards.
     const cards = page.locator(".tut-card");
-    await expect(cards).toHaveCount(7);
+    await expect(cards).toHaveCount(8);
     await expect(cards.first()).toContainText("Set Up a Multiplayer Server");
 
     // Opening the multiplayer-server guide shows real step-by-step content.
@@ -775,7 +777,7 @@ test.describe("detailed tutorials", () => {
 
     // Back returns to the index; Close dismisses the dialog.
     await page.locator(".tut-back").first().click();
-    await expect(page.locator(".tut-card")).toHaveCount(7);
+    await expect(page.locator(".tut-card")).toHaveCount(8);
     await page.locator(".modal-btns button", { hasText: "Close" }).click();
     await expect(page.locator(".modal-title", { hasText: "Detailed Tutorials" })).toHaveCount(0);
   });

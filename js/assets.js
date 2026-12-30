@@ -25,6 +25,7 @@ const Assets = (() => {
   let artCount = 0;                // how many of them the sheet has
   let artCell = BASE_ICON_COUNT;   // the cell of the first
   let iconSetSrc = "";
+  let iconSetBlob = "";            // its short address, see shortAddress()
   let iconSetImage = null;
 
   // ---------- helpers ----------
@@ -58,6 +59,21 @@ const Assets = (() => {
       img.onerror = () => reject(new Error("Could not load image: " + src));
       img.src = src;
     });
+  }
+  /** A short address for the icon sheet `src` (data:…). The page's styles hold the address,
+   *  and the browser reads it again for every icon on the screen: with the whole picture
+   *  inside, the wall of a thousand icons took many seconds to open. */
+  function shortAddress(src) {
+    if (typeof Blob === "undefined" || typeof atob === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) return src;
+    const m = /^data:([^;,]+);base64,/.exec(src);
+    if (!m) return src;
+    try {
+      const text = atob(src.slice(m[0].length)), bytes = new Uint8Array(text.length);
+      for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+      return URL.createObjectURL(new Blob([bytes], { type: m[1] }));
+    } catch (error) {
+      return src;
+    }
   }
   async function loadIconSet(customIcons) {
     iconSetSrc = window.RPGATLAS_ICON_SET || ("img/system/icon_set.png?v=" + Date.now());
@@ -95,8 +111,10 @@ const Assets = (() => {
     } else {
       iconSetImage = baseImage;
     }
-    const cssSrc = iconSetSrc.startsWith("data:") ? iconSetSrc : new URL(iconSetSrc, location.href).href;
+    const cssSrc = iconSetSrc.startsWith("data:") ? shortAddress(iconSetSrc) : new URL(iconSetSrc, location.href).href;
     document.documentElement.style.setProperty("--icon-set-url", 'url("' + cssSrc + '")');
+    if (iconSetBlob) URL.revokeObjectURL(iconSetBlob); // the sheet before this one
+    iconSetBlob = cssSrc.startsWith("blob:") ? cssSrc : "";
   }
   /** Where on the sheet an icon is. */
   function iconCell(index) {
