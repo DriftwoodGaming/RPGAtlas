@@ -38,12 +38,12 @@ import { defaultWorld } from "../state/default-world.js";
 import {
   G,
   addCurrency,
-  addInv,
   gainExp,
   makeActor,
   param,
   sanitizeEquipment,
 } from "../state/game-state.js";
+import { baseIdOf, giveInv } from "../state/made-gear.js";
 import { ctx } from "../state/engine-context.js";
 import { session } from "../net/session.js";
 import { active } from "../net/active.js";
@@ -177,7 +177,7 @@ export function coopVictoryRewards(
     const theirs = coop.remoteBattlers.filter((b) => b.coopPid === p.pid);
     if (!theirs.length || !theirs.some((b) => b.hp > 0)) continue; // downed: no draws
     const loot: { kind: string; id: number }[] = [];
-    for (const e of defeated) for (const l of rollDrops(e.d.drops, dropRate, rndf)) loot.push(l);
+    for (const e of defeated) for (const l of rollDrops(e.d.drops, dropRate, rndf)) loot.push({ kind: l.kind, id: l.id });
     coop.rewards.set(p.pid, { exp, gold, wallet, loot });
   }
 }
@@ -233,10 +233,12 @@ export function buildLoadout(): BattlerLoadout[] {
     hp: Math.max(0, a.hp | 0),
     mp: Math.max(0, a.mp | 0),
     tp: a.tp == null ? undefined : Math.max(0, a.tp | 0),
-    weaponId: Number(a.weaponId) || 0,
-    weapon2Id: Number(a.weapon2Id) || 0,
-    armorId: Number(a.armorId) || 0,
-    ...(a.equips && Object.keys(a.equips).length ? { equips: { ...a.equips } } : {}),
+    // Only this player's game knows their special pieces; a battle with friends
+    // counts them as the plain ones.
+    weaponId: baseIdOf(a.weaponId),
+    weapon2Id: baseIdOf(a.weapon2Id),
+    armorId: baseIdOf(a.armorId),
+    ...(a.equips && Object.keys(a.equips).length ? { equips: Object.fromEntries(Object.entries(a.equips).map(([key, id]) => [key, baseIdOf(id)])) } : {}),
     row: rowOf(a),
     states: (a.states || [])
       .filter((st: any) => st && Number(st.id) > 0)
@@ -265,7 +267,7 @@ export function applyBattleEnd(ev: Extract<BattleEvent, { ev: "end" }>): string[
     for (const a of mine) if (a.hp > 0 && ev.exp) gainExp(a, ev.exp, (m: string) => lines.push(m));
     if (ev.gold) G.gold = clamp(G.gold + ev.gold, 0, 9999999);
     for (const w of ev.wallet || []) addCurrency(w.currencyId, w.amount);
-    for (const l of ev.loot || []) addInv(l.kind, l.id, 1);
+    for (const l of ev.loot || []) giveInv(l.kind as any, l.id, 1); // rolled here: the piece is this player's own
   }
   return lines;
 }

@@ -28,6 +28,7 @@ import { fadeTo } from "../message.js";
 import { render } from "../render-glue.js";
 import { fitStage, screenDetail } from "../screen.js";
 import { multiplayerEnabled, playTogether } from "../co-op.js";
+import { restoreMade } from "../state/made-gear.js";
 
 /** `start` overrides the System start position — the editor Console's
  *  "playtest <map> <x> <y>" boots straight there (playtest-bridge.ts). */
@@ -47,6 +48,8 @@ export async function newGame(start?: { mapId: number; x: number; y: number }): 
   G.gold = ctx.proj.system.startGold || 0;
   G.wallet = {}; // extra-currency balances all start at zero
   G.inv = { item: {}, weapon: {}, armor: {} };
+  restoreMade();
+  G.shopStock = null;
   G.party = (ctx.proj.system.party || [])
     .slice(0, 4)
     .map(makeActor)

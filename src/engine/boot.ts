@@ -30,8 +30,8 @@ import {
   Quests,
   evaluateQuestFailures,
   addInv,
-  invCount,
   makeActor,
+  customValue,
   param,
   gainExp,
   expForLevel,
@@ -81,7 +81,9 @@ import { createPresentationPort } from "../shared/sim/directives.js";
 import { renderDirective } from "./scenes/directive-renderer.js";
 import { startLoop } from "./loop.js";
 import { initJournalView } from "./scenes/menus.js";
-import { Shop, wireShopGoods, applyShopTranscript } from "./scenes/shop.js";
+import { Shop, openStock, wireShopGoods, applyShopTranscript } from "./scenes/shop.js";
+import { forgeScene } from "./scenes/forge.js";
+import { giveInv, ownedCount, takeInv } from "./state/made-gear.js";
 import { Battle } from "./scenes/battle.js";
 import { toTitle, showTitle, newGame } from "./scenes/title.js";
 import { consumePlaytestStart, initPlaytestBridge } from "./playtest-bridge.js";
@@ -130,7 +132,7 @@ const EngineServices: any = {
   Sfx, Music,
   // state ops
   refreshAllPages, evaluateQuestFailures,
-  addInv, makeActor, param,
+  addInv, makeActor, param, giveInv, takeInv, customValue,
   // actor-data command family (M2·C): exp/level/param math + sprite refresh
   gainExp, expForLevel, sanitizeEquipment, refreshPlayerCharset, syncFollowers,
   // system commands (M2·C): window recolour + get-location-info
@@ -160,7 +162,7 @@ const EngineServices: any = {
   // Autosave (post-1.1): event battles call it after a survived fight.
   autosaveNow,
   // battle / shop
-  Battle, Shop,
+  Battle, Shop, openStock, forgeScene,
   // Presentation directives (Beacon MP3·A): the world-side port modal command
   // handlers emit through (sim/directives.ts) + the shop wire-mapping and the
   // authoritative transcript apply (runs only for non-localEcho sessions).
@@ -169,7 +171,7 @@ const EngineServices: any = {
   // Select Item world-side ownership re-validation (MP3·B, A6/C3.2c): a remote
   // session's chosen id is checked against authoritative inventory before it
   // reaches the variable. Loopback (localEcho) trusts the client's read.
-  ownsItem: (kind: string, id: number) => invCount(kind, id) > 0,
+  ownsItem: (kind: any, id: number) => ownedCount(kind, id) > 0,
   // Change Enemy TP bridge (M3·B): live only while a battle runs.
   get battleAddEnemyTp() { return (fns as any).battleAddEnemyTp; },
   // In-troop enemy commands bridge (M3·C, RM 331–340): same lifetime.

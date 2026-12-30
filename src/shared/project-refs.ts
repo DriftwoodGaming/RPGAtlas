@@ -284,6 +284,7 @@ export function collectRefs(p: any): ProjectRef[] {
       add("commonEvent", s.commonEventId, "Common event effect");
       for (const id of arr(s.learn)) add("skill", id, "Teaches skill");
     }
+  for (const x of arr(p.gearParts && p.gearParts.list)) { place = { label: "Prefix or suffix: " + x.name, tab: "Prefixes & Suffixes" }; traits(x.traits); }
   for (const w of arr(p.weapons)) { place = dbPlace("weapon", w); add("animation", w.animationId, "Animation"); traits(w.traits); unleashes(w); }
   for (const a of arr(p.armors)) { place = dbPlace("armor", a); traits(a.traits); unleashes(a); }
   for (const s of arr(p.states)) { place = dbPlace("state", s); traits(s.traits); add("state", s.becomes, "Turns into"); for (const id of arr(s.replaces)) add("state", id, "Replaces"); }

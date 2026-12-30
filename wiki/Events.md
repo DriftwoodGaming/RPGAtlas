@@ -224,7 +224,7 @@ the button to edit or delete it.
 |---|---|
 | **Control Switch** | Turn a named on/off flag ON or OFF (affects the whole game). |
 | **Control Self-Switch** | Turn this event's local A/B/C/D flag ON or OFF. |
-| **Control Variable** | Set, add, subtract, or randomize a named number. |
+| **Control Variable** | Set, add, subtract, or randomize a named number. In a game with [Custom Values](The-Database#custom-values), it can read one of those too. |
 | **Set Time of Day** | Move the game's clock to an hour. Pages with a **time of day** condition change at once: great for beds, inns and bells. See [a day that really passes](Building-in-3D#light-moods-and-night). |
 
 ### Party, items & money
@@ -265,7 +265,8 @@ Each of these targets one hero or the **Entire Party**.
 | Command | What it does |
 |---|---|
 | **Start Battle** | Begin a fight with a troop; choose escape allowed and what losing does. |
-| **Open Shop** | Open a buy/sell shop stocked with chosen goods. |
+| **Open Shop** | Open a buy/sell shop stocked with chosen goods. In a game with [prefixes and suffixes](The-Database#prefixes-and-suffixes), it can also have special pieces. |
+| **Open Blacksmith** | The player pays to have the prefix or suffix of a weapon or armor made anew, or to add one. You choose the price and what the blacksmith can do. |
 | **Play Sound** | Play one of the built-in sound effects, or your own. Volume, pitch, pan, and **Positional** (louder up close) work for both. |
 | **Change Music** | Crossfade to another song. |
 | **Background Sound** | Start or stop a sound that loops under the music, such as rain or waves. |

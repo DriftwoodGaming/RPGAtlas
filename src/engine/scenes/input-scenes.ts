@@ -15,6 +15,7 @@ import { Assets } from "../../shared/deps.js";
 import { el, esc, sysSe } from "../util.js";
 import { pushUI, removeUI, showList } from "../ui-stack.js";
 import { ctx } from "../state/engine-context.js";
+import { baseIdOf } from "../state/made-gear.js";
 import { G } from "../state/game-state.js";
 
 const clampi = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
@@ -114,7 +115,7 @@ export async function selectItemScene(): Promise<number> {
     help: def.desc || "",
   }));
   const idx = await showList(items, { title: "Select an item", className: "selitemwin", cancellable: true });
-  return idx >= 0 ? owned[idx].e.id : 0;
+  return idx >= 0 ? baseIdOf(owned[idx].e.id) : 0; // a Strong Potion is a Potion to the event
 }
 
 // ---------------------------------------------------------------------------

@@ -49,6 +49,7 @@ import {
   param,
   addInv,
   makeActor,
+  customValue,
   expForLevel,
   gainExp,
   sanitizeEquipment,
@@ -590,7 +591,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
     // state ops
     refreshAllPages,
     evaluateQuestFailures,
-    addInv, makeActor, param, expForLevel, gainExp, sanitizeEquipment,
+    addInv, makeActor, param, customValue, expForLevel, gainExp, sanitizeEquipment,
     clamp, rnd: (n: number) => world.rnd(n),
     getProj: () => world.proj,
     ownsItem: (kind: string, id: number) => invCount(kind, id) > 0,

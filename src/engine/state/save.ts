@@ -19,6 +19,7 @@ import { loadMap, initPlayer, syncFollowers } from "../scenes/map-runtime.js";
 import { serializePresentation, restorePresentation } from "../scenes/presentation-runtime.js";
 import { seedZonePresence } from "../scenes/zone-runtime.js";
 import { playTime, playTimeText, setPlayTime } from "./play-time.js";
+import { forgetUnused, restoreMade } from "./made-gear.js";
 import { faceHtml, placeFaces } from "../scenes/menu-frame.js";
 import { applyWindowTone } from "./window-tone.js";
 import { browserSaveRepository as saves } from "../../platform/browser/save-repository.js";
@@ -105,6 +106,7 @@ export async function saveLoadMenu(mode: any): Promise<boolean> {
 /** The full save payload (manual slots and the autosave write the same
  *  shape — extracted verbatim from the manual-save branch, post-1.1). */
 function buildSavePayload(): any {
+  forgetUnused();
   return {
     ts: Date.now(),
     mapName: ctx.map ? ctx.map.name : "",
@@ -120,6 +122,9 @@ function buildSavePayload(): any {
       quests: G.quests,
       party: G.party,
       inv: G.inv,
+      // Pieces with a prefix or suffix, and what the shops have of them.
+      ...(G.made ? { made: G.made } : {}),
+      ...(G.shopStock ? { shopStock: G.shopStock } : {}),
       gold: G.gold,
       wallet: G.wallet,
       // Action Combat: chosen quick slots, and the moves the player knows by now.
@@ -182,6 +187,8 @@ async function applySave(d: any): Promise<void> {
   G.quests = d.quests || {};
   G.party = d.party || [];
   G.inv = d.inv || { item: {}, weapon: {}, armor: {} };
+  restoreMade(d.made); // before the gear below is looked at
+  G.shopStock = d.shopStock || null;
   G.party.forEach((a: any) => {
     // Gear that fits nowhere since the game was updated goes back in the bag.
     for (const loose of sanitizeEquipment(a)) addInv(loose.kind, loose.id, 1);

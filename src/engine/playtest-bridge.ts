@@ -18,7 +18,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { ctx } from "./state/engine-context.js";
-import { G, addInv, invCount } from "./state/game-state.js";
+import { G } from "./state/game-state.js";
+import { giveInv, ownedCount, takeInv } from "./state/made-gear.js";
 import { loadMap, refreshAllPages } from "./scenes/map-runtime.js";
 import { dropFlatPieces } from "./flat-pieces.js";
 import { transferPlayer } from "./scenes/map.js";
@@ -74,8 +75,10 @@ async function handle(msg: any): Promise<Reply> {
         return { ok: false, text: "Start the game first (the player is on the title screen)." };
       const it = itemList(msg.kind).find((i: any) => i.id === msg.id);
       if (!it) return { ok: false, text: "No " + msg.kind + " with id " + msg.id + " in this project." };
-      addInv(msg.kind, msg.id, msg.n);
-      return { ok: true, text: (msg.n > 0 ? "Gave " : "Took ") + Math.abs(msg.n) + "× " + it.name + " (now ×" + invCount(msg.kind, msg.id) + ")." };
+      // As if it was found, so a prefix or suffix can turn up; taking takes plain ones first.
+      if (msg.n > 0) giveInv(msg.kind, msg.id, msg.n);
+      else takeInv(msg.kind, msg.id, -msg.n);
+      return { ok: true, text: (msg.n > 0 ? "Gave " : "Took ") + Math.abs(msg.n) + "× " + it.name + " (now ×" + ownedCount(msg.kind, msg.id) + ")." };
     }
     case "switch": {
       G.switches[msg.id] = !!msg.val;

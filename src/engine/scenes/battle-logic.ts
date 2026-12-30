@@ -5,6 +5,8 @@
    so the whole module runs under plain node in vitest and the battle scene
    stays the only place with side effects. GPL-3.0-or-later (see LICENSE). */
 
+import type { PartChoice } from "../../shared/gear-parts.js";
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 // ---- formations / rows ----
@@ -410,6 +412,8 @@ export function surpriseRate(partyAgi: number, troopAgi: number, cancel: boolean
 
 // ---- victory drops (M3·C, MZ Game_Enemy.makeDropItems) ----
 
+/** `parts` is what the row asks for in the way of a prefix or suffix. */
+export interface Loot { kind: string; id: number; parts?: PartChoice }
 /** Roll one defeated enemy's drop rows: each row is kept when
  *  `rng() × denominator < rate` (rate 1, or 2 with Drop-Item-Double). Exactly
  *  one rng draw per row — no rows, no draws (native enemies). */
@@ -417,12 +421,12 @@ export function rollDrops(
   drops: any[] | undefined,
   rate: number,
   rng: () => number,
-): { kind: string; id: number }[] {
-  const out: { kind: string; id: number }[] = [];
+): Loot[] {
+  const out: Loot[] = [];
   for (const d of drops || []) {
     if (!d || !d.id) continue;
     if (rng() * Math.max(1, Number(d.denominator) || 1) < rate)
-      out.push({ kind: String(d.kind || "item"), id: Number(d.id) || 0 });
+      out.push({ kind: String(d.kind || "item"), id: Number(d.id) || 0, ...(d.parts ? { parts: d.parts } : {}) });
   }
   return out;
 }

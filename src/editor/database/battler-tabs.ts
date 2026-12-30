@@ -14,6 +14,7 @@ import {
   elementSelOpts, skillTypeSelOpts,
 } from "../dom";
 import { touch } from "../persistence";
+import { customValues } from "../../shared/custom-values";
 import { animationPicker } from "./animation-gallery";
 import { gearEditor } from "./gear-tab";
 import { openClassGallery, openSkillGallery, skillHeadingOf, sortSkillHeadings } from "./skill-gallery";
@@ -344,6 +345,12 @@ export function damageFormulaEditor(
     touch();
     checkFormula();
   };
+  // The author's own numbers, one click each: nobody has to remember what [3] was.
+  const mine = customValues(S.proj).filter((v) => v.type !== "text");
+  const addTo = (src: string) => { const old = String(e.formula || "").trim(); setFormula(old ? old + " + " + src : src); };
+  const mineRow = mine.length ? h("div", { class: "minirow", style: "flex-wrap:wrap" }, h("span", { class: "dim" }, "Your own values:"),
+    ...mine.flatMap((v) => (opts.critical ? [["a", "user"], ["b", "target"]] : [["a", "target"]]).map(([who, word]) =>
+      h("button", { type: "button", class: "mini", title: "Adds " + who + ".custom[" + v.id + "] to the formula", onclick: () => addTo(who + ".custom[" + v.id + "]") }, "+ " + v.name + " (" + word + ")")))) : null;
   checkFormula();
   if (e.variance == null) e.variance = 0;
   p.appendChild(opts.critical
@@ -354,6 +361,7 @@ export function damageFormulaEditor(
     )
     : row(field("Formula", fIn), field("Variance %", nIn(e, "variance", 0, 100))));
   p.appendChild(verdict);
+  if (mineRow) p.appendChild(mineRow);
   const DICE_PRESETS: [string, string][] = [
     ["1d6", "a small die"],
     ["2d6 + a.atk", "two dice plus Attack"],

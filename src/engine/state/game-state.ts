@@ -19,6 +19,8 @@ import {
 } from "../../shared/equip-slots.js";
 import { traitsAt, traitsBetween } from "../../shared/level-traits.js";
 import { traitWords } from "../../shared/trait-words.js";
+import { asNumber, findValue, valueOfAll } from "../../shared/custom-values.js";
+import { baseIdOf, giveInv, ownedCount, takeInv } from "./made-gear.js";
 import { ctx, fns } from "./engine-context.js";
 import { defaultWorld } from "./default-world.js";
 
@@ -169,7 +171,7 @@ export function skillBlocked(a: any, skill: any): boolean {
 export function canActorEquip(a: any, kind: GearKind, itemId: any): boolean {
   if (!itemId) return true;
   const piece = pieceById(ctx.proj, kind, itemId);
-  return !!piece && pieceAllowed(ctx.proj, gearLimits(a), kind, piece) && RA.canEquip(ownCarrier(a), kind, itemId);
+  return !!piece && pieceAllowed(ctx.proj, gearLimits(a), kind, piece) && RA.canEquip(ownCarrier(a), kind, baseIdOf(itemId));
 }
 /** Two-weapon fighting (post-1.1): the `special`/`dualWield` trait opens a
  *  second weapon slot (`a.weapon2Id`). Native classes never carry the key. */
@@ -216,7 +218,18 @@ export function actorFormulaFacade(a: any): any {
     mdf: param(a, "mdf"), agi: param(a, "agi"), mhp: param(a, "mhp"),
     mmp: param(a, "mmp"), hp: a.hp, mp: a.mp, level: a.level || 1,
     luk: param(a, "luk"),
+    custom: (id: number) => asNumber(customValue(a, id)),
   };
+}
+/** What a Custom Value (by number or name) comes to for a fighter: their own entry,
+ *  their class, what they wear and their states together. For anything else, such as
+ *  a weapon from the Database, what that entry says. */
+export function customValue(b: any, which: any): number | string | boolean | null {
+  const v = findValue(ctx.proj, which);
+  if (!v) return null;
+  if (!b || (!b.d && !b.actorId)) return valueOfAll([b], v);
+  const states = (b.states || []).map((st: any) => RA.byId(ctx.proj.states || [], st && st.id != null ? st.id : st));
+  return valueOfAll(b.d ? [b.d, ...states] : [actorRecord(b), actorClass(b), ...activeGear(b).map((g) => g.piece), ...states], v);
 }
 export function learnedSkills(a: any): any[] {
   const c = actorClass(a);
@@ -381,8 +394,9 @@ export function initQuestRuntime(): void {
     RA,
     clamp,
     gainExp,
-    addInv,
-    invCount,
+    // A quest that wants an Iron Sword takes a Jagged one too, plain ones first.
+    addInv: (kind: any, id: any, n: any, how?: any) => (n < 0 ? takeInv(kind, id, -n) : giveInv(kind, id, n, how)),
+    invCount: ownedCount,
     dbFor,
     refreshAllPages: (...args: any[]) => fns.refreshAllPages(...args),
     getProj: () => ctx.proj,

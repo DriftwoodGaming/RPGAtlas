@@ -11,7 +11,8 @@
 
 import { RA } from "../../shared/deps.js";
 import { getFormula, mzDamageValue, mzHitRoll } from "../../shared/formula.js";
-import { G, actorEffCarrier, actorFormulaFacade, param, skillElement, skillPowerRate, stateTraitRows } from "../state/game-state.js";
+import { asNumber } from "../../shared/custom-values.js";
+import { G, actorEffCarrier, actorFormulaFacade, customValue, param, skillElement, skillPowerRate, stateTraitRows } from "../state/game-state.js";
 import { applyRowScale, buffRate, rowDealtScale, rowOf, scaleDamage } from "./battle-logic.js";
 
 export interface MathHost {
@@ -73,6 +74,7 @@ export function createFighterMath(host: MathHost) {
         atk: s("atk"), def: s("def"), mat: s("mat"), mdf: s("mdf"),
         agi: s("agi"), mhp: s("mhp"), mmp: s("mmp"),
         hp: b.hp, mp: enemyMp(b), level: 0, luk: s("luk"),
+        custom: (id: number) => asNumber(customValue(b, id)),
       };
     }
     if (b && b.buffs) {

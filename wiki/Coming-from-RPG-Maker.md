@@ -76,7 +76,7 @@ A **terminology cheat-sheet**, if the words are new:
 | Tileset A/B/C… | Tileset (one sheet per set) |
 | Region ID | Zone / region (used for encounters) |
 | Plugin | Add-on |
-| Note tag | (not used — RPGAtlas uses fields, not note boxes) |
+| Note tag | [Custom Values](The-Database#custom-values) (fields of your own, nothing to spell) |
 
 ---
 

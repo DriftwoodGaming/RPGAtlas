@@ -26,6 +26,8 @@ import { tilesetTab } from "./tilesets-tab";
 import { typesTab, nameListTab } from "./types-tab";
 import { selectEntryOnOpen } from "./shared";
 import { multiplayerTab } from "./multiplayer-tab";
+import { partsTab } from "./parts-tab";
+import { valuesTab } from "./values-tab";
 
 function dbTabs() {
   return [
@@ -37,6 +39,7 @@ function dbTabs() {
     { label: "Items", build: itemsTab },
     { label: "Weapons", build: weaponsTab },
     { label: "Armors", build: armorsTab },
+    { label: "Prefixes & Suffixes", build: partsTab },
     { label: "Enemies", build: enemiesTab },
     { label: "Troops", build: troopsTab },
     { label: "Animations", build: animationsTab },
@@ -45,6 +48,7 @@ function dbTabs() {
     { label: "States", build: statesTab },
     { label: "Tilesets", build: () => tilesetTab() },
     { label: "Types", build: () => typesTab() },
+    { label: "Custom Values", build: valuesTab },
     { label: "Multiplayer", build: multiplayerTab },
     { label: "Switches", build: () => nameListTab("switches", "S", RA.MAX_SWITCHES) },
     { label: "Variables", build: () => nameListTab("variables", "V", RA.MAX_VARIABLES) },

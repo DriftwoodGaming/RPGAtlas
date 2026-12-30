@@ -47,11 +47,18 @@ export function registerCombatCommands(): void {
   // against authoritative stock/wallet (A6/C3.2c).
   registerCommand("shop", async (c: any, { interp, services }: InterpContext) => {
     const goods = c.goods || [];
+    // Pieces with a prefix or suffix on offer (single player; the shop picks them up).
+    if (services.openStock && !services.mpOnline()) services.openStock(c, interp.evRT ? interp.evRT.ev.id : 0);
     const transactions = await services.presentation.shop(interp.origin, {
       goods: services.wireShopGoods(goods),
       currencyId: c.currencyId == null ? undefined : Number(c.currencyId) || 0,
     });
     if (!services.presentation.localEcho) services.applyShopTranscript(goods, c.currencyId, transactions);
+  });
+
+  // The blacksmith. In an online room it would work on the wrong bag, so it stays shut.
+  registerCommand("forge", async (c: any, { services }: InterpContext) => {
+    if (services.forgeScene && !services.mpOnline()) await services.forgeScene(c);
   });
 
   // ---- In-troop enemy commands (RM 331–340, Project Compass M3·C) ----

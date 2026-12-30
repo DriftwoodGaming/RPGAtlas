@@ -20,7 +20,7 @@ export function registerFlowCommands(): void {
   // byte-identical to the old direct calls. RM's numeric position/background
   // ride the wire as names and map back losslessly at render.
   registerCommand("text", async (c: any, { interp, services }: InterpContext) => {
-    const d: any = { text: c.text, speaker: c.name, portrait: c.face };
+    const d: any = { text: interp.given ? interp.nameGiven(c.text) : c.text, speaker: c.name, portrait: c.face };
     if (c.background != null) d.background = MESSAGE_BG_NAMES[Number(c.background) || 0] || "window";
     if (c.position != null) d.pos = MESSAGE_POS_NAMES[Number(c.position)] || "bottom";
     if (c.shrinkWidth) d.shrinkWidth = true;

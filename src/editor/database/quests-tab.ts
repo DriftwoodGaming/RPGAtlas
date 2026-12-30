@@ -10,6 +10,7 @@
 import { RA, editorState as S } from "../editor-state";
 import { h, tIn, nIn, sel, chk, field, row, tick, dbOpts, switchOpts, varOpts, stringSelOpts } from "../dom";
 import { touch } from "../persistence";
+import { partChoice } from "./part-choice";
 import { listFormTab, nameRefresher, subTabs } from "./shared";
 
 export const questsTab = () => listFormTab({
@@ -140,12 +141,13 @@ export const questsTab = () => listFormTab({
           rowEl.appendChild(sel(rw, "kind", kinds, redraw));
           if (rw.kind === "item") {
             if (!rw.itemKind) rw.itemKind = "item";
-            const entryWrap = h("span");
+            const entryWrap = h("span"), parts = partChoice(rw, () => ({ kind: rw.itemKind, id: rw.id }));
             const redrawEntry = () => {
               const arr = rw.itemKind === "weapon" ? S.proj.weapons : rw.itemKind === "armor" ? S.proj.armors : S.proj.items;
               if (!arr.some((it: any) => it.id === Number(rw.id))) rw.id = arr[0] ? arr[0].id : 0;
               entryWrap.innerHTML = "";
-              entryWrap.appendChild(sel(rw, "id", dbOpts(arr, "(none)")));
+              entryWrap.appendChild(sel(rw, "id", dbOpts(arr, "(none)"), parts.redraw));
+              parts.redraw();
             };
             rowEl.appendChild(sel(rw, "itemKind", [
               { v: "item", l: "Item" },
@@ -155,6 +157,7 @@ export const questsTab = () => listFormTab({
             redrawEntry();
             rowEl.appendChild(entryWrap);
             rowEl.appendChild(nIn(rw, "count", 1, 99));
+            rowEl.appendChild(parts.el);
           } else if (rw.kind === "switch") {
             rowEl.appendChild(sel(rw, "id", switchOpts()));
             rowEl.appendChild(sel(rw, "val", [{ v: "true", l: "ON" }, { v: "false", l: "OFF" }]));

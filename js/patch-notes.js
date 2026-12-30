@@ -4,6 +4,21 @@
 
 export const PATCH_NOTES = [
   {
+    date: "December 30, 2026",
+    title: "Jagged Iron Sword of the Bear: prefixes, suffixes and values of your own",
+    summary:
+      "Loot can turn up with a prefix or a suffix and better stats, and you can give Database entries fields of your own. Both are optional: until you switch them on, your game stays exactly as it is.",
+    items: [
+      "New Database tab, Prefixes & Suffixes: tick one box and add the 48 ready-made ones, or make your own. Choose what each adds, where it can appear, how often, and from which level. An example from your own game shows the result while you type.",
+      "Enemy drops, chests, gifts and quest rewards follow the chances you set. Any one of them can be always plain, always special, or exactly the piece you want.",
+      "Open Shop can sell special pieces, each there only once, with new ones at every visit, after some time, or never.",
+      "New command, Open Blacksmith: players pay to have a prefix or suffix made anew, or to add one to plain gear.",
+      "Potions join in: a Strong Potion heals more.",
+      "New Database tab, Custom Values: name a value such as Holy Power once, and it is a field on the pages you choose. Conditional Branch, Control Variable, formulas and plugins can read it, with nothing to spell or remember.",
+      "In battles with friends online, special pieces count as the plain ones for now.",
+    ],
+  },
+  {
     date: "December 29, 2026",
     version: "2.12.0",
     title: "RPGAtlas 2.12.0: fight right on the map",
