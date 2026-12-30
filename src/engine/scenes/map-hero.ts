@@ -237,7 +237,9 @@ function release(a: any, act: HeroAct): void {
     return;
   }
   if (skill) {
-    if (stroke.shape && stroke.shape.kind === "arc" && stroke.shape.deg >= 360) playMapEffect(skill, p, { scale: 1.5, color: skill.color });
+    // A ring of light around the hero. The picture of the skill belongs to those it hits:
+    // on the hero it looks as if their own lightning struck them.
+    if (stroke.shape && stroke.shape.kind === "arc" && stroke.shape.deg >= 360) playMapEffect("aura", p, { scale: 1.4, color: skill.color });
     sound(skillSound(skill), p, 0.8);
     if (skill.commonEventId) void fns.runHudCommonEvent(Number(skill.commonEventId));
   } else if (stroke.shots) sound(act.style.magic ? "magic" : "arrow", p, 0.5, act.charged ? 0.8 : 1.15);

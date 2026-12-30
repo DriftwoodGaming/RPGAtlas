@@ -10,6 +10,7 @@
 import { Assets } from "../../shared/deps.js";
 import { outline, reachOf, type Shape } from "../../shared/fight-shapes.js";
 import { facingOf } from "../../shared/fight-shapes.js";
+import { LINE_RISE } from "../../shared/float-lanes.js";
 import { turnOfWeapon } from "../../shared/weapon-aim.js";
 import { clamp } from "../util.js";
 import { ctx } from "../state/engine-context.js";
@@ -242,10 +243,11 @@ function drawFloats(g: any, place: Placer): void {
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.lineJoin = "round";
-  for (const f of fight.floats) {
+  // Words last: a number must not cover what somebody says.
+  for (const f of [...fight.floats.filter((x) => x.number), ...fight.floats.filter((x) => !x.number)]) {
     if (f.wait > 0) continue;
     const t = f.life / f.total, age = f.total - f.life;
-    const at = place((f.rx + 0.5) * TILE, (f.ry - f.up - (1 - t) * 0.55) * TILE, f);
+    const at = place((f.rx + 0.5) * TILE, (f.ry - f.up - (1 - t) * LINE_RISE) * TILE, f);
     g.save();
     g.translate(clamp(at.x, 60, ctx.SCREEN_W - 60), Math.max(14, at.y));
     // Big for a moment, then its own size: the eye catches it.
