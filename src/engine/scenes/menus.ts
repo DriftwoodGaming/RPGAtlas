@@ -17,6 +17,7 @@ import { Assets, RA, RPGAtlasJournalView } from "../../shared/deps.js";
 import { el, esc, clamp, rnd, rndf, sysSe } from "../util.js";
 import { getFormula, mzApplyVariance } from "../../shared/formula.js";
 import { applyBuffOp } from "./battle-logic.js";
+import { remembersChoices } from "./battle-memory.js";
 import { takesStates } from "../../shared/state-rules.js";
 import { useItemStates } from "../state/item-states.js";
 import { showList, pushUI, removeUI } from "../ui-stack.js";
@@ -40,6 +41,8 @@ import { statName } from "./trait-text.js";
 import { itemsScene } from "./menu-items.js";
 import { skillsScene } from "./menu-skills.js";
 import { equipScene } from "./menu-equip.js";
+import { quickScene } from "./menu-quick.js";
+import { absHas, usesActionCombat } from "./fight-state.js";
 import { statusScene } from "./menu-status.js";
 import { actionLabel } from "../input.js";
 import { refreshTouchControls } from "../touch-controls.js";
@@ -57,6 +60,7 @@ import {
 } from "../state/player-options.js";
 import { applyWindowLook, toHex, windowColor, windowOpacity } from "../state/window-tone.js";
 import { TEXT_SCALE_STEPS } from "../../shared/a11y.js";
+import { hasTextSounds } from "../../shared/text-sound.js";
 
 // The battle and shop scenes read these from here.
 export { bar, iconEntryHtml };
@@ -194,6 +198,7 @@ export async function openMenu(): Promise<void> {
       if (show("skill")) add("skills", 8, "Skills", "See what everyone can do, and heal the party.");
       if (show("equip")) add("equip", 48, "Equip", "Change weapons and armor, and see what each one does.");
       if (show("status")) add("status", (actorClass(G.party[0]) || {}).icon, "Status", "Get to know each hero. You can click a hero here too.");
+      if (usesActionCombat() && absHas("slots")) add("quick", 8, "Quick Slots", "Choose the skills and items at hand in a fight on the map.");
       // Change Formation / Save Access (M2·C) grey these out when locked.
       if (show("formation")) add("formation", 20, "Formation", "Choose who fights in front and who stays back.", !!G.formationDisabled);
       add("journal", 16, "Journal", "Read about your quests.");
@@ -228,6 +233,7 @@ export async function openMenu(): Promise<void> {
       const act = entries[i].act;
       if (act === "items") await open(() => itemsScene(useItemOn));
       else if (act === "skills") await open(skillsScene);
+      else if (act === "quick") await open(quickScene);
       else if (act === "equip") await open(() => equipScene());
       else if (act === "status") await open(() => showStatus(clicked, show("equip")));
       else if (act === "formation") await open(menuFormation);
@@ -372,11 +378,14 @@ export async function optionsMenu(): Promise<void> {
         sliderRow("Master Volume", () => audioVol("master"), (v: any) => setOptAudio("master", v)),
         sliderRow("Music Volume", () => audioVol("bgm"), (v: any) => setOptAudio("bgm", v)),
         sliderRow("Ambience Volume", () => audioVol("bgs"), (v: any) => setOptAudio("bgs", v)),
-        sliderRow("SFX Volume", () => audioVol("se"), (v: any) => setOptAudio("se", v))),
+        sliderRow("SFX Volume", () => audioVol("se"), (v: any) => setOptAudio("se", v)),
+        ...(hasTextSounds(ctx.proj) ? [choiceRow("Text Sounds", [["Off", false], ["On", true]], () => ctx.playerOptions.textSound !== false, (v: any) => setOpt("textSound", v))] : [])),
       ...grouped("Playing",
         choiceRow("Text Speed", OPT_TEXT_SPEED, () => ctx.playerOptions.textSpeed || 2, (v: any) => setOptTextSpeed(v)),
-        choiceRow("Battle Speed", OPT_BATTLE_SPEED, () => ctx.playerOptions.battleSpeed || 1, (v: any) => setOpt("battleSpeed", v)),
         choiceRow("Dash", OPT_DASH, () => ctx.playerOptions.dashMode || "hold", (v: any) => setOpt("dashMode", v))),
+      ...grouped("Combat",
+        choiceRow("Remember Last Choice", [["Off", false], ["On", true]], remembersChoices, (v: any) => setOpt("rememberChoice", v)),
+        choiceRow("Battle Speed", OPT_BATTLE_SPEED, () => ctx.playerOptions.battleSpeed || 1, (v: any) => setOpt("battleSpeed", v))),
       // Accessibility (Phase 7 Stage B)
       ...grouped("Easy to read and see",
         choiceRow("Text Size", TEXT_SCALE_STEPS.map((s) => [s[0], s[1]]),
@@ -453,11 +462,14 @@ function bindGlyphsHtml(device: any, action: any): string {
   const fam = device === "gamepad" && ctx.Input.padFamily ? ctx.Input.padFamily() : "xbox";
   return arr.map((code: any) => Assets.inputGlyphHtml(device, code, fam, "bind-icon")).join("");
 }
+/** The keys for fighting on the map only matter in games that have such fights. */
+const shownActions = (): any[] => RA.INPUT_ACTIONS.filter((a: any) => !a.combat || usesActionCombat());
 // Per-device action list: each row shows the action and its bindings (as glyphs).
 async function controlsDevice(device: any): Promise<void> {
   let idx = 0;
   while (true) {
-    const rows: any[] = RA.INPUT_ACTIONS.map((a: any) => ({
+    const actions = shownActions();
+    const rows: any[] = actions.map((a: any) => ({
       html:
         "<span>" + esc(a.label) + "</span>" +
         "<span class='bind'>" + bindGlyphsHtml(device, a.key) + "</span>",
@@ -470,7 +482,7 @@ async function controlsDevice(device: any): Promise<void> {
     });
     if (i < 0 || i === rows.length - 1) return; // cancel or Back
     idx = i;
-    await actionBindings(device, RA.INPUT_ACTIONS[i].key);
+    await actionBindings(device, actions[i].key);
   }
 }
 // Editable binding list for one action: existing bindings + Add + Back. Selecting a
@@ -680,3 +692,4 @@ export function useItemOn(it: any, target: any, deductInv = true): false | ItemU
   if (deductInv) addInv("item", it.id, -1);
   return out;
 }
+fns.useItemOn = useItemOn;

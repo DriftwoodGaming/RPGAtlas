@@ -18,8 +18,9 @@ import { setStatus, flashStatus } from "./status";
 import {
   quickTransfer, quickSign, quickChest,
   quickVillager, quickShopkeeper, quickInnkeeper, quickLockedDoor,
-  quickDoor, quickSavePoint, quickHealingCrystal, quickMonster, quickBoss, quickGift, quickQuestGiver,
+  quickDoor, quickSavePoint, quickHealingCrystal, quickMonster, quickBoss, quickMapEnemy, quickGift, quickQuestGiver,
 } from "../event-editor/quick-events";
+import { quickGate, quickSwitch } from "../event-editor/quick-switch";
 import { openEventEditor } from "../event-editor/event-editor";
 import { setMode, refreshToolbar } from "../workspace";
 import { isAutotileId } from "../../shared/autotile-registry";
@@ -308,10 +309,13 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
           { label: "Innkeeper", onClick: () => quickInnkeeper(cell) },
           { label: "Locked Door", onClick: () => quickLockedDoor(cell) },
           { label: "Door", onClick: () => quickDoor(cell) },
+          { label: "Gate", onClick: () => quickGate(cell) },
+          { label: "Switch", onClick: () => quickSwitch(cell) },
           { label: "Save Point", onClick: () => quickSavePoint(cell) },
           { label: "Healing Crystal", onClick: () => quickHealingCrystal(cell) },
           { label: "Monster", onClick: () => quickMonster(cell) },
           { label: "Boss", onClick: () => quickBoss(cell) },
+          { label: "Map Enemy (Action Combat)", onClick: () => quickMapEnemy(cell) },
           { label: "Gift NPC", onClick: () => quickGift(cell) },
           { label: "Quest Giver", onClick: () => quickQuestGiver(cell) },
         ] },

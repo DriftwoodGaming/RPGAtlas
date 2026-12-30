@@ -28,8 +28,9 @@ money, and this is free software). Click **More info**, then **Run anyway**.
 
 RPGAtlas opens on the **Project Manager**:
 
-- **New Project** makes a folder for a brand-new game. You can start from an empty game or from the
-  complete sample game, **Atlas Quest**, and poke around in it.
+- **New Project** makes a folder for a brand-new game. You can start from an empty game or from one of
+  two complete sample games and poke around in them: **Atlas Quest**, an adventure with battles in turns, and
+  **Thornwood**, an action game.
 - **Open Project** opens a game folder you already have.
 - **Recent games** are one click away.
 

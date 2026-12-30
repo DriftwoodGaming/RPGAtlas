@@ -12,7 +12,7 @@ import { ctx } from "../src/engine/state/engine-context.js";
 import { G, makeActor, param } from "../src/engine/state/game-state.js";
 import {
   bestGear, castFromMenu, castProblem, changesGear, comparisons, fightStats, gearChoices, gearSlots,
-  knownSkills, nextSkillLevel, noGear, skillStrength, spellEffect, itemEffect, statsOf, statsWith, vitalsAfter,
+  comingUp, knownSkills, noGear, skillStrength, spellEffect, itemEffect, statsOf, statsWith, vitalsAfter,
   wasteReason, wear, worksInMenu,
 } from "../src/engine/scenes/party-info.js";
 import { traitText } from "../src/engine/scenes/trait-text.js";
@@ -144,8 +144,8 @@ describe("skills", () => {
     expect(known).toHaveLength(3);
   });
   it("knows when the next one comes", () => {
-    expect(nextSkillLevel(ann)).toBe(5);
-    expect(nextSkillLevel(bo)).toBe(0);
+    expect(comingUp(ann)[0].level).toBe(5);
+    expect(comingUp(bo)).toEqual([]);
   });
   it("rates attacks by who uses them", () => {
     const hit = ctx.proj.skills[0];

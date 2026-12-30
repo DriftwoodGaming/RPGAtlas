@@ -17,51 +17,16 @@ function evaluate(source) {
   return vm.runInContext(source, context);
 }
 
-const mapRuntimeSource = fs.readFileSync("src/engine/scenes/map-runtime.ts", "utf8");
-const mapSceneSource = fs.readFileSync("src/engine/scenes/map.ts", "utf8");
+const mapHeroSource = fs.readFileSync("src/engine/scenes/map-hero.ts", "utf8");
 const inputWiringSource = fs.readFileSync("src/engine/input.ts", "utf8");
 
-// Phase 1 Stage B: the combat geometry helpers moved to
-// src/engine/scenes/map-runtime.ts. Bundle the real module with esbuild and
-// drive its exports instead of extracting function text out of the monolith.
-// The deps seam reads window.RPGAtlasDeps at module evaluation and the module
-// reads the ?hd2d dev override off location.search, so both are stubbed.
-const combatHelpers = (() => {
-  const { buildSync } = require("esbuild");
-  const path = require("node:path");
-  const root = path.resolve(__dirname, "..");
-  const entry = `export {
-    rectsOverlap, entityHurtbox, swordHitboxAt, swordHitsEntity,
-    tileDistance, eventBlocksChaseTile,
-  } from ${JSON.stringify(
-    path.join(root, "src/engine/scenes/map-runtime.ts").replace(/\\/g, "/"),
-  )};`;
-  const out = buildSync({
-    stdin: { contents: entry, resolveDir: root, loader: "ts" },
-    bundle: true, format: "cjs", write: false, platform: "node", logLevel: "silent",
-  }).outputFiles[0].text;
-  const mod = { exports: {} };
-  vm.runInNewContext(out, {
-    module: mod, exports: mod.exports, require, console,
-    window: { RPGAtlasDeps: { Assets: { TILE: 48 }, RA: {} } },
-    location: { search: "" },
-    URLSearchParams,
-  });
-  return mod.exports;
-})();
+const plain = (v) => JSON.parse(JSON.stringify(v));
 
 const page = evaluate("DataDefaults.newPage()");
-assert.deepEqual(JSON.parse(JSON.stringify(page.combat)), {
-  enabled: false,
-  enemyId: 0,
-  ai: "none",
-  hp: 0,
-  touchDamage: 0,
-  knockbackTiles: 1,
-  invulnFrames: 24,
-  defeatSelfSwitch: "",
-});
+assert.deepEqual(plain(page.combat), { enabled: false, enemyId: 0 }, "a new page is nobody to fight, and says no more than that");
 
+// Until version 2.12 a page listed plain numbers. They become the nearest settings of today
+// (what those mean is in src/shared/map-foe.ts; tests-unit/map-foe.test.ts reads them back).
 const migrated = evaluate(`RA.migrateProject({
   meta: { engine: "rpgatlas", version: 3 },
   plugins: [], assets: {}, system: {}, states: [], skills: [], classes: [],
@@ -78,14 +43,12 @@ const migrated = evaluate(`RA.migrateProject({
   }]
 })`);
 const combat = migrated.maps[0].events[0].pages[0].combat;
-assert.equal(combat.enabled, true);
-assert.equal(combat.enemyId, 7);
-assert.equal(combat.ai, "chase");
-assert.equal(combat.hp, 25);
-assert.equal(combat.touchDamage, 3);
-assert.equal(combat.knockbackTiles, 2);
-assert.equal(combat.invulnFrames, 18);
-assert.equal(combat.defeatSelfSwitch, "A");
+assert.deepEqual(plain(combat), {
+  enabled: true, enemyId: 7, defeatSelfSwitch: "A",
+  own: { kind: "wanderer", idle: "wander", fight: "chase", touch: true, damage: 3, sight: 5, walls: false, leash: 0, roam: 8, push: 2, solid: 18, hp: 25 },
+}, "an old chasing enemy keeps its health, its damage, how far it is pushed and its self-switch");
+const again = evaluate("RA").convertActionCombat({ moveType: "random", combat: plain(combat) });
+assert.deepEqual(plain(again), plain(combat), "reading a converted page again changes nothing");
 
 const legacy = evaluate(`RA.migrateProject({
   meta: { engine: "rpgatlas", version: 3 },
@@ -101,9 +64,7 @@ const legacy = evaluate(`RA.migrateProject({
     }] }]
   }]
 })`);
-assert.equal(legacy.maps[0].events[0].pages[0].combat.enabled, false);
-assert.equal(legacy.maps[0].events[0].pages[0].combat.ai, "none");
-assert.equal(legacy.maps[0].events[0].pages[0].combat.knockbackTiles, 1);
+assert.deepEqual(plain(legacy.maps[0].events[0].pages[0].combat), { enabled: false, enemyId: 0 });
 
 const implicitChase = evaluate(`RA.migrateProject({
   meta: { engine: "rpgatlas", version: 3 },
@@ -120,73 +81,19 @@ const implicitChase = evaluate(`RA.migrateProject({
     }] }]
   }]
 })`);
-assert.equal(implicitChase.maps[0].events[0].pages[0].combat.ai, "chase", "old implicit chase enemies migrate to explicit AI");
+assert.equal(implicitChase.maps[0].events[0].pages[0].combat.own.fight, "chase", "old enemies that hurt went after the player without being told");
+const still = evaluate("RA").convertActionCombat({ moveType: "fixed", combat: { enabled: true, enemyId: 2, ai: "none", touchDamage: 0 } });
+assert.deepEqual([still.own.idle, still.own.fight, still.own.touch], ["stand", "ignore", false], "a harmless one that stood still still does");
 
-const attacker = { x: 5, y: 5, rx: 5, ry: 5 };
-const adjacentTargets = [
-  { dir: 0, target: { x: 5, y: 6, rx: 5, ry: 6 }, label: "south" },
-  { dir: 1, target: { x: 4, y: 5, rx: 4, ry: 5 }, label: "west" },
-  { dir: 2, target: { x: 6, y: 5, rx: 6, ry: 5 }, label: "east" },
-  { dir: 3, target: { x: 5, y: 4, rx: 5, ry: 4 }, label: "north" },
-];
-for (const { dir, target, label } of adjacentTargets) {
-  assert.equal(combatHelpers.swordHitsEntity(attacker, target, dir), true, "slash hits adjacent " + label + " tile");
-}
-assert.equal(
-  combatHelpers.swordHitsEntity(attacker, { x: 6, y: 5, rx: 6.75, ry: 5.75 }, 2),
-  true,
-  "slash still hits the intended adjacent tile when render hurtboxes drift mid-step",
-);
-assert.equal(
-  combatHelpers.swordHitsEntity(attacker, { x: 7, y: 5, rx: 7, ry: 5 }, 2),
-  false,
-  "slash does not reach two tiles away",
-);
-assert.equal(combatHelpers.tileDistance(attacker, { x: 5, y: 6 }), 1);
-const solidChaser = { page: { through: false } };
-const throughChaser = { page: { through: true } };
-const destinationHolder = {
-  x: 4,
-  y: 5,
-  tx: 5,
-  ty: 5,
-  moving: true,
-  erased: false,
-  page: { priority: "same", through: false },
-};
-assert.equal(
-  combatHelpers.eventBlocksChaseTile(solidChaser, destinationHolder, 5, 5),
-  true,
-  "non-through chasers reserve another event's moving destination",
-);
-assert.equal(
-  combatHelpers.eventBlocksChaseTile(throughChaser, destinationHolder, 5, 5),
-  false,
-  "through chasers can still overlap another event's destination",
-);
-assert.equal(
-  combatHelpers.eventBlocksChaseTile(solidChaser, { ...destinationHolder, page: { priority: "same", through: true } }, 5, 5),
-  false,
-  "through events do not block chasers",
-);
-
-// Map action combat must consume the named Attack action, not inspect a physical key.
-// Pin both sides of the integration: the map update loop (scenes/map.ts since Phase 1
-// Stage B) asks Input for "attack", and the input layer resolves a project-defined
-// replacement binding. The combat/chase internals live in scenes/map-runtime.ts.
-assert.match(mapSceneSource, /Input\.consume\(["']attack["']\)/, "map update consumes the Attack action");
-assert.doesNotMatch(inputWiringSource, /case\s+["']KeyJ["']/, "input wiring has no hardcoded J attack branch");
-assert.doesNotMatch(mapSceneSource, /case\s+["']KeyJ["']/, "map update has no hardcoded J attack branch");
-assert.doesNotMatch(mapRuntimeSource, /case\s+["']KeyJ["']/, "map runtime has no hardcoded J attack branch");
-assert.match(mapRuntimeSource, /tileDistance\(p, rt\) > 1/, "touch damage can strike from an adjacent tile");
-assert.match(mapRuntimeSource, /function combatChaseDir\(rt/, "action-combat enemies have chase AI");
-assert.match(mapRuntimeSource, /combatAi\(cfg\) !== ["']chase["']/, "chase AI is gated by the page combat AI setting");
-assert.match(mapRuntimeSource, /canCombatChasePass\(rt, rt\.x \+ mx, rt\.y \+ my\)/, "chase AI checks event destination reservations");
-assert.match(mapSceneSource, /const chaseDir = combatChaseDir\(rt\)/, "event movement uses chase AI before random wandering");
+// The fight reads named actions, never a physical key.
+assert.match(mapHeroSource, /ORDERS: Order\[\] = \["attack", "dodge", "switchHero"/, "the hero listens to named actions");
+assert.match(mapHeroSource, /I\.consume\(o\)/, "and takes them from the input layer");
+for (const source of [inputWiringSource, mapHeroSource]) assert.doesNotMatch(source, /["']Key[A-Z]["']/, "no key is hardcoded");
 
 const handlers = {};
-const bindings = evaluate("RA.defaultInput()");
-bindings.keyboard.attack = ["KeyK"];
+// K is Guard in a new game; a player who puts Attack there gets Attack (Guard gives way).
+const bindings = evaluate("RA").mergeInputBindings(null, { keyboard: { attack: ["KeyK"] } });
+assert.deepEqual(plain(bindings.keyboard.guard), ["KeyC"], "Guard gives way to a key the player chose for something else");
 const Input = evaluate("createInputSystem")({
   defaultBindings: bindings,
   document: { addEventListener(type, fn) { handlers[type] = fn; } },

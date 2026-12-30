@@ -12,13 +12,13 @@
 
 import { RA } from "../../shared/deps.js";
 import { mzDamageValue } from "../../shared/formula.js";
-import { isGoodState, takesStates } from "../../shared/state-rules.js";
 import { actorIncomingRate, skillElement } from "../state/game-state.js";
 import {
   aimAt, applyRowScale, foeName, isPureHelp, letterTwins, rowOf, rowTakenScale, scaleDamage,
   validEnemyActions, weightedTargetIndex,
 } from "./battle-logic.js";
 import type { createBattleStates } from "./battle-states.js";
+import type { Struck } from "./unleash.js";
 
 /** No more than this many enemies stand on the field when some call for help or
  *  split, and no more than this many ever took part in one battle at once. */
@@ -80,6 +80,8 @@ export interface EnemyHost {
   magicEvaded(on: any): boolean;
   substitute(on: any, pool: any[]): any;
   afterHpDamage(b: any, dmg: number, elements: string[]): Promise<void>;
+  /** An attack or skill of `by` is over; `list` has every hero it was aimed at. */
+  struck(by: any, list: Struck[]): Promise<void>;
   skillExtras(skill: any, on: any, by: any): Promise<void>;
   /** Take HP away and show it; both answer with what got through. */
   hurtHero(t: any, dmg: number, by: any, skill: any): number;
@@ -110,17 +112,7 @@ export function createEnemyTurns(host: EnemyHost) {
   const hasRoom = () => foes().length < MOST_STANDING &&
     (enemies.length < MOST_PLACES || enemies.some((e) => e.called && !e.alive));
 
-  /** Would this helpful skill do anything for this fighter now? */
-  function helps(skill: any, b: any): boolean {
-    if (skill.dmgType === "mp" ? host.mp(b) < host.stat(b, "mmp") : !isPureHelp(skill) && b.hp < host.stat(b, "mhp")) return true;
-    const on = states.statesOf(b).map((st: any) => Number(st.id));
-    if (takesStates(skill))
-      return skill.stateOp === "remove"
-        ? on.includes(Number(skill.stateId))
-        : on.some((id: number) => { const d = states.stateDef(id); return !!d && !d.stays && !isGoodState(d); });
-    if (skill.stateId && !on.includes(Number(skill.stateId))) return true;
-    return (skill.buffs || []).some((f: any) => !(b.buffs && b.buffs[f.stat] && b.buffs[f.stat].level >= 2));
-  }
+  const helps = (skill: any, b: any): boolean => states.helps(skill, b, host.mp(b));
   /** Fallen friends that can be brought back. */
   const fallen = () => enemies.filter((e) => !e.alive && !e.escaped && !e.hidden);
   function helpTargets(en: any, skill: any): any[] {
@@ -356,14 +348,16 @@ export function createEnemyTurns(host: EnemyHost) {
     // Something that is already falling (its last act) can't be struck back.
     const fights = () => en.alive || !!c.last;
     const hits = Math.max(1, Math.floor(Number(skill && skill.hits) || 1));
+    const struck: Struck[] = [], elements = host.hitElements(en, skill);
     for (const t of targets) {
       if (!fights()) break;
       if (t.hp <= 0) continue;
       if (en.alive && (phys ? await countered(en, t) : await reflected(en, t, skill))) continue;
-      let landed = false, blows = 0, total = 0;
+      let landed = false, dodged = false, blows = 0, total = 0;
       for (let n = 0; n < hits && t.hp > 0 && fights(); n++) {
         // M3·A: heroes dodge only when they have a trait for it: no trait, no dice.
         if (phys ? host.physToHit(en, t) !== "hit" : host.magicEvaded(t)) {
+          dodged = true;
           if (show) {
             show.float(t, "EVADED", "state");
             show.miss();
@@ -410,12 +404,14 @@ export function createEnemyTurns(host: EnemyHost) {
         }
         if (phys) await states.afterBlow(en, t, Math.min(had, took));
       }
+      if (landed || dodged) struck.push({ hero: t, phys, elements, dodged: !landed, fell: t.hp <= 0, guarding: host.guarding(t) });
       if (!landed) continue;
       if (skill) await states.applySkillState(skill, t, en);
       // On-attack states (M3·B): basic attacks always roll them, skills only when flagged.
       if (!skill || !c.skill || skill.attackStates) await states.applyAttackStates(en, t);
       if (skill) await host.skillExtras(skill, t, en);
     }
+    await host.struck(en, struck);
   }
 
   function damage(en: any, t: any, skill: any): { dmg: number; critical: boolean } {

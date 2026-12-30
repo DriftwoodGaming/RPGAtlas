@@ -1,7 +1,7 @@
 /* RPGAtlas — src/editor/event-editor/quick-events.ts
    Quick-event builders: place a ready-made event (Sign / Transfer / Chest /
    Villager / Shopkeeper / Innkeeper / Locked Door / Door / Save Point /
-   Healing Crystal / Monster / Boss / Gift NPC / Quest Giver) from a single small
+   Healing Crystal / Monster / Boss / Map Enemy / Gift NPC / Quest Giver) from a single small
    dialog without opening the full event editor. Each template generates
    ordinary pages and commands, so beginners can open the result afterwards and
    see exactly how it works.
@@ -26,11 +26,12 @@ import { flashStatus } from "../map-editor/status";
 import { editCommand } from "./command-defs";
 import { openLocationPicker } from "./location-picker";
 import { isBossTroop, monsterDefaults, monsterForm, monsterPages } from "./quick-monster";
+import { becomeEnemy, enemyFields, pickEnemy } from "./map-enemy";
 import { NEW_TEXT } from "../../shared/show-text";
 
   // ---- quick-event builders ----
   // Build a page from the defaults, merging cond onto (not over) the default cond.
-  function mkPage(opts: any, commands: any) {
+  export function mkPage(opts: any, commands: any) {
     const p = DataDefaults.newPage();
     opts = opts || {};
     if (opts.cond) Object.assign(p.cond, opts.cond);
@@ -38,9 +39,10 @@ import { NEW_TEXT } from "../../shared/show-text";
     p.commands = commands || [];
     return p;
   }
-  function placeQuickEvent(cell: any, name: any, pages: any) {
+  /** `same` = part of the event placed just before: one undo takes both away. */
+  export function placeQuickEvent(cell: any, name: any, pages: any, same = false) {
     if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return null; }
-    pushUndo("Quick event");
+    if (!same) pushUndo("Quick event");
     const ev = DataDefaults.newEvent(RA.nextId(curMap().events), cell.x, cell.y, name);
     ev.pages = pages;
     curMap().events.push(ev);
@@ -95,6 +97,9 @@ import { NEW_TEXT } from "../../shared/show-text";
       dialogKeys: true,
     });
   }
+  /** A prize the way messages show it: its icon, its name and how many. */
+  const prizeCode = (w: { kind: string; id: number; val: number }): string =>
+    w.kind === "gold" ? "\\gold[" + w.val + "]" : "\\" + w.kind + "[" + w.id + "]" + (w.val > 1 ? " ×" + w.val : "");
   export function quickChest(cell: any) {
     if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
     const w = { kind: "item", id: S.proj.items[0] ? S.proj.items[0].id : 0, val: 1 };
@@ -124,9 +129,7 @@ import { NEW_TEXT } from "../../shared/show-text";
             ? { t: "gold", op: "add", val: w.val }
             : { t: "item", kind: w.kind, id: w.id, op: "add", val: w.val };
           const db = w.kind === "weapon" ? S.proj.weapons : w.kind === "armor" ? S.proj.armors : S.proj.items;
-          const treasure = RA.byId(db, w.id);
-          const label = w.kind === "gold" ? w.val + " " + S.proj.system.currency
-            : (treasure ? treasure.name : "nothing") + (w.val > 1 ? " ×" + w.val : "");
+          const label = w.kind === "gold" || RA.byId(db, w.id) ? prizeCode(w) : "nothing";
           placeQuickEvent(cell, "Chest", [
             mkPage({ charset: "chest", trigger: "action" }, [
               { t: "se", name: "chest" },
@@ -285,15 +288,22 @@ import { NEW_TEXT } from "../../shared/show-text";
   // ---- more staples (Door / Save Point / Healing Crystal / Monster / Gift / Quest Giver) ----
   // A press-to-open door: like Transfer, but action-triggered with a door sound —
   // the player walks up and presses it rather than stepping straight through.
+  /** A door of its own picture swings open first; without one the doorway is on the map. */
+  const throughDoor = (w: any): any[] => [
+    { t: "se", name: "door" },
+    ...(w.charset ? [{ t: "openEvent", way: "open", ticks: 24 }] : []),
+    { t: "transfer", mapId: w.mapId, x: w.x, y: w.y, dir: w.dir },
+  ];
+  const doorLook = (w: any): any => field("Picture", characterSel(w, "charset"));
   export function quickDoor(cell: any) {
     if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
-    const w = { mapId: S.proj.maps[0] ? S.proj.maps[0].id : 0, x: 0, y: 0, dir: 0 };
+    const w = { charset: "", mapId: S.proj.maps[0] ? S.proj.maps[0].id : 0, x: 0, y: 0, dir: 0 };
     const mapSel = sel(w, "mapId", dbOpts(S.proj.maps));
     const xIn = nIn(w, "x", 0);
     const yIn = nIn(w, "y", 0);
     const content = h("div", null,
       row(field("Leads to — Map", mapSel), field("X", xIn), field("Y", yIn),
-        field("Facing", sel(w, "dir", DIR_OPTS))),
+        field("Facing", sel(w, "dir", DIR_OPTS)), doorLook(w)),
       h("button", { class: "mini", onclick() {
         openLocationPicker(w.mapId, w.x, w.y, (res: any) => {
           w.mapId = res.mapId; w.x = res.x; w.y = res.y;
@@ -301,7 +311,7 @@ import { NEW_TEXT } from "../../shared/show-text";
         });
       } }, "📍 Pick destination on map…"),
       h("div", { class: "dim" },
-        "Place it on the doorway tile. The player presses it to open — it plays the door sound, then takes them across."));
+        "Place it on the doorway tile. The player presses it to open: it plays the door sound, then takes them across. Choose a picture (such as Door) if the map has no door painted there; it opens once and shuts again behind the player."));
     modal({
       title: "New Door",
       class: "roomy cmd-modal",
@@ -310,10 +320,7 @@ import { NEW_TEXT } from "../../shared/show-text";
         { label: "Create", primary: true, onClick(close: any) {
           close();
           placeQuickEvent(cell, "Door", [
-            mkPage({ charset: "", trigger: "action" }, [
-              { t: "se", name: "door" },
-              { t: "transfer", mapId: w.mapId, x: w.x, y: w.y, dir: w.dir },
-            ]),
+            mkPage({ charset: w.charset, trigger: "action" }, throughDoor(w)),
           ]);
         } },
         { label: "Cancel" },
@@ -394,6 +401,30 @@ import { NEW_TEXT } from "../../shared/show-text";
     });
   }
   export const quickBoss = (cell: any) => quickMonster(cell, true);
+  /** An enemy that is fought right on the map (Action Combat). */
+  export function quickMapEnemy(cell: any) {
+    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
+    pickEnemy(0, (enemy) => {
+      const page = mkPage({}, []), body = h("div", { class: "foe-quick" });
+      becomeEnemy(page, enemy);
+      const draw = () => body.replaceChildren(...enemyFields(page, draw, true), h("div", { class: "dim" }, "Double-click the finished event to change anything, or to add commands for when it is beaten."));
+      draw();
+      modal({
+        title: "New Map Enemy",
+        class: "roomy cmd-modal",
+        draft: true,
+        content: body,
+        buttons: [
+          { label: "Create", primary: true, onClick(close: any) {
+            close();
+            placeQuickEvent(cell, (RA.byId(S.proj.enemies, page.combat.enemyId) || enemy).name, [page]);
+          } },
+          { label: "Cancel" },
+        ],
+        dialogKeys: true,
+      });
+    });
+  }
   export function quickGift(cell: any) {
     if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
     const w: any = { charset: "villager_m", kind: "item",
@@ -434,6 +465,7 @@ import { NEW_TEXT } from "../../shared/show-text";
               { ...NEW_TEXT, name: w.name || "", face: w.charset, text: w.text },
               { t: "se", name: "item" },
               give,
+              ...(w.kind === "gold" || w.id ? [{ ...NEW_TEXT, name: "", text: "You got " + prizeCode(w) + "!" }] : []),
               { t: "selfsw", key: "A", val: true },
             ]),
             mkPage({ cond: { selfSw: "A" }, charset: w.charset, trigger: "action" },
@@ -492,7 +524,7 @@ import { NEW_TEXT } from "../../shared/show-text";
   }
   export function quickLockedDoor(cell: any) {
     if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
-    const w = { keyId: S.proj.items[0] ? S.proj.items[0].id : 0, consume: false,
+    const w = { charset: "", keyId: S.proj.items[0] ? S.proj.items[0].id : 0, consume: false,
       mapId: S.proj.maps[0] ? S.proj.maps[0].id : 0, x: 0, y: 0, dir: 0 };
     const mapSel = sel(w, "mapId", dbOpts(S.proj.maps));
     const xIn = nIn(w, "x", 0);
@@ -501,7 +533,7 @@ import { NEW_TEXT } from "../../shared/show-text";
       row(field("Key item", sel(w, "keyId", dbOpts(S.proj.items))),
         tick("Key is used up", chk(w, "consume"))),
       row(field("Leads to — Map", mapSel), field("X", xIn), field("Y", yIn),
-        field("Facing", sel(w, "dir", DIR_OPTS))),
+        field("Facing", sel(w, "dir", DIR_OPTS)), doorLook(w)),
       h("button", { class: "mini", onclick() {
         openLocationPicker(w.mapId, w.x, w.y, (res: any) => {
           w.mapId = res.mapId; w.x = res.x; w.y = res.y;
@@ -525,15 +557,17 @@ import { NEW_TEXT } from "../../shared/show-text";
           unlock.push({ t: "selfsw", key: "A", val: true });
           placeQuickEvent(cell, "Locked Door", [
             // Page 1 blocks (default priority "same") until the key turns.
-            mkPage({ charset: "", trigger: "action" }, [
+            mkPage({ charset: w.charset, trigger: "action" }, [
               { t: "if", cond: { kind: "item", itemKind: "item", id: w.keyId }, then: unlock, else: [
                 { t: "se", name: "buzzer" },
                 { ...NEW_TEXT, name: "", text: "It's locked. You need the " + keyName + "." },
               ] },
             ]),
             // Page 2 (after self-switch A): an ordinary walk-through door.
-            mkPage({ cond: { selfSw: "A" }, charset: "", trigger: "touch", priority: "below", through: true },
-              [{ t: "transfer", mapId: w.mapId, x: w.x, y: w.y, dir: w.dir }]),
+            w.charset
+              ? mkPage({ cond: { selfSw: "A" }, charset: w.charset, trigger: "touch" }, throughDoor(w))
+              : mkPage({ cond: { selfSw: "A" }, charset: "", trigger: "touch", priority: "below", through: true },
+                [{ t: "transfer", mapId: w.mapId, x: w.x, y: w.y, dir: w.dir }]),
           ]);
         } },
         { label: "Cancel" },

@@ -99,7 +99,7 @@ eventing pattern in any RPG maker: the **self-switch**.
    - **Play Sound** (a chime, optional, for feedback)
    - **Gain Item** → choose an item and a quantity (e.g. 1 Potion). *No items yet? See
      [The Database](The-Database) to add one, or pick **Gain Gold** instead.*
-   - **Show Text** → `You found a Potion!`
+   - **Show Text** → `You found \item[1]!` (this shows the icon and name of item 1)
    - **Control Self-Switch** → set **A** to **ON**.
 4. Now make a **second page** for this event (the **New Page** button in the event editor):
    - **Page Condition:** Self-Switch **A** is ON.
@@ -190,6 +190,11 @@ Then open its maps and see how it was done:
 | **Bellhaven** | A village on an island, with a quest in three parts and a bell that changes the whole sea |
 | **Echo Grotto** | A wheel that opens one side of a cave and closes the other |
 | **Lesson: Layers and Zones** | Extra layers and one zone of every kind |
+
+**Thornwood** is the second sample game: about twenty minutes, and every fight happens
+[right on the map](Fights-on-the-Map). A training yard teaches the moves, each kind of enemy behaves in its
+own way, and the Thorn King changes twice as he weakens. An event in the top left corner of each map says
+what there is to look at.
 
 ---
 

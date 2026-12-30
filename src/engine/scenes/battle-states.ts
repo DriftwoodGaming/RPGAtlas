@@ -11,10 +11,10 @@
 
 import { RA } from "../../shared/deps.js";
 import {
-  endsState, hitPercent, holdOf, replaceStates, rollHold, stateLine, sureHold, takeLoss, takeStates, takesStates, type Hold,
+  endsState, hitPercent, holdOf, isGoodState, replaceStates, rollHold, stateLine, sureHold, takeLoss, takeStates, takesStates, type Hold,
 } from "../../shared/state-rules.js";
 import { actorIncomingRate } from "../state/game-state.js";
-import { lukEffectRate, tickBuffDurations } from "./battle-logic.js";
+import { isPureHelp, lukEffectRate, tickBuffDurations } from "./battle-logic.js";
 
 export interface StateHost {
   proj: any;
@@ -66,6 +66,18 @@ export function createBattleStates(host: StateHost) {
     return list;
   }
   const defsOf = (b: any): any[] => statesOf(b).map((st: any) => stateDef(st.id)).filter(Boolean);
+
+  /** Would this helpful skill do anything for this fighter now? `mp` is what they have. */
+  function helps(skill: any, b: any, mp: number): boolean {
+    if (skill.dmgType === "mp" ? mp < host.stat(b, "mmp") : !isPureHelp(skill) && b.hp < host.stat(b, "mhp")) return true;
+    const on = statesOf(b).map((st: any) => Number(st.id));
+    if (takesStates(skill))
+      return skill.stateOp === "remove"
+        ? on.includes(Number(skill.stateId))
+        : on.some((id: number) => { const d = stateDef(id); return !!d && !d.stays && !isGoodState(d); });
+    if (skill.stateId && !on.includes(Number(skill.stateId))) return true;
+    return (skill.buffs || []).some((f: any) => !(b.buffs && b.buffs[f.stat] && b.buffs[f.stat].level >= 2));
+  }
 
   // ---- whose turn is it really? ----
   /** The state that surely keeps this fighter from choosing, or null. */
@@ -349,6 +361,6 @@ export function createBattleStates(host: StateHost) {
 
   return {
     stateDef, statesOf, defsOf, heldBy, cannotAct, holdNow, addStateTo, removeStateFrom, applySkillState,
-    applyAttackStates, lose, tell, afterHit, afterBlow, drinksIn, hitPct, tickStates, afterBattle,
+    applyAttackStates, lose, tell, afterHit, afterBlow, drinksIn, hitPct, tickStates, afterBattle, helps,
   };
 }

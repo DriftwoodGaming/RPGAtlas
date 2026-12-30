@@ -10,11 +10,12 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { Assets, RA, createMessageSystem } from "../shared/deps.js";
+import { Assets, RA, Sfx, createMessageSystem } from "../shared/deps.js";
 import { el, esc, sleep } from "./util.js";
 import { pushUI, removeUI } from "./ui-stack.js";
 import { ctx, fns } from "./state/engine-context.js";
 import { G } from "./state/game-state.js";
+import { talker, voiceOf } from "../shared/text-sound.js";
 
 export async function fadeTo(opacity: any, ms: any): Promise<void> {
   ctx.fader.style.transitionDuration = ms + "ms";
@@ -37,6 +38,8 @@ export function initMessageSystem(): void {
     getUiLayer: () => ctx.uiLayer,
     pushUI,
     removeUI,
+    voiceFor: (opts: any) => (ctx.playerOptions.textSound === false ? null
+      : talker(voiceOf(ctx.proj.system, opts), (se, vol, rate) => { if (Sfx.playAt) Sfx.playAt(se, 0, vol, rate); })),
   });
   ctx.richText = richText;
   ctx.showMessage = showMessage;

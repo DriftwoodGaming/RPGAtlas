@@ -10,7 +10,7 @@ import { Assets, RA } from "../../shared/deps.js";
 import { chartMax, statChartSvg } from "../../shared/stat-chart.js";
 import { el, esc, sysSe } from "../util.js";
 import { G, actorClass, dbFor, invCount } from "../state/game-state.js";
-import { change as diffMark, fillTabs, heroTab, openFrame, pickList, pieceLine, pieceTraits, statLine, statRows, type Row } from "./menu-frame.js";
+import { change as diffMark, fillTabs, heroTab, nameHtml, openFrame, pickList, pieceLine, pieceTraits, statLine, statRows, type Row } from "./menu-frame.js";
 import {
   allStats, bestGear, changeFor, changesGear, chartAxes, fightStats, gearChoices, gearIn, gearSlots, noGear, statsOf,
   statsWith, wear, type GearChange, type GearSlot, type Stats,
@@ -57,7 +57,7 @@ export async function equipScene(start = 0): Promise<number> {
       return {
         html: Assets.iconHtml(piece ? piece.icon : s.icon, "menu-icon" + (piece ? "" : " mn-off")) +
           '<span class="mn-main"><span>' + esc(s.label) + (s.locked ? " · can't be changed" : s.neededBy ? " · kept empty by the " + esc(s.neededBy.piece.name) : "") + "</span><b>" +
-          (piece ? esc(piece.name) : "Nothing") + "</b></span>" + '<span class="mn-aside">' + (piece ? statLine(piece) : "") + "</span>",
+          (piece ? nameHtml(piece) : "Nothing") + "</b></span>" + '<span class="mn-aside">' + (piece ? statLine(piece) : "") + "</span>",
         dim: s.locked,
       };
     });
@@ -91,7 +91,7 @@ export async function equipScene(start = 0): Promise<number> {
           change, title: "",
           row: {
             html: Assets.iconHtml(piece ? piece.icon : s.icon, "menu-icon" + (piece ? "" : " mn-off")) + '<span class="mn-main"><b>' +
-              (piece ? esc(piece.name) : "Nothing") + "</b><span>" + esc(s.label) + (same && piece ? " · already on" : "") + "</span></span>",
+              (piece ? nameHtml(piece) : "Nothing") + "</b><span>" + esc(s.label) + (same && piece ? " · already on" : "") + "</span></span>",
           },
         });
       }
@@ -101,15 +101,15 @@ export async function equipScene(start = 0): Promise<number> {
       heading.textContent = "In your bag for this slot";
       if (worn) choices.push({
         change: {}, title: worn.name + " is on",
-        row: { html: Assets.iconHtml(worn.icon, "menu-icon") + '<span class="mn-main"><b>' + esc(worn.name) + ' <span class="mn-tag">On</span></b><span>' + esc(pieceLine(worn)) + "</span></span>" },
+        row: { html: Assets.iconHtml(worn.icon, "menu-icon") + '<span class="mn-main"><b>' + nameHtml(worn) + ' <span class="mn-tag">On</span></b><span>' + esc(pieceLine(worn, slot.kind)) + "</span></span>" },
       });
       for (const piece of fits) {
         const change = changeFor(slot, piece.id);
         choices.push({
           change, title: worn ? piece.name + " instead of " + worn.name : "With " + piece.name,
           row: {
-            html: Assets.iconHtml(piece.icon, "menu-icon") + '<span class="mn-main"><b>' + esc(piece.name) + ' <span class="cnt">×' + invCount(slot.kind, piece.id) +
-              "</span></b><span>" + [shortChange(statsWith(a, change), now), ...pieceTraits(piece).map(esc)].join(" · ") + "</span></span>",
+            html: Assets.iconHtml(piece.icon, "menu-icon") + '<span class="mn-main"><b>' + nameHtml(piece) + ' <span class="cnt">×' + invCount(slot.kind, piece.id) +
+              "</span></b><span>" + [shortChange(statsWith(a, change), now), ...pieceTraits(piece, slot.kind).map(esc)].join(" · ") + "</span></span>",
           },
         });
       }

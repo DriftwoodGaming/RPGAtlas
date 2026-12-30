@@ -16,6 +16,7 @@ import {
 import { touch } from "../persistence";
 import { animationPicker } from "./animation-gallery";
 import { gearEditor } from "./gear-tab";
+import { openClassGallery, openSkillGallery, skillHeadingOf, sortSkillHeadings } from "./skill-gallery";
 import { stateOps, statePicker } from "./state-gallery";
 import { getFormula, parseFormula } from "../../shared/formula";
 import {
@@ -43,7 +44,7 @@ export const actorsTab = () => listFormTab({
         { label: "Looks & story", build: buildLooks },
         { label: "Equipment", build: () => gearEditor(e, "actor") },
         { label: "Traits", build: () => traitsEditor(e, "No traits of their own. This hero only has those of their class and gear.",
-          { about: "These belong to the hero and stay with them in any class. They add to the class's traits: matching rates multiply." }) },
+          { about: "These belong to the hero and stay with them in any class. They add to the class's traits: matching rates multiply.", levels: true }) },
       ]));
     };
     box.appendChild(row(field("Name", nameRefresher(e, redrawList)), field("Class", sel(e, "classId", dbOpts(S.proj.classes), drawTabs)),
@@ -76,6 +77,8 @@ function rowOpts() {
 export const classesTab = () => listFormTab({
   kind: "classes",
   list: () => S.proj.classes,
+  extra: (show: any, current: any) => [h("button", { class: "mini", title: "See the ready-made classes, with skills from level 1 to 99, and use them in this game",
+    onclick: () => openClassGallery(current(), show) }, "Ready-made…")],
   blank: () => ({ id: 0, name: "Class", icon: 0, base: { mhp: 40, mmp: 12, atk: 10, def: 9, mat: 8, mdf: 8, agi: 8 },
     growth: { mhp: 7, mmp: 2, atk: 2, def: 1.8, mat: 1.8, mdf: 1.8, agi: 1.5 }, traits: [], learnings: [] }),
   form(e: any, box: any, redrawList: any) {
@@ -126,7 +129,7 @@ export const classesTab = () => listFormTab({
 
     function buildTraits() {
       // The shared M3·B traits editor (also on Enemies and States).
-      return traitsEditor(e, "No traits. This class uses the engine's normal rules.");
+      return traitsEditor(e, "No traits. This class uses the engine's normal rules.", { levels: true });
     }
 
     function buildLearnings() {
@@ -135,15 +138,23 @@ export const classesTab = () => listFormTab({
       function redrawL() {
         lbox.innerHTML = "";
         (e.learnings || []).forEach((l: any, i: any) => {
+          const icon = h("span", { class: "learn-icon" });
+          const drawIcon = () => { const s = RA.byId(S.proj.skills, l.skillId); icon.replaceChildren(Assets.iconSpan(s ? s.icon : 0)); };
+          drawIcon();
           lbox.appendChild(h("div", { class: "minirow" },
-            h("span", null, "Lv"), nIn(l, "level", 1, 99), sel(l, "skillId", dbOpts(S.proj.skills)),
+            h("span", null, "Lv"), nIn(l, "level", 1, 99), icon, sel(l, "skillId", dbOpts(S.proj.skills), drawIcon),
+            h("button", { class: "mini", title: "See the skills and choose one", onclick: () => openSkillGallery({ mode: "pick", current: l.skillId, onPick(id) { l.skillId = id; touch(); redrawL(); } }) }, "Browse…"),
             h("button", { class: "mini", onclick() { e.learnings.splice(i, 1); touch(); redrawL(); } }, "✕")));
         });
-        lbox.appendChild(h("button", { class: "mini", onclick() {
-          e.learnings = e.learnings || [];
-          e.learnings.push({ level: 1, skillId: S.proj.skills[0] ? S.proj.skills[0].id : 1 });
-          touch(); redrawL();
-        } }, "+ add skill"));
+        lbox.appendChild(h("div", { class: "minirow" },
+          h("button", { class: "mini", onclick() {
+            e.learnings = e.learnings || [];
+            e.learnings.push({ level: 1, skillId: S.proj.skills[0] ? S.proj.skills[0].id : 1 });
+            touch(); redrawL();
+          } }, "+ add skill"),
+          (e.learnings || []).length > 1 ? h("button", { class: "mini", title: "Put the skills in the order they are learned", onclick() {
+            e.learnings.sort((a: any, b: any) => a.level - b.level); touch(); redrawL();
+          } }, "Sort by level") : null));
       }
       redrawL();
       p.appendChild(lbox);
@@ -152,9 +163,20 @@ export const classesTab = () => listFormTab({
   },
 });
 
+/** How long a skill needs until it can be used again in a fight on the map; 0 = by its MP. */
+function cooldownField(e: any): any {
+  const wait = { get v() { return e.mapCooldown || 0; }, set v(v: number) { if (Number(v) > 0) e.mapCooldown = Number(v); else delete e.mapCooldown; } };
+  const f = field("Ready again on the map after (seconds)", nIn(wait, "v", 0, 600, 0.5));
+  f.title = "Only for fights right on the map (Action Combat). 0 = automatic: the more MP it costs, the longer it takes.";
+  return f;
+}
+
 export const skillsTab = () => listFormTab({
   kind: "skills",
   list: () => S.proj.skills,
+  groupOf: skillHeadingOf, groupOrder: sortSkillHeadings,
+  extra: (show: any) => [h("button", { class: "mini", title: "See the built-in skills and add them to this game",
+    onclick: () => openSkillGallery({ mode: "library", onPick: (id) => show(S.proj.skills.find((s: any) => s.id === id)) }) }, "Built-in…")],
   blank: () => ({ id: 0, name: "Skill", icon: 8, type: "magic", power: 20, mp: 5, scope: "enemy", color: "#f07030", stateId: 0, stateOp: "add", stateChance: 100 }),
   form(e: any, box: any, redrawList: any) {
     // Post-1.0 UX: General fields on one sub-tab, the optional state effect
@@ -193,6 +215,7 @@ export const skillsTab = () => listFormTab({
       p.appendChild(row(
         field("Battle animation", animationPicker(e, "animationId", "(automatic)")),
         field("Hits", nIn(e, "hits", 1, 8)),
+        cooldownField(e),
         field("After-use common event", sel(e, "commonEventId", dbOpts(S.proj.commonEvents || [], "(none)")))));
       return p;
     }

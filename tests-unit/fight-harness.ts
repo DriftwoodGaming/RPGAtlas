@@ -33,15 +33,17 @@ function reset(): void {
 }
 
 /** Sensible, not clever: heal whoever is badly hurt, use the strongest spell there is
- *  MP for every other turn, otherwise hit the first enemy standing. */
+ *  MP for (that the enemy has no resistance to) every other turn, otherwise hit the first enemy standing. */
 export function orders(p: any, d: any): any {
   const on = d.enemies.find((e: any) => e.alive) || d.enemies[0], many = d.enemies.filter((e: any) => e.alive).length > 1;
   const hurt = d.yours.filter((a: any) => a.hp < a.mhp * 0.5).sort((a: any, b: any) => a.hp / a.mhp - b.hp / b.mhp);
+  const foe = p.enemies.find((e: any) => on.name === e.name || on.name.startsWith(e.name + " ")); // "Imp A"
+  const resists = (s: any) => ((foe && foe.traits) || []).some((t: any) => t.type === "element" && (t.key === "absorb:" + s.element || (t.key === s.element && Number(t.value) < 100)));
   return { kind: "battleCmd", cmds: d.yours.map((a: any) => {
     const can = a.skills.filter((s: any) => s.usable).map((s: any) => p.skills.find((x: any) => x.id === s.id));
     const heal = can.find((s: any) => s.type === "heal" && s.power >= 26 && !s.revive);
     if (heal && hurt.length) return { type: "skill", id: heal.id, ally: hurt[0].idx };
-    const spell = can.filter((s: any) => s.type === "magic" && (many || s.scope === "enemy")).sort((x: any, y: any) => y.power - x.power)[0];
+    const spell = can.filter((s: any) => s.type === "magic" && (many || s.scope === "enemy") && !resists(s)).sort((x: any, y: any) => y.power - x.power)[0];
     if (spell && (a.mp > a.mmp * 0.3 || d.round % 2)) return { type: "skill", id: spell.id, enemy: on.i };
     return { type: "attack", enemy: on.i };
   }) };
@@ -58,7 +60,7 @@ export async function fight(from: any, troopId: number, level: number, seed: num
   const tier = (low: number, mid: number, high: number) => (level < 5 ? low : level < 10 ? mid : high);
   const party = project.actors.slice(0, 4).map((a: any, i: number) => ({
     actorId: a.id, level, hp: 99999, mp: 99999, row: i === 1 || i === 2 ? "back" : "front",
-    weaponId: i === 1 || i === 2 ? tier(3, 4, 4) : tier(1, 2, 7), armorId: i === 1 || i === 2 ? tier(3, 4, 4) : tier(1, 2, 7),
+    weaponId: i === 1 || i === 2 ? tier(3, 4, 4) : tier(1, 2, 108), armorId: i === 1 || i === 2 ? tier(3, 4, 4) : tier(1, 2, 7),
   }));
   let rounds = 0;
   try {

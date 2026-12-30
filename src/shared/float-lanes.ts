@@ -40,3 +40,30 @@ export function liftFor(showing: FloatText[], tall: number): number {
   const spots = showing.map((o) => need(o) - Math.min(...gaps(o, 0)));
   return [0, ...spots.sort((a, b) => a - b)].find((lift) => lift >= 0 && free(lift)) ?? 0;
 }
+
+// ---- lines over people on the map ----
+/** How far, in tiles, a line on the map rises while it shows. */
+export const LINE_RISE = 0.55;
+/** A line over somebody on the map. Places and sizes in tiles, times in ticks: `x` its
+ *  middle, `y` the height it starts at (more = higher), `from` when it appears. */
+export interface MapLine { x: number; y: number; wide: number; tall: number; from: number; life: number }
+
+const heightAt = (l: MapLine, tick: number): number => l.y + (LINE_RISE * (tick - l.from)) / l.life;
+/** The smallest and the largest distance of `a` above `b` while both show, or null. */
+function between(a: MapLine, b: MapLine): [number, number] | null {
+  const from = Math.max(a.from, b.from), to = Math.min(a.from + a.life, b.from + b.life);
+  if (from >= to || Math.abs(a.x - b.x) >= (a.wide + b.wide) / 2) return null;
+  const one = heightAt(a, from) - heightAt(b, from), two = heightAt(a, to) - heightAt(b, to);
+  return [Math.min(one, two), Math.max(one, two)];
+}
+/** How much higher `line` must start so that it never covers one of the others, also when
+ *  they belong to somebody else who stands near. Too crowded (more than `most`): 0. */
+export function lineLift(others: MapLine[], line: MapLine, most = 3): number {
+  const need = (o: MapLine) => (o.tall + line.tall) / 2;
+  const free = (lift: number) => others.every((o) => {
+    const gap = between({ ...line, y: line.y + lift }, o);
+    return !gap || gap[0] >= need(o) - 0.001 || gap[1] <= 0.001 - need(o);
+  });
+  const spots = others.map((o) => { const gap = between(line, o); return gap ? need(o) - gap[0] : 0; });
+  return [0, ...spots.filter((s) => s > 0 && s <= most).sort((a, b) => a - b)].find(free) || 0;
+}

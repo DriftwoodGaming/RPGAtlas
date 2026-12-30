@@ -1,9 +1,8 @@
 /* RPGAtlas — src/engine/scenes/map-runtime.ts
    The map runtime, extracted verbatim from the js/engine.js monolith (Phase 1
    Stage B): map loading/prerender, tile passability, event runtimes and page
-   resolution, HD-2D opt-in + event lights, entity queries/motion/routes, the
-   on-map action-combat system (sword hitboxes, chase AI, touch damage, float
-   texts, overlay drawing), and player-entity init. Logic unchanged; the
+   resolution, HD-2D opt-in + event lights, entity queries/motion/routes, and
+   player-entity init. (Fights on the map live in map-combat.ts.) Logic unchanged; the
    monolith's closure state (map, buffers, evRTs, blockingRun, camera/shake
    scalars, globalT) is read/written through the shared engine context so the
    remaining engine code observes the same live values. gameOver is reached
@@ -19,19 +18,16 @@ import { drawLayerCell } from "../../shared/autotile-draw.js";
 import { composeAdvBuffers, drawCellShadow, lowerEntries, recomposeLowerCell } from "../../shared/layer-composite.js";
 import { entryArray, type LayerViewEntry } from "../../shared/layer-view.js";
 import { tileId } from "../../shared/tile-flags.js";
-import { advanceRoute, eventMayStep, type RouteOps } from "../../shared/move-route.js";
+import { advanceRoute, type RouteOps } from "../../shared/move-route.js";
 import { syncAutotileRegistry } from "../../shared/autotile-load.js";
 import { scanAnimatedCells, redrawAnimatedCells, frameAtTick } from "../../shared/autotile-anim.js";
 import { anyAutotileAnimated, isAutotileId, autotilePassable } from "../../shared/autotile-registry.js";
-import { clamp, rnd, rndf, compareVariable, sysSe } from "../util.js";
+import { clamp, rnd, compareVariable, sysSe } from "../util.js";
 import { DEVELOPER_THROUGH_ACTION } from "../developer-mode.js";
 import { ctx, fns } from "../state/engine-context.js";
 import {
-  G, Quests, actorEffCarrier, addCurrency, addInv, currencyName, currencyRewardTotals, dbFor, gainExp, objectiveDone, onEnemyKilled, param,
+  G, Quests, objectiveDone,
 } from "../state/game-state.js";
-import { rollDrops } from "./battle-logic.js";
-import type { Placer } from "../camera.js";
-import { billboardOf } from "../billboards.js";
 import { propBillboard } from "../../shared/billboard.js";
 import { Plugins } from "../plugin-runtime.js";
 import { applyMapAmbience } from "./ambience.js";
@@ -41,6 +37,7 @@ import { resolvePictureSrc } from "./presentation-runtime.js";
 
 import { buildGridOf, coverAt, hasBuild, mapStepAllowed } from "../../shared/blocks.js";
 import { blocksWay, poseOf } from "../../shared/event-page.js";
+import { playedPicture, playOfPage } from "../../shared/picture-play.js";
 
 const TILE = Assets.TILE;
 
@@ -137,7 +134,7 @@ function parseLight(name: any): any {
   }
   return light;
 }
-function makeEvRT(evData: any): any {
+export function makeEvRT(evData: any): any {
   const rt = {
     ev: evData, x: evData.x, y: evData.y, rx: evData.x, ry: evData.y,
     prx: evData.x, pry: evData.y, // previous-tick render pos (for interpolation)
@@ -159,8 +156,11 @@ export function refreshPage(rt: any): void {
     }
   }
   if (pi === rt.pageIndex) return;
+  // The first page an event has is how the map was found: nothing opens then, it is open.
+  const watched = rt.pageIndex >= 0;
   rt.pageIndex = pi;
   rt.page = pi >= 0 ? rt.ev.pages[pi] : null;
+  rt.play = playOfPage(rt.page, watched);
   if (rt.page) {
     rt.dir = rt.page.dir || 0;
     rt.charsetIdx = rt.page.charset
@@ -171,7 +171,7 @@ export function refreshPage(rt: any): void {
     rt.charsetIdx = -1;
     rt.kind = "";
   }
-  refreshEventCombat(rt);
+  if (fns.refreshFoe) fns.refreshFoe(rt); // is it an enemy now? (map-foes.ts)
 }
 export function refreshAllPages(): void {
   ctx.evRTs.forEach((rt: any) => {
@@ -374,7 +374,7 @@ export async function loadMap(mapId: any): Promise<void> {
   if (ctx.map.hd2d && ctx.map.hd2d.timeOfDay != null && ctx.map.hd2d.timeOfDay !== "") {
     G.timeOfDay = clamp(Number(ctx.map.hd2d.timeOfDay) || 0, 0, 24);
   }
-  mapFloatTexts.length = 0;
+  if (fns.resetFight) fns.resetFight();
   // Tile behaviors (M4·A): rebuild the ladder/bush/counter/damage/terrain
   // cache + presence mask for this map. Zero per-step cost when none painted.
   rebuildTileBehaviors();
@@ -452,16 +452,6 @@ export function stepLevel(x: any, y: any, nx: any, ny: any): boolean {
     near(x, nx, ctx.map.width, !!loop.h), near(y, ny, ctx.map.height, !!loop.v),
   );
 }
-export function eventBlocksChaseTile(mover: any, other: any, x: any, y: any): boolean {
-  if (mover && mover.page && mover.page.through) return false;
-  if (!other || other === mover || other.erased || !blocksWay(other)) return false;
-  if (other.x === x && other.y === y) return true;
-  return !!(other.moving && other.tx === x && other.ty === y);
-}
-function canCombatChasePass(rt: any, nx: any, ny: any): boolean {
-  if (!canEntityPass(rt, nx, ny)) return false;
-  return !ctx.evRTs.some((other: any) => eventBlocksChaseTile(rt, other, nx, ny));
-}
 export function startMove(ent: any, dir: any): void {
   // followers trail the tile the player just left (Phase 5 Stage C)
   if (ent === G.player) noteFollowerCrumb(ent.x, ent.y, dir);
@@ -492,307 +482,6 @@ export function diagonalStepClear(x: any, y: any, dir: any, passable: any): bool
     passable(x + dx, y) && passable(x, y + dy)
   );
 }
-const mapFloatTexts: any[] = [];
-
-function combatConfig(page: any): any {
-  const cfg = page && page.combat;
-  return cfg && cfg.enabled ? cfg : null;
-}
-function combatEnemy(cfg: any): any {
-  return RA.byId(ctx.proj.enemies || [], Number(cfg && cfg.enemyId) || 0);
-}
-function combatMaxHp(cfg: any, enemy: any): number {
-  return Math.max(1, Number(cfg && cfg.hp) || Number(enemy && enemy.stats && enemy.stats.mhp) || 1);
-}
-function combatAi(cfg: any): string {
-  return cfg && cfg.ai === "chase" ? "chase" : "none";
-}
-function refreshEventCombat(rt: any): void {
-  const cfg = combatConfig(rt.page);
-  const enemy = cfg && combatEnemy(cfg);
-  if (!cfg || !enemy) {
-    rt.combat = null;
-    return;
-  }
-  if (rt.combat && rt.combat.pageIndex === rt.pageIndex && rt.combat.enemyId === enemy.id) return;
-  rt.combat = {
-    pageIndex: rt.pageIndex,
-    enemyId: enemy.id,
-    hp: combatMaxHp(cfg, enemy),
-    invuln: 0,
-    hurtFlash: 0,
-    attackCooldown: 0,
-    stagger: 0,
-    knockback: false,
-    dead: false,
-  };
-}
-function combatReady(rt: any): boolean {
-  return !!(rt && rt.page && rt.combat && !rt.combat.dead && combatConfig(rt.page));
-}
-export function rectsOverlap(a: any, b: any): boolean {
-  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-}
-export function entityHurtbox(ent: any): any {
-  return { x: ent.rx + 0.12, y: ent.ry + 0.10, w: 0.76, h: 0.86 };
-}
-export function swordHitboxAt(x: any, y: any, dir: any): any {
-  if (dir === 6) return { x: x - 0.34, y: y - 0.34, w: 0.82, h: 0.82 };
-  if (dir === 7) return { x: x + 0.52, y: y - 0.34, w: 0.82, h: 0.82 };
-  if (dir === 4) return { x: x - 0.34, y: y + 0.52, w: 0.82, h: 0.82 };
-  if (dir === 5) return { x: x + 0.52, y: y + 0.52, w: 0.82, h: 0.82 };
-  if (dir === 3) return { x: x + 0.10, y: y - 0.48, w: 0.80, h: 0.62 };
-  if (dir === 1) return { x: x - 0.48, y: y + 0.14, w: 0.62, h: 0.78 };
-  if (dir === 2) return { x: x + 0.86, y: y + 0.14, w: 0.62, h: 0.78 };
-  return { x: x + 0.10, y: y + 0.86, w: 0.80, h: 0.62 };
-}
-export function swordHitsEntity(attacker: any, target: any, dir: any): boolean {
-  if (!attacker || !target) return false;
-  const hitbox = swordHitboxAt(attacker.rx, attacker.ry, dir);
-  if (rectsOverlap(hitbox, entityHurtbox(target))) return true;
-  const [dx, dy] = DIRD[dir] || [0, 0];
-  return target.x === attacker.x + dx && target.y === attacker.y + dy;
-}
-export function tileDistance(a: any, b: any): number {
-  if (!a || !b) return Infinity;
-  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-}
-function attackFrame(attack: any): number {
-  return attack ? attack.total - attack.framesLeft : 999;
-}
-function attackIsActive(attack: any): boolean {
-  const frame = attackFrame(attack);
-  return !!attack && frame >= 3 && frame <= 11;
-}
-/** A line of text that floats up from a character: `up` tiles above their tile,
- *  after `wait` ticks. */
-function addMapFloatText(text: any, who: any, up: number, color: string, wait = 0, life = 46): void {
-  mapFloatTexts.push({ text, rx: who.rx, ry: who.ry, billboard: billboardOf(who), up, color, wait, life, total: life });
-}
-export function startPlayerAttack(): boolean {
-  const p = G.player;
-  if (!p || p.attack || p.moving) return false;
-  p.attack = { total: 18, framesLeft: 18, dir: p.dir, hitIds: new Set() };
-  p.animT = (p.animT || 0) + 1;
-  sysSe("miss");
-  return true;
-}
-function mapAttackDamage(enemy: any): number {
-  const a = G.party[0];
-  const atk = a ? param(a, "atk") : 10;
-  const def = Number(enemy && enemy.stats && enemy.stats.def) || 0;
-  return Math.max(1, Math.floor(atk * 1.35 - def * 0.6));
-}
-function applyEnemyKnockback(rt: any, dir: any, tiles: any): void {
-  if (!rt || rt.moving || tiles <= 0) return;
-  const [dx, dy] = DIRD[dir] || [0, 0];
-  const nx = rt.x + dx;
-  const ny = rt.y + dy;
-  if (!diagonalStepClear(rt.x, rt.y, dir, (x: any, y: any) => canEntityPass(rt, x, y))) return;
-  if (!canEntityPass(rt, nx, ny)) return;
-  rt.combat.knockback = true;
-  rt.combat.stagger = Math.max(rt.combat.stagger || 0, 14);
-  startMove(rt, dir);
-}
-/** EXP, gold and finds for an enemy beaten on the map, the same as a won battle
- *  pays, told in lines that float up one after the other. */
-function payForMapEnemy(rt: any, enemy: any): void {
-  if (!enemy) return;
-  const has = (key: string) => G.party.some((a: any) => RA.traitsOf(actorEffCarrier(a), "special", key).length > 0);
-  const exp = Number(enemy.exp) || 0;
-  const gold = (Number(enemy.gold) || 0) * (has("goldDouble") ? 2 : 1);
-  const paid: string[] = [];
-  if (exp) paid.push("+" + exp + " EXP");
-  if (gold) { addCurrency(1, gold); paid.push("+" + gold + " " + currencyName(1)); }
-  for (const r of currencyRewardTotals([enemy])) { addCurrency(r.currencyId, r.amount); paid.push("+" + r.amount + " " + currencyName(r.currencyId)); }
-  const lines = paid.length ? [{ text: paid.join("  "), color: "#ffe08a" }] : [];
-  if (exp) for (const a of G.party)
-    if (a.hp > 0) gainExp(a, Math.floor(exp * RA.traitRate(actorEffCarrier(a), "special", "expRate", 1)), (m: string) => lines.push({ text: m, color: "#9fe8ff" }));
-  for (const loot of rollDrops(enemy.drops, has("dropDouble") ? 2 : 1, rndf)) {
-    const rec = RA.byId(dbFor(loot.kind), loot.id);
-    if (!rec) continue;
-    addInv(loot.kind, loot.id, 1);
-    lines.push({ text: "Found " + rec.name + "!", color: "#b8f0a0" });
-  }
-  lines.forEach((l, i) => addMapFloatText(l.text, rt, 0.2, l.color, 34 + i * 40, 70));
-}
-function defeatMapEnemy(rt: any, cfg: any): void {
-  if (!combatReady(rt)) return;
-  rt.combat.dead = true;
-  rt.combat.hp = 0;
-  onEnemyKilled(rt.combat.enemyId);
-  addMapFloatText("DEFEATED", rt, 0.55, "#f6e27a"); // above the last hit's number
-  if (cfg.rewards) payForMapEnemy(rt, combatEnemy(cfg));
-  sysSe("crit");
-  const sw = cfg.defeatSelfSwitch;
-  if (sw) {
-    G.selfSw[G.mapId + ":" + rt.ev.id + ":" + sw] = true;
-    refreshAllPages();
-  } else {
-    rt.erased = true;
-  }
-}
-function damageMapEnemy(rt: any): void {
-  if (!combatReady(rt) || rt.combat.invuln > 0) return;
-  const cfg = combatConfig(rt.page);
-  const enemy = combatEnemy(cfg);
-  const dmg = mapAttackDamage(enemy);
-  rt.combat.hp = Math.max(0, rt.combat.hp - dmg);
-  rt.combat.invuln = Math.max(1, Number(cfg.invulnFrames) || 0);
-  rt.combat.hurtFlash = 12;
-  rt.combat.stagger = Math.max(rt.combat.stagger || 0, 10);
-  addMapFloatText("-" + dmg, rt, 0.15, "#ffd86a");
-  sysSe("hit");
-  if (rt.combat.hp <= 0) {
-    defeatMapEnemy(rt, cfg);
-  } else {
-    applyEnemyKnockback(rt, G.player.attack.dir, Number(cfg.knockbackTiles) || 0);
-  }
-}
-function damagePlayerFromEnemy(rt: any): void {
-  const p = G.player;
-  const cfg = combatConfig(rt.page);
-  const dmg = Number(cfg && cfg.touchDamage) || 0;
-  const a = G.party[0];
-  if (!p || !a || dmg <= 0 || (p.hurtInvuln || 0) > 0) return;
-  if ((rt.combat.attackCooldown || 0) > 0) return;
-  if (!rectsOverlap(entityHurtbox(p), entityHurtbox(rt)) && tileDistance(p, rt) > 1) return;
-  rt.combat.attackCooldown = 45;
-  rt.dir = dirTo(rt.x, rt.y, p.x, p.y);
-  a.hp = Math.max(0, a.hp - dmg);
-  p.hurtInvuln = 60;
-  addMapFloatText("-" + dmg, p, 0.2, "#ff8a8a");
-  sysSe("hit");
-  ctx.shakePower = 3;
-  ctx.shakeSpeed = 6;
-  ctx.shakeTimer = 12;
-  ctx.shakeDuration = 12;
-  // A hazard that kills goes through requestGameOver, which is re-entrant-safe:
-  // this check runs every frame and the enemy keeps touching an already-dead
-  // party, which used to stack a second GAME OVER panel behind the first.
-  if (a.hp <= 0) fns.requestGameOver();
-}
-export function updateMapCombat(): void {
-  const p = G.player;
-  if (p && p.hurtInvuln > 0) p.hurtInvuln--;
-  if (p && p.attack) {
-    if (attackIsActive(p.attack)) {
-      for (const rt of ctx.evRTs) {
-        if (!combatReady(rt) || p.attack.hitIds.has(rt.ev.id)) continue;
-        if (!swordHitsEntity(p, rt, p.attack.dir)) continue;
-        p.attack.hitIds.add(rt.ev.id);
-        damageMapEnemy(rt);
-      }
-    }
-    p.attack.framesLeft--;
-    if (p.attack.framesLeft <= 0) p.attack = null;
-  }
-  for (const rt of ctx.evRTs) {
-    if (!combatReady(rt)) continue;
-    if (rt.combat.invuln > 0) rt.combat.invuln--;
-    if (rt.combat.hurtFlash > 0) rt.combat.hurtFlash--;
-    if (rt.combat.attackCooldown > 0) rt.combat.attackCooldown--;
-    if (rt.combat.stagger > 0) rt.combat.stagger--;
-    // Not while an event holds the player still: they can't dodge or fight
-    // back during a conversation or cutscene.
-    if (!ctx.blockingRun) damagePlayerFromEnemy(rt);
-  }
-  for (let i = mapFloatTexts.length - 1; i >= 0; i--) {
-    if (mapFloatTexts[i].wait > 0) { mapFloatTexts[i].wait--; continue; }
-    mapFloatTexts[i].life--;
-    if (mapFloatTexts[i].life <= 0) mapFloatTexts.splice(i, 1);
-  }
-}
-export function combatStaggered(rt: any): boolean {
-  return !!(rt && rt.combat && rt.combat.stagger > 0);
-}
-export function combatChaseDir(rt: any): number {
-  const p = G.player;
-  if (!combatReady(rt) || !p || !rt.page) return -1;
-  const cfg = combatConfig(rt.page);
-  if (combatAi(cfg) !== "chase") return -1;
-  if (combatStaggered(rt) || rt.locked || ctx.blockingRun) return -1;
-  const dx = p.x - rt.x;
-  const dy = p.y - rt.y;
-  const dist = Math.abs(dx) + Math.abs(dy);
-  if (dist <= 1 || dist > 5) return -1;
-  const xDir = dx > 0 ? 2 : dx < 0 ? 1 : -1;
-  const yDir = dy > 0 ? 0 : dy < 0 ? 3 : -1;
-  const dirs = Math.abs(dx) >= Math.abs(dy) ? [xDir, yDir] : [yDir, xDir];
-  for (const dir of dirs) {
-    if (dir < 0) continue;
-    const [mx, my] = DIRD[dir];
-    // The page's wander leash applies to the chase too: a guard with
-    // maxDistance set gives up at the end of its rope instead of following the
-    // player across the map. Absent ⇒ always true (unchanged chasing).
-    if (canCombatChasePass(rt, rt.x + mx, rt.y + my) && eventMayStep(rt, rt.x + mx, rt.y + my))
-      return dir;
-  }
-  return -1;
-}
-function drawSwordSlash(g: any, hitbox: any, dir: any): void {
-  const x = hitbox.x * TILE;
-  const y = hitbox.y * TILE;
-  const w = hitbox.w * TILE;
-  const h = hitbox.h * TILE;
-  g.save();
-  g.globalAlpha = 0.85;
-  g.strokeStyle = "#e8f6ff";
-  g.lineWidth = 5;
-  g.lineCap = "round";
-  g.beginPath();
-  if (dir >= 4) {
-    const rising = dir === 4 || dir === 7;
-    g.moveTo(rising ? x : x + w, y + h);
-    g.quadraticCurveTo(x + w / 2, y - h * 0.1, rising ? x + w : x, y);
-  } else if (dir === 3) {
-    g.arc(x + w / 2, y + h, w * 0.55, Math.PI * 1.12, Math.PI * 1.88);
-  } else if (dir === 0) {
-    g.arc(x + w / 2, y, w * 0.55, Math.PI * 0.12, Math.PI * 0.88);
-  } else if (dir === 1) {
-    g.arc(x + w, y + h / 2, h * 0.55, Math.PI * 0.62, Math.PI * 1.38);
-  } else {
-    g.arc(x, y + h / 2, h * 0.55, Math.PI * -0.38, Math.PI * 0.38);
-  }
-  g.stroke();
-  g.restore();
-}
-/** The player's sword swing and the numbers that float up from a hit. */
-export function drawMapCombatOverlay(g: any, place: Placer, playerX: any, playerY: any): void {
-  const p = G.player;
-  if (p && p.attack && attackIsActive(p.attack)) {
-    const mx = (playerX + 0.5) * TILE, my = (playerY + 0.5) * TILE;
-    const at = place(mx, my, { rx: playerX, ry: playerY });
-    g.save();
-    g.translate(at.x, at.y);
-    g.scale(at.k, at.k);
-    g.translate(-mx, -my);
-    drawSwordSlash(g, swordHitboxAt(playerX, playerY, p.attack.dir), p.attack.dir);
-    g.restore();
-  }
-  if (!mapFloatTexts.length) return;
-  const zoom = ctx.cameraZoom;
-  g.save();
-  g.font = "700 14px " + (ctx.proj.system.fontMenu || "sans-serif");
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  for (const ft of mapFloatTexts) {
-    if (ft.wait > 0) continue;
-    const t = ft.life / ft.total;
-    const at = place((ft.rx + 0.5) * TILE, (ft.ry - ft.up - (1 - t) * 0.55) * TILE, ft);
-    g.save();
-    g.translate(at.x, at.y);
-    g.scale(zoom, zoom);
-    g.globalAlpha = clamp(t * 1.4, 0, 1);
-    g.fillStyle = "rgba(0,0,0,0.75)";
-    g.fillText(ft.text, 1, 1);
-    g.fillStyle = ft.color;
-    g.fillText(ft.text, 0, 0);
-    g.restore();
-  }
-  g.restore();
-}
-
 export function updateEntityMotion(ent: any, speed: any): boolean {
   if (!ent.moving) return false;
   const sx = Math.sign(ent.tx - ent.rx),
@@ -840,7 +529,11 @@ export function walkFrame(ent: any): number {
   // Walking Animation off (a move-route step): the sprite slides without its
   // legs moving — how a ghost drifts, or a statue is pushed. Stepping
   // Animation on is the opposite: it keeps cycling while standing still.
-  const pose = ent.moving || ent.stepAnim ? null : poseOf(ent.page); // a pulled lever, an open door
+  const look = Assets.charsets[ent.charsetIdx];
+  const played = ent.play ? playedPicture(ent.play, look) : null; // it is opening, or has opened
+  if (played !== null) return played;
+  // A pulled lever, an open door. Those don't move their picture while they are pushed about.
+  const pose = ent.stepAnim || (ent.moving && !(look && look.still != null)) ? null : poseOf(ent.page, look);
   if (pose !== null) return pose;
   if (ent.walkAnim === false && !ent.stepAnim) return 1;
   if (!ent.moving && ent.kind !== "object" && !ent.stepAnim) return 1;
@@ -927,7 +620,7 @@ export function initPlayer(x: any, y: any, dir?: any): void {
   G.player = {
     x, y, rx: x, ry: y, prx: x, pry: y, tx: x, ty: y, dir: dir == null ? 0 : dir,
     moving: false, animT: 0, frame: 1, route: null, kind: "human",
-    charsetIdx: 0, page: null, attack: null, hurtInvuln: 0,
+    charsetIdx: 0, page: null,
   };
   refreshPlayerCharset();
 }
@@ -1204,7 +897,7 @@ export function updateJumpMotion(ent: any): boolean {
   j.t++;
   const k = Math.min(1, j.t / j.total);
   ent.rx = j.fx + (j.tx - j.fx) * k;
-  ent.ry = j.fy + (j.ty - j.fy) * k - Math.sin(Math.PI * k) * 0.85;
+  ent.ry = j.fy + (j.ty - j.fy) * k - Math.sin(Math.PI * k) * (j.arc == null ? 0.85 : j.arc);
   ent.animT++;
   if (k >= 1) {
     ent.x = ent.tx = j.tx;

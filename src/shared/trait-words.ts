@@ -104,9 +104,11 @@ export function traitWords(proj: any, t: any): string {
     case "attackTimes": return value >= 100 ? "Attacks " + (Math.floor(value / 100) + 1) + " times" : "";
     case "lifeSteal": return value ? "Physical hits give back " + value + "% of the damage as HP" : "";
     case "thorns": return value ? "Sends back " + value + "% of physical damage" : "";
+    case "unleashChance": return change ? (value <= 0 ? "Gear never unleashes a skill" : "Gear unleashes skills " + Math.abs(change) + "% " + (change > 0 ? "more" : "less") + " often") : "";
+    case "unleashPower": return change ? "Unleashed skills are " + Math.abs(change) + "% " + (change > 0 ? "stronger" : "weaker") : "";
     case "dualWield": return "Fights with two weapons";
   }
-  const special = RA.TRAIT_SPECIALS.find((x: any) => x.v === key);
+  const special = (RA.TRAIT_SPECIALS || []).find((x: any) => x.v === key);
   if (!special) return key;
   // Labels ending in % carry a number; the others are simply on.
   return / %$/.test(special.l) ? special.l.replace(/ %$/, "") + ": " + value + "%" : special.l.replace(/^Party: (\w)/, (_m: string, c: string) => c.toUpperCase());

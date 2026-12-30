@@ -17,7 +17,8 @@ import { layerView, shadowIndex, entryArray, BLEND_COMPOSITE } from "../../share
 import { drawEntryTiles, type CellRect } from "../../shared/layer-composite";
 import { buildGridOf, coverAt, hasBuild } from "../../shared/blocks";
 import { drawPiecesFlat } from "../../shared/build-flat";
-import { poseOf } from "../../shared/event-page";
+import { drawRanges, foeOfEvent } from "../foe-picture";
+import { shownPose } from "../../shared/event-page";
 
   // ============================ map rendering ============================
   /** Everything renderMapView reads besides the map itself: the classic
@@ -475,11 +476,18 @@ import { poseOf } from "../../shared/event-page";
           const ci = Assets.charsetIndex(pg.charset);
           if (ci >= 0) {
             if (!interactiveEvents) g.globalAlpha = 0.55;
-            Assets.drawChar(g, ci, pg.dir || 0, poseOf(pg) ?? 1, ev.x * TILE, ev.y * TILE - 6);
+            Assets.drawChar(g, ci, pg.dir || 0, shownPose(pg, Assets.charsets[ci]), ev.x * TILE, ev.y * TILE - 6);
             g.globalAlpha = 1;
           }
         }
+        const enemy = interactiveEvents ? foeOfEvent(S.proj, ev) : null;
+        if (enemy) {
+          g.fillStyle = "#ff7a66";
+          g.beginPath(); g.arc((ev.x + 0.86) * TILE, (ev.y + 0.14) * TILE, 5, 0, 7); g.fill();
+        }
       }
+      const chosen = interactiveEvents && m.events.includes(v.selectedEvent) ? foeOfEvent(S.proj, v.selectedEvent) : null;
+      if (chosen) drawRanges(g, chosen.foe, v.selectedEvent.x + 0.5, v.selectedEvent.y + 0.5, (x, y) => [x * TILE, y * TILE], 1 / v.zoom);
     }
     // start marker
     if (v.system.startMapId === m.id) {

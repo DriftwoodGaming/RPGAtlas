@@ -81,6 +81,20 @@ test("the icons of the states keep their numbers beside a project's own icons", 
   } finally { FakeImage.artRows = 0; }
 });
 
+test("the icons for items and skills come after the states' and have numbers of their own", async () => {
+  const { Assets } = loadAssets();
+  FakeImage.artRows = 18; // 16 rows for the states, then two more
+  try {
+    await Assets.loadIconSet(["custom-a"]);
+    const ids = Assets.iconIds();
+    assert.equal(ids.length, 129 + 144);
+    assert.deepEqual([ids[129 + 127], ids[129 + 128], ids.at(-1)], [90127, 91000, 91015]);
+    assert.match(Assets.iconHtml(90127), /--icon-x:-224px;--icon-y:-1024px/);
+    assert.match(Assets.iconHtml(91000), /--icon-x:-0px;--icon-y:-1056px/);
+    assert.match(Assets.iconHtml(91016), /--icon-x:-0px;--icon-y:-0px/); // no such icon
+  } finally { FakeImage.artRows = 0; }
+});
+
 test("new and current projects normalize their custom icon collection", () => {
   const context = vm.createContext({ console, Assets: { T: {} } });
   vm.runInContext(fs.readFileSync("js/plugins.js", "utf8"), context, { filename: "js/plugins.js" });
@@ -129,14 +143,22 @@ test("no built-in icon has a faint line down its left or right edge", () => {
   const context = vm.createContext({ console, Assets: { T: {} } });
   vm.runInContext(fs.readFileSync("js/data.js", "utf8"), context, { filename: "js/data.js" });
   const states = vm.runInContext("RA.defaultStates().filter((s) => s.icon >= RA.STATE_ICON_BASE).length", context);
-  assert.deepEqual([width, height], [256, 512 + Math.ceil(states / 8) * SIZE]);
-  const lines = [];
-  for (let icon = 0; icon < 128 + states; icon++) {
+  // js/assets.js counts on 128 of them (ART_ICON_CELLS): the icons below keep their places.
+  assert.equal(states, 128);
+  const more = vm.runInContext('RA.MORE_ICONS.reduce((n, g) => n + g[1].split("|").length, 0)', context);
+  assert.ok(more > 700);
+  assert.deepEqual([width, height], [256, 512 + (Math.ceil(states / 8) + Math.ceil(more / 8)) * SIZE]);
+  const lines = [], empty = [];
+  for (let icon = 0; icon < 128 + states + more; icon++) {
     const left = (icon % 8) * SIZE, top = Math.floor(icon / 8) * SIZE;
+    let ink = 0;
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (pixels[((top + y) * width + left + x) * 4 + 3] > 127) ink++;
+    if (ink < 60) empty.push(icon);
     for (const [side, x] of [["left", left], ["right", left + SIZE - 1]]) {
       const alphas = Array.from({ length: SIZE }, (_, y) => pixels[((top + y) * width + x) * 4 + 3]);
       if (alphas.every((a) => a > 0 && a < 128)) lines.push(icon + " " + side);
     }
   }
   assert.deepEqual(lines, []);
+  assert.deepEqual(empty, []);
 });

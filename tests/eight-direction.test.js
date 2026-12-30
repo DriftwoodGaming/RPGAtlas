@@ -52,7 +52,7 @@ assert.equal(Input.dir(true), 5, "down + right resolves to down-right");
 
 const root = path.resolve(__dirname, "..");
 const entry = `export {
-  DIRD, diagonalStepClear, startMove, swordHitsEntity
+  DIRD, diagonalStepClear, startMove
 } from ${JSON.stringify(path.join(root, "src/engine/scenes/map-runtime.ts").replace(/\\/g, "/"))};`;
 const bundled = buildSync({
   stdin: { contents: entry, resolveDir: root, loader: "ts" },
@@ -89,12 +89,6 @@ const ent = { x: 5, y: 5 };
 movement.startMove(ent, 7);
 assert.deepEqual({ dir: ent.dir, tx: ent.tx, ty: ent.ty, moving: ent.moving },
   { dir: 7, tx: 6, ty: 4, moving: true }, "a diagonal move targets one grid cell on both axes");
-assert.equal(movement.swordHitsEntity(
-  { x: 5, y: 5, rx: 5, ry: 5 },
-  { x: 6, y: 4, rx: 6, ry: 4 },
-  7,
-), true, "diagonal facing reaches the diagonally adjacent action-combat tile");
-
 const schema = fs.readFileSync("src/shared/schema.ts", "utf8");
 const systemTab = fs.readFileSync("src/editor/database/system-tab.ts", "utf8");
 const mapScene = fs.readFileSync("src/engine/scenes/map.ts", "utf8");

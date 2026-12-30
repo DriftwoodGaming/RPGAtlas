@@ -195,6 +195,11 @@ export function showList(items: any[], opts?: any): Promise<number> {
       sysSe("cursor");
       refresh(true);
     }
+    /** Left and right turn the pages of a long list; the ends stop it. */
+    function page(dir: number) {
+      const to = Math.max(0, Math.min(items.length - 1, idx + dir * 5));
+      if (items.length > 9 && to !== idx) move(to - idx);
+    }
     // Re-read just one value row's display (no full rebuild → no flicker on adjust).
     function updateValue(i: number) {
       const it = items[i];
@@ -254,9 +259,11 @@ export function showList(items: any[], opts?: any): Promise<number> {
         else if (k === "left") {
           if (valueRow) { if (!blockRepeat) adjust(idx, -1); }
           else if (cols > 1) move(-1);
+          else page(-1);
         } else if (k === "right") {
           if (valueRow) { if (!blockRepeat) adjust(idx, 1); }
           else if (cols > 1) move(1);
+          else page(1);
         } else if (k === "ok") {
           if (valueRow) { if (!blockRepeat) adjust(idx, 1); }
           else ok();

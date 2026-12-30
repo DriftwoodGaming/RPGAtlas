@@ -3,7 +3,7 @@
    GPL-3.0-or-later (see LICENSE). */
 
 import { describe, expect, it } from "vitest";
-import { FLOAT_MS, liftFor, riseAt, type FloatText } from "../src/shared/float-lanes";
+import { FLOAT_MS, LINE_RISE, liftFor, lineLift, riseAt, type FloatText, type MapLine } from "../src/shared/float-lanes";
 
 /** Shows texts one after the other and answers with the smallest free space
  *  there ever is between any two (below 0 = they overlap). */
@@ -50,5 +50,32 @@ describe("texts over one fighter", () => {
 
   it("starts at the usual place again once the others are gone", () => {
     expect(play([{ at: 0, tall: 25 }, { at: FLOAT_MS + 1, tall: 25 }]).lifts).toEqual([0, 0]);
+  });
+});
+
+describe("lines over people on the map", () => {
+  const line = (x: number, y: number, wide: number, from = 0, life = 80): MapLine => ({ x, y, wide, tall: 0.34, from, life });
+  /** Do two lines cover each other at any tick? */
+  const touch = (a: MapLine, b: MapLine): boolean => {
+    for (let t = Math.max(a.from, b.from); t < Math.min(a.from + a.life, b.from + b.life); t++) {
+      const y = (l: MapLine) => l.y + (LINE_RISE * (t - l.from)) / l.life;
+      if (Math.abs(a.x - b.x) < (a.wide + b.wide) / 2 && Math.abs(y(a) - y(b)) < 0.33) return true;
+    }
+    return false;
+  };
+  const place = (wanted: MapLine[]): MapLine[] => wanted.reduce<MapLine[]>((all, l) => [...all, { ...l, y: l.y + lineLift(all, l) }], []);
+
+  it("keeps what two enemies pay apart from the level-up between them", () => {
+    const all = place([line(38, -9, 2.2, 24), line(38.4, -8.8, 2.2, 28), line(37.5, -9, 3.8, 58), line(38.4, -8.8, 3.8, 62)]);
+    all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(touch(a, b)).toBe(false)));
+  });
+  it("leaves a line alone that has room beside, below or after the others", () => {
+    expect(lineLift([line(10, -5, 2)], line(13, -5, 2))).toBe(0);
+    expect(lineLift([line(10, -5, 2)], line(10, -7, 2))).toBe(0);
+    expect(lineLift([line(10, -5, 2, 0, 40)], line(10, -5, 2, 41))).toBe(0);
+  });
+  it("does not send a line off the screen in a crowd", () => {
+    const crowd = place(Array.from({ length: 20 }, () => line(10, -5, 2)));
+    for (const l of crowd) expect(l.y).toBeLessThanOrEqual(-2);
   });
 });

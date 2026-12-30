@@ -10,6 +10,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Assets, TILE, curMap, editorState as S } from "../editor-state";
+import { drawRanges, foeOfEvent } from "../foe-picture";
 import { effectivePass, normRect, regionColor, zoneColor } from "../map-editor/map-render";
 import { pieceBox } from "../../shared/blocks";
 import { boundsOf, cellCorners } from "../../shared/build-edit";
@@ -199,6 +200,17 @@ function drawTileMarks(g: any, P: Projector, m: any, w: number, h: number) {
       if (!quiet) { g.fillStyle = on ? "rgba(255,216,106,0.34)" : "rgba(122,200,255,0.2)"; g.fill(); }
       g.strokeStyle = on ? GOLD : quiet ? "rgba(122,200,255,0.4)" : "rgba(122,200,255,0.9)";
       g.lineWidth = on ? 2.5 : 1.5; g.stroke();
+      const enemy = quiet ? null : foeOfEvent(S.proj, ev);
+      if (enemy && on) drawRanges(g, enemy.foe, ev.x + 0.5, ev.y + 0.5, (x, y) => {
+        const c = cellCorners(m, Math.max(0, Math.min(m.width - 1, Math.floor(x))), Math.max(0, Math.min(m.height - 1, Math.floor(y))));
+        const s = P.to(x, y, (c[0] + c[2]) / 2);
+        return s ? [s[0], s[1]] : null;
+      }, 1);
+      else if (enemy) {
+        // Enemies stand out among the other events.
+        const s = P.to(ev.x + 0.88, ev.y + 0.12, cellCorners(m, ev.x, ev.y)[1]);
+        if (s) { g.fillStyle = "#ff7a66"; g.beginPath(); g.arc(s[0], s[1], 4, 0, 7); g.fill(); }
+      }
       if (on) {
         const s = P.to(ev.x + 0.5, ev.y + 1, cellCorners(m, ev.x, ev.y)[2]);
         if (s) label(g, s[0] - 20, s[1] + 18, ev.name || "Event " + ev.id);

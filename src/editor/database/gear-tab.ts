@@ -10,6 +10,8 @@ import {
 } from "../../shared/equip-slots";
 import { RA, editorState as S } from "../editor-state";
 import { h, field, group, hint, row, sel, tick, ticks } from "../dom";
+import { stockLimits } from "../gear-library";
+import { monsterStock } from "../monster-library";
 import { touch } from "../persistence";
 
 const hasDual = (e: any): boolean =>
@@ -39,6 +41,25 @@ function allowed(e: any, list: keyof GearLimits, types: any[], also: GearLimits 
 
 export function gearEditor(e: any, who: "actor" | "class") {
   const p = h("div");
+  const draw = () => p.replaceChildren(...gearSections(e, who, draw));
+  draw();
+  return p;
+}
+/** Set the ticks the way one of the ready-made classes has them. */
+function likeReadyMade(e: any, redraw: () => void) {
+  const stock = monsterStock(), box = h("select", { "aria-label": "Same as a ready-made class",
+    onchange() {
+      const theirs = stock.classes.find((c: any) => c.id === Number(box.value));
+      if (!theirs) return;
+      const { slots } = e.cannotWear || {}, limits: GearLimits = { ...stockLimits(S.proj, stock, theirs), ...(slots ? { slots } : {}) };
+      if (Object.keys(limits).length) e.cannotWear = limits; else delete e.cannotWear;
+      touch();
+      redraw();
+    } },
+    h("option", { value: "" }, "Choose a class…"), ...stock.classes.map((c: any) => h("option", { value: c.id }, c.name)));
+  return row(field("Tick what a ready-made class can use", box));
+}
+function gearSections(e: any, who: "actor" | "class", redraw: () => void): any[] {
   const cls: any = who === "actor" ? RA.byId(S.proj.classes, e.classId) : null;
   const start = h("div");
 
@@ -66,14 +87,14 @@ export function gearEditor(e: any, who: "actor" | "class") {
   // Games made before 2.11 kept a shield in the one armor slot.
   if (who === "actor") tidyGear(S.proj, e, slotDefs(S.proj, true), () => true);
   drawStart();
-  p.appendChild(start);
   const types = (kind: string) => RA.typeList(S.proj, kind);
   const also = cls && cls.cannotWear;
-  p.append(
+  return [
+    start,
+    ...(who === "class" ? [likeReadyMade(e, redraw)] : []),
     group(who === "actor" ? "Slots this hero has" : "Slots this class has", allowed(e, "slots", types("equipTypes"), also, drawStart)),
     group("Weapons they can use", allowed(e, "weaponTypes", types("weaponTypes"), also, drawStart)),
     group("Armor they can wear", allowed(e, "armorTypes", types("armorTypes"), also, drawStart)),
     hint(who === "actor" ? "A hero can use what both they and their class allow." : "Anything you add on the Types tab later is allowed until you untick it here."),
-  );
-  return p;
+  ];
 }

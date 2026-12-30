@@ -10,9 +10,9 @@
    GPL-3.0-or-later (see LICENSE). */
 
 export function chapterTwo(kit) {
-  const { MapMaker, project, T, S, V, Q, M, ITEM, TROOP, DOWN, LEFT, RIGHT, UP, DOOR, room, innCounter,
+  const { lever, barrier, MapMaker, project, T, S, V, Q, M, ITEM, TROOP, DOWN, LEFT, RIGHT, UP, DOOR, room, innCounter,
     page, gone, step, say, tell, se, wait, sw, self, go, give, gold, ask, iff, on, flash, shake, balloon, fight, savePoint, chest, sign, creature,
-    put, stats, troop, blankQuest, goal } = kit;
+    put, stats, troop, blankQuest, goal, icon, BOSS, LAST_BOSS } = kit;
 
   // Where the boat ties up on the big sea map: [boat x, y], [on foot x, y].
   const HARBOUR = { boat: [16, 15], foot: [15, 15] };
@@ -53,7 +53,7 @@ export function chapterTwo(kit) {
   function sea() {
     const W = 56, H = 40;
     const m = new MapMaker(M.sea, "The Lantern Sea", W, H, "water", {
-      music: "sea", ambience: [{ key: "builtin:ocean", vol: 0.5 }], battleback: { back1: "atlas:scene/ocean" },
+      music: "ost:above-the-weather", ambience: [{ key: "builtin:ocean", vol: 0.5 }], battleback: { back1: "atlas:scene/ocean" },
     }).look("morning", { tilt: 54 });
     const paint = m.map.layers.ground, at = (x, y) => m.at(x, y);
     // Out past the edges the water is too deep for a little boat.
@@ -106,12 +106,12 @@ export function chapterTwo(kit) {
     m.props("rock_dark", [21, 6], [25, 6]).prop("driftwood", 24, 8);
     m.event("Gull", 24, 6, page("bird", [se("chirp"), tell("The gull looks at you.", "It looks at your lunch.")], { move: "random", stay: 1 }));
     m.event("Sea Silk", 22, 7, ...silk("It is caught on the rocks, shining like a coin."));
-    chest(m, 23, 6, "3 Hi-Potions", give(ITEM.hiPotion, 3));
+    chest(m, 23, 6, give(ITEM.hiPotion, 3));
     // The wreck.
     isle(18, 33, 3.6, 2.4, null); m.ground("beach", 16, 33, 5, 1);
     m.prop("shipwreck", 18, 32).prop("anchor", 16, 32).prop("barrel_broken", 20, 32);
     creature(m, "Drowned Sailors", "zombie", 18, 33, TROOP.sailors, 0);
-    chest(m, 17, 32, "a Coral Dagger and 150 gold", give(11, 1, "weapon"), gold(150));
+    chest(m, 17, 32, give(11, 1, "weapon"), gold(150));
     // Echo Grotto.
     isle(29, 32, 4.2, 3.4, null); m.ground("beach", 26, 33, 6, 2);
     m.put("cave-entrance", 27, 30).keep(27, 33, 5, 2);
@@ -162,7 +162,7 @@ export function chapterTwo(kit) {
       tell("Something very large looks up at you", "with one very large eye."),
       ask(["Say hello", "Back away slowly"], [se("roar"), shake(5, 40), say("Slip", "I don't think it speaks boat!"),
         fight(TROOP.inky, [self(), tell("Old Inky gives you a long look,", "blows one bubble, and sinks out of sight.")])], [])], SOLID), gone({ selfSw: "A" }));
-    chest(m, 47, 22, "the Stormcaller, a Captain's Coat", give(12, 1, "weapon"), give(11, 1, "armor"), give(ITEM.life, 2));
+    chest(m, 47, 22, give(12, 1, "weapon"), give(11, 1, "armor"), give(ITEM.life, 2));
     // Two islands for other days.
     isle(48, 4, 3.6, 2, "snow_deep", "snow"); m.block("snow", "wall_ice", 47, 3, 3, 1, 1.5, { name: "Ice Hill", paint: { "s:1,0": T("door_blue") } }).props("tree_snowy", [45, 4]).prop("ice_spikes", 50, 4);
     m.event("Door of Ice", 48, 3, page("", [tell("A door of blue ice, with no handle.", "Behind it, something enormous is snoring."), say("Mira", "Let's not. Not today, anyway.")], DOOR));
@@ -180,7 +180,7 @@ export function chapterTwo(kit) {
     return [
       page("sparkle", [tell("Long golden threads, softer than hair.", where), say("Mira", "Pretty! I wonder what it's for?")]),
       page("sparkle", [tell("Long golden threads, softer than hair.", where), se("coin"), give(ITEM.silk), { t: "var", id: V.silk, op: "add", val: 1 }, { t: "questAdvanceObj", questId: Q.bell, objIndex: 1, amount: 1 }, self(),
-        tell("Found \\c[2]Sea Silk\\c[0]! (\\v[4] of 3)")], { cond: { switchId: S.marnie } }),
+        tell("Found \\c[2]\\item[10]\\c[0]! (\\v[4] of 3)")], { cond: { switchId: S.marnie } }),
       gone({ selfSw: "A" }),
     ];
   }
@@ -188,7 +188,7 @@ export function chapterTwo(kit) {
   // ============================== Bellhaven ==============================
   function bellhaven() {
     const m = new MapMaker(M.bell, "Bellhaven", 44, 32, "water", {
-      music: "ost:morning-at-millbrook", ambience: [{ key: "builtin:ocean", vol: 0.45 }], battleback: { back1: "atlas:scene/beach" },
+      music: "ost:lanterns-on-market-street", ambience: [{ key: "builtin:ocean", vol: 0.45 }], battleback: { back1: "atlas:scene/beach" },
     }).look("morning", { tilt: 48 });
     m.ground("deepwater", 0, 0, 44, 1).ground("deepwater", 0, 31, 44, 1);
     m.blob("shallows", 23, 16, 19, 14.4, "", 0.06).blob("beach", 23, 16, 17.4, 12.8, "", 0.06).blob("grass", 23, 14.5, 15, 10, "", 0.12);
@@ -278,7 +278,7 @@ export function chapterTwo(kit) {
     m.event("Sea Silk", 36, 13, ...silk("The wind has blown it all the way up here."));
     m.event("Sea Silk", 22, 27, ...silk("The last tide left it on the sand."));
     for (const [x, y] of [[10, 25], [13, 27], [15, 25]]) creature(m, "Jellyfish", "mon_jellyfish", x, y, TROOP.jelly, 1);
-    chest(m, 36, 21, "a Mega Ether", give(ITEM.megaEther));
+    chest(m, 36, 21, give(ITEM.megaEther));
     savePoint(m, 25, 11);
     sign(m, 9, 15, "Welcome to BELLHAVEN", "Population: 14, and a turtle");
 
@@ -287,6 +287,7 @@ export function chapterTwo(kit) {
     m.scatter(["starfish", "conch", "rock_sand", "seaweed", "driftwood"], 5, 3, 36, 27, 0.07, ["beach"]);
     return m.map;
   }
+  const gearNamed = (list, name) => project[list].find((x) => x.name === name).id;
   const goods = (items, weapons, armors) => [...items.map((id) => ({ kind: "item", id })), ...weapons.map((id) => ({ kind: "weapon", id })), ...armors.map((id) => ({ kind: "armor", id }))];
   function mend() {
     const B = "Marnie", take = (id, val) => ({ t: "item", kind: "item", id, op: "sub", val });
@@ -311,13 +312,13 @@ export function chapterTwo(kit) {
         "Old Barnacle came to listen.", "He stayed until the last note.", "", "", "Made with RPGAtlas,", "using only art, music and 3D pieces", "that come with it.", "",
         "Open this game in the editor", "to see how every part works.", "Then make your own.", "", "", "END OF CHAPTER TWO", "", "The sea is open now.", "Go and see what's out there!"].join("\n") },
       tell("The whirlpools in the reef are gone.", "You can sail the whole \\c[2]Lantern Sea\\c[0]!"),
-      { t: "access", kind: "menu", enabled: true }, { t: "music", theme: "ost:morning-at-millbrook" }, { t: "save" },
+      { t: "access", kind: "menu", enabled: true }, { t: "music", theme: "ost:lanterns-on-market-street" }, { t: "save" },
     ];
   }
 
   // ============================== The Drowsy Gull ==============================
   function gull() {
-    const m = room(M.gull, "The Drowsy Gull", 19, 15, "wood_grey", "wall_boards_blue", { 2: "window_round", 4: "wall_shield", 6: "window_round", 9: "wall_shelf", 12: "window_round", 14: "painting", 16: "window_round" }, { music: "tavern" });
+    const m = room(M.gull, "The Drowsy Gull", 19, 15, "wood_grey", "wall_boards_blue", { 2: "window_round", 4: "wall_shield", 6: "window_round", 9: "wall_shelf", 12: "window_round", 14: "painting", 16: "window_round" }, { music: "ost:lanterns-on-market-street" });
     m.block("wood_grey", "wall_boards_blue", 1, 14, 8, 1, 1).block("wood_grey", "wall_boards_blue", 10, 14, 8, 1, 1).ground("carpet_teal", 9, 5, 1, 10).ground("tiles_kitchen", 12, 2, 6, 4);
     for (const x of [6, 7, 8, 9]) m.prop("counter", x, 3);
     m.prop("keg_tap", 7, 1).prop("barrel_stack", 6, 1).prop("bookcase_tall", 9, 1).prop("cauldron", 14, 2, { light: { color: "#ff9a4a", radius: 240 }, glow: true }).prop("stove", 12, 1).prop("kitchen_sink", 13, 1).prop("cupboard", 16, 1).prop("fish_rack", 17, 3).prop("crate_fish", 17, 5).prop("barrel_fish", 12, 5);
@@ -343,7 +344,7 @@ export function chapterTwo(kit) {
   function grotto() {
     const W = 36, H = 30;
     const m = new MapMaker(M.grotto, "Echo Grotto", W, H, "crystal_sand", {
-      music: "cave", ambience: [{ key: "builtin:cave", vol: 0.4 }, { key: "builtin:river", vol: 0.3 }], battleback: { back1: "atlas:scene/cave" },
+      music: "ost:torches-down", ambience: [{ key: "builtin:cave", vol: 0.4 }, { key: "builtin:river", vol: 0.3 }], battleback: { back1: "atlas:scene/cave" },
     }).look("cave", { tilt: 52, ambient: 0.52 });
     const open = new Set();
     const carve = (x, y, w, d) => { for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) open.add(i + "," + j); };
@@ -381,17 +382,17 @@ export function chapterTwo(kit) {
     sign(m, 15, 22, "Scratched into the rock:", "\"EAST tide opens the gate.\"", "\"WEST tide feeds the cook.\"");
 
     // East: the lever that lifts the gate.
-    m.event("Lever", 32, 16, page("lever", [se("lever"), wait(20), shake(4, 40), se("rumble"), sw(S.grotto), tell("Behind you, something heavy grinds open.", "The way north is clear!")]), page("lever", [tell("It won't move again. It doesn't need to.")], { cond: { switchId: S.grotto }, dir: LEFT }));
-    for (const x of [17, 18]) m.event("Gate of Water", x, 15, page("portal", [tell("A gate of spinning water. You can see yourself in it,", "looking puzzled.")], SOLID), gone({ switchId: S.grotto }));
+    lever(m, 32, 16, [self(), wait(24), shake(4, 40), se("rumble"), sw(S.grotto), tell("Behind you, something heavy grinds open.", "The way north is clear!")], { selfSw: "A" }, "It won't move again. It doesn't need to.");
+    barrier(m, "Gate of Water", "portal", [[17, 15], [18, 15]], S.grotto, ["A gate of spinning water. You can see yourself in it,", "looking puzzled."], { play: "fade" });
     creature(m, "Drowned Sailors", "zombie", 30, 22, TROOP.sailors, 2); creature(m, "Tide Spirit", "mon_elemental", 28, 17, TROOP.spirits, 1);
-    chest(m, 31, 25, "a Shell Mail", give(9, 1, "armor"));
+    chest(m, 31, 25, give(9, 1, "armor"));
     // West: moon clams.
-    m.event("Moon Clam", 5, 14, page("orb", [tell("A clam the size of a hat, glowing softly blue."), se("coin"), give(ITEM.clam), tell("Found a \\c[2]Moon Clam\\c[0]!"), self()], {}), gone({ selfSw: "A" }));
+    m.event("Moon Clam", 5, 14, page("orb", [tell("A clam the size of a hat, glowing softly blue."), se("coin"), give(ITEM.clam), tell("Found a \\c[2]\\item[12]\\c[0]!"), self()], {}), gone({ selfSw: "A" }));
     creature(m, "Reef Serpent", "mon_serpent", 4, 22, TROOP.serpent, 2);
-    chest(m, 2, 17, "a Pearl Staff", give(10, 1, "weapon")); chest(m, 6, 24, "2 Mega Ethers", give(ITEM.megaEther, 2));
+    chest(m, 2, 17, give(10, 1, "weapon")); chest(m, 6, 24, give(ITEM.megaEther, 2));
     // Hall.
     creature(m, "Snapfish", "mon_piranha", 15, 18, TROOP.snappers, 2); creature(m, "Tide Spirits", "mon_elemental", 21, 21, TROOP.spirits, 2);
-    savePoint(m, 20, 11); chest(m, 13, 12, "3 Hi-Potions", give(ITEM.hiPotion, 3));
+    savePoint(m, 20, 11); chest(m, 13, 12, give(ITEM.hiPotion, 3));
 
     const O = "Old Barnacle";
     m.event(O, 18, 4,
@@ -403,7 +404,7 @@ export function chapterTwo(kit) {
           se("holy"), flash("#ffffff", 50), tell("The scrap of shadow peels away, hisses,", "and pops like a bubble."),
           say(O, "...Oh. Oh dear. What have I been doing?"), say(O, "I liked that bell. I have listened to it", "for four hundred years."),
           say(O, "Here, little lights. Take its tongue home.", "And tell Marnie an old fool is sorry."), se("coin"), give(ITEM.tongue), sw(S.tongue), { t: "questSetObj", questId: Q.bell, objIndex: 2, value: 1 },
-          tell("You have the \\c[2]Bell's Tongue\\c[0]!"), { t: "music", theme: "cave" },
+          tell("You have the \\c[2]\\item[11]\\c[0]!"), { t: "music", theme: "ost:torches-down" },
         ], { escape: false }),
       ], { trigger: "touch" }),
       page("mon_turtle", [say(O, "So peaceful in here now.", "I shall listen for the bell.")], { cond: { switchId: S.tongue } }),
@@ -425,10 +426,10 @@ export function chapterTwo(kit) {
     m.put("cottage-beach", 13, 5).event("Hut door", 14, 7, page("", [tell("A sign: \"GONE SWIMMING. COCONUTS ON SHELF.\""), { t: "heal", full: true }, tell("You help yourself to one.", "HP and MP are full again!")], DOOR));
     m.road("sand", [[14, 8], [14, 9]], 1);
     m.put("scene-beach", 20, 15).put("campfire", 17, 15).prop("hammock", 10, 9).prop("surfboard", 11, 15).prop("market_stall", 18, 9).prop("crate_bottles", 20, 10).prop("beach_towel", 13, 16).prop("sandcastle", 9, 16).prop("tree_hollow", 23, 7);
-    m.event("Merchant", 18, 10, page("merchant", [say("Poppy", "Before you ask: I have a cousin with a boat."), say("Poppy", "Best goods for the best sailors!"), { t: "shop", goods: goods([2, 7, 6, 8], [9, 10, 8, 11], [9, 10, 7, 8]) }]));
+    m.event("Merchant", 18, 10, page("merchant", [say("Poppy", "Before you ask: I have a cousin with a boat."), say("Poppy", "Best goods for the best sailors!"), { t: "shop", goods: goods([2, 7, 6, 8], [9, 10, 8, 11, gearNamed("weapons", "Firestarter Wand")], [9, 10, 7, 8, gearNamed("armors", "Flamebath Robe")]) }]));
     m.event("Castaway", 11, 11, page("adventurer", [say("Barnaby", "Don't rescue me! I've only just got comfortable."), say("Barnaby", "North of here it snows. South of here it smokes.", "Those are stories for another day."), say("Barnaby", "But the reef ring to the south-east? \\c[2]Old Inky\\c[0]", "sits on a treasure there. Be strong, bring potions,", "and bring somebody who likes thunder.")]));
     m.event("Diver", 21, 14, page("dancer", [say("Lani", "The reef serpents used to be shy.", "Go round them if you can!")]));
-    chest(m, 25, 9, "an Elixir", give(4)); chest(m, 24, 16, "300 gold", gold(300));
+    chest(m, 25, 9, give(4)); chest(m, 24, 16, gold(300));
     savePoint(m, 9, 10);
     m.scatter(["coconut_palm", "palm", "monstera", "fern", "giant_flower", "bush_berry"], 7, 3, 21, 16, 0.2, ["jungle_floor"]);
     m.scatter(["starfish", "conch", "rock_sand", "driftwood"], 5, 2, 24, 20, 0.08, ["sand_white"]);
@@ -438,16 +439,17 @@ export function chapterTwo(kit) {
   // ============================== Database ==============================
   function database() {
     const key = (id, name, icon, desc) => put(project.items, { id, name, icon, price: 0, hp: 0, mp: 0, keyItem: true, desc });
-    key(ITEM.silk, "Sea Silk", 103, "Golden threads from the sea. Strong enough to hang a bell on.");
-    key(ITEM.tongue, "Bell's Tongue", 87, "The heavy part that makes a bell go BONG.");
-    key(ITEM.clam, "Moon Clam", 116, "It glows. Olly would cry with joy.");
+    key(ITEM.silk, "Sea Silk", icon("Golden Thread"), "Golden threads from the sea. Strong enough to hang a bell on.");
+    key(ITEM.tongue, "Bell's Tongue", icon("Golden Bell"), "The heavy part that makes a bell go BONG.");
+    key(ITEM.clam, "Moon Clam", icon("Scallop Shell"), "It glows. Olly would cry with joy.");
+    const unleash = (skill, chance, more) => [{ skillId: project.skills.find((s) => s.name === skill).id, chance, ...more }];
     const gear = (list, id, name, icon, price, more) => put(list, { id, name, icon, price, ...more });
-    gear(project.weapons, 9, "Tideblade", 82, 950, { wtypeId: 2, params: { atk: 18, agi: 2 } });
-    gear(project.weapons, 10, "Pearl Staff", 78, 900, { wtypeId: 6, params: { atk: 6, mat: 15, mdf: 3 } });
-    gear(project.weapons, 11, "Coral Dagger", 75, 780, { wtypeId: 1, params: { atk: 15, agi: 5 } });
-    gear(project.weapons, 12, "Stormcaller", 77, 2400, { wtypeId: 6, params: { atk: 8, mat: 22, agi: 3 } });
-    gear(project.armors, 9, "Shell Mail", 89, 850, { atypeId: 4, etypeId: 4, params: { def: 12, mdf: 4 } });
-    gear(project.armors, 10, "Seasilk Robe", 91, 800, { atypeId: 2, etypeId: 4, params: { def: 7, mdf: 13 } });
+    gear(project.weapons, 9, "Tideblade", 82, 950, { wtypeId: 2, params: { atk: 18, agi: 2 }, unleash: unleash("Tidal Wave", 18) });
+    gear(project.weapons, 10, "Pearl Staff", 78, 900, { wtypeId: 6, params: { atk: 6, mat: 15, mdf: 3 }, unleash: unleash("Heal", 25, { when: "after" }) });
+    gear(project.weapons, 11, "Coral Dagger", 75, 780, { wtypeId: 1, params: { atk: 15, agi: 5 }, unleash: unleash("Quick Stab", 25, { when: "after" }) });
+    gear(project.weapons, 12, "Stormcaller", 77, 2400, { wtypeId: 6, params: { atk: 8, mat: 22, agi: 3 }, unleash: unleash("Thunder", 25) });
+    gear(project.armors, 9, "Shell Mail", 89, 850, { atypeId: 4, etypeId: 4, params: { def: 12, mdf: 4 }, unleash: unleash("Protect", 20, { aim: "self" }) });
+    gear(project.armors, 10, "Seasilk Robe", 91, 800, { atypeId: 2, etypeId: 4, params: { def: 7, mdf: 13 }, unleash: unleash("Regrowth", 30, { when: "magic" }) });
     gear(project.armors, 11, "Captain's Coat", 90, 2200, { atypeId: 3, etypeId: 4, params: { def: 16, mdf: 10, agi: 2 } });
     Object.assign(project.actors.find((a) => a.id === 4), { charset: "thief", level: 6, weaponId: 5, armorId: 1 });
 
@@ -466,8 +468,8 @@ export function chapterTwo(kit) {
     troop(TROOP.wisp, "Lost Light", [16]); troop(TROOP.wisps, "Lost Lights", [16, 16]); troop(TROOP.shade, "Shade", [17, 16]);
     troop(TROOP.jelly, "Jellyfish", [18]); troop(TROOP.jellies, "Jellyfish x2", [18, 18]); troop(TROOP.snappers, "Snapfish", [19, 19]);
     troop(TROOP.sailors, "Drowned Sailors", [20, 20]); troop(TROOP.serpent, "Reef Serpent", [22]); troop(TROOP.spirits, "Tide Spirits", [21, 18]);
-    troop(TROOP.barnacle, "Old Barnacle", [23], [{ cond: { enemyHpBelow: { index: 0, pct: 50 } }, span: "battle", commands: [say("Old Barnacle", "The bell... I remember... the bell..."), say("Mira", "It's working! The shadow is coming loose!")] }]);
-    troop(TROOP.inky, "Old Inky", [24], [{ cond: { enemyHpBelow: { index: 0, pct: 50 } }, span: "battle", commands: [tell("Old Inky turns a very cross shade of purple.")] }]);
+    troop(TROOP.barnacle, "Old Barnacle", [23], [{ cond: { enemyHpBelow: { index: 0, pct: 50 } }, span: "battle", commands: [say("Old Barnacle", "The bell... I remember... the bell..."), say("Mira", "It's working! The shadow is coming loose!")] }], LAST_BOSS);
+    troop(TROOP.inky, "Old Inky", [24], [{ cond: { enemyHpBelow: { index: 0, pct: 50 } }, span: "battle", commands: [tell("Old Inky turns a very cross shade of purple.")] }], BOSS);
   }
 
   const quests = [

@@ -62,34 +62,30 @@ import {
   learnedSkills,
   skillBlocked,
   skillMpCost,
-  skillPowerRate,
   actorIncomingRate,
-  skillElement,
-  stateTraitRows,
   actorEffCarrier,
   actorFormulaFacade,
   onEnemyKilled,
   noteBattleFailure,
   currencyRewardTotals,
 } from "../state/game-state.js";
-import { getFormula, mzDamageValue, mzHitRoll, mzApplyVariance } from "../../shared/formula.js";
+import { getFormula, mzApplyVariance } from "../../shared/formula.js";
 import { stateLine, takesStates, wildTarget } from "../../shared/state-rules.js";
 import { useItemStates, type ItemStates } from "../state/item-states.js";
+import { createFighterMath } from "../scenes/fighter-math.js";
+import { createHeroTurns } from "../scenes/hero-turn.js";
+import { createSkillExtras } from "../scenes/skill-extras.js";
 import { createBattleStates } from "../scenes/battle-states.js";
 import { createEnemyTurns } from "../scenes/enemy-turn.js";
+import { createUnleashes } from "../scenes/unleash.js";
 import { ServerInterp } from "./server-interp.js";
 import {
-  rowOf,
-  rowDealtScale,
-  applyRowScale,
   scaleDamage,
   makeTroopPageRTs,
   troopPageShouldFire,
-  buffRate,
   applyBuffOp,
   MAX_TP,
   tpDamageCharge,
-  lukEffectRate,
   extraActionRolls,
   mzEscapeChance,
   rollDrops,
@@ -315,37 +311,30 @@ export function createHeadlessBattle(
 
     const livingE = () => enemies.filter(foeStanding);
     const livingP = () => party.filter((a: any) => a.hp > 0 && !a.coopGone);
-    function variance(v: any): number {
-      return Math.max(1, Math.floor(v * (0.85 + rndf() * 0.3)));
-    }
-    function enemyMp(en: any): number {
-      if (en.mp == null) en.mp = Number(en.d.stats.mmp) || 0;
-      return en.mp;
-    }
 
-    /* ── effective traits / buffs / TP (scenes/battle.ts M3·B, verbatim) ─── */
-    function effCarrier(b: any): any {
-      if (!b || !b.d) return actorEffCarrier(b);
-      const extra = stateTraitRows(b.states);
-      const own = b.d.traits || [];
-      return extra.length ? { traits: [...own, ...extra] } : { traits: own };
-    }
-    const effRate = (b: any, type: string, key: any, fb: number) =>
-      RA.traitRate(effCarrier(b), type, key, fb);
-    const effSum = (b: any, type: string, key: any) => RA.traitSum(effCarrier(b), type, key, 0);
-    const effHas = (b: any, type: string, key: any) => RA.traitsOf(effCarrier(b), type, key).length > 0;
-    const buffsOf = (b: any) => b.buffs || (b.buffs = {});
-    /** An enemy's own stat, under the stat traits of its entry and its states. */
-    function enemyStat(en: any, stat: string): number {
-      const base = Number(en.d.stats[stat]) || 0, r = effRate(en, "param", stat, 1);
-      return r === 1 ? base : Math.max(0, Math.floor(base * r));
-    }
-    function bStat(b: any, stat: string): number {
-      const base = b && b.d ? enemyStat(b, stat) : param(b, stat);
-      const buff = b && b.buffs && b.buffs[stat];
-      return buff ? Math.max(0, Math.floor(base * buffRate(buff.level))) : base;
-    }
-    const lukOf = (b: any) => (b ? bStat(b, "luk") : 0);
+    /* ── the arithmetic of a fight (scenes/fighter-math.ts) ───────────────── */
+    const math = createFighterMath({
+      rnd, rndf,
+      guards: () => guards,
+      hitPct: (b) => states.hitPct(b),
+      bonus: (b, stat) => unleashes.bonus(b, stat),
+      power: (b) => unleashes.power(b),
+    });
+    const {
+      variance, enemyMp, effCarrier, effRate, effSum, effHas, bStat, formulaBase, formulaCrit, physToHit, magicEvaded,
+      elementRateVs, dmgRateVs, guardFactorE, hitElements,
+    } = math;
+    // Gear that uses a skill by itself (scenes/unleash.ts). Made before the stats, which ask it.
+    const unleashes = createUnleashes({
+      proj, rndf, enemies,
+      get states() { return states; },
+      heroes: () => livingP(),
+      fallen: () => party.filter((m: any) => m.hp <= 0 && !m.coopGone),
+      carrier: effCarrier,
+      stat: bStat,
+      obey: (order) => obey(order),
+      say: async (text) => log(text),
+    });
     function clampVitalsB(b: any): void {
       b.hp = Math.min(b.hp, bStat(b, "mhp"));
       if (isEnemy(b)) {
@@ -363,134 +352,12 @@ export function createHeadlessBattle(
       if (!tpActive || !amount) return;
       b.tp = clamp(tpOf(b) + Math.round(amount), 0, MAX_TP);
     }
-    function isGuardingB(b: any): boolean {
-      return guards.has(b) || effHas(b, "special", "guardFlag");
-    }
-    function battlerFacade(b: any): any {
-      let f: any;
-      if (!b || !b.d) f = actorFormulaFacade(b);
-      else {
-        const s = (stat: string) => enemyStat(b, stat);
-        f = {
-          atk: s("atk"), def: s("def"), mat: s("mat"), mdf: s("mdf"),
-          agi: s("agi"), mhp: s("mhp"), mmp: s("mmp"),
-          hp: b.hp, mp: enemyMp(b), level: 0, luk: s("luk"),
-        };
-      }
-      if (b && b.buffs) {
-        for (const k of ["atk", "def", "mat", "mdf", "agi", "mhp", "mmp", "luk"]) {
-          const buff = b.buffs[k];
-          if (buff) f[k] = Math.max(0, Math.floor(f[k] * buffRate(buff.level)));
-        }
-      }
-      return f;
-    }
-    function formulaBase(skill: any, attacker: any, target: any): number | null {
-      const f = skill && skill.formula ? getFormula(skill.formula) : null;
-      if (!f) return null;
-      return f.eval({
-        a: battlerFacade(attacker),
-        b: battlerFacade(target),
-        v: (n: any) => Number(G.vars[n]) || 0,
-        randomInt: rnd,
-      });
-    }
-    function formulaCrit(skill: any, attacker: any, target?: any): boolean {
-      if (!skill || !skill.critical) return false;
-      if (attacker && attacker.d && !effHas(attacker, "special", "critChance")) return false;
-      const cev = target ? effSum(target, "special", "critEvade") : 0;
-      return rnd(100) < effSum(attacker, "special", "critChance") * (1 - cev / 100);
-    }
-    function physToHit(attacker: any, target: any): "hit" | "miss" | "evade" {
-      return mzHitRoll({
-        hitPct: states.hitPct(attacker),
-        evadePct: effSum(target, "special", "evadeChance"),
-        rndf,
-      });
-    }
-    function magicEvaded(target: any): boolean {
-      const pct = effSum(target, "special", "magicEvade");
-      return pct > 0 && rndf() < pct / 100;
-    }
-    function attackElementKeys(b: any): string[] {
-      const rows: any[] = RA.traitsOf(effCarrier(b), "element", null);
-      return rows
-        .filter((t: any) => String(t.key).startsWith("attack:"))
-        .map((t: any) => String(t.key).slice(7));
-    }
-    function elementRateVs(attacker: any, target: any, skill: any): number {
-      if (skill && !skill.attackElement)
-        return effRate(target, "element", skillElement(skill), 1);
-      const keys = attackElementKeys(attacker);
-      if (!keys.length) return 1;
-      let best = -Infinity;
-      for (const k of keys) best = Math.max(best, effRate(target, "element", k, 1));
-      return best;
-    }
-    function dmgRateVs(target: any, skill: any): number {
-      const phys = !skill || skill.type === "phys";
-      return effRate(target, "special", phys ? "physDamage" : "magicDamage", 1) * effRate(target, "special", "damageTaken", 1);
-    }
-    function guardFactorE(t: any): number {
-      if (!isGuardingB(t)) return 1;
-      return 1 / (2 * Math.max(0.01, effRate(t, "special", "guardEffect", 1)));
-    }
-    /** What a blow is made of: the skill's element, or those of the weapon arm. */
-    function hitElements(attacker: any, skill: any): string[] {
-      if (skill && !skill.attackElement) return [skillElement(skill)];
-      const keys = attackElementKeys(attacker);
-      return keys.length ? keys : ["physical"];
-    }
     async function afterHpDamage(b: any, dmg: number, elements: string[] = []): Promise<void> {
       if (dmg > 0 && tpActive && aliveB(b))
         gainTpTo(b, tpDamageCharge(dmg, bStat(b, "mhp"), effRate(b, "special", "tpCharge", 1)));
       await states.afterHit(b, dmg, elements);
       if (isEnemy(b)) await foeTurns.afterHurt(b, dmg);
     }
-    async function applySkillExtras(eff: any, target: any, user?: any): Promise<void> {
-      if (!eff || !aliveB(target)) return;
-      for (const be of eff.buffs || []) {
-        if (be.op === "debuff") {
-          const hasRate = effHas(target, "param", "debuff:" + be.stat);
-          const dr = hasRate ? effRate(target, "param", "debuff:" + be.stat, 1) : 1;
-          const lr = user ? lukEffectRate(lukOf(user), lukOf(target)) : 1;
-          if ((hasRate || lr !== 1) && rndf() >= dr * lr) {
-            log(nameOfB(target) + " shrugs off the " + be.stat.toUpperCase() + " drop!");
-            continue;
-          }
-        }
-        const outcome = applyBuffOp(buffsOf(target), be.stat, be.op, Number(be.turns) || 1);
-        if (!outcome) continue;
-        clampVitalsB(target);
-        log(
-          nameOfB(target) +
-            (outcome === "buff"
-              ? "'s " + be.stat.toUpperCase() + " rises!"
-              : outcome === "debuff"
-                ? "'s " + be.stat.toUpperCase() + " falls!"
-                : "'s " + be.stat.toUpperCase() + " returns to normal."),
-        );
-      }
-      if (!isEnemy(target)) {
-        for (const g of eff.grow || []) {
-          const plus = target.paramPlus || (target.paramPlus = {});
-          plus[g.stat] = (plus[g.stat] || 0) + (Number(g.amount) || 0);
-          log(nameOfB(target) + "'s " + g.stat.toUpperCase() + " grew by " + g.amount + "!");
-        }
-        for (const id of eff.learn || []) {
-          const s = RA.byId(proj.skills, Number(id) || 0);
-          if (!s) continue;
-          const skills = target.skills || (target.skills = []);
-          const forgot = target.forgot;
-          if (forgot) { const fi = forgot.indexOf(s.id); if (fi >= 0) forgot.splice(fi, 1); }
-          if (!skills.includes(s.id) && !learnedSkills(target).some((k: any) => k.id === s.id))
-            skills.push(s.id);
-          log(nameOfB(target) + " learned " + s.name + "!");
-        }
-      }
-      if (eff.gainTp) gainTpTo(target, Number(eff.gainTp) || 0);
-    }
-
     /* ── states (scenes/battle-states.ts, the same rules as in single player) ─ */
     const isEnemy = (b: any) => !!b.d;
     const nameOfB = (b: any) => (isEnemy(b) ? foeName(b) : b.name);
@@ -515,7 +382,17 @@ export function createHeadlessBattle(
       },
       addTp: gainTpTo,
     });
-    const { stateDef, statesOf, cannotAct, addStateTo, removeStateFrom, applySkillState, applyAttackStates } = states;
+    const { stateDef, statesOf, cannotAct, addStateTo, removeStateFrom } = states;
+    const applySkillExtras = createSkillExtras({
+      proj, rndf, math, alive: aliveB, name: nameOfB, clampVitals: clampVitalsB, gainTp: gainTpTo, say: async (text) => log(text),
+    });
+    // What a hero's order does to one target (scenes/hero-turn.ts).
+    const heroTurns = createHeroTurns({
+      proj, rndf, math, states, tpActive, afterHpDamage,
+      hurtFoe: (en, dmg) => dealToEnemy(en, dmg),
+      skillExtras: applySkillExtras,
+      say: log,
+    });
     async function tickStates(): Promise<void> {
       await states.tickStates();
       await foeTurns.lastActs();
@@ -552,6 +429,7 @@ export function createHeadlessBattle(
     const foeTurns = createEnemyTurns({
       proj, rnd, rndf, enemies, tpActive, states, variance, formulaBase, formulaCrit, substitute: substituteFor, physToHit, magicEvaded,
       hitElements, afterHpDamage, heldOrder,
+      struck: unleashes.struck,
       foes: livingE,
       heroes: livingP,
       turn: () => turnNumber,
@@ -565,7 +443,7 @@ export function createHeadlessBattle(
       elementRate: elementRateVs,
       dmgRate: dmgRateVs,
       guardFactor: guardFactorE,
-      guarding: isGuardingB,
+      guarding: math.isGuarding,
       skillExtras: applySkillExtras,
       hurtHero: (t, dmg) => states.lose(t, dmg),
       hurtFoe: async (en, dmg) => dealToEnemy(en, dmg),
@@ -871,7 +749,7 @@ export function createHeadlessBattle(
         return;
       }
       const rate = elementRateVs(by, on, null) *
-        (isEnemy(on) ? dmgRateVs(on, null) * guardFactorE(on) : actorIncomingRate(on, "physical", isGuardingB(on), "phys"));
+        (isEnemy(on) ? dmgRateVs(on, null) * guardFactorE(on) : actorIncomingRate(on, "physical", math.isGuarding(on), "phys"));
       const dmg = scaleDamage(variance(bStat(by, "atk") * 2 - bStat(on, "def") * 1.2), rate);
       const took = isEnemy(on) ? dealToEnemy(on, dmg) : states.lose(on, dmg);
       log(nameOfB(by) + " attacks — " + takes(on, took));
@@ -906,17 +784,14 @@ export function createHeadlessBattle(
           return;
         }
         if (c.type === "skill" && c.skill && c.skill.escapeBattle) {
-          if (!c.forced) {
-            const cost = skillMpCost(a, c.skill);
-            const tcost = tpActive ? Number(c.skill.tpCost) || 0 : 0;
-            if (a.mp < cost || tpOf(a) < tcost) return;
-            a.mp -= cost;
-            if (tcost) a.tp = tpOf(a) - tcost;
-          }
+          if (!c.forced && !heroTurns.pay(a, c.skill)) return;
           log(a.name + " uses " + c.skill.name + "!");
           escapePending = true;
           return;
         }
+        if (c.type === "attack" && !c.plain) // the weapon may have other ideas
+          return unleashes.attack(a, c.target, () => obey({ ...c, plain: true }));
+        const standing = () => a.hp > 0 || !!c.unleashed;
         if (
           c.type === "attack" ||
           (c.type === "skill" && c.skill.scope === "enemy") ||
@@ -924,20 +799,8 @@ export function createHeadlessBattle(
         ) {
           let skill = c.type === "skill" ? c.skill : null;
           if (skill) {
-            if (!c.forced) {
-              const cost = skillMpCost(a, skill);
-              const tcost = tpActive ? Number(skill.tpCost) || 0 : 0;
-              if (a.mp < cost || tpOf(a) < tcost) return;
-              a.mp -= cost;
-              if (tcost) a.tp = tpOf(a) - tcost;
-            }
-          } else {
-            const rows: any[] = RA.traitsOf(effCarrier(a), "special", "attackSkill");
-            if (rows.length) {
-              const s = RA.byId(proj.skills, Number(rows[rows.length - 1].value) || 0);
-              if (s && s.type !== "heal" && !ownSide(s)) skill = s;
-            }
-          }
+            if (!c.forced && !heroTurns.pay(a, skill)) return;
+          } else skill = heroTurns.attackSkill(a);
           const everyone = !!skill && skill.scope === "enemies";
           const foe = foeToHit(enemies, c.target);
           if (!everyone && foe && c.target && foe !== c.target)
@@ -947,137 +810,15 @@ export function createHeadlessBattle(
           if (c.type === "attack")
             hits += Math.max(0, Math.floor(effSum(a, "special", "attackTimes") / 100));
           for (let t of targets) {
-            if (a.hp <= 0) break; // a counterattack or thorns got them
+            if (!standing()) break; // a counterattack or thorns got them
             const sub = substituteFor(t, livingE());
             if (sub) {
               log(foeName(sub) + " covers " + foeName(t) + "!");
               t = sub;
             }
-            if (!skill || skill.type === "phys") {
-              const cnt = effSum(t, "special", "counterAttack");
-              if (cnt > 0 && rndf() < cnt / 100) {
-                log(foeName(t) + " counters " + a.name + "'s attack!");
-                let cdmg = variance(bStat(t, "atk") * 2 - bStat(a, "def") * 1.2);
-                cdmg = scaleDamage(cdmg, actorIncomingRate(a, "physical", isGuardingB(a), "phys"));
-                cdmg = states.lose(a, cdmg);
-                log(takes(a, cdmg));
-                await afterHpDamage(a, cdmg, hitElements(t, null));
-                if (a.hp <= 0) log(a.name + " falls!");
-                continue;
-              }
-            } else if (skill.type !== "heal") {
-              const mrf = effSum(t, "special", "magicReflect");
-              if (mrf > 0 && rndf() < mrf / 100) {
-                log(foeName(t) + " reflects " + skill.name + "!");
-                const rBase = formulaBase(skill, a, a);
-                const rdmg =
-                  rBase != null
-                    ? mzDamageValue({
-                        base: rBase,
-                        elementRate: 1,
-                        critical: false,
-                        variance: Number(skill.variance) || 0,
-                        guarding: isGuardingB(a),
-                        grd: effRate(a, "special", "guardEffect", 1),
-                        randomInt: rnd,
-                      })
-                    : variance(
-                        (Number(skill.power) || 0) + bStat(a, "mat") * 2 - bStat(a, "mdf") * 1.5,
-                      );
-                const took = states.lose(a, rdmg);
-                log(takes(a, took));
-                await afterHpDamage(a, took, hitElements(a, skill));
-                if (a.hp <= 0) log(a.name + " falls!");
-                continue;
-              }
-            }
-            let landed = false;
-            let left = hits;
-            while (left > 0 && foeStanding(t) && a.hp > 0) {
-              left--;
-              if ((!skill || skill.type === "phys") && physToHit(a, t) !== "hit") {
-                log(
-                  a.name + (skill ? "'s " + skill.name : "'s attack") + " misses " + foeName(t) + "!",
-                );
-                continue;
-              }
-              if (skill && skill.type !== "phys" && magicEvaded(t)) {
-                log(foeName(t) + " evades " + skill.name + "!");
-                continue;
-              }
-              landed = true;
-              let dmg;
-              let critical;
-              const fBase = skill ? formulaBase(skill, a, t) : null;
-              if (fBase != null) {
-                critical = formulaCrit(skill, a, t);
-                dmg = mzDamageValue({
-                  base: fBase,
-                  elementRate: elementRateVs(a, t, skill),
-                  critical,
-                  variance: Number(skill.variance) || 0,
-                  guarding: isGuardingB(t),
-                  grd: effRate(t, "special", "guardEffect", 1),
-                  dmgRate: dmgRateVs(t, skill),
-                  randomInt: rnd,
-                });
-                if (skill.type === "phys") dmg = applyRowScale(dmg, rowDealtScale(rowOf(a)));
-              } else {
-                critical =
-                  (!skill || skill.type === "phys") &&
-                  rnd(100) <
-                    effSum(a, "special", "critChance") *
-                      (1 - effSum(t, "special", "critEvade") / 100);
-                if (!skill) {
-                  dmg = variance(bStat(a, "atk") * 2 - bStat(t, "def") * 1.2);
-                } else if (skill.type === "phys") {
-                  dmg = variance(
-                    ((Number(skill.power) || 0) + bStat(a, "atk") * 2 - bStat(t, "def") * 1.2) *
-                      skillPowerRate(a, skill),
-                  );
-                } else {
-                  dmg = variance(
-                    ((Number(skill.power) || 0) + bStat(a, "mat") * 2 - bStat(t, "mdf") * 1.5) *
-                      skillPowerRate(a, skill),
-                  );
-                }
-                if (critical) dmg = Math.max(1, Math.floor(dmg * 1.5));
-                const mult = elementRateVs(a, t, skill) * dmgRateVs(t, skill) * guardFactorE(t);
-                if (mult !== 1) dmg = scaleDamage(dmg, mult);
-                if (!skill || skill.type === "phys")
-                  dmg = applyRowScale(dmg, rowDealtScale(rowOf(a)));
-              }
-              const dtype = skill && skill.dmgType;
-              if (dtype === "mp" || dtype === "mpDrain") {
-                const dealt = Math.min(enemyMp(t), dmg);
-                t.mp = enemyMp(t) - dealt;
-                if (dtype === "mpDrain") a.mp = clamp(a.mp + dealt, 0, bStat(a, "mmp"));
-                log(a.name + " casts " + skill.name + " — " + foeName(t) + " loses " + dealt + " MP!");
-                continue;
-              }
-              if (await states.drinksIn(t, dmg, hitElements(a, skill))) {
-                landed = false;
-                continue;
-              }
-              const had = t.hp;
-              dmg = dealToEnemy(t, dmg);
-              const drained = dtype === "hpDrain" ? Math.min(had, dmg) : 0;
-              log(a.name + (skill ? " casts " + skill.name : " attacks") + " — " + takes(t, dmg));
-              await afterHpDamage(t, dmg, hitElements(a, skill));
-              if (drained > 0 && a.hp > 0) {
-                a.hp = clamp(a.hp + drained, 0, bStat(a, "mhp"));
-                log(a.name + " absorbs " + drained + " HP!");
-              }
-              if (!t.alive) log(foeName(t) + " is defeated!");
-              if (!skill || skill.type === "phys") await states.afterBlow(a, t, Math.min(had, dmg));
-            }
-            if (landed) {
-              await applySkillState(skill, t, a);
-              if (!skill || skill.attackStates) await applyAttackStates(a, t);
-              if (skill) await applySkillExtras(skill, t, a);
-            }
+            const { left } = await heroTurns.strike(a, t, skill, hits, 1, standing);
             // Strikes left over once the enemy is down go to the next one.
-            const next = !everyone && left > 0 && a.hp > 0 && foeToHit(enemies, t);
+            const next = !everyone && left > 0 && standing() && foeToHit(enemies, t);
             if (next && next !== t) {
               hits = left;
               targets.push(next);
@@ -1097,61 +838,14 @@ export function createHeadlessBattle(
             c.target = helpAgain(a, c.target, !!c.skill.revive);
             if (!c.target) return;
           }
-          if (!c.forced) {
-            const cost = skillMpCost(a, c.skill);
-            const tcost = tpActive ? Number(c.skill.tpCost) || 0 : 0;
-            if (a.mp < cost || tpOf(a) < tcost) return;
-            a.mp -= cost;
-            if (tcost) a.tp = tpOf(a) - tcost;
-          }
+          if (!c.forced && !heroTurns.pay(a, c.skill)) return;
           const targets =
             c.skill.scope === "allies"
               ? c.skill.revive
                 ? party.filter((m: any) => m.hp <= 0 && !m.coopGone)
                 : livingP()
               : [c.target];
-          for (const t of targets) {
-            const wasFallen = t.hp <= 0;
-            if (wasFallen && !c.skill.revive) continue;
-            const fBase = formulaBase(c.skill, a, t);
-            let amount;
-            if (fBase != null) {
-              amount =
-                mzDamageValue({
-                  base: fBase,
-                  elementRate: 1,
-                  critical: formulaCrit(c.skill, a, t),
-                  variance: Number(c.skill.variance) || 0,
-                  guarding: false,
-                  dmgRate: effRate(t, "special", "recovery", 1),
-                  randomInt: rnd,
-                }) + (Number(c.skill.power) || 0);
-            } else {
-              amount = variance(
-                ((Number(c.skill.power) || 0) + bStat(a, "mat") * 1.2) * skillPowerRate(a, c.skill),
-              );
-              const rec = effRate(t, "special", "recovery", 1);
-              if (rec !== 1) amount = Math.max(0, Math.floor(amount * rec));
-            }
-            if (c.skill.dmgType === "mp" && !wasFallen) {
-              t.mp = clamp(t.mp + amount, 0, bStat(t, "mmp"));
-              log(
-                a.name + " casts " + c.skill.name + " — " + t.name + " recovers " + amount + " MP!",
-              );
-              await applySkillState(c.skill, t, a);
-              await applySkillExtras(c.skill, t, a);
-              continue;
-            }
-            if (c.skill.powerPct) amount += Math.floor((bStat(t, "mhp") * c.skill.powerPct) / 100);
-            t.hp = clamp(t.hp + amount, 0, bStat(t, "mhp"));
-            if (!amount) log(a.name + " casts " + c.skill.name + " on " + t.name + "!");
-            else log(
-              a.name + " casts " + c.skill.name + " — " + t.name +
-                (wasFallen ? " is revived with " + amount + " HP!" : " recovers " + amount + " HP!"),
-            );
-            await applySkillState(c.skill, t, a);
-            await applySkillExtras(c.skill, t, a);
-          }
+          for (const t of targets) await heroTurns.help(a, t, c.skill);
           if (c.skill.commonEventId) {
             await new ServerInterp(null, undefined, undefined, TRIGGER_CTX).callCommonEvent(
               Number(c.skill.commonEventId),

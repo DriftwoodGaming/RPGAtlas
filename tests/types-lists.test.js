@@ -70,7 +70,7 @@ const custom = toHost(evaluate(`RA.migrateProject({
 })`));
 assert.deepEqual(custom.system.types.currencyTypes, [{ id: 1, name: "Seashells" }]);
 assert.equal(custom.system.types.itemRarities.length, 5);
-assert.equal(custom.system.types.weaponTypes.length, 8);
+assert.equal(custom.system.types.weaponTypes.length, 9);
 
 // typeList falls back to the defaults for projects that lack the list.
 const fallback = toHost(evaluate(`RA.typeList({ system: { types: {} } }, "currencyTypes")`));

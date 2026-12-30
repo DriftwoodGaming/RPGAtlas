@@ -1,15 +1,15 @@
 /* RPGAtlas — src/engine/touch-controls.ts
    On-screen buttons for phones and tablets: a direction pad on the left and
-   OK / Back / Run (plus Attack, in games with Action Combat) on the right.
+   OK / Back / Run on the right, plus Attack, Guard and Dodge in games with Action
+   Combat (its quick slots are tapped in the fighting display).
    They sit over the page rather than inside #stage, so they keep a thumb-sized
    footprint however small the game picture is, and use the empty bars beside or
    below it. Presses go through Input.press/release, the same route as a gamepad.
    Options ▸ Touch Buttons: Auto / On / Off. GPL-3.0-or-later (see LICENSE). */
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 import { ctx } from "./state/engine-context.js";
 import { UIStack } from "./ui-stack.js";
+import { absHas, usesActionCombat } from "./scenes/fight-state.js";
 import {
   padDirections, touchLabel, touchVisible, type PadDirection,
 } from "../shared/touch-pad.js";
@@ -20,11 +20,6 @@ let releaseAll: (() => void)[] = [];
 
 function touchOnly(): boolean {
   return !!window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
-}
-
-function usesActionCombat(): boolean {
-  return ctx.proj.maps.some((m: any) => (m.events || []).some((ev: any) =>
-    (ev.pages || []).some((pg: any) => pg.combat && pg.combat.enabled)));
 }
 
 function makeButton(action: string): HTMLElement {
@@ -99,7 +94,12 @@ function build(): HTMLElement {
   const actions = document.createElement("div");
   actions.className = "touch-actions";
   for (const a of ["cancel", "ok", "dash"]) actions.appendChild(makeButton(a));
-  if (usesActionCombat()) actions.appendChild(makeButton("attack"));
+  if (usesActionCombat()) {
+    const moves = ["attack", ...(["guard", "dodge"] as const).filter(absHas)];
+    if (absHas("switch") && ctx.proj.system.party && ctx.proj.system.party.length > 1) moves.push("switchHero");
+    for (const a of moves) actions.appendChild(makeButton(a));
+    actions.classList.add("fights");
+  }
   el.append(makePad(), actions);
   document.body.appendChild(el);
   return el;

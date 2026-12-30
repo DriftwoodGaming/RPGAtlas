@@ -117,6 +117,7 @@ per player, no authoring needed):
   follows the screen and lowers itself on a computer that can't keep up.
 - **Window Color** and **Window Transparency** — the player's own look for message boxes and menus.
   *Back to the Game's Own Look* undoes both.
+- **Remember Last Choice** (Off / On) — battle lists open on the last command, skill, item and target.
 - **Battle Speed** (Normal / Fast / Fastest) — how long battle messages and moves stay on screen.
 - Screen Shake (Off / Reduced / Full) and per-channel volume sliders have been there since earlier
   releases.

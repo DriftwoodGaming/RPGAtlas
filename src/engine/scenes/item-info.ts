@@ -29,7 +29,7 @@ export function effectText(it: any): string {
   return out.join(". ") + (out.length ? "." : "");
 }
 /** What it does: an item's effects, or a piece's stats and traits. */
-export const whatItDoes = (kind: string, it: any): string => (kind === "item" ? effectText(it) : pieceLine(it));
+export const whatItDoes = (kind: string, it: any): string => (kind === "item" ? effectText(it) : pieceLine(it, kind as GearKind));
 
 /** One hero beside a piece of gear: can they wear it, and is it any better? */
 export function gearRow(a: any, kind: GearKind, piece: any): { html: string; dim: boolean } {

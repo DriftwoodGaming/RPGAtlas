@@ -17,10 +17,15 @@ const Assets = (() => {
   // They have numbers of their own from here up (RA.STATE_ICON_BASE), because a
   // project's icons already count on from BASE_ICON_COUNT.
   const ART_ICON_BASE = 90000;
+  // The first ART_ICON_CELLS of them are the states' (whole rows, room for new ones is
+  // made here); then come the icons for items and skills, numbered from RA.MORE_ICON_BASE.
+  const ART_ICON_CELLS = 128;
+  const MORE_ICON_BASE = 91000;
   let iconCount = BASE_ICON_COUNT;
   let artCount = 0;                // how many of them the sheet has
   let artCell = BASE_ICON_COUNT;   // the cell of the first
   let iconSetSrc = "";
+  let iconSetBlob = "";            // its short address, see shortAddress()
   let iconSetImage = null;
 
   // ---------- helpers ----------
@@ -54,6 +59,21 @@ const Assets = (() => {
       img.onerror = () => reject(new Error("Could not load image: " + src));
       img.src = src;
     });
+  }
+  /** A short address for the icon sheet `src` (data:…). The page's styles hold the address,
+   *  and the browser reads it again for every icon on the screen: with the whole picture
+   *  inside, the wall of a thousand icons took many seconds to open. */
+  function shortAddress(src) {
+    if (typeof Blob === "undefined" || typeof atob === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) return src;
+    const m = /^data:([^;,]+);base64,/.exec(src);
+    if (!m) return src;
+    try {
+      const text = atob(src.slice(m[0].length)), bytes = new Uint8Array(text.length);
+      for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+      return URL.createObjectURL(new Blob([bytes], { type: m[1] }));
+    } catch (error) {
+      return src;
+    }
   }
   async function loadIconSet(customIcons) {
     iconSetSrc = window.RPGATLAS_ICON_SET || ("img/system/icon_set.png?v=" + Date.now());
@@ -91,18 +111,21 @@ const Assets = (() => {
     } else {
       iconSetImage = baseImage;
     }
-    const cssSrc = iconSetSrc.startsWith("data:") ? iconSetSrc : new URL(iconSetSrc, location.href).href;
+    const cssSrc = iconSetSrc.startsWith("data:") ? shortAddress(iconSetSrc) : new URL(iconSetSrc, location.href).href;
     document.documentElement.style.setProperty("--icon-set-url", 'url("' + cssSrc + '")');
+    if (iconSetBlob) URL.revokeObjectURL(iconSetBlob); // the sheet before this one
+    iconSetBlob = cssSrc.startsWith("blob:") ? cssSrc : "";
   }
   /** Where on the sheet an icon is. */
   function iconCell(index) {
-    const id = Number(index) || 0, art = id - ART_ICON_BASE;
-    if (art >= 0 && art < artCount) return artCell + art;
+    const id = Number(index) || 0, art = id - ART_ICON_BASE, more = id - MORE_ICON_BASE + ART_ICON_CELLS;
+    if (id >= MORE_ICON_BASE) return more < artCount ? artCell + more : 0;
+    if (art >= 0 && art < Math.min(artCount, ART_ICON_CELLS)) return artCell + art;
     return art >= 0 ? 0 : Math.max(0, Math.min(iconCount - 1, id));
   }
   /** The number of every icon, in the order pickers show them. */
   function iconIds() {
-    return Array.from({ length: iconCount }, (_, i) => i).concat(Array.from({ length: artCount }, (_, i) => ART_ICON_BASE + i));
+    return Array.from({ length: iconCount }, (_, i) => i).concat(Array.from({ length: artCount }, (_, i) => (i < ART_ICON_CELLS ? ART_ICON_BASE + i : MORE_ICON_BASE + i - ART_ICON_CELLS)));
   }
   function iconSpan(index, className) {
     const span = document.createElement("span");
@@ -538,7 +561,9 @@ const Assets = (() => {
   // Animals and monsters turn and walk like people do; objects never turn. A big
   // monster or object is painted on a canvas `tiles` wide.
   Folk.CREATURES.forEach(([key, name, draw, tiles]) => charsets.push({ key, name, kind: "human", creature: true, draw, tiles: tiles || 1 }));
-  Folk.OBJECTS.forEach(([key, name, draw, tiles]) => charsets.push({ key, name, kind: "object", draw, tiles: tiles || 1 }));
+  // `still`: the picture a door, a lever or a gate rests on until something opens it. Those
+  // are painted at every step in between, so they can open slowly.
+  Folk.OBJECTS.forEach(([key, name, draw, tiles, still]) => charsets.push(Object.assign({ key, name, kind: "object", draw, tiles: tiles || 1 }, still == null ? {} : { still, smooth: true })));
 
   // Draw part of a picture at any size and keep its pixels even: blow it up by
   // a whole number first, then shrink that smoothly.
@@ -633,6 +658,7 @@ const Assets = (() => {
     }
     if (dir < 0 || dir > (hasEightDirections ? 7 : 3)) dir = 0;
     if (!cs) return mkCanvas(TILE, TILE);
+    if (!cs.smooth) frame = Math.round(frame);
     const k = idx + "_" + dir + "_" + frame;
     if (!charCache[k]) {
       if (cs.external) charCache[k] = externalFrameCanvas(cs, dir, frame);

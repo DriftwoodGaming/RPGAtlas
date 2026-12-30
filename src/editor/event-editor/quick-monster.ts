@@ -53,8 +53,8 @@ export function monsterDefaults(troop: any): QuickMonster {
 /** The pages of the event. `mkPage` fills in what every page has. */
 export function monsterPages(w: QuickMonster, mkPage: (opts: any, commands: any[]) => any): any[] {
   const item = RA.byId(S.proj.items, w.itemId), won: any[] = [], say = (text: string) => ({ ...NEW_TEXT, name: "", text });
-  if (w.gold > 0) won.push({ t: "gold", op: "add", val: w.gold }, say("You found " + w.gold + " " + S.proj.system.currency + "!"));
-  if (item) won.push({ t: "item", kind: "item", id: item.id, op: "add", val: 1 }, say("You found " + item.name + "!"));
+  if (w.gold > 0) won.push({ t: "gold", op: "add", val: w.gold }, say("You found \\gold[" + w.gold + "]!"));
+  if (item) won.push({ t: "item", kind: "item", id: item.id, op: "add", val: 1 }, say("You found \\item[" + item.id + "]!"));
   if (w.text) won.push(say(w.text));
   // Self-switch A brings up the empty page below; Erase only lasts until the map is left.
   won.push(w.after === "gone" ? { t: "selfsw", key: "A", val: true } : { t: "erase" });

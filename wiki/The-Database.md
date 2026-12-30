@@ -20,18 +20,36 @@ The individual heroes the player controls. Each actor has a **name**, a **class*
   the Status menu, and the **highest level** they can reach.
 - **Equipment**: what the hero wears at the start, which **slots** they have, and which weapons and armor they can use.
 - **Traits**: strengths and weaknesses that belong to the hero, like the ones classes and enemies have. They
-  **stay when the hero changes class**, and add to what the class gives.
+  **stay when the hero changes class**, and add to what the class gives. Each one can begin at a level.
 
 ### Classes
 The template behind an actor: **base stats**, **per-level growth**, **traits** (stat boosts,
 elemental resistances, skill bonuses), which **equipment** they may use, and the **skills they learn**
 at each level. Two actors can share a class or each have their own.
 
+A class has:
+
+- **Skills learned**: a level and a skill on each row. **Browse…** shows the skills with their pictures.
+- **Traits**: what the class is good and bad at. **From level** says when a trait begins: a Warrior could get
+  *Attack 110%* at level 10. Level 1 means always.
+
+**Ready-made classes.** **Ready-made…** shows eight classes with skills from level 1 to 99 and traits that arrive
+along the way. Add one as a new class, or give its skills and traits to the class you have open. That one keeps
+its name, icon, stats and equipment.
+
+**What they can use.** Untick a weapon or armor type on the **Equipment** page and the class can't use it. The
+ready-made classes start with what you would expect: a Mage has daggers, staves and wands, and no heavy armor.
+**Tick what a ready-made class can use** copies those ticks to a class of yours.
+
 ### Skills
 Actions used in battle (and sometimes the field). A skill has an **icon**, a type
 (**physical / magical / heal**), a **power**, an **MP cost**, and a **scope** (one enemy, all enemies,
 one ally, the whole party…). Skills can also **inflict or cure [states](Battles-and-States#states)**,
 play a custom **[battle animation](#animations)**, and strike multiple times (**Hits**).
+
+**Built-in skills.** New games start with 227 skills: 132 for heroes, the starter ones, and the monsters' own.
+**Built-in…** opens a gallery of them. Search by name or by what they do ("fire", "all allies"), click one to
+watch it, and press **Add to my game**. It brings the states and animations it needs.
 
 ### Items
 Consumables and key items. Like skills, they have effects, a scope, an icon, and a **price** (for
@@ -43,6 +61,40 @@ which weapons is set in **Classes ▸ Equipment**, and for a single hero in **Ac
 
 Weapons and armor can have **traits** too: a ring that halves Fire damage, or a sword that sometimes poisons. For a
 **two-handed weapon**, add the trait *Equipment ▸ Keeps empty: Shield*.
+
+New games start with 134 weapons and 139 pieces of armor, from a Wooden Club to the Blade of Legends. **Built-in…**
+on both tabs shows the ready-made ones in a gallery. Search it ("fire", "heal"), or choose *Unleashes a skill*, and
+press **Add to my game**. A piece brings the skills and states it needs.
+
+#### Weapon Unleash
+A weapon can sometimes **use a skill by itself**. Press **+ Add a skill to unleash**, choose the skill, the
+**Chance %** and **When**:
+
+- **In place of an attack**: the skill is used instead of the normal hit.
+- **Right after an attack, as an extra**: the normal hit lands first. Good for a staff that heals.
+- **When an attack defeats an enemy**.
+
+Unleashed skills cost no MP. Their strength comes from the **hero's own stats and from the weapon**: a weapon that
+adds more to the stats makes the same skill stronger. The line under the settings says how much it adds. With
+**Counts the weapon's strength %** at 0, only the hero counts.
+
+#### Armor Unleash
+Armor does the same when its **wearer is hit**: by anything, by a physical attack, by magic, while guarding, after
+dodging, or when they fall. **Only by element** waits for one element. For a robe that turns fire into a bath for the
+whole party, choose *Group Heal* and *Fire*.
+
+Both kinds also have:
+
+| Setting | What it does |
+|---|---|
+| **Aimed at** | As the skill says, everybody on that side, or the wearer |
+| **Skill strength %** | Makes the skill itself weaker or stronger |
+| **Only below HP %** | It waits until the wearer is in trouble |
+| **Times a battle** | 1 is good for a charm that brings its wearer back |
+| **Message in battle** | Your own words. {name} is the hero, {gear} the piece and {skill} the skill |
+
+A healing skill only goes off when it helps somebody, and one unleashed skill never sets off another. The traits
+*Gear unleashes skills this often %* and *Strength of unleashed skills %* make every piece a hero wears better at it.
 
 ### Armors
 Equippable defense — same idea as weapons (defense parameters, icon, price, class permissions). **Equip slot**
@@ -58,6 +110,9 @@ search by name or by what they do ("poison", "heals"), click one to read about i
 It brings its skills and states along, and a troop to meet it in. **Add all that are missing** fills up a game
 from before there were so many. Nothing you made or changed is touched.
 
+**On the map** says how an enemy behaves when it is fought there, without a battle screen: as a guard, an
+archer, a coward and so on. See [Fights on the Map](Fights-on-the-Map).
+
 Tick **This is a boss** for a wide health bar at the
 top of the battle and a bigger end. See [Battles & States](Battles-and-States#health-bars-and-bosses).
 
@@ -66,7 +121,7 @@ top of the battle and a bigger end. See [Battles & States](Battles-and-States#he
 always references a *troop*, not a single enemy. A troop can be one slime or a whole pack.
 The tab shows the group side by side, what it pays, and at about which level it is a fair fight. **Browse…**
 on a slot picks a member by its picture, and **Built-in…** has 62 ready groups, 13 of them boss fights.
-A troop can also have its own **screen effect** for the start of its battle, which is great for bosses.
+A troop can also have its own **screen effect** for the start of its battle and its own **music**, which is great for bosses.
 
 ### Animations
 Every game starts with **154 built-in battle animations**: blows and weapons, fire, ice and water, thunder
@@ -123,6 +178,9 @@ The customizable **lists** that populate dropdowns elsewhere: **elements** (fire
 **skill types**, plus the **weapon / armor / equip types**. Edit these to fit your world's flavor
 (e.g. rename "Ice" to "Frost", add a "Holy" element) and they appear throughout the other tabs.
 
+#### Item rarities
+Each rarity can have a **colored name**. Items, weapons and armor of that rarity are shown in it in the game's menus.
+
 #### Equipment types
 Each equipment type is a **slot** in the game's Equip menu. Add as many as you like: a cape, gloves, a pet collar.
 For each one, choose if it **holds a weapon** or **holds armor**, and how many of it a hero can wear (two rings, for
@@ -150,11 +208,13 @@ Game-wide presentation and rules. This tab is worth a careful look:
 | **Colors of HP, MP, TP and EXP** | Under *Windows & fonts*: one color for the words and one for the bar. They are used in every window that shows them, with a live sample beside the settings |
 | **Bars** | Under *Windows & fonts*: the picture on the bars (polished glass, crystal, potion, dragon scales, stones, ribbon or plain), or one of your own |
 | **System sounds & music themes** | Remappable cursor/confirm/cancel sounds and default music |
+| **Text sounds** | Under *Audio*: the sound letters make while they appear, its pitch, variance and volume. See [Audio](Audio#text-sounds) |
 | **Battle view** | **Side view** (animated party sprites) or classic **front view** |
 | **Battle system** | **Turn-based**, **ATB** (active-time gauges), or **CTB** (turn-order timeline) — see [Battles & States](Battles-and-States#the-three-battle-systems) |
 | **Enemy health bars** | **Always shown**, **After the first hit**, or **Never** — see [Battles & States](Battles-and-States#health-bars-and-bosses) |
 | **Call out weak and resisted hits** | Shows WEAK! or RESISTED over a hit when its element matters |
 | **Screen effects & victory screen** | How the map gives way to a battle and comes back, with a preview, and the screen that counts up the rewards — see [Battles & States](Battles-and-States#screen-effects-into-battle-and-back) |
+| **Action Combat** | Its own page: which moves players have in [fights on the map](Fights-on-the-Map), what is shown, and how each weapon type moves |
 | **Eight-direction movement** | Optionally combine horizontal + vertical input into diagonal tile steps without allowing corner-cutting |
 | **Party followers** | Party members trail the leader on the map |
 | **Minimap** | Corner minimap + quest-tracker HUD in play (M / gamepad Select toggles; per-map opt-out in Map Properties) |

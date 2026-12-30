@@ -91,7 +91,7 @@ test.describe("Project Manager — New Project flow (H2·B)", () => {
     await expect(preview.locator("b")).toHaveText("Hero Quest"); // reserved chars → space, trimmed
     await name.fill("   ");
     await expect(preview.locator("b")).toHaveText("Untitled Game"); // empty → fallback
-    await expect(page.locator(".pm-template")).toHaveCount(3); // Blank / Starter / Atlas Quest
+    await expect(page.locator(".pm-template")).toHaveCount(4); // Blank / Starter / Atlas Quest / Thornwood
   });
 
   test("name + folder + template creates the game and boots the editor", async ({ page }) => {
@@ -138,6 +138,24 @@ test.describe("Project Manager — New Project flow (H2·B)", () => {
       expect(switches).toHaveLength(50); // the slots stay, ready to name
       expect(switches.filter(Boolean)).toEqual(names);
     });
+
+  test("the Thornwood sample opens as a game of its own", async ({ page }) => {
+    await gotoManagerWithSeed(page);
+    await page.evaluate(() => window.__ATLAS_TEST_HOST__.setNextDirectory("/Games"));
+    await page.locator(".pm-bigbtn", { hasText: "New Project" }).click();
+    await page.locator(".pm-form .pm-input").fill("My Thornwood");
+    await page.locator(".pm-template", { hasText: "Thornwood" }).click();
+    await page.locator(".pm-btn", { hasText: "Choose folder…" }).click();
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/new-project.png" });
+    await page.locator(".pm-btn", { hasText: "Make my game" }).click();
+    await expect(page.locator("#save-ind")).toBeVisible();
+    await expect(page).toHaveTitle("My Thornwood RPGAtlas");
+    const maps = await page.evaluate(() => {
+      const doc = JSON.parse(localStorage.getItem("atlas.fakehost.docs"))["/Games/My Thornwood"];
+      return (typeof doc === "string" ? JSON.parse(doc) : doc).maps.map((m) => m.name);
+    });
+    expect(maps).toContain("The Thorn Throne");
+  });
 
   test("a name that collides shows the kid-friendly 'already have a game' error", async ({ page }) => {
     // Seed a folder already taken, so project_create reports FOLDER_EXISTS.

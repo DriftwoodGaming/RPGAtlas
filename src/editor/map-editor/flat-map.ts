@@ -9,7 +9,7 @@ import { drawLayerCell } from "../../shared/autotile-draw";
 import { hasBuild } from "../../shared/blocks";
 import { drawPiecesFlat } from "../../shared/build-flat";
 import { layerView } from "../../shared/layer-view";
-import { poseOf } from "../../shared/event-page";
+import { shownPose } from "../../shared/event-page";
 
 /** Paint `m` in map pixels (TILE to a tile), or only the tiles of `part`. */
 export function paintFlatMap(g: CanvasRenderingContext2D, m: any, part = { x: 0, y: 0, w: m.width, h: m.height }): void {
@@ -29,5 +29,5 @@ export function paintFlatMap(g: CanvasRenderingContext2D, m: any, part = { x: 0,
 /** The character an event stands on the map as, if it has one. */
 export function paintFlatEvent(g: CanvasRenderingContext2D, ev: any): void {
   const page = ev.pages && ev.pages[0], who = page && page.charset ? Assets.charsetIndex(page.charset) : -1;
-  if (who >= 0) Assets.drawChar(g, who, page.dir || 0, poseOf(page) ?? 1, ev.x * TILE, ev.y * TILE - 6);
+  if (who >= 0) Assets.drawChar(g, who, page.dir || 0, shownPose(page, Assets.charsets[who]), ev.x * TILE, ev.y * TILE - 6);
 }

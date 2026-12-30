@@ -499,11 +499,21 @@ button.danger:hover { background: #6a3636; }
   background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px;
 }
 .trait-row .fld { margin: 0; }
+.unleash-list { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 10px; }
+.unleash-row { padding: 10px 12px; background: var(--raise-2); border: 1px solid var(--line-2); border-radius: 8px; }
+.unleash-head { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; }
+.unleash-words { flex: 1; font-weight: 600; color: var(--heading); }
+.fld.long { display: flex; max-width: 720px; }
+.roomy .fld.long > input[type=text] { width: 100%; }
+.anim-card.sel .anim-card-name { color: #fff !important; }
+.unleash-skill { display: flex; gap: 6px; align-items: center; }
 .trait-row select { max-width: 100%; }
 .trait-actions { display: flex; gap: 4px; padding-bottom: 4px; }
 .trait-actions .danger { color: #f2a0a0; }
 .trait-empty { padding: 8px; border: 1px dashed var(--line-3); border-radius: 6px; }
-.trait-add { align-self: flex-start; }
+.trait-add { align-self: flex-start; display: flex; gap: 6px; }
+.trait-level.later input { border-color: var(--accent-edge); }
+.learn-icon { flex: none; width: 32px; height: 32px; margin: -4px 0; }
 @media (max-width: 760px) {
   .dbtab { flex-direction: column; height: auto; }
   .dbside { width: 100%; }
@@ -630,9 +640,14 @@ button.danger:hover { background: #6a3636; }
 .db-entry-icon { transform: scale(0.72); margin: -4px; }
 .icon-pick-button { display: inline-flex; align-items: center; gap: 7px; padding: 2px 9px 2px 4px; }
 .icon-preview { transform: scale(0.82); margin: -3px; }
-.icon-picker-tools { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.icon-picker-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
 .icon-picker-note { flex: 1; }
-.icon-picker-grid { display: grid; grid-template-columns: repeat(8, 44px); gap: 5px; justify-content: center; }
+.icon-picker { display: flex; flex-direction: column; height: min(68vh, 700px); }
+.icon-picker-search { flex: 1 1 240px; min-width: 180px; }
+.icon-picker-jumps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.icon-picker-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, 44px); gap: 5px; justify-content: center; align-content: start; padding: 0 4px 4px; }
+.icon-picker-head { grid-column: 1 / -1; position: sticky; top: 0; z-index: 1; padding: 6px 0 4px; font-weight: 700; color: var(--heading); background: var(--panel); }
+.icon-picker [hidden] { display: none; }
 .icon-choice { width: 44px; height: 44px; padding: 5px; display: flex; align-items: center; justify-content: center; }
 .icon-choice.sel { outline: 2px solid #ffd86a; background: var(--accent); }
 
@@ -1324,6 +1339,15 @@ button.danger:hover { background: #6a3636; }
 .anim-gallery-stage { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .anim-gallery-stage .anim-arena { width: 100%; }
 .anim-chosen { font-size: 17px; color: var(--heading); }
+/* The ready-made classes */
+.class-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 12px; align-items: start; }
+.class-card { display: grid; gap: 8px; padding: 12px 14px; background: var(--raise-2); border: 1px solid var(--line-2); border-radius: 8px; }
+.class-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; }
+.class-card-head strong { font-size: 17px; color: var(--heading); }
+.class-card summary { cursor: pointer; }
+.class-card p { margin: 6px 0 0; line-height: 1.6; }
+.class-card ul { margin: 6px 0 0; padding-left: 20px; line-height: 1.5; }
+.class-card-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 /* The state gallery, and the States tab */
 .fld[hidden] { display: none; }
 .state-cards { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
@@ -1895,6 +1919,7 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 .troop-slot { display: flex; flex-direction: column; padding: 8px 12px; background: var(--panel-3); border: 1px solid var(--line-3); border-radius: 8px; }
 .troop-slot > .fld { margin-right: 0; }
 .db-modal .trait-row { grid-template-columns: minmax(110px, 1.1fr) minmax(110px, 1fr) minmax(100px, .9fr) auto; }
+.db-modal .trait-row.with-level { grid-template-columns: 92px minmax(110px, 1.1fr) minmax(110px, 1fr) minmax(100px, .8fr) auto; }
 .db-modal .input-grid { grid-template-columns: 130px 1fr 1fr; max-width: 680px; }
 .db-modal .minilist > div:not([class]) { display: flex; flex-wrap: wrap; gap: 7px; }
 
@@ -2023,6 +2048,8 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 .resource-modal .res-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; margin-top: auto; }
 .resource-modal .res-acts .mini { margin-top: 0; padding: 4px 10px; }
 .resource-modal .res-used { font-size: 13px; color: #9fe0b0; cursor: help; }
+.resource-modal .res-head { grid-column: 1 / -1; margin-top: 8px; font-weight: 700; color: var(--heading); }
+.resource-modal .res-lazy { display: block; width: 64px; height: 64px; }
 .resource-modal .res-none { grid-column: 1 / -1; padding: 14px 2px; }
 .my-folder { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; padding: 12px 16px; margin-bottom: 14px; border: 1px solid var(--accent-edge); border-radius: 7px; background: rgba(90,140,255,.08); }
 .my-folder > div:first-child { flex: 1; min-width: 260px; }
@@ -2091,3 +2118,39 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 .troop-slot-pic { display: flex; width: 64px; height: 64px; background: var(--bg); border-radius: 5px; }
 .prop-row[hidden] { display: none; }
 @media (max-width: 900px) { .enemy-head { grid-template-columns: 1fr; } }
+/* Enemies on the map (Action Combat): foe-form.ts, map-enemy.ts, action-combat-tab.ts */
+.foe-form { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: start; }
+.foe-side { position: sticky; top: 0; }
+.foe-side canvas { display: block; width: 100%; border: 1px solid var(--line-2); border-radius: 8px; }
+.foe-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 7px 0; font-size: 13px; }
+.foe-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.foe-legend i { width: 14px; height: 4px; border-radius: 2px; }
+.foe-says { margin: 8px 0; line-height: 1.45; }
+.foe-hard { margin: 8px 0; color: var(--heading); font-weight: 600; line-height: 1.4; }
+.foe-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 7px; margin: 6px 0 10px; }
+.foe-kinds button { display: flex; flex-direction: column; gap: 3px; padding: 8px 11px; text-align: left; white-space: normal; line-height: 1.3; }
+.foe-kinds button b { font-size: 15px; }
+.foe-kinds button span { font-size: 13px; opacity: .82; }
+.foe-kinds button.sel { border-color: var(--accent-edge); background: rgba(90,130,220,.24); box-shadow: inset 0 0 0 1px var(--accent-edge); }
+.foe-phase { margin: 8px 0; padding: 9px 12px; background: var(--panel-3); border: 1px solid var(--line-3); border-radius: 8px; }
+.foe-phase .minirow .danger { margin-left: auto; }
+.modal.foe-modal { width: min(1120px, 96vw); }
+.foe-card { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; }
+.foe-card .char-preview { flex: none; width: 76px; height: 76px; min-height: 0; }
+.foe-card b { display: block; margin-bottom: 6px; font-size: 17px; color: var(--heading); }
+.ev-enemy .foe-says, .ev-enemy .foe-hard { margin: 6px 0; font-size: 14px; }
+.ev-enemy .mini.wide, .foe-quick .mini.wide { width: 100%; margin: 4px 0 8px; padding: 7px 10px; }
+.ev-enemy .prop-row { margin: 6px 0; }
+.ev-enemy .fld.tick { margin: 6px 0; }
+.foe-make { width: 100%; margin: 4px 0 6px; padding: 10px; font-size: 15px; }
+.abs-intro { padding: 12px 16px; background: var(--panel-3); border: 1px solid var(--line-3); border-radius: 8px; }
+.abs-intro p { margin: 6px 0; }
+.abs-intro ol { margin: 6px 0 0; padding-left: 22px; }
+.abs-intro li { margin: 4px 0; line-height: 1.5; }
+.abs-intro .bind-glyph { display: inline-block; height: 22px; width: auto; margin: 0 2px; vertical-align: middle; }
+.abs-style { display: grid; grid-template-columns: 110px 150px minmax(0, 1fr); gap: 12px; align-items: center; margin: 7px 0; }
+@media (max-width: 1000px) { .foe-form { grid-template-columns: 1fr; } .foe-side { position: static; order: -1; max-width: 300px; } }
+
+/* Ready-made Switch and Gate: how the picture looks shut and open. */
+.quick-looks { display: inline-flex; align-items: flex-end; gap: 10px; }
+.voice-listen { margin-right: 8px; }

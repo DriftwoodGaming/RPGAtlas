@@ -7,7 +7,7 @@
 <p align="center"><i>Chart your world. Tell your story.</i></p>
 
 <p align="center">
-  <img alt="Version 2.11.0" src="https://img.shields.io/badge/version-2.11.0-ffd86a.svg">
+  <img alt="Version 2.12.0" src="https://img.shields.io/badge/version-2.12.0-ffd86a.svg">
   <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/License-GPLv3-blue.svg"></a>
   <img alt="Zero-install runtime" src="https://img.shields.io/badge/runtime-zero--install-brightgreen.svg">
   <img alt="Self-contained exports" src="https://img.shields.io/badge/exports-self--contained-brightgreen.svg">
@@ -42,7 +42,8 @@ hundreds. See [Making Your Game Multiplayer](wiki/Making-Your-Game-Multiplayer.m
 [`wiki/`](wiki/Home.md), including the
 [Plugin & Script API reference](wiki/Plugin-and-Script-API.md) and the
 [Migration Guide](wiki/Migration-Guide.md). Make a new game from the *Atlas Quest* sample to
-play a complete short adventure in 3D, then open its maps to see how it was made.
+play a complete short adventure in 3D, or from the *Thornwood* sample for an action game that is fought
+right on the map, then open the maps to see how they were made.
 
 🎮 **Coming from RPG Maker MV / MZ?** **File ▸ Import from RPG Maker…** brings your own MV or MZ
 project in — maps, database, events, switches/variables, and common events — with a plain-language
@@ -219,7 +220,7 @@ Return to Title · Script (JS)
 - 735 map tiles, more than 300 ready-made 3D blocks and buildings, 48 people, 64 walking creatures and monsters, 60 battle monsters in 74 ready enemies and 62 troops and 19 painted battle/title scenes built in
 - Pooled combat particles for movement, impacts, skills, magic, healing, guarding, states, and defeats
 - Configurable class traits for stats, resistances, skill bonuses, equipment, and combat rules
-- Shops with buy/sell, a soundtrack of 10 recorded songs, plus 17 songs, 8 jingles, over 70 sound effects and 12 background sounds made by the engine itself
+- Shops with buy/sell, a soundtrack of 10 recorded songs, plus 17 songs, 8 jingles, over 80 sound effects and 12 background sounds made by the engine itself
 - Presentation is project-driven: screen size, UI area, scale, fonts, font size, window color and opacity
   all come from the Database System tab
 

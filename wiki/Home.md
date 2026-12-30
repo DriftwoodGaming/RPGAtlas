@@ -35,6 +35,7 @@ you need from the sidebar.
 - **[Dialogue & Cutscenes](Dialogue-and-Cutscenes)** — reusable conversation trees with speakers, portraits, voice, conditions, localization keys, and preview.
 - **[The Database](The-Database)** — actors, classes, skills, items, and everything that defines your world.
 - **[Battles & States](Battles-and-States)** — enemies, troops, side-view vs. front-view, and status effects.
+- **[Fights on the Map](Fights-on-the-Map)** — action games: enemies that hunt, shoot and hide, and players who strike, guard and dodge.
 - **[Characters & Custom Assets](Characters-and-Custom-Assets)** — the Character Generator and adding your own art.
 - **[Generators](Generators)** — 20 name and story-hook generators for worldbuilding, encounters, treasure, and adventures.
 - **[Audio](Audio)** — the built-in songs, sound effects and background sounds, and how to use them.

@@ -15,8 +15,10 @@ import { subTabs } from "./shared";
 import { characterArt, treeArt, wayPicker } from "../billboard-choice";
 import { characterBillboard, playerBillboard, propBillboard } from "../../shared/billboard";
 import { battleCutSettings } from "./battle-cut-preview";
+import { actionCombatSettings } from "./action-combat-tab";
 import { uiLookSettings } from "./ui-look";
 import { openHudDesigner } from "./hud-designer";
+import { gameVoiceFields } from "../text-voice";
 
 export function systemTab() {
   // Dynamic form editor over the system blob: indexes s.input[device][action]
@@ -30,6 +32,7 @@ export function systemTab() {
   box.appendChild(subTabs("system", [
     { label: "General", build: buildGeneral },
     { label: "Map systems", build: buildMapSystems },
+    { label: "Action Combat", build: actionCombatSettings },
     { label: "Screen", build: buildScreen },
     { label: "Visual UI / HUD", build: buildVisualHud },
     { label: "Windows & fonts", build: uiLookSettings },
@@ -284,6 +287,8 @@ export function systemTab() {
         h("button", { class: "mini", onclick() { Sfx.play(s.sounds[def.key] || def.def); } }, "▶"))));
     }
     p.appendChild(sgrid);
+    p.appendChild(h("div", { class: "subhead" }, "Text sounds"));
+    p.appendChild(gameVoiceFields(s));
     p.appendChild(h("div", { class: "subhead" }, "System music"));
     p.appendChild(row(field("Title theme", sel(s.music, "title", MUSIC_OPTS())),
       field("Battle theme", sel(s.music, "battle", MUSIC_OPTS()))));

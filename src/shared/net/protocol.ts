@@ -145,6 +145,10 @@ export type MessageDirective = {
   /** Show Text's auto-shrink options. Omitted = the full-size window. */
   shrinkWidth?: boolean;
   shrinkHeight?: boolean;
+  /** Its own text sound (shared/text-sound.ts). Omitted = the game's. */
+  voice?: string;
+  voicePitch?: number;
+  voiceVary?: number;
 };
 
 /** RM 101 stores position/background as 0/1/2; the wire uses the names above
@@ -628,6 +632,8 @@ function checkDirective(v: unknown): string | null {
         return "message: bad background";
       if (v.shrinkWidth !== undefined && typeof v.shrinkWidth !== "boolean") return "message: bad shrinkWidth";
       if (v.shrinkHeight !== undefined && typeof v.shrinkHeight !== "boolean") return "message: bad shrinkHeight";
+      if (v.voice !== undefined && (typeof v.voice !== "string" || v.voice.length > 200)) return "message: bad voice";
+      for (const key of ["voicePitch", "voiceVary"]) if (v[key] !== undefined && !Number.isFinite(v[key])) return "message: bad " + key;
       return null;
     case "choices":
       if (!Array.isArray(v.options) || v.options.length === 0) return "choices: bad options";

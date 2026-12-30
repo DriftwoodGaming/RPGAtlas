@@ -11,7 +11,7 @@ When you open the desktop app, it greets you with the **Project Manager** instea
 straight into the editor:
 
 - **➕ New Project** — give your game a name, pick a folder to keep it in, choose a starter
-  template (**Blank**, **Starter**, or the **Atlas Quest** sample), and RPGAtlas makes the
+  template (**Blank**, **Starter**, or the **Atlas Quest** or **Thornwood** sample), and RPGAtlas makes the
   folder for you and opens the editor on it.
 - **📂 Open Project** — reopen a game you already made. Your recent games are listed for
   one-click opening, and **Browse…** lets you pick any game folder on your computer.

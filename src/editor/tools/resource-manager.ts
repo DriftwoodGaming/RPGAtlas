@@ -4,11 +4,13 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { Assets, editorState as S } from "../editor-state";
+import { Assets, RA, editorState as S } from "../editor-state";
 import { h } from "../dom";
 import { modal } from "../modals";
 import { openOnSubTab, subTabs } from "../database/shared";
 import { fitPicture } from "../picture-fit";
+import { lazyPicture } from "../lazy-picture";
+import { iconGroups } from "../../shared/icon-names";
 import { buildArtPacks } from "./art-packs";
 import { buildMyArt } from "./my-art";
 
@@ -73,15 +75,18 @@ export function openResourceManager(start?: "mine") {
     } },
     { label: "Icons", build() {
       const grid = h("div", { class: "res-grid" });
-      const ids = Assets.iconIds();
-      for (const i of ids) {
-        grid.appendChild(resCell(copyCanvas(Assets.iconCanvas(i), 2),
-          "Icon " + i, "icon-" + String(i).padStart(2, "0"), Assets.iconCanvas(i)));
+      const groups = iconGroups(RA, Assets.iconIds(), Assets.BASE_ICON_COUNT);
+      for (const g of groups) {
+        grid.appendChild(h("div", { class: "res-head" }, g.label));
+        for (const { id, name } of g.icons) {
+          grid.appendChild(resCell(lazyPicture("res-lazy", () => copyCanvas(Assets.iconCanvas(id), 2)),
+            name, "icon-" + String(id).padStart(2, "0"), Assets.iconCanvas(id)));
+        }
       }
       const added = Assets.ICON_COUNT - Assets.BASE_ICON_COUNT;
       return h("div", null,
         h("div", { class: "dim", style: "margin-bottom:8px" },
-          (ids.length - added) + " built-in icons" + (added ? " plus " + added + " added to this project" : "") +
+          (groups.reduce((n, g) => n + g.icons.length, 0) - added) + " built-in icons" + (added ? " plus " + added + " added to this project" : "") +
           ". Assign them anywhere the Database shows Choose Icon."),
         grid);
     } },

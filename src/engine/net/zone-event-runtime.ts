@@ -84,6 +84,7 @@ import { CHASE_REST, chaseStep, chases } from "../../shared/chase.js";
 import type { Directive, DirectiveReplyValue, JsonValue, PlayerId } from "../../shared/net/protocol.js";
 import type { World } from "../../shared/sim/world.js";
 import { blocksWay } from "../../shared/event-page.js";
+import { playOfPage, tickPlay } from "../../shared/picture-play.js";
 import type {
   ZoneRuntime,
   ZoneRuntimeContext,
@@ -160,8 +161,10 @@ function refreshPage(mapId: number, rt: any): void {
     }
   }
   if (pi === rt.pageIndex) return;
+  const watched = rt.pageIndex >= 0;
   rt.pageIndex = pi;
   rt.page = pi >= 0 ? rt.ev.pages[pi] : null;
+  rt.play = playOfPage(rt.page, watched);
   if (rt.page) rt.dir = rt.page.dir || 0;
 }
 
@@ -661,7 +664,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
     tick(): void {
       // The zone already advanced world.tick and moved players this tick; the
       // runtime advances the engine layer, then propagates world effects.
-      for (const rt of world.evRTs) { rt.prx = rt.rx; rt.pry = rt.ry; }
+      for (const rt of world.evRTs) { rt.prx = rt.rx; rt.pry = rt.ry; tickPlay(rt); }
       pumpTickTimers(world);
       updateTimer();
       // day/night page refresh (map.ts update())

@@ -122,6 +122,9 @@ function buildSavePayload(): any {
       inv: G.inv,
       gold: G.gold,
       wallet: G.wallet,
+      // Action Combat: chosen quick slots, and the moves the player knows by now.
+      quickSlots: G.quickSlots || null,
+      fightKnown: G.fightKnown || null,
       steps: G.steps,
       playTime: playTime(),
       cameraZoom: ctx.cameraZoom,
@@ -187,6 +190,8 @@ async function applySave(d: any): Promise<void> {
   });
   G.gold = d.gold || 0;
   G.wallet = d.wallet || {}; // old saves lack the wallet — all extras at zero
+  G.quickSlots = d.quickSlots || null;
+  G.fightKnown = d.fightKnown || null;
   G.steps = d.steps || 0;
   setPlayTime(d.playTime); // old saves lack it and start from zero
   // vehicles (Phase 5): old saves lack the fields — start parked at System

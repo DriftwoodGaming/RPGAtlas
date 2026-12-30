@@ -27,7 +27,7 @@ import { anyAutotileAnimated, autotileVersion } from "../../shared/autotile-regi
 import { frameAt, scanAnimatedCells } from "../../shared/autotile-anim";
 import { characterBillboard, propBillboard } from "../../shared/billboard";
 import { buildLights, invalidateBuild } from "../../shared/blocks";
-import { poseOf } from "../../shared/event-page";
+import { shownPose } from "../../shared/event-page";
 import type { MapPiece } from "../../shared/schema";
 import { Renderer as GLRender } from "../../renderer/index.js";
 
@@ -149,7 +149,7 @@ export function sceneActors(m: any, hour: number) {
       const ci = Assets.charsetIndex(pg.charset);
       if (ci >= 0) sprites.push({
         id: "hdview_ev_" + ev.id,
-        canvas: Assets.charFrameCanvas(ci, pg.dir || 0, poseOf(pg) ?? 1),
+        canvas: Assets.charFrameCanvas(ci, pg.dir || 0, shownPose(pg, Assets.charsets[ci])),
         rx: ev.x, ry: ev.y, pr: 1, billboard: characterBillboard(S.proj.system, pg),
       });
     }

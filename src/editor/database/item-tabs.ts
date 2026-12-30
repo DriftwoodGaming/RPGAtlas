@@ -8,12 +8,17 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { RA, editorState as S } from "../editor-state";
-import { h, tIn, nIn, sel, chk, field, group, row, tick, ticks, dbOpts, switchOpts, typeSelOpts } from "../dom";
+import { WEAPON_AIMS } from "../../shared/weapon-aim.js";
+import { WEAPON_STYLES } from "../../shared/weapon-moves";
+import { h, tIn, nIn, sel, chk, field, group, row, tick, ticks, dbOpts, switchOpts, typeSelOpts, MUSIC_OPTS } from "../dom";
 import { touch } from "../persistence";
 import { animationPicker } from "./animation-gallery";
 import { cutOpts } from "./battle-cut-preview";
 import { fairWords } from "../../shared/fair-level";
+import { openGearGallery } from "./gear-gallery";
+import { gearHeading, sortGearHeadings } from "../gear-library";
 import { openMonsterGallery } from "./monster-gallery";
+import { unleashEditor } from "./unleash-editor";
 import { enemyThumb, membersOf, troopPicture } from "./monster-words";
 import { stateOps, statePicker } from "./state-gallery";
 import { cmdListWidget } from "../event-editor/command-list";
@@ -84,7 +89,29 @@ function gearTraits(e: any) {
   }));
 }
 
+/** One line of text as wide as the page. */
+function longField(label: string, input: any) {
+  const el = field(label, input);
+  el.classList.add("long");
+  return el;
+}
+/** The parts the Weapons and Armors tabs share: headings, the gallery, stats and what the piece does. */
+const gearTab = (kind: GearKind) => ({
+  groupOf: (e: any) => gearHeading(S.proj, kind, e),
+  groupOrder: (names: string[]) => sortGearHeadings(S.proj, kind, names),
+  extra: (show: any) => [h("button", { class: "mini", title: "See the ready-made " + (kind === "weapon" ? "weapons" : "armor") + " and add some to this game",
+    onclick: () => openGearGallery(kind, (id) => show((kind === "weapon" ? S.proj.weapons : S.proj.armors).find((x: any) => x.id === id))) }, "Built-in…")],
+});
+function gearRest(e: any, kind: GearKind, animation?: any): any[] {
+  const pr = h("div", { class: "frow" }), unleash = unleashEditor(e, kind);
+  for (const k of STAT_KEYS) { if (e.params[k] == null) e.params[k] = 0; pr.appendChild(field(k.toUpperCase() + " +", nIn(e.params, k, -999, k === "mhp" || k === "mmp" ? 9999 : 999))); }
+  pr.addEventListener("input", unleash.refresh); // its strength comes from the stats
+  if (e.desc == null) e.desc = "";
+  return [pr, ...(animation ? [animation] : []), longField("Description", tIn(e, "desc")), unleash.el, gearTraits(e)];
+}
+
 export const weaponsTab = () => listFormTab({
+  ...gearTab("weapon"),
   kind: "weapons",
   list: () => S.proj.weapons,
   blank: () => ({ id: 0, name: "Weapon", icon: 48, price: 100, wtypeId: 1, params: { atk: 5 } }),
@@ -98,17 +125,20 @@ export const weaponsTab = () => listFormTab({
       field("Type", sel(e, "wtypeId", typeSelOpts("weaponTypes"))),
       ...(slots.length > 1 ? [field("Equip slot", sel(e, "etypeId", slots))] : []), field("Price", nIn(e, "price", 0)),
       field("Rarity", sel(e, "rarityId", typeSelOpts("itemRarities", "(none)")))));
-    const pr = h("div", { class: "frow" });
-    for (const k of STAT_KEYS) { if (e.params[k] == null) e.params[k] = 0; pr.appendChild(field(k.toUpperCase() + " +", nIn(e.params, k, -999, k === "mhp" || k === "mmp" ? 9999 : 999))); }
-    box.appendChild(pr);
     // Normal-attack battle animation (Phase 5). "(default FX)" = legacy hit FX.
     if (e.animationId == null) e.animationId = 0;
-    box.appendChild(field("Attack animation", animationPicker(e, "animationId", "(automatic)")));
-    box.appendChild(gearTraits(e));
+    // How it moves in fights on the map (Action Combat), when it differs from its type.
+    const styles: any = [{ v: "", l: "(like its type)" }, ...WEAPON_STYLES.map((s) => ({ v: s.id, l: s.name }))];
+    styles.stringValues = true;
+    const own = (key: string): { v: string } => ({ get v() { return e[key] || ""; }, set v(v: string) { if (v) e[key] = v; else delete e[key]; } });
+    const aims: any = [{ v: "", l: "(automatic)" }, ...WEAPON_AIMS.map((a) => ({ v: a.id, l: a.label }))];
+    aims.stringValues = true;
+    box.append(...gearRest(e, "weapon", h("div", { class: "frow" }, field("Attack animation", animationPicker(e, "animationId", "(automatic)")), field("On the map it moves like", sel(own("mapStyle"), "v", styles)), field("Its picture points", sel(own("mapAim"), "v", aims)))));
   },
 });
 
 export const armorsTab = () => listFormTab({
+  ...gearTab("armor"),
   kind: "armors",
   list: () => S.proj.armors,
   blank: () => ({ id: 0, name: "Armor", icon: 56, price: 80, atypeId: 1, etypeId: 4, params: { def: 4 } }),
@@ -119,10 +149,7 @@ export const armorsTab = () => listFormTab({
     box.appendChild(row(field("Type", sel(e, "atypeId", typeSelOpts("armorTypes"))),
       field("Equip slot", sel(e, "etypeId", slotOpts("armor"))),
       field("Rarity", sel(e, "rarityId", typeSelOpts("itemRarities", "(none)")))));
-    const pr = h("div", { class: "frow" });
-    for (const k of STAT_KEYS) { if (e.params[k] == null) e.params[k] = 0; pr.appendChild(field(k.toUpperCase() + " +", nIn(e.params, k, -999, k === "mhp" || k === "mmp" ? 9999 : 999))); }
-    box.appendChild(pr);
-    box.appendChild(gearTraits(e));
+    box.append(...gearRest(e, "armor"));
   },
 });
 
@@ -232,6 +259,10 @@ export const troopsTab = () => listFormTab({
       p.appendChild(h("div", { class: "subhead" }, "Into battle"));
       const own = { get v() { return e.transition || ""; }, set v(id: string) { if (id) e.transition = id; else delete e.transition; } };
       p.appendChild(field("Screen effect when this battle starts", sel(own, "v", cutOpts({ v: "", l: "Same as other battles" }))));
+      const song = { get v() { return e.music || ""; }, set v(key: string) { if (key) e.music = key; else delete e.music; } };
+      const songs: any = [{ v: "", l: "Same as other battles" } as any].concat(MUSIC_OPTS());
+      songs.stringValues = true;
+      p.appendChild(field("Music in this battle", sel(song, "v", songs)));
       p.appendChild(h("div", { class: "dim" }, "Give a boss an entrance of its own. The effects can be watched on the System tab, under “Battles”."));
       return p;
     }

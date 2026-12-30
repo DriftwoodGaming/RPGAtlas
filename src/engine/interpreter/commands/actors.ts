@@ -30,6 +30,12 @@ function clampVitals(a: any, services: any): void {
   a.mp = Math.min(a.mp, services.param(a, "mmp"));
 }
 
+/** Gear the hero can't wear any more (another class, or a level whose trait let
+ *  them) goes back in the bag. */
+function looseGear(a: any, services: any): void {
+  for (const loose of (services.sanitizeEquipment && services.sanitizeEquipment(a)) || []) services.addInv(loose.kind, loose.id, 1);
+}
+
 export function registerActorCommands(): void {
   // ---- 315 Change EXP ----
   registerCommand("changeExp", (c: any, { state, services }: InterpContext) => {
@@ -40,6 +46,7 @@ export function registerActorCommands(): void {
       } else {
         a.exp = Math.max(services.expForLevel(1), (a.exp || 0) + delta);
         while (a.level > 1 && a.exp < services.expForLevel(a.level)) a.level--;
+        looseGear(a, services);
         clampVitals(a, services);
       }
     });
@@ -57,6 +64,7 @@ export function registerActorCommands(): void {
       } else {
         a.level = target;
         a.exp = services.expForLevel(target);
+        looseGear(a, services);
         clampVitals(a, services);
       }
     });
@@ -115,7 +123,7 @@ export function registerActorCommands(): void {
     forEachActor(state, c.actorId, (a: any) => {
       a.classId = cid;
       // Gear the new class can't wear goes back in the bag.
-      for (const loose of services.sanitizeEquipment(a) || []) services.addInv(loose.kind, loose.id, 1);
+      looseGear(a, services);
       clampVitals(a, services);
     });
     services.refreshAllPages();

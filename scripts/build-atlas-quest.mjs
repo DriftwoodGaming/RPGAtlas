@@ -15,256 +15,21 @@
    tests-e2e/fixtures/atlas-quest.json.
    GPL-3.0-or-later (see LICENSE). */
 
-import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import vm from "node:vm";
-import { build } from "esbuild";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { TILES, T, copy, DOWN, LEFT, RIGHT, UP, MapMaker, when, page, gone, step, FIT, say, tell, se, wait, sw, self, go, give, gold, ask, iff, on, flash, shake, balloon, steps, fight, savePoint, chest, sign, lever as pulled, barrier, VOICES, DOOR, UNLIT, dark, creature, stock, icon, read, root, print, numberTiles } from "./sample-kit.mjs";
 import { chapterTwo } from "./atlas-quest-chapter-two.mjs";
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const file = join(root, "Atlas_Quest.json");
-const read = (f) => readFileSync(join(root, f), "utf8");
 const project = JSON.parse(read("Atlas_Quest.json"));
 
-// ------------------------------- the app's own helpers -------------------------------
-const bundled = await build({
-  stdin: {
-    contents: `export * from "./src/shared/piece-library"; export * from "./src/shared/build-edit"; export * from "./src/shared/moods"; export { pieceBox } from "./src/shared/blocks";`,
-    resolveDir: root, loader: "ts",
-  },
-  bundle: true, format: "esm", write: false, logLevel: "error",
-});
-const lib = await import("data:text/javascript;base64," + Buffer.from(bundled.outputFiles[0].text).toString("base64"));
-
-// The tile list, from the app's art scripts (nothing is painted here).
-const sandbox = { console, Math, performance, document: { createElement: () => ({ getContext: () => null }) } };
-sandbox.window = sandbox.self = sandbox;
-vm.createContext(sandbox);
-for (const f of ["art-core", "art-tiles", "art-tiles-land", "art-tiles-things", "art-people", "art-battlers", "art-monsters", "assets"]) {
-  vm.runInContext(read(`js/${f}.js`), sandbox, { filename: f });
-}
-// A fresh project numbers the newer tiles in list order, straight after the first 58.
-const tiles = vm.runInContext(`(() => {
-  const T = AtlasArt.tiles, out = Assets.tiles.map((t) => t && { key: t.key, plain: t.key, name: t.name, pass: !!t.pass, terrain: !!t.terrain, prop: T.prop(t.key) });
-  for (const [art, name, pass] of T.EXTRA) {
-    const terrain = T.isGround(art);
-    out.push({ key: "atlas:" + art + (pass ? (terrain ? ".terrain" : ".pass") : ""), plain: art, name, pass, terrain, prop: T.prop(art) });
-  }
-  return JSON.stringify(out);
-})()`, sandbox);
-const TILES = JSON.parse(tiles);
-const idOf = new Map(TILES.map((t, i) => [t && t.plain, i]));
-const T = (key) => {
-  const id = idOf.get(key);
-  if (!id) throw new Error("No tile called " + key);
-  return id;
-};
-const shelf = new Map(lib.shelfItems((k) => idOf.get(k) || 0).map((i) => [i.id, i]));
-const copy = (v) => JSON.parse(JSON.stringify(v));
-
-/** Repeatable "random" numbers, one stream per map. */
-function dice(seed) {
-  let s = seed >>> 0;
-  return () => { s = (Math.imul(s ^ (s >>> 15), 2246822519) + 3266489917) >>> 0; return ((s ^ (s >>> 13)) >>> 0) / 4294967296; };
-}
-
-// ------------------------------- a small map kit -------------------------------
-const DOWN = 0, LEFT = 1, RIGHT = 2, UP = 3;
-
-class MapMaker {
-  constructor(id, name, width, height, ground, more) {
-    const zeros = () => new Array(width * height).fill(0);
-    this.map = {
-      id, name, width, height, tilesetId: 1, music: "none", encounters: { troops: [], rate: 0 },
-      layers: { ground: new Array(width * height).fill(T(ground)), decor: zeros(), decor2: zeros(), over: zeros() },
-      shadows: zeros(), passOv: zeros(), heights: zeros(), regions: zeros(), events: [], lights: [],
-      build: { pieces: [] }, ...more,
-    };
-    this.taken = new Set();   // squares scattered plants must leave alone
-    this.rnd = dice(id * 7919 + 13);
-  }
-  look(mood, more) {
-    this.map.hd2d = { ...lib.withMood({ tilt: 50 }, lib.MOODS.find((m) => m.id === mood)), dropShadows: true, water: true, fxaa: true, edge: "fill", ...more };
-    return this;
-  }
-  at(x, y) { return y * this.map.width + x; }
-  inside(x, y) { return x >= 0 && y >= 0 && x < this.map.width && y < this.map.height; }
-  keep(x, y, w = 1, d = 1) {
-    for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) this.taken.add(i + "," + j);
-    return this;
-  }
-  free(x, y, w = 1, d = 1) {
-    for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) if (!this.inside(i, j) || this.taken.has(i + "," + j)) return false;
-    return true;
-  }
-  ground(key, x, y, w, d) {
-    for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) if (this.inside(i, j)) this.map.layers.ground[this.at(i, j)] = T(key);
-    return this;
-  }
-  /** A soft-edged patch; `rough` is how ragged its edge is. */
-  blob(key, cx, cy, rx, ry, over, rough = 0.35) {
-    for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
-      if (!this.inside(x, y)) continue;
-      const far = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
-      if (far + (this.rnd() - 0.5) * rough > 1) continue;
-      if (over && this.map.layers.ground[this.at(x, y)] !== T(over)) continue;
-      this.map.layers.ground[this.at(x, y)] = T(key);
-    }
-    return this;
-  }
-  /** A road through the given corners, `wide` squares across, kept clear. */
-  road(key, corners, wide = 2) {
-    for (let n = 1; n < corners.length; n++) {
-      const [ax, ay] = corners[n - 1], [bx, by] = corners[n];
-      const x = Math.min(ax, bx), y = Math.min(ay, by);
-      const w = Math.abs(ax - bx) + wide, d = Math.abs(ay - by) + wide;
-      this.ground(key, x, y, w, d).keep(x, y, w, d);
-    }
-    return this;
-  }
-  add(pieces, x, y, z = 0) {
-    const set = lib.movedTo(copy(pieces), x, y, z);
-    for (const p of lib.adopt(this.map.build, set)) {
-      if (p.kind === "light") continue;
-      const b = lib.pieceBox(p);
-      this.keep(Math.floor(b.x), Math.floor(b.y), Math.ceil(b.w), Math.ceil(b.d));
-    }
-    return this;
-  }
-  /** Something from the Studio's shelf. `turn` is in quarter turns. */
-  put(id, x, y, { z = 0, turn = 0, change } = {}) {
-    const item = shelf.get(id);
-    if (!item) throw new Error("Nothing on the shelf called " + id);
-    const set = copy(item.pieces);
-    for (let i = 0; i < turn; i++) lib.turnSet(set);
-    if (change) set.forEach(change);
-    return this.add(set, x, y, z);
-  }
-  /** One upright picture: a tree, a barrel, a sign. */
-  prop(key, x, y, more = {}) {
-    const t = TILES[T(key)];
-    const p = { ...lib.propFromTile(T(key), t.key, t.name.replace(/ \(passable\)$/, ""), t.prop), ...more };
-    return this.add([p], x, y, more.z || 0);
-  }
-  props(key, ...places) { for (const [x, y, more] of places) this.prop(key, x, y, more); return this; }
-  block(top, front, x, y, w, d, h, more = {}) {
-    return this.add([{ id: 1, kind: "block", name: "Block", x: 0, y: 0, z: 0, w, d, h, top: T(top), front: T(front), ...more }], x, y, more.z || 0);
-  }
-  ramp(kind, top, front, x, y, w, d, h, dir, z = 0) {
-    return this.add([{ id: 1, kind, name: kind === "stairs" ? "Stairs" : "Slope", x: 0, y: 0, z: 0, w, d, h, dir, top: T(top), front: T(front) }], x, y, z);
-  }
-  light(x, y, color, radius) { this.map.lights.push({ rx: x, ry: y, color, radius }); return this; }
-  /** Plants and stones on squares nobody needs. `kinds` may repeat for luck. */
-  scatter(kinds, x, y, w, d, chance, ground) {
-    for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) {
-      if (this.rnd() > chance) continue;
-      const key = kinds[Math.floor(this.rnd() * kinds.length)];
-      const size = (TILES[T(key)].prop || {}).size || [1, 1];
-      if (!this.free(i, j, size[0], 1)) continue;
-      if (ground && ![0, size[0] - 1].every((k) => ground.map(T).includes(this.map.layers.ground[this.at(i + k, j)]))) continue;
-      this.prop(key, i, j);
-    }
-    return this;
-  }
-  /** A thick, uneven border of trees, open where roads leave the map. */
-  hem(kinds, rows = 2) {
-    const { width: W, height: H } = this.map;
-    const tree = (x, y) => { if (this.free(x, y, 2, 1)) this.prop(kinds[Math.floor(this.rnd() * kinds.length)], x, y); };
-    for (let r = 0; r < rows; r++) {
-      for (const y of [r, H - 1 - r]) for (let x = 0; x < W - 1; x++) if (this.rnd() < 0.7) tree(x, y);
-      for (const x of [r * 2, W - 2 - r * 2]) for (let y = rows; y < H - rows; y++) if (this.rnd() < 0.6) tree(Math.min(W - 2, x + (this.rnd() < 0.4 ? 1 : 0)), y);
-    }
-    return this;
-  }
-  /** Blocks over every square `covered` says yes to, as few as will do.
-   *  `style(x, y)` says what a block there is like: { top, front, h, … }. */
-  cover(covered, style) {
-    const { width: W, height: H } = this.map, done = new Set();
-    const like = (x, y) => (x < W && y < H && covered(x, y) && !done.has(x + "," + y) ? JSON.stringify(style(x, y)) : "");
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const same = like(x, y);
-      if (!same) continue;
-      let w = 1, d = 1;
-      while (like(x + w, y) === same) w++;
-      const row = (j) => { for (let i = x; i < x + w; i++) if (like(i, j) !== same) return false; return true; };
-      while (row(y + d)) d++;
-      for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) done.add(i + "," + j);
-      const { top, front, h, ...more } = style(x, y);
-      this.block(top, front, x, y, w, d, h, more);
-    }
-    return this;
-  }
-  /** A railing along every edge of the squares `inside` says yes to. */
-  railing(key, inside, z) {
-    const { width: W, height: H } = this.map;
-    for (const [dir, dx, dy] of [[0, 0, 1], [1, -1, 0], [2, 1, 0], [3, 0, -1]]) {
-      const edge = (x, y) => x >= 0 && y >= 0 && x < W && y < H && inside(x, y) && !inside(x + dx, y + dy);
-      const [ax, ay] = dy ? [1, 0] : [0, 1]; // which way the railing runs
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        if (!edge(x, y) || edge(x - ax, y - ay)) continue;
-        let n = 1;
-        while (edge(x + ax * n, y + ay * n)) n++;
-        const taken = new Set(this.taken); // standing next to a railing is fine
-        this.add([{ id: 1, kind: "fence", name: "Railing", x: 0, y: 0, z: 0, w: ax ? n : 1, d: ay ? n : 1, h: 1, dir, front: T(key) }], x, y, z);
-        this.taken = taken;
-      }
-    }
-    return this;
-  }
-  event(name, x, y, ...pages) {
-    const id = this.map.events.length + 1;
-    this.map.events.push({ id, name, x, y, pages });
-    this.keep(x, y);
-    return id;
-  }
-}
-
-// ------------------------------- event words -------------------------------
-const NO_COMBAT = { enabled: false, enemyId: 0, ai: "none", hp: 0, touchDamage: 0, knockbackTiles: 1, invulnFrames: 24, defeatSelfSwitch: "" };
-const when = (c = {}) => ({ switchId: 0, varId: 0, varVal: 0, selfSw: "", questId: 0, questStatus: "active", objectiveQuestId: 0, objectiveIndex: 0, objectiveStatus: "completed", ...c });
-const page = (charset, commands, more = {}) => ({
-  name: "", cond: when(more.cond), charset, dir: more.dir || DOWN, moveType: more.move || "fixed",
-  ...(more.stay ? { maxDistance: more.stay } : {}),
-  trigger: more.trigger || "action", priority: more.priority || "same", through: !!more.through, ...(more.pose == null ? {} : { pose: more.pose }), combat: { ...NO_COMBAT }, commands,
-});
-/** Nothing to see and nothing in the way. */
-const gone = (cond) => page("", [], { cond, priority: "below", through: true });
-const step = (commands, cond) => page("", commands, { cond, trigger: "touch", priority: "below", through: true });
-
-const FIT = { shrinkWidth: true, shrinkHeight: true }; // message windows only as big as their words
-const say = (name, ...lines) => ({ t: "text", ...FIT, name, text: lines.join("\n") });
-const tell = (...lines) => say("", ...lines);
-const se = (name) => ({ t: "se", name });
-const wait = (frames) => ({ t: "wait", frames });
-const sw = (id, val = true) => ({ t: "switch", id, val });
-const self = (key = "A") => ({ t: "selfsw", key, val: true });
-const go = (mapId, x, y, dir) => ({ t: "transfer", mapId, x, y, dir });
-const give = (id, val = 1, kind = "item") => ({ t: "item", kind, id, op: "add", val });
-const gold = (val) => ({ t: "gold", op: "add", val });
-const ask = (options, ...branches) => ({ t: "choices", options, branches });
-const iff = (cond, then, other = []) => ({ t: "if", cond, then, else: other });
-const on = (id) => ({ kind: "switch", id, val: true });
-const flash = (color, duration = 40) => ({ t: "flash", color, opacity: 0.9, duration, wait: true });
-const shake = (power = 4, duration = 40) => ({ t: "shake", power, speed: 6, duration, wait: true });
-const balloon = (target, balloonId) => ({ t: "balloon", target, balloonId, wait: true });
-const steps = (target, ...list) => ({ t: "move", target, steps: list, wait: true });
-const fight = (troopId, onWin, more = {}) => ({ t: "battle", troopId, escape: true, lose: false, onWin, ...more });
-
-const REST = [se("heal"), { t: "heal", full: true }, tell("The party rests. HP and MP are full again!"), { t: "save" }];
-const savePoint = (m, x, y) => m.event("Save Crystal", x, y, page("savepoint", REST));
-const chest = (m, x, y, what, ...prizes) => m.event("Chest", x, y,
-  page("chest", [se("chest"), ...prizes, tell(`Found ${what}!`), self()]),
-  page("chest_open", [tell("The chest is empty.")], { cond: { selfSw: "A" } }));
-const sign = (m, x, y, ...lines) => m.event("Sign", x, y, page("sign", [tell(...lines)]));
-/** A creature you can see coming. Beat it and it stays beaten. */
-const DOOR = { trigger: "touch", priority: "below", through: true };
-const UNLIT = { light: undefined, glow: undefined }; // a lamp by day
-const dark = (p) => { delete p.light; delete p.glow; };
-const creature = (m, name, charset, x, y, troopId, stay = 3) => m.event(name, x, y,
-  page(charset, [fight(troopId, [self()])], { trigger: "touch", move: stay ? "random" : "fixed", stay }),
-  gone({ selfSw: "A" }));
-
+// ------------------------------- the stock database -------------------------------
+// Skills, states, animations, classes, weapons and armor are the ones every new project starts with:
+// each class learns from level 1 to 99 and is given traits along the way.
+for (const list of ["skills", "states", "animations", "classes", "weapons", "armors"]) project[list] = stock[list];
+Object.assign(project.system.types, { weaponTypes: stock.system.types.weaponTypes, armorTypes: stock.system.types.armorTypes });
+Object.assign(project.meta, { animLibrary: stock.meta.animLibrary, stateLibrary: stock.meta.stateLibrary });
+const gearNamed = (list, name) => project[list].find((x) => x.name === name).id;
 // ------------------------------- story numbers -------------------------------
 const S = { intro: 1, runes: 2, flames: 3, crystal: 4, gloom: 5, lit: 6, cat: 7, wolves: 8, ending: 9, curtain: 10, boat: 11, marnie: 12, tide: 13, grotto: 14, tongue: 15, ready: 16, calm: 17 };
 const V = { runes: 1, levers: 2, lanterns: 3, silk: 4 };
@@ -273,10 +38,22 @@ const M = { village: 1, inn: 2, cottage: 3, woods: 4, cave: 5, shore: 6, dawn: 7
 const ITEM = { potion: 1, hiPotion: 2, ether: 3, tonic: 5, apple: 6, megaEther: 7, life: 8, crystal: 9, silk: 10, tongue: 11, clam: 12 };
 const TROOP = { slimes: 1, bats: 2, ghosts: 4, wasps: 5, wolf: 12, caps: 13, shards: 14, guardian: 15, gloom: 16, slime: 17, imps: 18, crabs: 19, twoBats: 20, wisp: 21, wisps: 22, shade: 23, jelly: 24, jellies: 25, snappers: 26, sailors: 27, serpent: 28, spirits: 29, barnacle: 30, inky: 31 };
 
+// Everyone has a sound of their own while their words appear.
+const small = (voicePitch) => ({ voice: "talk_small", voicePitch }), deep = (voicePitch) => ({ voice: "talk_deep", voicePitch }), old = (voicePitch) => ({ voice: "talk_old", voicePitch }), soft = (voicePitch) => ({ voicePitch });
+Object.assign(VOICES, {
+  "": { voice: "talk_type", voiceVary: 6 },
+  Mira: { voicePitch: 128, voiceVary: 18 }, Bren: soft(86), Lark: { voicePitch: 112, voiceVary: 26 },
+  "Elder Rowan": old(88), "Keeper Isolde": old(120), "Grandpa Finn": old(80), "Grandma Wren": old(124), "Old Salt": old(70), "Old Fisherman": old(76),
+  Dot: small(96), Nell: small(108), Pip: small(88), Olly: deep(104), "Captain Jory": deep(94), "Guard Tam": deep(116), Marnie: deep(128),
+  Barnaby: soft(80), "Hunter Vale": soft(94), Fenn: soft(90), Odell: soft(76), Kell: soft(84), Slip: soft(106),
+  Marlow: deep(98), Pearl: soft(102), Poppy: soft(134), Tilda: soft(118), Hake: soft(110), Coral: soft(124), Lani: soft(130), Sorrel: { voicePitch: 116, voiceVary: 4 },
+  "Stone Guardian": { voice: "talk_monster", voicePitch: 66, voiceVary: 6 }, "The Gloom": { voice: "talk_monster", voicePitch: 84, voiceVary: 30 }, "Old Barnacle": { voice: "talk_bubble", voicePitch: 58, voiceVary: 24 },
+});
+
 // ============================== 1. Meridian Village ==============================
 function village() {
   const m = new MapMaker(M.village, "Meridian Village", 40, 32, "grass", {
-    music: "town", ambience: [{ key: "builtin:forest", vol: 0.35 }],
+    music: "ost:morning-at-millbrook", ambience: [{ key: "builtin:forest", vol: 0.35 }],
   }).look("morning", { tilt: 35, bloom: 0.35, materials: true, ssao: 0.45, pointShadows: 0.5, vignette: 0.25, weather: "motes" });
   m.blob("clover", 9, 13, 6, 4).blob("meadow", 30, 14, 6, 4).blob("flowers", 26, 27, 5, 3).blob("meadow", 12, 27, 4, 3).blob("tallgrass", 35, 24, 3, 4);
 
@@ -301,7 +78,7 @@ function village() {
   // The windmill on its hill.
   m.block("grass", "cliff", 32, 22, 6, 7, 1).ramp("stairs", "stonefloor", "wall_stone", 33, 20, 2, 2, 1, DOWN);
   m.put("windmill-house", 34, 23, { z: 1 });
-  chest(m, 37, 27, "2 Potions", give(ITEM.potion, 2));
+  chest(m, 37, 27, give(ITEM.potion, 2));
 
   // The square.
   m.prop("fountain", 19, 16);
@@ -361,7 +138,7 @@ function village() {
         [say("Bren", "I'll be right here. I packed sandwiches.")]),
     ]),
     gone({ selfSw: "A" }));
-  const wares = [{ kind: "item", id: 1 }, { kind: "item", id: 3 }, { kind: "item", id: 5 }, { kind: "weapon", id: 5 }, { kind: "armor", id: 5 }, { kind: "armor", id: 6 }];
+  const wares = [{ kind: "item", id: 1 }, { kind: "item", id: 3 }, { kind: "item", id: 5 }, { kind: "weapon", id: 5 }, { kind: "weapon", id: gearNamed("weapons", "Frying Pan") }, { kind: "armor", id: 5 }, { kind: "armor", id: 6 }];
   m.event("Merchant", 22, 14, page("merchant", [say("Poppy", "Potions, bread and one slightly dented shield!", "Everything an adventurer needs."), { t: "shop", goods: wares }]));
   m.event("Guard", 21, 4,
     page("guard", [say("Guard Tam", "There are slimes in the woods. You can see them", "coming, so walk around them if you're tired."), say("Guard Tam", "Or don't! Each fight makes you stronger.")], { dir: DOWN }),
@@ -411,7 +188,7 @@ function room(id, name, w, d, floor, wall, hang, more) {
   return m;
 }
 function inn() {
-  const m = room(M.inn, "The Sleepy Lantern", 19, 15, "woodfloor", "wall_plaster", { 1: "wall_lantern", 3: "painting", 5: "window_lit", 8: "wall_shelf", 10: "wall_shelf", 12: "wall_clock", 14: "window_lit", 16: "painting" }, { music: "tavern" });
+  const m = room(M.inn, "The Sleepy Lantern", 19, 15, "woodfloor", "wall_plaster", { 1: "wall_lantern", 3: "painting", 5: "window_lit", 8: "wall_shelf", 10: "wall_shelf", 12: "wall_clock", 14: "window_lit", 16: "painting" }, { music: "ost:lanterns-on-market-street" });
   m.block("darkwood", "wall_log", 1, 14, 8, 1, 1).block("darkwood", "wall_log", 10, 14, 8, 1, 1).ground("carpet", 9, 5, 1, 10).ground("parquet", 1, 2, 6, 5).ground("carpet", 13, 2, 5, 3);
   m.prop("fireplace", 3, 1).prop("rug_bear", 3, 3).prop("armchair", 2, 3).prop("armchair", 5, 3).prop("bookshelf", 1, 1).prop("bookcase_tall", 5, 1);
   for (const x of [7, 8, 9, 10, 11]) m.prop("counter", x, 3);
@@ -440,7 +217,7 @@ function innCounter(name, hello, bye) {
   ];
 }
 function cottage() {
-  const m = room(M.cottage, "Tilda's Cottage", 19, 15, "wood_pale", "wall_plaster_white", { 2: "wall_shelf", 4: "window_white", 7: "portrait", 9: "window_white", 13: "painting", 15: "window_white" }, { music: "town" });
+  const m = room(M.cottage, "Tilda's Cottage", 19, 15, "wood_pale", "wall_plaster_white", { 2: "wall_shelf", 4: "window_white", 7: "portrait", 9: "window_white", 13: "painting", 15: "window_white" }, { music: "ost:morning-at-millbrook" });
   m.block("wood_pale", "wall_boards_white", 1, 14, 8, 1, 1).block("wood_pale", "wall_boards_white", 10, 14, 8, 1, 1);
   m.block("darkwood", "wall_boards_white", 11, 1, 1, 6, 1).ground("carpet_green", 3, 7, 6, 4).ground("carpet_rose", 13, 3, 4, 3).ground("tiles_kitchen", 1, 2, 5, 3);
   m.prop("stove", 1, 1).prop("kitchen_sink", 2, 1).prop("cupboard", 3, 1).prop("bookcase_tall", 7, 1).prop("clock", 9, 1).prop("bed_blue", 14, 2).prop("nightstand", 15, 1).prop("wardrobe", 17, 1).prop("dresser", 12, 1);
@@ -461,7 +238,7 @@ function cottage() {
 // ============================== 4. The Whispering Woods ==============================
 function woods() {
   const m = new MapMaker(M.woods, "Whispering Woods", 46, 36, "forest_floor", {
-    music: "forest", ambience: [{ key: "builtin:forest", vol: 0.5 }], battleback: { back1: "atlas:scene/forest" },
+    music: "ost:the-long-way-home", ambience: [{ key: "builtin:forest", vol: 0.5 }], battleback: { back1: "atlas:scene/forest" },
   }).look("forest", { tilt: 48 });
   m.blob("grass", 10, 26, 8, 6).blob("moss_ground", 8, 9, 7, 5).blob("grass", 33, 20, 7, 5).blob("leaf_litter", 15, 14, 4, 4).blob("moss_ground", 38, 30, 6, 4).blob("magic_grass", 38, 13, 6, 4);
 
@@ -499,7 +276,7 @@ function woods() {
   };
   const lift = (z) => { const p = m.map.build.pieces.at(-1); p.z = z; };
   rune(9, 7, ["Moss has grown over the letters.", "You brush it away."]); lift(2);
-  chest(m, 6, 7, "a Hi-Potion", give(ITEM.hiPotion));
+  chest(m, 6, 7, give(ITEM.hiPotion));
 
   // Second stone: the fairy glade, where a certain cat is napping.
   m.put("scene-fairy", 37, 10);
@@ -516,7 +293,7 @@ function woods() {
   rune(39, 31, ["Claw marks cover the stone,", "but the letters still shine."]);
   creature(m, "Dusk Wolf", "wolf_wild", 37, 30, TROOP.wolf, 2);
   creature(m, "Dusk Wolf", "wolf_wild", 39, 29, TROOP.wolf, 2);
-  chest(m, 42, 29, "an Iron Sword", give(2, 1, "weapon"));
+  chest(m, 42, 29, give(2, 1, "weapon"));
 
   // The cave, and what keeps it shut.
   m.put("cave-entrance", 30, 2);
@@ -535,8 +312,8 @@ function woods() {
   creature(m, "Slime", "slime_blob", 34, 17, TROOP.slimes);
   creature(m, "Gloomcap", "mon_shroom", 36, 14, TROOP.caps, 2);
   creature(m, "Ghost", "ghost_floating", 33, 10, TROOP.ghosts, 2);
-  chest(m, 16, 30, "3 Herbal Tonics", give(ITEM.tonic, 3));
-  chest(m, 28, 27, "2 Ethers", give(ITEM.ether, 2));
+  chest(m, 16, 30, give(ITEM.tonic, 3));
+  chest(m, 28, 27, give(ITEM.ether, 2));
   sign(m, 12, 32, "South: Meridian Village", "North: the old camp", "East: over the river to Whispering Cave");
   for (const x of [9, 10]) m.event("To the village", x, 35, step([go(M.village, x + 10, 1, DOWN)]));
 
@@ -550,7 +327,7 @@ function woods() {
 function cave() {
   const W = 32, H = 30;
   const m = new MapMaker(M.cave, "Whispering Cave", W, H, "gravel", {
-    music: "cave", ambience: [{ key: "builtin:cave", vol: 0.5 }], battleback: { back1: "atlas:scene/crystal" },
+    music: "ost:torches-down", ambience: [{ key: "builtin:cave", vol: 0.5 }], battleback: { back1: "atlas:scene/crystal" },
   }).look("cave", { tilt: 52, ambient: 0.5 });
   const open = new Set();
   const carve = (x, y, w, d) => { for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) open.add(i + "," + j); };
@@ -580,19 +357,17 @@ function cave() {
   m.prop("geode", 12, 2).prop("geode", 21, 2).light(29.5, 3.5, "#ffd9a0", 260);
 
   // Two levers put out two flames.
-  const lever = (x, y) => m.event("Lever", x, y,
-    page("lever", [se("lever"), { t: "var", id: 2, op: "add", val: 1 }, self(), iff({ kind: "var", id: 2, cmp: ">=", val: 2 },
-      [sw(S.flames), se("fire"), tell("With a long hiss, the flames go out.", "The way north is open!")], [se("fire"), tell("One of the flames grows smaller.", "There must be another lever.")])]),
-    page("lever", [tell("The lever is already down.")], { cond: { selfSw: "A" }, dir: LEFT }));
+  const lever = (x, y) => pulled(m, x, y, [{ t: "var", id: 2, op: "add", val: 1 }, self(), iff({ kind: "var", id: 2, cmp: ">=", val: 2 },
+      [sw(S.flames), se("fire"), tell("With a long hiss, the flames go out.", "The way north is open!")], [se("fire"), tell("One of the flames grows smaller.", "There must be another lever.")])], { selfSw: "A" }, "The lever is already down.");
   lever(4, 14); lever(28, 18);
-  for (const x of [16, 17]) m.event("Flame", x, 13, page("flame", [tell("Much too hot to walk through.", "Two pipes lead away, one west and one east.")], { trigger: "touch" }), gone({ switchId: S.flames }));
+  barrier(m, "Flame", "flame", [[16, 13], [17, 13]], S.flames, ["Much too hot to walk through.", "Two pipes lead away, one west and one east."], { play: "fade" });
 
   creature(m, "Bats", "bat_flying", 8, 22, TROOP.bats, 2);
   creature(m, "Shardling", "mon_crystal", 6, 15, TROOP.shards, 2);
   creature(m, "Skeleton", "skeleton", 13, 16, 8, 2);
   creature(m, "Cinder Imps", "mon_imp", 26, 20, TROOP.imps, 2);
-  chest(m, 7, 13, "a Crystal Rod", give(4, 1, "weapon"));
-  chest(m, 29, 22, "a Chainmail and 80 gold", give(2, 1, "armor"), gold(80));
+  chest(m, 7, 13, give(4, 1, "weapon"));
+  chest(m, 29, 22, give(2, 1, "armor"), gold(80));
   savePoint(m, 18, 10);
   sign(m, 15, 10, "Whoever carved this was in a hurry:", "\"It wakes when you touch the crystal.\"");
 
@@ -608,7 +383,7 @@ function cave() {
         fight(TROOP.guardian, [
           say("Stone Guardian", "A lamp. For the lost.", "Then take it, little ones, and keep it bright."),
           se("holy"), flash("#ffffff", 40), give(ITEM.crystal), sw(S.crystal), { t: "questSetObj", questId: Q.light, objIndex: 1, value: 1 },
-          tell("You hold the \\c[2]Whispering Crystal\\c[0]!"), { t: "music", theme: "cave" },
+          tell("You hold the \\c[2]\\item[9]\\c[0]!"), { t: "music", theme: "ost:torches-down" },
           say("Mira", "I can smell the sea. There's a way out,", "to the east!"),
         ], { escape: false }),
       ], [])]),
@@ -625,7 +400,7 @@ function cave() {
 // ============================== 6. Driftwood Shore, by night and at dawn ==============================
 function shore(id, dawn) {
   const m = new MapMaker(id, dawn ? "Driftwood Shore at Dawn" : "Driftwood Shore", 46, 32, "beach", {
-    music: dawn ? "sea" : "night", ambience: [{ key: "builtin:ocean", vol: 0.6 }], battleback: { back1: dawn ? "atlas:scene/beach" : "atlas:scene/night" },
+    music: dawn ? "ost:the-promise-we-kept" : "night", ambience: [{ key: "builtin:ocean", vol: 0.6 }], battleback: { back1: dawn ? "atlas:scene/beach" : "atlas:scene/night" },
   }).look(dawn ? "morning" : "night", dawn ? { tilt: 47, sun: { azimuth: 100, elevation: 20 }, bloom: 0.22, ambient: 0.6, timeOfDay: 6.5 } : { tilt: 47, ambient: 0.5 });
   m.ground("grass", 0, 0, 46, 11).blob("grass", 8, 11, 9, 4).blob("grass", 24, 11, 8, 3);
   // The sea: shallow, then deep.
@@ -688,16 +463,16 @@ function night(m) {
   savePoint(m, 30, 17);
   creature(m, "Crabs", "mon_crab", 25, 20, TROOP.crabs, 3);
   creature(m, "Ghosts", "ghost_floating", 35, 16, TROOP.ghosts, 3);
-  chest(m, 43, 17, "a Golden Apple", give(ITEM.apple));
-  chest(m, 3, 19, "a Flame Sword", give(7, 1, "weapon"));
-  chest(m, 43, 4, "2 Hi-Potions", give(ITEM.hiPotion, 2));
+  chest(m, 43, 17, give(ITEM.apple));
+  chest(m, 3, 19, give(7, 1, "weapon"));
+  chest(m, 43, 4, give(ITEM.hiPotion, 2));
   m.event("Lighthouse door", 38, 8, page("", [se("door"), go(M.ground, 10, 12, UP)], DOOR));
 }
 function morning(m) {
   const R = "Elder Rowan", I = "Keeper Isolde";
   m.event("Ending", 0, 0,
     page("", [
-      { t: "access", kind: "menu", enabled: false }, { t: "music", theme: "title" }, wait(60),
+      { t: "access", kind: "menu", enabled: false }, { t: "music", theme: "ost:the-long-way-home" }, wait(60),
       say(I, "It's lit. Look at it. It's \\{lit\\}!"),
       say("Old Fisherman", "Boats! There, on the water!", "They're coming home!"), balloon("player", 1),
       { t: "scrollMap", dir: "right", distance: 9, speed: 3, wait: true }, wait(70), { t: "scrollMap", dir: "left", distance: 9, speed: 4, wait: true },
@@ -714,7 +489,7 @@ function morning(m) {
       say("Mira", "So. Breakfast first, or adventure first?"),
       ask(["Breakfast", "Adventure"], [say("Mira", "Best idea you've had all day.", "Bring the toast. We're going to the pier.")], [say("Mira", "I'll eat on the way.")]),
       say(R, "Captain Jory is down on the \\c[2]pier\\c[0].", "If anyone understands this sea, it's Jory."),
-      { t: "access", kind: "menu", enabled: true }, sw(S.ending), { t: "music", theme: "sea" }, { t: "save" },
+      { t: "access", kind: "menu", enabled: true }, sw(S.ending), { t: "music", theme: "ost:the-promise-we-kept" }, { t: "save" },
     ], { trigger: "auto", priority: "below", through: true }),
     gone({ switchId: S.ending }));
   captainJory(m);
@@ -751,21 +526,21 @@ const FIRE = "#ff9a4a", LAMP = "#ffc87a", GLOOMY = "#8a7ad8";
 function groundFloor() {
   const m = floor(M.ground, "Lighthouse: Ground Floor", { floor: "stonefloor", wall: "wall_stone" },
     { up: [go(M.stairwell, 7, 3, DOWN)], wayOut: true, hang: { 6: "wall_map", 9: "window_round", 11: "window_round", 15: "wall_clock" } },
-    { music: "night", ambience: [{ key: "builtin:ocean", vol: 0.3 }], battleback: { back1: "atlas:scene/dungeon" } });
+    { music: "ost:torches-down", ambience: [{ key: "builtin:ocean", vol: 0.3 }], battleback: { back1: "atlas:scene/dungeon" } });
   m.ground("carpet_blue", 10, 6, 1, 10).ground("cobble_dark", 3, 9, 3, 2);
   m.props("barrel", [4, 6], [5, 5]).prop("barrel_stack", 6, 3).prop("crate_stack", 15, 5).prop("crate", 16, 6).prop("anchor", 4, 11).prop("fishing_net", 5, 12).prop("ship_wheel", 9, 3).prop("life_ring", 11, 3).prop("desk", 14, 11).prop("stool", 14, 12);
   m.prop("stove", 16, 8, { light: { color: FIRE, radius: 230 }, glow: true }).prop("lantern_stone", 8, 11, { light: { color: LAMP, radius: 200 }, glow: true }).prop("rowboat", 4, 8);
   m.light(10.5, 5, GLOOMY, 260).light(13.5, 3, LAMP, 170);
   m.event("Desk", 14, 11, page("", [tell("The keeper's notebook lies open."), tell("\"Ground floor: keep it swept.\"", "\"Stairwell: keep ALL THREE lanterns burning.", "Shadows gather on the steps if you don't.\""), tell("\"Loft: tea.\"")]));
   creature(m, "Lost Light", "mon_wisp", 6, 8, TROOP.wisp, 2);
-  chest(m, 16, 10, "3 Potions", give(ITEM.potion, 3));
+  chest(m, 16, 10, give(ITEM.potion, 3));
   m.event("Way out", 10, 14, step([se("door"), iff(on(S.lit), [go(M.dawn, 38, 9, DOWN)], [go(M.shore, 38, 9, DOWN)])]));
   return m.map;
 }
 function stairwell() {
   const m = floor(M.stairwell, "Lighthouse: The Stairwell", { floor: "brickfloor", wall: "wall_brick_dark" },
     { down: M.ground, up: [go(M.loft, 7, 3, DOWN)], hang: { 5: "window_arrow", 9: "wall_chains", 11: "window_arrow", 15: "window_arrow" } },
-    { music: "night", ambience: [{ key: "builtin:wind", vol: 0.45 }], battleback: { back1: "atlas:scene/dungeon" } });
+    { music: "ost:torches-down", ambience: [{ key: "builtin:wind", vol: 0.45 }], battleback: { back1: "atlas:scene/dungeon" } });
   // Crates and shelves make it a short walk between the three lanterns.
   m.block("woodfloor", "wall_wood", 9, 6, 1, 5, 1, { name: "Stacked Crates" }).block("woodfloor", "wall_wood", 13, 8, 4, 1, 1, { name: "Stacked Crates" });
   m.props("crate", [8, 6], [12, 8]).props("barrel", [8, 10], [17, 8]).prop("crate_broken", 6, 6).prop("cobweb", 15, 3).prop("cobweb", 5, 3).prop("rubble", 11, 12).prop("chain_ball", 5, 11).prop("bookshelf", 10, 3);
@@ -781,27 +556,27 @@ function stairwell() {
   m.event("Shadow Curtain", 13, 3, page("portal", [tell("A curtain of shadow hangs over the stairs.", "It is so cold that your breath freezes."), tell("Three lanterns stand unlit around the room.")], { trigger: "touch" }), gone({ switchId: S.curtain }));
   creature(m, "Lost Lights", "mon_wisp", 6, 9, TROOP.wisps, 2);
   creature(m, "Shade", "ghost_floating", 14, 10, TROOP.shade, 2);
-  chest(m, 14, 12, "2 Ethers and 60 gold", give(ITEM.ether, 2), gold(60));
+  chest(m, 14, 12, give(ITEM.ether, 2), gold(60));
   return m.map;
 }
 function loft() {
   const m = floor(M.loft, "Lighthouse: Keeper's Loft", { floor: "woodfloor", wall: "wall_boards_white" },
     { down: M.stairwell, up: [iff(on(S.lit), [go(M.topDawn, 13, 22, UP)], [go(M.top, 13, 22, UP)])], hang: { 5: "window_round", 9: "wall_shelf", 10: "painting", 11: "window_round", 15: "wall_shelf" } },
-    { music: "ost:the-long-way-home", ambience: [{ key: "builtin:ocean", vol: 0.35 }, { key: "builtin:wind", vol: 0.25 }] });
+    { music: "ost:the-promise-we-kept", ambience: [{ key: "builtin:ocean", vol: 0.35 }, { key: "builtin:wind", vol: 0.25 }] });
   m.ground("carpet_blue", 8, 7, 5, 4);
   m.prop("bed_blue", 4, 6).prop("nightstand", 5, 5).prop("bookcase_tall", 9, 3).prop("bookshelf", 10, 3).prop("bookcase_tall", 11, 3).prop("telescope", 16, 6).prop("globe", 15, 5).prop("table_round", 10, 8).prop("teapot", 11, 8).props("stool", [9, 8], [10, 10]).prop("stove", 17, 8, { light: { color: FIRE, radius: 240 }, glow: true }).prop("sofa_blue", 4, 10).prop("potted_palm", 5, 12).prop("chess_table", 7, 12).prop("floor_lamp", 15, 12).prop("rug_square", 10, 12);
   m.light(10.5, 8, LAMP, 280).light(7.5, 3, LAMP, 170).light(5, 6, LAMP, 200);
   m.event("Log", 10, 3, page("", [tell("The keeper's log, thirty years of it.", "The last page is in a hurry:"), tell("\"It has gone to the top. It is drinking the lamp.\"", "\"FIRE makes it flinch. Holy light does too.\"", "\"If you are reading this: rest first. Then climb.\"")]));
   m.event("Keeper Isolde", 8, 10, gone(), page("sage", [say("Keeper Isolde", "Tea? The kettle has been busy all week.", "The whole coast wants to see the lamp.")], { cond: { switchId: S.ending } }));
   m.event("Bed", 4, 6, page("", [tell("Neatly made. The blanket has little boats on it.")]));
-  chest(m, 14, 12, "2 Hi-Potions", give(ITEM.hiPotion, 2));
+  chest(m, 14, 12, give(ITEM.hiPotion, 2));
   savePoint(m, 13, 7);
   return m.map;
 }
 /** The very top: a railed deck over a long drop, by night or at sunrise. */
 function gallery(id, dawn) {
   const m = new MapMaker(id, dawn ? "Lighthouse: The Lamp at Sunrise" : "Lighthouse: The Lamp", 27, 27, "deepwater", {
-    music: dawn ? "sea" : "ost:torches-down", ambience: [{ key: "builtin:wind", vol: 0.5 }, { key: "builtin:ocean", vol: 0.3 }], battleback: { back1: "atlas:scene/night" },
+    music: dawn ? "ost:the-promise-we-kept" : "ost:torches-down", ambience: [{ key: "builtin:wind", vol: 0.5 }, { key: "builtin:ocean", vol: 0.3 }], battleback: { back1: "atlas:scene/night" },
   }).look(dawn ? "morning" : "night", dawn ? { tilt: 48, sun: { azimuth: 100, elevation: 20 }, bloom: 0.25, ambient: 0.65, timeOfDay: 6.5 } : { tilt: 48, ambient: 0.5 });
   const UPHIGH = 5;
   const deck = (x, y) => Math.abs(x - 13) <= 8 && Math.abs(y - 16) <= 7 && Math.abs(x - 13) + Math.abs(y - 16) <= 11;
@@ -856,6 +631,7 @@ function lesson() {
   map.id = M.lesson;
   map.name = "Lesson: Layers and Zones";
   map.folderId = 1;
+  map.music = "ost:morning-at-millbrook";
   map.events = map.events.map((e) => ({ ...e, pages: [{ ...e.pages[0], cond: when(),
     commands: e.name === "Sign" || /sign/i.test(e.name) ? e.pages[0].commands : [say("", "This map is a lesson. Open it in the editor", "to see how its layers and zones are made.")] }] }));
   for (const z of map.zones || []) if (z.transfer) z.transfer = { mapId: M.village, x: 19, y: 25, dir: UP };
@@ -864,6 +640,7 @@ function lesson() {
 }
 
 // ------------------------------- database additions -------------------------------
+
 const put = (list, entry) => { const i = list.findIndex((e) => e.id === entry.id); if (i < 0) list.push(entry); else list[i] = entry; };
 const stats = (mhp, atk, def, mat, mdf, agi) => ({ mhp, atk, def, mat, mdf, agi });
 put(project.items, { id: ITEM.crystal, name: "Whispering Crystal", icon: 52, price: 0, hp: 0, mp: 0, keyItem: true, desc: "It sings, very softly. It belongs in a lighthouse." });
@@ -871,7 +648,7 @@ put(project.enemies, { id: 13, name: "Stone Guardian", boss: true, sprite: "gole
 put(project.enemies, { id: 14, name: "The Gloom", boss: true, sprite: "demon", color: "#5a4a9a", stats: stats(460, 18, 13, 16, 12, 11), exp: 200, gold: 0, actions: [{ skillId: 0, weight: 4 }, { skillId: 12, weight: 3 }, { skillId: 9, weight: 2 }],
   traits: [{ type: "element", key: "fire", value: 150 }] });
 put(project.enemies, { id: 15, name: "Shore Crab", sprite: "crab", color: "#d8714f", stats: stats(60, 16, 14, 4, 6, 8), exp: 24, gold: 30, actions: [{ skillId: 0, weight: 5 }] });
-// The spell-casters stand behind the fighters, and Mira learns to lift someone off the ground.
+// The spell-casters stand behind the fighters.
 for (const [id, row] of [[1, "front"], [2, "back"], [3, "back"], [4, "front"]]) project.actors.find((a) => a.id === id).row = row;
 // Who they are, and what stays with them in any class (the Status menu shows it).
 for (const [id, nickname, profile, trait] of [
@@ -880,14 +657,9 @@ for (const [id, nickname, profile, trait] of [
   [3, "Village Healer", "Has a cure for everything, and most of them taste of mint.", ["special", "recovery", 110]],
   [4, "Quick Fingers", "Always gone a moment before the trouble starts.", ["special", "evadeChance", 4]],
 ]) Object.assign(project.actors.find((a) => a.id === id), { nickname, profile, traits: [{ type: trait[0], key: trait[1], value: trait[2] }] });
-// Gear that does more than add numbers.
-for (const [id, type, key, value] of [[8, "special", "evadeChance", 3], [10, "element", "thunder", 80], [11, "element", "ice", 80]])
-  project.armors.find((a) => a.id === id).traits = [{ type, key, value }];
 put(project.states, { id: 8, name: "Float", icon: 15, color: "#a8dcff", restrict: "none", hpTurn: 0, minTurns: 3, maxTurns: 5, removeAtEnd: true, motion: "float", traits: [{ type: "special", key: "evadeChance", value: 20 }] });
-put(project.skills, { id: 26, name: "Levitate", icon: 15, type: "heal", power: 0, mp: 3, scope: "ally", color: "#a8dcff", formula: "0", stateId: 8, stateChance: 100, desc: "Lifts one ally off the ground. Physical attacks miss them more often." });
-const mage = project.classes.find((c) => c.id === 2);
-if (!mage.learnings.some((l) => l.skillId === 26)) mage.learnings.splice(1, 0, { level: 2, skillId: 26 });
-const troop = (id, name, enemies, pages = []) => put(project.troops, { id, name, enemies, pages });
+const troop = (id, name, enemies, pages = [], more = {}) => put(project.troops, { id, name, enemies, pages, ...more });
+const BOSS = { music: "ost:the-iron-regent" }, LAST_BOSS = { music: "ost:crown-of-the-last-hour" };
 // Gentle enough for a first game: no single hit can knock out a hero who is
 // at full health. The woods come first, then the cave's spell-casters.
 for (const [id, mat] of [[4, 5], [10, 12], [11, 12]]) project.enemies.find((e) => e.id === id).stats.mat = mat;
@@ -899,8 +671,8 @@ troop(TROOP.twoBats, "Two Bats", [2, 2]);
 troop(TROOP.wolf, "Dusk Wolf", [7]);
 troop(TROOP.caps, "Gloomcaps", [8, 1]);
 troop(TROOP.shards, "Shardling", [11]);
-troop(TROOP.guardian, "Stone Guardian", [13], [{ cond: { enemyHpBelow: { index: 0, pct: 50 } }, span: "battle", commands: [say("Stone Guardian", "Y O U   A R E   S T R O N G .", "G O O D .")] }]);
-troop(TROOP.gloom, "The Gloom", [14], [{ cond: { enemyHpBelow: { index: 0, pct: 50 } }, span: "battle", commands: [say("The Gloom", "Put... that... out!"), say("Mira", "It's shrinking! Keep going!")] }]);
+troop(TROOP.guardian, "Stone Guardian", [13], [{ cond: { enemyHpBelow: { index: 0, pct: 50 } }, span: "battle", commands: [say("Stone Guardian", "Y O U   A R E   S T R O N G .", "G O O D .")] }], BOSS);
+troop(TROOP.gloom, "The Gloom", [14], [{ cond: { enemyHpBelow: { index: 0, pct: 50 } }, span: "battle", commands: [say("The Gloom", "Put... that... out!"), say("Mira", "It's shrinking! Keep going!")] }], LAST_BOSS);
 troop(TROOP.slime, "Slime", [1]);
 troop(TROOP.imps, "Cinder Imps", [10, 2]);
 troop(TROOP.crabs, "Shore Crabs", [15, 15]);
@@ -924,11 +696,15 @@ project.quests = [
 ];
 
 // ------------------------------- chapter two -------------------------------
-const two = chapterTwo({ MapMaker, project, T, S, V, Q, M, ITEM, TROOP, DOWN, LEFT, RIGHT, UP, DOOR, UNLIT, room, innCounter,
+const two = chapterTwo({ lever: pulled, barrier, MapMaker, project, T, S, V, Q, M, ITEM, TROOP, DOWN, LEFT, RIGHT, UP, DOOR, UNLIT, room, innCounter,
   page, gone, step, say, tell, se, wait, sw, self, go, give, gold, ask, iff, on, flash, shake, balloon, steps, fight, savePoint, chest, sign, creature,
-  put, stats, troop, blankQuest, goal });
+  put, stats, troop, blankQuest, goal, icon, BOSS, LAST_BOSS });
 function captainJory(m) { two.captainJory(m); }
 two.database();
+// Gear that does more than add numbers.
+for (const [id, type, key, value] of [[8, "special", "evadeChance", 3], [10, "element", "thunder", 80], [11, "element", "ice", 80]])
+  project.armors.find((a) => a.id === id).traits = [{ type, key, value }];
+for (const list of ["weapons", "armors"]) project[list].sort((a, b) => a.id - b.id);
 project.quests.push(...two.quests);
 
 // ------------------------------- the whole game -------------------------------
@@ -943,7 +719,8 @@ Object.assign(project.system, {
     [S.curtain]: "Stairwell lanterns lit", [S.boat]: "Have the boat", [S.marnie]: "Met Marnie", [S.tide]: "Tide wheel turned", [S.grotto]: "Grotto gate is open", [S.tongue]: "Have the bell's tongue", [S.ready]: "Bell is mended", [S.calm]: "Whirlpools are gone" }),
   variables: named({ [V.runes]: "Rune stones awake", [V.levers]: "Levers pulled", [V.lanterns]: "Lanterns lit", [V.silk]: "Sea silk found" }),
 });
-project.system.music = { title: "title", battle: "battle" };
+project.system.textSound = { se: "talk", pitch: 100, vary: 14, vol: 60 };
+project.system.music = { title: "ost:where-the-map-ends", battle: "ost:crossed-blades" };
 // No minimap in this game, so the quest list takes its corner.
 project.system.hudDesign = { enabled: true, widgets: [{ id: "quests", type: "quests", x: 70, y: 2, w: 28, h: 32, visible: true, label: "", questLimit: 3 }] };
 project.assets = { ...project.assets, tiles: Object.fromEntries(TILES.slice(59 - 1).map((t, i) => [t && t.key, i + 58]).filter(([k]) => k && k.startsWith("atlas:"))) };
@@ -954,25 +731,7 @@ project.commonEvents = [];
 // Some creatures are bigger than a person.
 project.assets.charSizes = { mon_turtle: 2.2, mon_demon: 1.5, mon_serpent: 1.3 };
 
-// Only the tiles this game uses need a number of their own.
-const used = new Set();
-for (const map of project.maps) {
-  for (const layer of Object.values(map.layers)) for (const t of layer) used.add(t);
-  for (const l of map.layersAdv || []) for (const c of [l, ...(l.children || [])]) for (const t of c.data || []) used.add(t);
-  for (const p of (map.build && map.build.pieces) || []) for (const t of [p.top, p.front, p.side, ...Object.values(p.paint || {})]) if (t) used.add(t);
-}
-project.assets.tiles = Object.fromEntries([...used].filter((id) => TILES[id] && TILES[id].key.startsWith("atlas:")).sort((a, b) => a - b).map((id) => [TILES[id].key, id]));
-
-// One line per event command, piece or row of numbers keeps the file small and its changes readable.
-const flat = (v) => v === null || typeof v !== "object";
-function print(v, pad) {
-  if (flat(v)) return JSON.stringify(v);
-  const list = Array.isArray(v), inner = Object.values(v);
-  const one = JSON.stringify(v);
-  if (!inner.length || inner.every(flat) || one.length < 160) return one;
-  const rows = list ? v.map((x) => print(x, pad + " ")) : Object.entries(v).map(([k, x]) => JSON.stringify(k) + ": " + print(x, pad + " "));
-  return (list ? "[" : "{") + "\n" + rows.map((r) => pad + " " + r).join(",\n") + "\n" + pad + (list ? "]" : "}");
-}
+numberTiles(project);
 writeFileSync(file, print(project, "") + "\n");
 const count = (f) => project.maps.reduce((n, map) => n + f(map), 0);
 console.log(`[atlas-quest] wrote ${project.maps.length} maps, ${count((x) => x.events.length)} events and ${count((x) => (x.build ? x.build.pieces.length : 0))} 3D pieces`);

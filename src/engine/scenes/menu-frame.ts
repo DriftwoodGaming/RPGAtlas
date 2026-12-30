@@ -14,6 +14,9 @@ import { inputPromptGlyph } from "../input.js";
 import { ctx } from "../state/engine-context.js";
 import { actorClass, expForLevel, param, topLevel } from "../state/game-state.js";
 import type { Vital } from "../../shared/ui-colors.js";
+import type { GearKind } from "../../shared/equip-slots.js";
+import { rarityColor } from "../../shared/rarity.js";
+import { pieceUnleashes, unleashesOf } from "../../shared/unleash.js";
 import { allStats, type Stats } from "./party-info.js";
 import { statName, stateText, traitText } from "./trait-text.js";
 
@@ -30,10 +33,15 @@ export function bar(cur: any, max: any, color: any): string {
     '"></span></span>'
   );
 }
+/** The name of an item, weapon or armor in the color of its rarity. */
+export function nameHtml(entry: any, text?: any): string {
+  const name = esc(text == null ? entry.name : text), color = rarityColor(ctx.proj, entry);
+  return color ? '<span class="rare" style="color:' + color + '">' + name + "</span>" : name;
+}
 export function iconEntryHtml(entry: any, text?: any): string {
   return (
     Assets.iconHtml(entry && entry.icon, "menu-icon") +
-    (text == null ? esc(entry.name) : text)
+    (text == null ? nameHtml(entry) : text)
   );
 }
 
@@ -111,15 +119,15 @@ export function statLine(piece: any): string {
   return Object.entries((piece && piece.params) || {})
     .filter(([, v]) => Number(v))
     .map(([k, v]) => statName(k) + " " + (Number(v) > 0 ? "+" : "−") + Math.abs(Number(v)))
-    .join(" · ") || (((piece && piece.traits) || []).length ? "Special effects" : "No stats");
+    .join(" · ") || (((piece && piece.traits) || []).length || unleashesOf(piece).length ? "Special effects" : "No stats");
 }
 /** What wearing it does besides its stats, in words. */
-export function pieceTraits(piece: any): string[] {
-  return ((piece && piece.traits) || []).map(traitText).filter(Boolean);
+export function pieceTraits(piece: any, kind: GearKind): string[] {
+  return [...((piece && piece.traits) || []).map(traitText).filter(Boolean), ...pieceUnleashes(ctx.proj, kind, piece)];
 }
 /** Stats and effects together, for a line of its own. */
-export function pieceLine(piece: any): string {
-  const effects = pieceTraits(piece);
+export function pieceLine(piece: any, kind: GearKind): string {
+  const effects = pieceTraits(piece, kind);
   return [...(effects.length && statLine(piece) === "Special effects" ? [] : [statLine(piece)]), ...effects].join(" · ");
 }
 

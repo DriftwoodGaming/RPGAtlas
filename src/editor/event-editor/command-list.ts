@@ -63,7 +63,7 @@ import { cmdSummary, condSummary, editCommand, pickCommand } from "./command-def
       }
     });
   }
-  export function cmdListWidget(getList: any, undoApi: any, onSelect?: any) {
+  export function cmdListWidget(getList: any, undoApi: any, onSelect?: any, note = "") {
     const wrap = h("div", { class: "cmdlist-wrap" });
     const listEl = h("div", { class: "cmdlist", tabindex: "0" });
     const cmdCount = h("span", { class: "ev-cmd-count" });   // lives in the banner; updated in redraw()
@@ -303,7 +303,7 @@ import { cmdSummary, condSummary, editCommand, pickCommand } from "./command-def
     // Banner: "Commands N" on the left, actions on the right. Copy/Cut/Paste/move keep working
     // via Ctrl+C/X/V, drag-reorder, and the right-click menu — they just lost their buttons.
     const btns = h("div", { class: "cmdbtns" },
-      h("div", { class: "cmdbanner-title" }, h("span", null, t("Commands")), cmdCount),
+      h("div", { class: "cmdbanner-title" }, h("span", null, t("Commands")), cmdCount, note ? h("span", { class: "dim" }, note) : null),
       h("div", { class: "cmdbtns-actions" },
         h("button", { onclick: () => addAt() }, "+ Add"),
         h("button", { onclick: () => editAt() }, "Edit"),

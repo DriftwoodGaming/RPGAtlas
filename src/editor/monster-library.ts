@@ -27,7 +27,7 @@ export const missingEnemies = (project: any, stock: any): any[] => without(proje
 export const missingTroops = (project: any, stock: any): any[] => without(project.troops, stock.troops);
 
 /** Looks things of the stock up in the project by name, and brings what is missing. */
-function porter(project: any, stock: any) {
+export function porter(project: any, stock: any) {
   const list = (key: string): any[] => (project[key] = project[key] || []);
   const elements = new Set(RA.typeList(project, "elements").map((e: any) => e.key));
   const same = (key: string, id: any): [any, any] => {
@@ -91,7 +91,32 @@ function porter(project: any, stock: any) {
     const [theirs, own] = same("enemies", id);
     return own ? own.id : theirs ? enemy(theirs) : 0;
   }
-  return { enemy, enemyNamed };
+  /** A type of weapon, armor or slot, or a rarity. One the game does not have is added to its list. */
+  function type(key: string, id: any): number {
+    const name = (RA.byId(RA.typeList(stock, key), Number(id)) || {}).name;
+    if (!name) return 0;
+    const own = RA.typeList(project, key), there = own.find((t: any) => t.name === name);
+    if (there) return there.id;
+    const types = project.system && project.system.types;
+    if (!types || !Array.isArray(types[key])) return Number(id);
+    types[key].push({ ...copyOf(RA.byId(RA.typeList(stock, key), Number(id))), id: nextId(own) });
+    return types[key][types[key].length - 1].id;
+  }
+  /** A weapon or a piece of armor, with the skills it unleashes. */
+  function gear(kind: "weapon" | "armor", id: any): number {
+    const key = kind === "weapon" ? "weapons" : "armors", [theirs, own] = same(key, id);
+    if (own || !theirs) return own ? own.id : 0;
+    const g = { ...copyOf(theirs), id: nextId(list(key)) };
+    list(key).push(g);
+    if (g.wtypeId) g.wtypeId = type("weaponTypes", g.wtypeId);
+    if (g.atypeId) g.atypeId = type("armorTypes", g.atypeId);
+    if (g.etypeId) g.etypeId = type("equipTypes", g.etypeId);
+    if (g.rarityId) g.rarityId = type("itemRarities", g.rarityId);
+    if (g.traits) g.traits = g.traits.flatMap(trait);
+    if (g.unleash) g.unleash = g.unleash.filter((u: any) => !u.element || elements.has(u.element)).map((u: any) => ({ ...u, skillId: skill(u.skillId) }));
+    return g.id;
+  }
+  return { enemy, enemyNamed, gear, skill, trait };
 }
 
 /** Copy built-in enemies into the project. Returns the ids they got. */

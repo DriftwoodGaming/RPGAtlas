@@ -7,6 +7,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { playOf } from "../../../shared/picture-play.js";
 import { registerCommand, type InterpContext } from "../registry.js";
 
 const num = (v: any): number => (typeof v === "number" ? v : Number(v) || 0);
@@ -45,6 +46,16 @@ export function registerWorldCommands(): void {
     } else {
       services.setRoute(target, steps, null, opts);
     }
+  });
+
+  // Open or Close Event: a door opens once and stays open. The map ticks it on
+  // (picture-play.ts), so it goes on behind a message, too.
+  registerCommand("openEvent", async (c: any, { interp, services }: InterpContext) => {
+    const id = Number(c.eventId) || 0;
+    const target = id ? services.eventRuntimeById && services.eventRuntimeById(id) : interp.evRT;
+    if (!target) return;
+    target.play = playOf(c.way, c.ticks);
+    if (c.wait !== false) await services.waitFrames(target.play.ticks);
   });
 
   registerCommand("save", async (_c: any, { services }: InterpContext) => {

@@ -43,14 +43,20 @@ These work out of the box:
 | `\p[n]` | The **name of the nth party member** (1 = the leader) |
 | `\g` | The **currency/gold** amount (or label) |
 | `\$` | Shows the **current gold** right where the code sits |
+| `\item[n]` | The **icon and name** of item `n`. Also `\weapon[n]`, `\armor[n]` and `\skill[n]` |
+| `\gold[n]` | A **coin** and an amount of gold, such as `\gold[50]` |
 | `\input[action]` | The **button glyph** for a bound control, auto-matched to the player's keyboard or gamepad |
 
+Use the treasure codes when the player receives something: `Found \item[1] ×2!` shows the picture of the
+Potion, its name and how many. If you rename the item or change its icon, the message follows. The **Insert**
+button has a list of your items, weapons, armor and skills.
+
 The `\input` action is one of the input actions from **Database ▸ Controls**: `up`, `down`, `left`,
-`right`, `ok`, `cancel`, `dash`, `attack`. The glyph follows whatever the player has bound and which
+`right`, `ok`, `cancel`, `dash`, `attack`, `guard`, `dodge`, `quick1` to `quick4` and `switchHero`. The glyph follows whatever the player has bound and which
 device they're using — e.g. `Press \input[ok] to continue` shows the **Z** key-cap on a keyboard, or
 **A** / **✕** / **B** on an Xbox / PlayStation / Switch pad. It's chosen when the message opens.
-Action-combat tutorials should likewise use `Press \input[attack] to swing` rather than naming the
-default attack key, since players can remap that action.
+Write `Press \input[attack] to strike` and `Hold \input[guard] to guard` in the same way when you explain
+[fights on the map](Fights-on-the-Map), since players can choose other keys.
 
 Messages also use **typewriter** display by default — text appears letter by letter.
 

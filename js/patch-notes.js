@@ -5,6 +5,91 @@
 export const PATCH_NOTES = [
   {
     date: "December 29, 2026",
+    version: "2.12.0",
+    title: "RPGAtlas 2.12.0: fight right on the map",
+    summary:
+      "Make an action game: Action Combat is new from the ground up, and a second sample game, Thornwood, shows how it is done.",
+    items: [
+      "Also in this version: skills from level 1 to 99, 752 new icons, 257 new weapons and armors, gear that unleashes skills, text sounds, and ready-made Switch and Gate events. The entries below tell you more.",
+      "Fights on the map: the rewards of several enemies, a new level and what a boss says are shown above each other and no longer cover each other. Spells that hit everyone around the hero no longer look as if they strike the hero.",
+      "Choose Icon opens much faster in a project with icons of its own.",
+      "Projects from older versions open as before, and their map enemies keep the health, damage and behavior they had. To see Thornwood, choose it in New Project.",
+    ],
+  },
+  {
+    date: "December 29, 2026",
+    title: "Text sounds, gates that open once, and ready-made switches",
+    summary:
+      "Letters can make a sound while they appear, doors, gates and levers move once instead of all the time, and a lever that opens a gate takes two clicks.",
+    items: [
+      "Text sounds: choose a sound, its pitch, variance and loudness in Database, System, Audio. Every Show Text can have its own pitch, variance and sound, or be silent. Players turn them off with Text Sounds in Options. Games you already made stay silent until you choose a sound.",
+      "Eight short voices to choose from, under Talking: Soft, Deep, Small, Creaky, Robot, Growly, Typewriter and Bubbles.",
+      "Ready-made events, Switch: a lever or floor plate that controls a switch or a variable, once or as often as the player likes, already on at the start, back by itself after some seconds, or only with an item.",
+      "Ready-made events, Gate: opens with a switch, a variable, a key or a press, then disappears or stays open. Door and Locked Door can show a picture that opens.",
+      "New pictures: Yard Gate (two halves), Iron Gate that sinks into the ground, and Wall of Thorns that withers.",
+      "Event pages, When it turns to this page: open once, close once or fade away, at the speed you like. The new command Open or Close Event does the same at any moment.",
+      "Doors, levers and floor switches now stand still. If a game of yours relied on them moving all the time, choose Keep moving under Pose.",
+      "Fights on the map: one press of the attack key is one stroke, and holding it down gathers the strong attack. Bows, crossbows, guns, spears and staffs point the way the hero looks. A weapon with a picture of your own has the setting Its picture points. A training dummy no longer splits in two and fights back.",
+      "Thornwood: colored words are shown as they should be, nothing blocks the front doors, the gates open slowly, everyone has a voice of their own, and the old keep is easier to read. A Thornwood project you made earlier is a copy, so make a new one to see this.",
+      "Atlas Quest: levers that stay down, flames that die away, and a voice for everyone.",
+    ],
+  },
+  {
+    date: "December 29, 2026",
+    title: "Fights on the map, made new, and a second sample game: Thornwood",
+    summary:
+      "Action Combat is easy to find now, enemies have a character of their own, and players can guard, dodge, use skills and change heroes in the middle of a fight.",
+    items: [
+      "New sample game in New Project: Thornwood, a short action game with a training yard, three heroes and a boss who changes as he weakens. Open its maps to see how each enemy is set up.",
+      "Events, Map Enemy: click the map, pick a monster, done. Any other event becomes one with Make this an enemy… at the top left of its window.",
+      "Eleven characters for enemies: Wanderer, Guard, Patroller, Hunter, Archer, Charger, Ambusher, Coward, Turret, Boss and Training dummy. Change what it does… sets sight, speed, seven kinds of attack, running away, calling friends and changes when it gets weaker, and says in one sentence what you made and how hard it is.",
+      "The map shows how far the chosen enemy sees, strolls and follows. Database, Enemies, On the map sets what an enemy is like in every place.",
+      "Every kind of weapon moves differently: three cuts with a sword, slow axes, long spears, arrows, balls of magic. Hold the attack key for a strong attack.",
+      "Guard with C, dodge with V, change hero with R, and use skills and items from Quick Slots with 1 to 4. All of it works on gamepads and touch screens, and players can choose other keys.",
+      "Elements, states, criticals, traits, Weapon Unleash and Armor Unleash count on the map just as they do in battles.",
+      "Attacks are announced by a red shape on the ground. Health bars, a boss bar, damage numbers, and a small display with the hero, the friends and the slots.",
+      "Database, System, Action Combat has the rules for the whole game. Weapons can move like another kind, and skills have a time until they are ready again.",
+      "An enemy can be gone for good, come back after a while, turn a switch ON or run the commands of its page when it is beaten.",
+      "Enemies from older games keep the health, damage and behavior they had. A new guide in Help, Detailed Tutorials: Fights Right on the Map.",
+    ],
+  },
+  {
+    date: "December 29, 2026",
+    title: "Weapon Unleash and Armor Unleash, 257 new weapons and armors, and clubs",
+    summary:
+      "Weapons and armor can now use skills by themselves, new games start with a big armory, and each class uses the gear you would expect.",
+    items: [
+      "Weapon Unleash (Database, Weapons): a chance to use a skill in place of an attack, right after it, or when an enemy falls. The hero's stats count and so does the weapon, so a better weapon makes the same skill stronger.",
+      "Armor Unleash (Database, Armors): a chance to use a skill when the wearer is hit, by anything or only by one element, while guarding, after dodging, or when they fall. The Flamebath Robe heals the whole party when fire hits its wearer.",
+      "Each unleashed skill has its own chance, strength, target, HP limit, number of times a battle and battle message.",
+      "126 new weapons and 131 new pieces of armor, 95 of them with a skill to unleash. The Built-in… button on both tabs shows them in a gallery and adds them to an older game.",
+      "New weapon type: Club, with 17 weapons from the Wooden Club to the Hammer of Judgement. 57 new icons.",
+      "The ready-made classes no longer use everything. A Mage uses daggers, staves and wands and no heavy armor, a Cleric uses staves, wands, claws and clubs. Classes, Equipment has a new list that ticks what a ready-made class can use.",
+      "Names of rare gear are colored in the game's menus. Choose the colors in Types, Item Rarities.",
+      "New traits: Gear unleashes skills this often % and Strength of unleashed skills %. Weapons and armor also have a Description.",
+      "Changed: a physical skill with an element, such as Flame Slash, now really meets the enemy's weakness or resistance to it.",
+    ],
+  },
+  {
+    date: "December 29, 2026",
+    title: "Skills from level 1 to 99, 752 new icons, and treasure with its picture",
+    summary:
+      "All eight classes are rebuilt with 132 new skills and traits that arrive at a level, and chests show the icon of what you find.",
+    items: [
+      "Every class now learns from level 1 to 99. A Mage learns 38 skills and a Warrior 15.",
+      "Actors and Classes: each trait has a From level box. A Warrior can get +10% Attack at level 10, and not a level sooner. The Status menu shows what comes next.",
+      "Database, Skills has a Built-in… button with a gallery of all 227 skills. Database, Classes has Ready-made…, which adds a whole class or gives its skills and traits to one of yours. Use them to bring the new ones into an older game.",
+      "Choose Icon has 752 new icons under nine headings, and a search box. Try \"sword\", \"potion\" or \"fire\".",
+      "Chests, gifts, beaten monsters and quest rewards show the icon before the name. The ready-made Chest, Gift NPC, Monster and Boss events do it by themselves.",
+      "New text codes for your own messages: \\item[1], \\weapon[1], \\armor[1], \\skill[1] and \\gold[50]. The Insert button in Show Text puts them in.",
+      "Players have a Combat section in Options. Remember Last Choice opens every battle list on the last command, skill, item and target, so a few presses of OK repeat a turn. Turn it off to start at the top each turn.",
+      "Long skill lists in battle show more rows, and Left and Right turn their pages.",
+      "Troops can have their own song: Database, Troops, Music in this battle.",
+      "Atlas Quest plays the recorded soundtrack on its maps and in battle, with special songs for the bosses, and uses all the new classes and skills.",
+    ],
+  },
+  {
+    date: "December 29, 2026",
     version: "2.11.0",
     title: "RPGAtlas 2.11.0: menus that use the whole screen",
     summary:

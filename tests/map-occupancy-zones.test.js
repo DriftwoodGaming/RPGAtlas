@@ -11,7 +11,7 @@ const at = (p) => JSON.stringify(path.join(root, p).replace(/\\/g, "/"));
 const out = buildSync({
   stdin: {
     contents: `
-      export { canEntityPass, blockingEventAt, updateMapCombat } from ${at("src/engine/scenes/map-runtime.ts")};
+      export { canEntityPass, blockingEventAt } from ${at("src/engine/scenes/map-runtime.ts")};
       export { resetZoneState, seedZonePresence, updateZonePresence } from ${at("src/engine/scenes/zone-runtime.ts")};
       export { ctx } from ${at("src/engine/state/engine-context.ts")};
       export { G } from ${at("src/engine/state/game-state.ts")};`,
@@ -32,7 +32,7 @@ const window = {
 vm.runInNewContext(out, {
   module: mod, exports: mod.exports, require, console, window, location: { search: "" }, URLSearchParams,
 });
-const { ctx, G, canEntityPass, blockingEventAt, updateMapCombat } = mod.exports;
+const { ctx, G, canEntityPass, blockingEventAt } = mod.exports;
 const { resetZoneState, seedZonePresence, updateZonePresence } = mod.exports;
 
 const W = 10, fill = (v) => new Array(W * W).fill(v);
@@ -62,19 +62,6 @@ assert.equal(canEntityPass(other, 7, 5), false, "an event can't step where the p
 walker.moving = true; walker.tx = 3; walker.page.through = true;
 assert.equal(canEntityPass(other, 3, 2), true, "through events reserve nothing");
 
-// ---- enemies don't hurt the player while an event holds them still ----
-const wolf = ev(3, 5, 5, { combat: { hp: 5, invuln: 0, hurtFlash: 0, attackCooldown: 0, stagger: 0 } });
-wolf.page.combat = { enabled: true, ai: "chase", touchDamage: 3 };
-ctx.evRTs = [wolf];
-G.player = { x: 5, y: 6, rx: 5, ry: 6, tx: 5, ty: 6, moving: false, hurtInvuln: 0 };
-G.party = [{ hp: 20 }];
-ctx.blockingRun = true;
-updateMapCombat();
-assert.equal(G.party[0].hp, 20, "no touch damage during a conversation");
-ctx.blockingRun = false;
-updateMapCombat();
-assert.equal(G.party[0].hp, 17, "touch damage as usual once the player can move");
-
 // ---- arriving inside a zone is not walking into it ----
 const zoneMap = {
   id: 2, width: W, height: W, zones: [
@@ -89,4 +76,4 @@ assert.equal(updateZonePresence(zoneMap, 3, 2), null, "stepping within the arriv
 assert.equal(updateZonePresence(zoneMap, 5, 5), null);
 assert.equal(updateZonePresence(zoneMap, 3, 3).mapId, 1, "walking out and back in transfers");
 
-console.log("map occupancy, combat gating and zone arrival OK");
+console.log("map occupancy and zone arrival OK");

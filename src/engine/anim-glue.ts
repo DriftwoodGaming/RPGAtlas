@@ -15,6 +15,7 @@ import { cameraView, hdIsLive, screenPlacer } from "./camera.js";
 import { ctx } from "./state/engine-context.js";
 import { G } from "./state/game-state.js";
 import { createBattleFx } from "../shared/battle-fx.js";
+import { effectForSkill } from "../shared/battle-effects.js";
 import { playAnimation } from "../shared/anim-player.js";
 import { resolvePlaybackSheet } from "../shared/asset-library.js";
 
@@ -75,4 +76,14 @@ export function playMapAnimation(animationId: any, targetEntity: any, screenAnch
       return c;
     },
   });
+}
+
+/** A painted effect over somebody on the map, for fights there. `what` = its key, or a
+ *  skill, which knows its own. Nothing waits for it. */
+export function playMapEffect(what: any, who: any, o: { scale?: number; color?: unknown; delay?: number } = {}): void {
+  if (ctx.scene !== "map" || !G.player || typeof document === "undefined") return;
+  const at = entityScreenPoint(who);
+  if (at.x < -90 || at.y < -90 || at.x > ctx.SCREEN_W + 90 || at.y > ctx.SCREEN_H + 90) return;
+  const key = typeof what === "string" ? what : effectForSkill(what);
+  ensureMapFx().effect(key, at, { ...o, scale: (o.scale || 1) * 0.75 });
 }

@@ -63,10 +63,6 @@ import {
   updateRoute,
   updateEntityMotion,
   diagonalStepClear,
-  updateMapCombat,
-  combatChaseDir,
-  combatStaggered,
-  startPlayerAttack,
   setRoute,
   regionAt,
   timeBandOf,
@@ -81,6 +77,12 @@ import {
   ledgeAt,
   tickMapAnim,
 } from "./map-runtime.js";
+import { attackInstead, fightStands, tickFight } from "./map-combat.js";
+import { between, usesActionCombat } from "./fight-state.js";
+import { foePace, foeTick } from "./map-foes.js";
+import { hero, heroBusy, press as pressForFight, styleOf } from "./map-hero.js";
+import { startsBy } from "../../shared/event-page.js";
+import { tickPlay } from "../../shared/picture-play.js";
 import { counterAt, damageFloorAt } from "./tile-behavior.js";
 import { autosaveNow } from "../state/save.js";
 
@@ -145,10 +147,12 @@ export async function runEventBlocking(rt: any, origin: InterpOrigin = PLAYER_CT
   }
 }
 
+fns.runEvent = runEventBlocking;
+
 /** A page that chases the player ("Movement: Chase"). Answers whether it is busy with
  *  that; if not, it wanders like any other. */
 function chaseOnMap(rt: any): boolean {
-  if (rt.locked || ctx.blockingRun || combatStaggered(rt)) return false;
+  if (rt.locked || ctx.blockingRun) return false;
   if (rt.chaseRest > 0) { rt.chaseRest--; return true; }
   if (G.vehicle || !G.player) return false;
   const go = chaseStep(rt, G.player, (x, y) => canEntityPass(rt, x, y) && eventMayStep(rt, x, y));
@@ -159,7 +163,7 @@ function chaseOnMap(rt: any): boolean {
     return true;
   }
   rt.dir = go.dir;
-  if (rt.page.trigger === "touch" && rt.page.commands.length) void runEventBlocking(rt, PLAYER_CTX);
+  if (startsBy(rt.page, "touch")) void runEventBlocking(rt, PLAYER_CTX);
   return true;
 }
 
@@ -262,6 +266,7 @@ export function update(): void {
   ctx.Input.poll();
   if (ctx.scene === "map") Plugins.fire("update");
   if (ctx.scene !== "map" || ctx.menuOpen) {
+    hero.held = 0; // a menu also ends the gathering of strength
     return;
   }
 
@@ -300,21 +305,31 @@ export function update(): void {
   }
   // snapshot start-of-tick positions so render() can interpolate between ticks
   p.prx = p.rx; p.pry = p.ry;
-  for (const rt of ctx.evRTs) { rt.prx = rt.rx; rt.pry = rt.ry; }
+  // Doors and gates open while somebody talks, too.
+  for (const rt of ctx.evRTs) { rt.prx = rt.rx; rt.pry = rt.ry; tickPlay(rt); }
   // MP4·B (host): remote players are world entities the host advances — snapshot
   // their previous-tick coords too. Empty roster (solo) → no-op → byte-identical.
   if (defaultWorld.roster.players.size)
     for (const rp of defaultWorld.roster.players.values()) { rp.prx = rp.rx; rp.pry = rp.ry; }
+  // A blow just landed: for a moment nothing moves, so that it is felt.
+  if (!ctx.blockingRun && fightStands()) {
+    if (activePlayerControl() && ctx.Input.justPressed("cancel")) menuAfterStep = true;
+    return;
+  }
   // player motion — advance the current step, then (if it finished this tick) start the
   // next one immediately, so there's no dead frame at each tile. activePlayerControl()
   // stays false during events/battles, so chaining can't spawn a spurious move.
   const playerSpeed = wantsDash() ? 0.13 : 0.085;
   if (p.jumping) {
-    if (updateJumpMotion(p)) onPlayerStep(); // landed: triggers/encounters fire
+    const from = p.jumping, away = from.tx !== p.x || from.ty !== p.y;
+    if (updateJumpMotion(p) && away) onPlayerStep(); // landed: triggers/encounters fire
   } else if (p.moving) {
     const arrived = updateEntityMotion(p, playerSpeed);
     if (arrived) onPlayerStep();
   }
+  // Fights on the map: the hero's strokes, things flying about (map-combat.ts). Before
+  // the keys below are read, so that a blow comes before a step.
+  tickFight(activePlayerControl());
   // touch-to-move routes yield to the player: any directional press cancels,
   // and so does Cancel (which then only stops the walk).
   if (p.route && p.route.touch && (ctx.Input.dir() >= 0 || ctx.Input.consume("cancel"))) p.route = null;
@@ -323,7 +338,7 @@ export function update(): void {
   else if (!p.route && ctx.Input.justPressed("cancel")) menuAfterStep = true;
   if (!p.moving && !p.jumping && p.route) {
     updateRoute(p);
-  } else if (!p.moving && !p.jumping && activePlayerControl()) {
+  } else if (!p.moving && !p.jumping && activePlayerControl() && !heroBusy()) {
     // Project Beacon MP2·B: player map-control input rides the protocol. The
     // CLIENT reads the device and emits move/attack/act intents; they cross the
     // in-process LoopbackTransport to the WORLD host, which hands them back for
@@ -335,13 +350,11 @@ export function update(): void {
     // concern, not a world write, so it never rides the intent channel (the
     // world-mutating menu VERBS are the §C5 additive intents).
     const d = ctx.Input.dir(!!ctx.proj.system.eightDirectionMovement);
-    const attack = ctx.Input.consume("attack");
     const ok = ctx.Input.consume("ok");
     const cancel = ctx.Input.consume("cancel") || menuAfterStep;
     menuAfterStep = false;
-    // client → transport (attack XOR move, matching the old if/else-if priority)
-    if (attack) soloClient.sendInput({ k: "attack" });
-    else if (d >= 0)
+    // Attacking isn't here: the fight reads its own keys, also in the middle of a step.
+    if (d >= 0)
       soloClient.sendInput({ k: "move", dir: CARDINAL_OF[d], dir8: d as GridDir, run: wantsDash() });
     if (ok) soloClient.sendInput({ k: "act" });
     // world host: drain the tick's intents and apply them in send order. Player
@@ -359,7 +372,6 @@ export function update(): void {
   }
   if (p.moving) p.animT = (p.animT || 0) + 0; // animT advanced in motion fn
   updateFollowers(playerSpeed);
-  updateMapCombat();
   // MP4·B (host): advance remote players' in-progress steps. No-op in solo.
   if (defaultWorld.roster.players.size) advanceRemotePlayers();
 
@@ -371,19 +383,18 @@ export function update(): void {
     if (rt.jumping) {
       updateJumpMotion(rt); // route "jump" steps: NPC hops advance like the player's
     } else if (rt.moving) {
-      const arrived = updateEntityMotion(rt, rt.combat && rt.combat.knockback ? 0.18 : rt.speed);
-      if (arrived && rt.combat) rt.combat.knockback = false;
+      updateEntityMotion(rt, rt.combat && !rt.route ? foePace(rt) : rt.speed);
     }
+    if (rt.combat && !rt.route) {
+      // An enemy minds its own business (map-foes.ts), unless an event holds everybody.
+      if (!ctx.blockingRun && !rt.locked) foeTick(rt);
+    } else
     if (!rt.moving && !rt.jumping && rt.route) {
       updateRoute(rt);
     } else if (!rt.moving && !rt.jumping) {
-      const chaseDir = combatChaseDir(rt);
-      if (chaseDir >= 0) {
-        startMove(rt, chaseDir);
-        rt.moveT = 20 + rnd(40);
-      } else if (chases(rt.page) && chaseOnMap(rt)) {
+      if (chases(rt.page) && chaseOnMap(rt)) {
         // it has seen the player and is after them
-      } else if ((rt.page.moveType === "random" || chases(rt.page)) && !rt.locked && !ctx.blockingRun && !combatStaggered(rt)) {
+      } else if ((rt.page.moveType === "random" || chases(rt.page)) && !rt.locked && !ctx.blockingRun) {
         if (--rt.moveT <= 0) {
           rt.moveT = 40 + rnd(100);
           const d = rnd(4);
@@ -453,7 +464,7 @@ const NUM_OF_CARDINAL: Record<Dir, GridDir> = { down: 0, left: 1, right: 2, up: 
 function applyPlayerIntent(intent: InputIntent): void {
   const p = G.player;
   if (intent.k === "attack") {
-    if (!G.vehicle) startPlayerAttack();
+    if (!G.vehicle) fns.pressAttack();
     return;
   }
   if (intent.k === "move") {
@@ -487,9 +498,7 @@ function applyPlayerIntent(intent: InputIntent): void {
       } else {
         const blocker = blockingEventAt(nx, ny);
         if (
-          blocker &&
-          blocker.page.trigger === "touch" &&
-          blocker.page.commands.length
+          blocker && startsBy(blocker.page, "touch")
         ) {
           runEventBlocking(blocker, PLAYER_CTX); // the walking player triggered it
         } else if (tilePassable(nx, ny) && stepLevel(p.x, p.y, nx, ny) && !blocker) {
@@ -506,7 +515,7 @@ function applyPlayerIntent(intent: InputIntent): void {
     // From the deck, talk to whoever is in the way before looking for a landing.
     const ahead = eventOffTheBow("action");
     if (ahead) runEventBlocking(ahead, PLAYER_CTX);
-    else if (!tryVehicleAction()) checkActionTrigger();
+    else if (!tryVehicleAction() && !checkActionTrigger()) attackInstead();
     return;
   }
   // Beacon MP6·A: the authority's own party verbs ride the same intent
@@ -523,7 +532,7 @@ function bumpDoor(x: number, y: number): void {
   const build = buildGridOf(ctx.map);
   if (!build || !coverAt(build, x, y)) return;
   const door = entityAt(x, y).find(
-    (rt: any) => rt.page.trigger === "touch" && rt.page.commands.length,
+    (rt: any) => startsBy(rt.page, "touch"),
   );
   if (door) runEventBlocking(door, PLAYER_CTX);
 }
@@ -663,8 +672,7 @@ function onPlayerStep(): void {
   if (!ctx.blockingRun && !G.vehicle) {
     const here = entityAt(p.x, p.y).find(
       (rt: any) =>
-        rt.page.trigger === "touch" &&
-        rt.page.commands.length &&
+        startsBy(rt.page, "touch") &&
         (rt.page.priority !== "same" || rt.page.through),
     );
     if (here) {
@@ -895,8 +903,26 @@ export function handleMapTap(clientX: number, clientY: number): void {
   const { x: tx, y: ty } = tapped;
   const passable = (x: number, y: number, fx: number, fy: number) =>
     tilePassable(x, y) && !blockingEventAt(x, y) && stepLevel(fx, fy, x, y);
+  // Tapping an enemy: strike when it is in reach, else walk up to it first.
+  const enemy = usesActionCombat() && ctx.evRTs.find((rt: any) =>
+    rt.combat && !rt.erased && !rt.combat.dead && !rt.combat.hidden && Math.hypot(rt.rx - tx, rt.ry - ty) < 0.9);
+  const strike = () => {
+    if (!enemy || enemy.erased || !enemy.combat || ctx.blockingRun) return;
+    const { dx, dy } = between(p, enemy);
+    p.dir = dirTo(0, 0, dx, dy);
+    pressForFight("attack");
+  };
+  if (enemy) {
+    const shots = styleOf(G.party[0]).strokes[0].shots;
+    if (between(p, enemy).dist <= (shots ? Math.min(6, shots[0].shot.range) : 1.6)) return strike();
+    const way = findPath(passable, p.x, p.y, tx, ty, { near: true, maxNodes: 800 });
+    if (!way || !way.length) return strike();
+    setRoute(p, way, strike);
+    (p.route as any).touch = true;
+    return;
+  }
   const target = entityAt(tx, ty).find(
-    (rt: any) => rt.page.trigger === "action" && rt.page.commands.length,
+    (rt: any) => startsBy(rt.page, "action"),
   );
   const triggerIfAdjacent = () => {
     if (!target || target.erased || !target.page) return;
@@ -921,7 +947,7 @@ export function handleMapTap(clientX: number, clientY: number): void {
   (p.route as any).touch = true;
 }
 
-function checkActionTrigger(): void {
+function checkActionTrigger(): boolean {
   const p = G.player;
   const [dx, dy] = DIRD[p.dir];
   const spots = [
@@ -934,11 +960,12 @@ function checkActionTrigger(): void {
   if (counterAt(p.x + dx, p.y + dy)) spots.push([p.x + dx * 2, p.y + dy * 2]);
   for (const [x, y] of spots) {
     const rt = entityAt(x, y).find(
-      (r: any) => r.page.trigger === "action" && r.page.commands.length,
+      (r: any) => startsBy(r.page, "action"),
     );
     if (rt) {
       runEventBlocking(rt, PLAYER_CTX); // action button
-      return;
+      return true;
     }
   }
+  return false;
 }

@@ -25,7 +25,7 @@ const CHANGES_NOTHING = new Set([
   "text", "choices", "if", "loop", "breakLoop", "label", "jump", "wait", "scrollText",
   "se", "music", "bgs", "me", "saveBgm", "resumeBgm", "stopSe", "jingle",
   "cameraZoom", "shake", "weather", "playAnim", "flash", "battleback", "parallax",
-  "showPic", "movePic", "rotatePic", "tintPic", "erasePic", "tint", "scrollMap", "balloon",
+  "showPic", "movePic", "rotatePic", "tintPic", "erasePic", "tint", "scrollMap", "balloon", "openEvent",
   "heal", "transparency", "access", "followers", "windowTone", "save",
 ]);
 
@@ -74,6 +74,16 @@ export function checkProject(p: any): Finding[] {
     for (const z of arr(m.zones))
       if (z.kind === "transfer") target(z.transfer, "The transfer zone", { label: m.name + " → " + (z.name || "Zone " + z.id), mapId: m.id });
   }
+
+  // ---- enemies fought right on the map ----
+  for (const m of maps.values()) for (const ev of arr(m.events)) arr(ev.pages).forEach((page: any) => {
+    const c = page.combat, place: Place = { label: m.name + " → " + ev.name, mapId: m.id, eventId: ev.id };
+    if (!c || !c.enabled) return;
+    if (!Number(c.enemyId)) report("problem", "This is an enemy on the map, but nobody has been chosen yet.", place);
+    if (!page.charset) report("tip", "This enemy on the map has no picture, so the player can't see it.", place);
+    if (c.defeatSelfSwitch && !arr(ev.pages).some((other: any) => other !== page && other.cond && other.cond.selfSw === c.defeatSelfSwitch))
+      report("tip", "When this enemy is beaten, Self-Switch " + c.defeatSelfSwitch + " goes ON, but no page of the event waits for it. The enemy will be back on the next visit.", place);
+  });
 
   // ---- command lists ----
   /** A script or plugin command can do anything, so stay quiet about what's missing. */
