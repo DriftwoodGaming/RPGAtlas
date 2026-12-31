@@ -66,6 +66,26 @@ test("Import, Resources and Plugins sit left of Database and open their windows"
   await expect.poll(() => page.evaluate(() => window.__ATLAS_TEST_HOST__.revealed)).toBe(root);
 });
 
+test("the top bar keeps its words in the desktop app's window, and always fits", async ({ page }) => {
+  const fits = () => page.locator("#toolbar").evaluate((e) => e.scrollWidth <= e.clientWidth);
+  const words = page.locator(".bar-btn.wide-only span");
+  for (const locale of ["en", "de", "ru"]) {
+    await page.setViewportSize({ width: 1264, height: 760 });
+    await page.goto("/index.html");
+    await page.evaluate((v) => localStorage.setItem("rpgatlas_editor_locale", v), locale);
+    await page.reload();
+    await expect(page.locator("#save-ind")).toBeVisible();
+    if (locale === "en") for (const word of await words.all()) await expect(word).toBeVisible();
+    await expect.poll(fits).toBe(true);
+    for (const width of [1060, 880]) {
+      await page.setViewportSize({ width, height: 760 });
+      await expect.poll(fits, locale + " at " + width).toBe(true);
+    }
+    await page.setViewportSize({ width: 1700, height: 760 });
+    await expect(words.first()).toBeVisible();
+  }
+});
+
 test("the Character Generator leads the Generators menu, in both layouts", async ({ page }) => {
   for (const layout of ["studio", "classic"]) {
     await page.goto("/index.html");

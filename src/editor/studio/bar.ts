@@ -1,6 +1,7 @@
 /* RPGAtlas — src/editor/studio/bar.ts
-   Atlas Studio's top bar: five task tabs, then undo and Save,
-   and on the right the big managers and Play. Large and labelled; the finer tools float on the map (tools.ts).
+   Atlas Studio's top bar: five task tabs, then undo and Save, and on
+   the right the big managers and Play. Large and labelled; the finer tools float
+   on the map (tools.ts).
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 
 import { editorState as S, t } from "../editor-state";
@@ -53,6 +54,17 @@ export function buildStudioBar(bar: HTMLElement) {
       act("db", "Database"), act("live-playtest", "Live", "live"), act("play", "Play", "play-big")),
   );
   mark();
+  fit(bar);
+  if (!watch) (watch = new ResizeObserver(() => fit(bar))).observe(bar);
+}
+let watch: ResizeObserver | null = null;
+/** Saves space only when the bar needs it, whatever the language and text size:
+ *  first the tabs move closer and Save loses its word, then Import, Resources and Plugins,
+ *  then everything but the tabs and Play, and last the tabs you are not on. */
+const STEPS = ["snug", "tight", "tighter", "tiny"];
+function fit(bar: HTMLElement) {
+  bar.classList.remove(...STEPS);
+  for (const step of STEPS) if (bar.scrollWidth > bar.clientWidth) bar.classList.add(step);
 }
 function mark() {
   const task = taskOf(S.mode);

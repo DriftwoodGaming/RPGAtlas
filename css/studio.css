@@ -40,6 +40,10 @@ body.ui-studio #toolbar { flex-wrap: nowrap; gap: 14px; padding: 6px 12px 8px; b
 .task-tab.sel { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 -3px 0 var(--gold); }
 .bar-group { display: flex; gap: 4px; align-items: center; }
 #toolbar .spacer { flex: 1; }
+.task-tabs, .bar-group { flex: none; }
+/* bar.ts adds these when the bar runs out of room. */
+.snug .task-tab { padding: 0 11px; }
+.snug .bar-btn.save span, .tight .bar-btn.wide-only span, .tighter .bar-btn:not(.play-big) span, .tiny .task-tab:not(.sel) span { display: none; }
 .bar-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; min-width: 36px; padding: 0 9px;
   border: 0; background: transparent; color: var(--text-mid); font-weight: 600; white-space: nowrap;
@@ -228,10 +232,7 @@ body.ui-studio .quick button.sel { background: color-mix(in srgb, var(--gold) 16
 .height-preview { display: block; margin: 10px auto; border-radius: 8px; background: var(--bg-deep); image-rendering: pixelated; }
 
 /* ---------- small windows ---------- */
-@media (max-width: 1340px) { .bar-btn.wide-only span { display: none; } }
 @media (max-width: 1250px) {
-  .task-tab { padding: 0 11px; }
-  .bar-btn.save span { display: none; }
   .lib-search { width: 120px; }
   .stage-corner .stage-chip { display: none; }
 }
