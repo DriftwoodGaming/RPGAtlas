@@ -1069,6 +1069,7 @@ const Assets = (() => {
   function assetLabel(key) {
     const item = externalByKey.get(key);
     if (item) return displayName(item.name);
+    if (/^asset:audio\//.test(key)) return displayName(key.slice(12));
     const scene = SCENES.find((s) => s.key === key);
     return scene ? scene.name : Battlers.KINDS.concat(Battlers.MORE).includes(key) ? Battlers.label(key) : key;
   }

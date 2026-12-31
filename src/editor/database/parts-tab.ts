@@ -11,7 +11,7 @@ import { traitWords } from "../../shared/trait-words";
 import {
   buildPiece, OFTEN, partFits, rollPart, rollParts, rowWords, takesParts, type GearPart, type PartKind, type RolledPart,
 } from "../../shared/gear-parts";
-import { customValues } from "../../shared/custom-values";
+import { customValues, valueOf } from "../../shared/custom-values";
 import { chk, field, group, h, hint, nIn, row, sel, tick, ticks, typeSelOpts } from "../dom";
 import { gearStats } from "../gear-library";
 import { flashStatus } from "../map-editor/status";
@@ -30,8 +30,9 @@ function pieceWords(piece: any, kind: PartKind): any {
   const does = kind === "item"
     ? [piece.hp || piece.hpPct ? "HP " + [piece.hp || "", piece.hpPct ? piece.hpPct + "%" : ""].filter(Boolean).join(" and ") : "", piece.mp || piece.mpPct ? "MP " + (piece.mp || piece.mpPct + "%") : ""].filter(Boolean).join(", ")
     : [gearStats(piece), ...(piece.traits || []).map((t: any) => traitWords(S.proj, t))].filter(Boolean).join(" · ");
+  const mine = customValues(S.proj).filter((v) => valueOf(piece, v)).map((v) => v.name + (v.type === "yesno" ? "" : " " + valueOf(piece, v)));
   const color = rarityColor(S.proj, piece);
-  return h("div", { class: "part-example" }, h("strong", { style: color ? "color:" + color : null }, piece.name), h("span", { class: "dim" }, (does || "") + " · costs " + piece.price));
+  return h("div", { class: "part-example" }, h("strong", { style: color ? "color:" + color : null }, piece.name), h("span", { class: "dim" }, [does, ...mine, "costs " + piece.price].filter(Boolean).join(" · ")));
 }
 
 // ---------------------------------------------------------------- one of them

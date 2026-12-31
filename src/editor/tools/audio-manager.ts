@@ -4,7 +4,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { Music, Sfx } from "../editor-state";
+import { Assets, Music, Sfx } from "../editor-state";
 import { h } from "../dom";
 import { modal } from "../modals";
 import { subTabs } from "../database/shared";
@@ -58,7 +58,7 @@ export function openAudioManager() {
   const own = libraryMetas().filter((m) => m.type === "audio");
   const ownButton = (m: any) => {
     const kind = m.kind || "se";
-    const label = m.name + " (" + kind.toUpperCase() + ")";
+    const label = Assets.assetLabel(m.key) + " (" + kind.toUpperCase() + ")";
     return kind === "bgm" ? songButton(m.key, label) : kind === "bgs" ? aroundButton(m.key, label) : shotButton(m.key, label);
   };
 

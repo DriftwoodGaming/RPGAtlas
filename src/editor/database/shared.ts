@@ -474,6 +474,7 @@ export function listFormTab(spec: any) {
       if (group) { group = ""; groupBox.value = ""; }
       spec.list().push(e);
       cur = e; touch(); redrawList(); redrawForm();
+      listEl.querySelector("li.sel")?.scrollIntoView({ block: "nearest" }); // new ones land at the far end
     } }, "+ New"),
     h("button", { class: "mini", title: "Paste entries from the cross-project clipboard", onclick: pasteClip }, "Paste"),
     h("button", { title: "Delete the selected entry", onclick() {

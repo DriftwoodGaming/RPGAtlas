@@ -525,3 +525,14 @@ export function mzHitRoll(args: MzHitArgs): "hit" | "miss" | "evade" {
   if (args.evadePct > 0 && args.rndf() < args.evadePct / 100) return "evade";
   return "hit";
 }
+
+/** What a skill's plain Power does in battle, written as a formula, so that adding
+ *  something to an empty formula box adds to the skill instead of replacing it.
+ *  (Healing adds Power on top of a formula by itself.) Keep in step with `heroBlow`
+ *  and `healAmount` in engine/scenes/fighter-math.ts. */
+export function powerAsFormula(skill: { type?: string; power?: number }): string {
+  if (skill.type === "heal") return "a.mat * 1.2";
+  const stats = skill.type === "phys" ? "a.atk * 2 - b.def * 1.2" : "a.mat * 2 - b.mdf * 1.5";
+  const power = Number(skill.power) || 0;
+  return power ? power + " + " + stats : stats;
+}

@@ -230,7 +230,7 @@ On its own a value changes nothing, and the tab says so until something in your 
 
 - **Events**: *Conditional Branch* with the condition type **Custom Value**, or *Control Variable* with **Set = a Custom Value**.
 - **Formulas** of skills and items: `a.custom[1]` is the user's, `b.custom[1]` the target's. The formula box has a button
-  for each value, so you need not know its number.
+  for each value, so you need not know its number. In an empty box it adds the value to what the skill does already.
 - **Plugins and scripts**: `game.customValue(hero, "Holy Power")`.
 
 A hero's number is that of the hero, their class, everything they wear and their states added together. A prefix or

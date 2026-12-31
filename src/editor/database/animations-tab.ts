@@ -7,7 +7,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { Sfx, editorState as S } from "../editor-state";
+import { Assets, Sfx, editorState as S } from "../editor-state";
 import { h, nIn, tIn, sel, chk, field, row, tick, SE_OPTS, stringSelOpts } from "../dom";
 import { touch } from "../persistence";
 import { iconPickerFor, listFormTab, nameRefresher } from "./shared";
@@ -270,12 +270,15 @@ export const animationsTab = () => listFormTab({
             if (meta && meta.meta) {
               if (meta.meta.cols) item.cols = meta.meta.cols;
               if (meta.meta.rows) item.rows = meta.meta.rows;
+              // Its first part, which is all of it in a plain sheet.
+              const all = (meta.meta.frames || [])[0];
+              if (all) { item.tag = all.name; item.from = all.from; item.to = all.to; if (all.fps) item.fps = all.fps; }
             }
           }
           touch(); redrawParams(); redrawStrip();
         } });
         picker.appendChild(h("option", { value: "icons" }, "icons (built-in)"));
-        for (const m of sheetAssets) picker.appendChild(h("option", { value: m.key }, m.name));
+        for (const m of sheetAssets) picker.appendChild(h("option", { value: m.key }, "★ " + Assets.assetLabel(m.key)));
         picker.appendChild(h("option", { value: "__url" }, "(custom URL…)"));
         picker.value = isUrl ? "__url" : cur;
         const fields: any[] = [
