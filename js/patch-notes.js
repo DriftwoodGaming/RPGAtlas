@@ -5,6 +5,18 @@
 export const PATCH_NOTES = [
   {
     date: "December 31, 2026",
+    title: "RPGAtlas can update itself",
+    summary:
+      "When you open or start a game, RPGAtlas looks for a newer version and asks whether you want it. From this version on, there is no need to download new ones by hand.",
+    items: [
+      "Update Now saves your game, fetches the new version and starts RPGAtlas again with your game open. Keep This Version changes nothing.",
+      "The window shows what's new, so you know what you would get.",
+      "Untick Automatically check for updates to stay on your version in peace.",
+      "Help > Check for Updates looks for a new version at any time, and is where you can turn the checking back on.",
+    ],
+  },
+  {
+    date: "December 31, 2026",
     title: "Editor themes and shortcut buttons",
     summary:
       "Give the editor the colors you like, and reach your art and plugins with one click.",

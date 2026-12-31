@@ -116,7 +116,7 @@ function requiredKeys(): Set<string> {
 
 const STUDIO_SOURCES = [
   ...readdirSync(join(root, "src/editor/studio")).map((f) => "src/editor/studio/" + f),
-  "src/editor/dock/panels.ts", "src/editor/workspace.ts", "src/editor/theme.ts", "src/editor/map-editor/status.ts",
+  "src/editor/dock/panels.ts", "src/editor/workspace.ts", "src/editor/theme.ts", "src/editor/updates.ts", "src/editor/map-editor/status.ts",
   "src/editor/map-editor/map-list.ts", "src/editor/billboard-choice.ts", "src/shared/moods.ts", "src/shared/piece-library.ts",
 ];
 

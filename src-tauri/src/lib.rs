@@ -27,6 +27,8 @@ mod game_export;
 mod game_player;
 // None of the browser's own menu and keys in our windows.
 mod browser_ui;
+// New versions from GitHub, when the person says yes.
+mod update;
 
 /// The app's generated settings and embedded pages. In one place because every
 /// expansion of the macro would embed another copy of the whole editor.
@@ -424,6 +426,7 @@ pub fn run() {
     // (a `.rpgatlas` association or `RPGAtlas.exe <path>`), before the app is built,
     // so the frontend can pull it once during boot and open straight into that game.
     let initial_launch = launch::initial_launch_path();
+    update::clean_up();
 
     tauri::Builder::default()
         // Project Harbor H5·B: single-instance MUST be the first plugin registered, so it
@@ -434,6 +437,7 @@ pub fn run() {
         }))
         .manage(launch::LaunchState::new(initial_launch))
         .manage(game_export::Incoming::default())
+        .manage(update::Updater::default())
         .manage(PlaytestShape(std::sync::Mutex::new((816, 624))))
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
@@ -508,10 +512,19 @@ pub fn run() {
             launch::take_launch_path,
             game_export::game_export_choose,
             game_export::game_export_data,
-            game_export::game_export_write
+            game_export::game_export_write,
+            update::update_check,
+            update::update_install,
+            update::update_stop,
+            update::update_page
         ])
-        .run(app_context())
-        .expect("error while running RPGAtlas");
+        .build(app_context())
+        .expect("error while running RPGAtlas")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                update::on_exit(app);
+            }
+        });
 }
 
 #[cfg(test)]

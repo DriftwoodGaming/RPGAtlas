@@ -34,6 +34,7 @@ import {
 } from "./workspace";
 import { applyEditorFontScale, openKeyboardShortcuts } from "./help";
 import { applyTheme } from "./theme";
+import { offerUpdate } from "./updates";
 import { dispatchKey, type KeyBinding } from "./keymap";
 import { activeEditScope } from "./edit-scope";
 import { initDockWorkspace } from "./dock/panels";
@@ -325,6 +326,7 @@ export async function bootWithProject(project: any) {
   // Boot-to-interactive mark (Phase 7 Stage A): read by the load-time budget
   // e2e; performance.now() is relative to navigation start.
   (window as any).RPGATLAS_BOOT_MS = performance.now();
+  void offerUpdate(); // a newer RPGAtlas, if there is one and the person wants to know
 }
 
 // The classic boot source: the stored project (localStorage) or the bundled

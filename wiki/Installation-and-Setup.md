@@ -54,6 +54,31 @@ play, see [Publishing Your Game](Publishing-Your-Game).
 
 ---
 
+## Getting new versions
+
+Each time you open or start a game, RPGAtlas asks GitHub whether a newer version is out. If there is one, a
+window shows what's new and you choose:
+
+- **Update Now** saves your game, fetches the new version and starts RPGAtlas again with your game open.
+- **Keep This Version** changes nothing.
+
+Nothing is ever fetched or changed without your **Update Now**.
+
+**Staying on one version?** Untick **Automatically check for updates** in that window and it won't come up
+again. **Help ▸ Check for Updates…** looks for a new version whenever you like, and has the same tick box to
+turn the checking back on.
+
+Good to know:
+
+- Without internet nothing happens, and you can work as always.
+- If RPGAtlas may not change files in its own folder (often the case with the `.msi` installer), it says so.
+  Choose **Download Page** and install the new version by hand.
+- Want an older version back? Every version stays on the
+  [releases page](https://github.com/DriftwoodGaming/RPGAtlas/releases).
+- Games you have exported never look for updates.
+
+---
+
 ## Building the app from source (advanced)
 
 You need [Node.js](https://nodejs.org/) 20 or newer and the [Rust toolchain](https://rustup.rs) with the

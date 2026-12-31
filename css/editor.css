@@ -2223,3 +2223,15 @@ a.console-link:hover { text-decoration: underline; color: var(--text-bright); }
 .theme-own .fld { margin: 0; }
 .theme-own input[type=color] { width: 92px; height: 34px; padding: 2px; }
 .theme-own p { flex: 1 1 260px; margin: 0; }
+
+/* ---------- updates (updates.ts) ---------- */
+.modal.update-modal { width: 620px; }
+.update-lead { margin: 0 0 12px; font-size: 17px; color: var(--text-bright); }
+.update-notes { max-height: 34vh; overflow: auto; padding: 10px 14px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); }
+.update-notes > div { margin: 5px 0; }
+.note-head { color: var(--heading); font-weight: 700; }
+.update-notes > .note-head:not(:first-child) { margin-top: 13px; }
+.note-item { display: list-item; margin-left: 20px !important; }
+.update-body progress { display: block; width: 100%; height: 16px; accent-color: var(--accent); }
+.update-bad { color: var(--bad); }
+.update-choice { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-2); }

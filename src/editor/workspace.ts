@@ -19,6 +19,7 @@ import {
 import { $, h } from "./dom";
 import { confirmBox } from "./modals";
 import { openThemePicker } from "./theme";
+import { openUpdateCheck, updatesAvailable } from "./updates";
 import {
   touch, saveNow, desktopFlush, exportProject, openStandaloneExport,
 } from "./persistence";
@@ -234,6 +235,7 @@ act("patchnotes", { label: "Patch Notes", run: openPatchNotes });
 act("shortcuts", { label: "Keyboard Shortcuts…", key: "?", run: openKeyboardShortcuts });
 act("help", { label: "Quick Help", run: openHelp });
 act("tutorials", { label: "Detailed Tutorials", tip: "Step-by-step guides — multiplayer servers, the Advanced Map Editor, map properties, events, exporting", run: () => openTutorials() });
+act("updates", { label: "Check for Updates…", tip: "Look for a newer version of RPGAtlas", enabled: updatesAvailable, run: openUpdateCheck });
 act("about", { label: "About RPGAtlas", run: openAbout });
 
 const TOOLBAR = [
@@ -292,7 +294,7 @@ const MENUS = [
   { label: "Tools", items: ["db", "dialogue", "plugins", "audio", "search", "-", "import-assets", "resources", "-", "autotile-import", "-", "cmdpal"] },
   { label: "Generators", items: ["chargen", "generators", "-", ...QUICK_GENERATOR_IDS.map((id) => "generator-" + id)] },
   { label: "Game", items: ["play", "panel-inspector", "projectcheck", "build", "-", "mapprops", "hdpreview", "mode-start"] },
-  { label: "Help", items: ["language", "-", "shortcuts", "patchnotes", "help", "tutorials", "about"] },
+  { label: "Help", items: ["language", "-", "shortcuts", "patchnotes", "help", "tutorials", "-", "updates", "about"] },
 ];
 // Atlas Studio's menus: the same commands, sorted by its task tabs.
 const STUDIO_MENUS = [
@@ -307,7 +309,7 @@ const STUDIO_MENUS = [
   { label: "Tools", items: ["db", "dialogue", "plugins", "audio", "search", "-", "import-assets", "resources", "-", "cmdpal"] },
   { label: "Generators", items: ["chargen", "generators", "-", ...QUICK_GENERATOR_IDS.map((id) => "generator-" + id)] },
   { label: "Game", items: ["play", "live-playtest", "panel-inspector", "projectcheck", "build", "-", "mode-start"] },
-  { label: "Help", items: ["language", "-", "shortcuts", "patchnotes", "help", "tutorials", "about"] },
+  { label: "Help", items: ["language", "-", "shortcuts", "patchnotes", "help", "tutorials", "-", "updates", "about"] },
 ];
 const menusNow = () => (studioOn() ? STUDIO_MENUS : MENUS);
 // Palette feed: every registered command with its localized label, key hint,
