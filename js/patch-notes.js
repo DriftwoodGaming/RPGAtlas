@@ -4,6 +4,19 @@
 
 export const PATCH_NOTES = [
   {
+    date: "December 31, 2026",
+    title: "Better-looking people",
+    summary:
+      "All 48 built-in people, and everyone made in the Character Generator, are drawn better from every side. Your characters change by themselves; there is nothing to do.",
+    items: [
+      "Hands show in every outfit, arms hang and swing beside the body, and legs are a little longer.",
+      "Seen from the side, people take a real step: knees bend and the back heel lifts.",
+      "Long hair falls in locks, over the shoulders in front and down the back, and hats sit on top of it. Short hair has a proper back of the head.",
+      "Beards no longer show on the back of the head.",
+      "Portraits and monsters with a human body, such as the Vampire and the Harpy, get the same improvements.",
+    ],
+  },
+  {
     date: "December 30, 2026",
     version: "2.13.0",
     title: "RPGAtlas 2.13.0: loot with a surprise, and values of your own",
