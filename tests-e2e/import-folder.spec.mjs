@@ -179,6 +179,27 @@ test.describe("import-assets folder", () => {
     await page.getByRole("button", { name: "Your own audio" }).or(page.getByRole("tab", { name: "Your own audio" })).first().click();
     await expect(page.locator(".modal").last()).toContainText("Candy Waltz");
   });
+
+  test("a pasted effect sheet can be seen, from its first picture to its last", async ({ page }) => {
+    const root = await newGame(page, "Effects");
+    await paste(page, root, "import-assets/animations/Zap.png", 480, 192, "#ffcc22");
+    await comeBack(page);
+    await expect.poll(() => keys(page, root), { timeout: 20_000 }).toEqual(["asset:characters/zap"]);
+    await page.keyboard.press("F1");
+    await page.locator(".dbtabs-vert button", { hasText: /^Animations$/ }).click();
+    await page.getByRole("button", { name: "+ New", exact: true }).click();
+    await page.getByRole("button", { name: "Flipbook", exact: true }).click();
+    const box = (name) => page.locator("label", { hasText: name }).locator("input, select").first();
+    await box("Sheet").selectOption("asset:characters/zap");
+    await expect(box("From frame")).toHaveValue("0");
+    await expect(box("To frame")).toHaveValue("9");
+    await page.locator(".anim-options label", { hasText: "Repeat" }).locator("input").check();
+    await page.getByRole("button", { name: "Play", exact: false }).last().click();
+    await expect.poll(() => page.evaluate(() => {
+      const el = document.querySelector(".anim-arena .fx-anim-flipbook");
+      return el ? getComputedStyle(el).backgroundImage : "";
+    }), { timeout: 10_000, intervals: [50] }).toMatch(/^url\(/);
+  });
 });
 
 test("the tile palette finds tiles by name and paints what was clicked", async ({ page }) => {

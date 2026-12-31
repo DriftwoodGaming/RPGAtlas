@@ -45,10 +45,19 @@ export function liftFor(showing: FloatText[], tall: number): number {
 /** How far, in tiles, a line on the map rises while it shows. */
 export const LINE_RISE = 0.55;
 /** A line over somebody on the map. Places and sizes in tiles, times in ticks: `x` its
- *  middle, `y` the height it starts at (more = higher), `from` when it appears. */
-export interface MapLine { x: number; y: number; wide: number; tall: number; from: number; life: number }
+ *  middle, `y` the height it starts at (more = higher), `from` when it appears, `rise`
+ *  how far it rises if not LINE_RISE. */
+export interface MapLine { x: number; y: number; wide: number; tall: number; from: number; life: number; rise?: number }
+/** How tall a row of ground and a tile straight up look, in tiles, to a camera that looks
+ *  down on a map at `tilt` degrees. A map drawn flat shows both in full, and so does a
+ *  picture that faces the screen. */
+export function slant(tilt: number | null, faces = false): { row: number; up: number } {
+  if (tilt == null) return { row: 1, up: 1 };
+  const pitch = (tilt * Math.PI) / 180;
+  return { row: Math.sin(pitch), up: faces ? 1 : Math.cos(pitch) };
+}
 
-const heightAt = (l: MapLine, tick: number): number => l.y + (LINE_RISE * (tick - l.from)) / l.life;
+const heightAt = (l: MapLine, tick: number): number => l.y + ((l.rise ?? LINE_RISE) * (tick - l.from)) / l.life;
 /** The smallest and the largest distance of `a` above `b` while both show, or null. */
 function between(a: MapLine, b: MapLine): [number, number] | null {
   const from = Math.max(a.from, b.from), to = Math.min(a.from + a.life, b.from + b.life);

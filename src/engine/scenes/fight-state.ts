@@ -14,6 +14,7 @@ import { LINE_RISE, lineLift, type MapLine } from "../../shared/float-lanes.js";
 import { around, lineClear } from "../../shared/foe-brain.js";
 import type { Shot } from "../../shared/weapon-moves.js";
 import { tileId } from "../../shared/tile-flags.js";
+import { mapSlant } from "../camera.js";
 import { ctx } from "../state/engine-context.js";
 import { G } from "../state/game-state.js";
 import { motionReduced } from "../state/player-options.js";
@@ -91,17 +92,21 @@ export function usesActionCombat(): boolean {
 }
 
 // ---- words and numbers over people ----
-/** Where a line is and how long it still shows, for keeping lines apart. */
-const lineOf = (f: Pick<FloatText, "text" | "size" | "icon" | "rx" | "ry" | "up" | "wait" | "life" | "total">): MapLine => ({
-  x: f.rx, y: f.up - f.ry, wide: (f.text.length * f.size * 0.56 + (f.icon == null ? 6 : 50)) / 48, tall: (f.size * 1.1) / 48,
-  from: f.wait + f.life - f.total, life: f.total,
-});
+/** Where a line is on the screen and how long it still shows, for keeping lines apart. */
+const lineOf = (f: Omit<FloatText, "color" | "number" | "aside">): MapLine => {
+  const { row, up } = mapSlant(f);
+  return {
+    x: f.rx, y: f.up * up - f.ry * row, wide: (f.text.length * f.size * 0.56 + (f.icon == null ? 6 : 50)) / 48, tall: (f.size * 1.1) / 48,
+    from: f.wait + f.life - f.total, life: f.total, rise: LINE_RISE * up,
+  };
+};
 /** A line that floats up from a character: `up` tiles above their tile. */
 export function say(who: any, text: string, color: string, more: Partial<FloatText> = {}): void {
   if (fight.floats.length > 40) fight.floats.shift();
   // Lines over the same head push each other up instead of covering each other, and a
   // number beside an older one steps to the side.
   const number = /^[-+]?\d+[!]?$/.test(text), life = more.life || 46;
+  const billboard = billboardOf(who);
   let up = more.up == null ? 0.25 : more.up, aside = 0;
   const near = (f: FloatText) => Math.abs(f.rx - who.rx) <= 0.9 && Math.abs(f.ry - who.ry) <= 0.6 && f.wait === (more.wait || 0);
   if (number) {
@@ -111,8 +116,8 @@ export function say(who: any, text: string, color: string, more: Partial<FloatTe
       if (f.number) aside = f.aside > 0 ? -0.42 : 0.42;
       else if (Math.abs(high - up) < 0.3) up = high + 0.32;
     }
-  } else up += lineLift(fight.floats.filter((f) => !f.number || near(f)).map(lineOf), lineOf({ text, size: 15, rx: who.rx, ry: who.ry, wait: 0, ...more, up, life, total: life }));
-  fight.floats.push({ text, color, size: 15, number, aside, rx: who.rx + aside, ry: who.ry, billboard: billboardOf(who), wait: 0, ...more, up, life, total: life });
+  } else up += lineLift(fight.floats.filter((f) => !f.number || near(f)).map(lineOf), lineOf({ text, size: 15, rx: who.rx, ry: who.ry, billboard, wait: 0, ...more, up, life, total: life })) / mapSlant({ billboard }).up;
+  fight.floats.push({ text, color, size: 15, number, aside, rx: who.rx + aside, ry: who.ry, billboard, wait: 0, ...more, up, life, total: life });
 }
 export function tickFloats(): void {
   const list = fight.floats;

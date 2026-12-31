@@ -1208,7 +1208,7 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
    must not inherit the pool's opacity:0 idle state) */
 .fx-anim-flash { box-shadow: none; }
 .fx-anim-flipbook {
-  opacity: 1; border-radius: 0; background: transparent !important;
+  opacity: 1; border-radius: 0; background-color: transparent !important;
   box-shadow: none !important; image-rendering: pixelated;
 }
 .fx-anim-flipbook canvas { display: block; image-rendering: pixelated; }

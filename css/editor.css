@@ -1405,7 +1405,7 @@ button.danger:hover { background: #6a3636; }
 .anim-arena .fx-anim-bolt { width: auto; height: auto; }
 .anim-arena .fx-anim-flash { box-shadow: none; }
 .anim-arena .fx-anim-flipbook {
-  opacity: 1; border-radius: 0; background: transparent !important;
+  opacity: 1; border-radius: 0; background-color: transparent !important;
   box-shadow: none !important; image-rendering: pixelated;
 }
 .anim-arena .fx-anim-flipbook canvas { display: block; image-rendering: pixelated; }
