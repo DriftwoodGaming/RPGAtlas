@@ -50,7 +50,7 @@ export async function victoryScreen(report: VictoryReport, autoClose = 0): Promi
     '</div><div class="vic-loot"><div class="mn-heading">Rewards</div>' +
     report.money.map((m) => '<div class="vic-money"><span class="vic-sum"></span> <span class="vic-unit">' + esc(m.name) + '</span><span class="vic-gain">+' + (m.to - m.from) + "</span></div>").join("") +
     '<div class="vic-items">' +
-    report.items.map((it) => '<div class="vic-item">' + iconEntryHtml(it.rec) + (it.count > 1 ? " <b>×" + it.count + "</b>" : "") + '<span class="vic-have">you have ' + it.have + "</span></div>").join("") +
+    report.items.map((it) => '<div class="vic-item"><span>' + iconEntryHtml(it.rec) + (it.count > 1 ? " <b>×" + it.count + "</b>" : "") + '</span><span class="vic-have">you have ' + it.have + "</span></div>").join("") +
     "</div>" + (report.money.length || report.items.length ? "" : '<div class="mn-small">Nothing this time.</div>') +
     '</div></div><div class="vic-foot"><span class="vic-go">' + inputPromptGlyph("ok") + " <span></span></span>" +
     '<span class="vic-more">' + inputPromptGlyph("up") + inputPromptGlyph("down") + " See the rest</span></div>";

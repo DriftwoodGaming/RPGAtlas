@@ -20,8 +20,10 @@ import { findPath } from "../../shared/pathfind.js";
 import { rnd, rndf, sysSe } from "../util.js";
 import { ctx, fns } from "../state/engine-context.js";
 import {
-  G, actorEffCarrier, addCurrency, addInv, currencyName, currencyRewardTotals, dbFor, gainExp,
+  G, actorEffCarrier, addCurrency, currencyName, currencyRewardTotals, dbFor, gainExp,
 } from "../state/game-state.js";
+import { giveInv } from "../state/made-gear.js";
+import { rarityColor } from "../../shared/rarity.js";
 import { playMapEffect } from "../anim-glue.js";
 import { rollDrops } from "./battle-logic.js";
 import {
@@ -551,10 +553,10 @@ function pay(rt: any): void {
   if (exp) for (const a of G.party)
     if (a.hp > 0) gainExp(a, Math.floor(exp * RA.traitRate(actorEffCarrier(a), "special", "expRate", 1)), (m: string) => lines.push({ text: m, color: "#9fe8ff" }));
   for (const loot of rollDrops(enemy.drops, has("dropDouble") ? 2 : 1, rndf)) {
-    const rec = RA.byId(dbFor(loot.kind), loot.id);
-    if (!rec) continue;
-    addInv(loot.kind, loot.id, 1);
-    lines.push({ text: rec.name, icon: rec.icon, color: "#b8f0a0" });
+    if (!RA.byId(dbFor(loot.kind), loot.id)) continue;
+    const [id] = giveInv(loot.kind as any, loot.id, 1, loot.parts); // maybe a special one
+    const rec = RA.byId(dbFor(loot.kind), id);
+    lines.push({ text: rec.name, icon: rec.icon, color: rarityColor(ctx.proj, rec) || "#b8f0a0" });
   }
   lines.forEach((l, i) => say(rt, l.text, l.color, { icon: l.icon, wait: 24 + i * 34, life: 80, up: 0.15 }));
 }

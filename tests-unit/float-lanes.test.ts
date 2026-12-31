@@ -3,7 +3,7 @@
    GPL-3.0-or-later (see LICENSE). */
 
 import { describe, expect, it } from "vitest";
-import { FLOAT_MS, LINE_RISE, liftFor, lineLift, riseAt, type FloatText, type MapLine } from "../src/shared/float-lanes";
+import { FLOAT_MS, LINE_RISE, liftFor, lineLift, riseAt, slant, type FloatText, type MapLine } from "../src/shared/float-lanes";
 
 /** Shows texts one after the other and answers with the smallest free space
  *  there ever is between any two (below 0 = they overlap). */
@@ -68,6 +68,20 @@ describe("lines over people on the map", () => {
   it("keeps what two enemies pay apart from the level-up between them", () => {
     const all = place([line(38, -9, 2.2, 24), line(38.4, -8.8, 2.2, 28), line(37.5, -9, 3.8, 58), line(38.4, -8.8, 3.8, 62)]);
     all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(touch(a, b)).toBe(false)));
+  });
+  it("keeps enemies in different rows apart on a map seen from the side", () => {
+    // Three enemies in three rows, the way a 3D map at 50 degrees shows them.
+    const { row, up } = slant(50), seen = (x: number, ry: number, wide: number, from: number): MapLine =>
+      ({ ...line(x, 0.15 * up - ry * row, wide, from), rise: LINE_RISE * up });
+    const all = place([seen(39, 9, 2.6, 24), seen(38, 7, 2.6, 40), seen(39, 9, 2.6, 58), seen(38, 7, 5.6, 74), seen(41, 10, 2.6, 60), seen(41, 10, 5, 94)]);
+    all.forEach((a, i) => all.slice(i + 1).forEach((b) => {
+      for (let t = Math.max(a.from, b.from); t < Math.min(a.from + a.life, b.from + b.life); t++) {
+        const y = (l: MapLine) => l.y + (l.rise! * (t - l.from)) / l.life;
+        expect(Math.abs(a.x - b.x) < (a.wide + b.wide) / 2 && Math.abs(y(a) - y(b)) < 0.33).toBe(false);
+      }
+    }));
+    expect(slant(null)).toEqual({ row: 1, up: 1 });
+    expect(slant(50, true).up).toBe(1);
   });
   it("leaves a line alone that has room beside, below or after the others", () => {
     expect(lineLift([line(10, -5, 2)], line(13, -5, 2))).toBe(0);

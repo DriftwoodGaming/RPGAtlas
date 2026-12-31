@@ -36,6 +36,8 @@
 /** Grid/facing direction: 0=down, 1=left, 2=right, 3=up,
  *  4=down-left, 5=down-right, 6=up-left, 7=up-right. Four-row character
  *  sheets render diagonal facings with their matching left/right row. */
+import type { PartChoice, PartRules } from "./gear-parts.js";
+import type { CustomAnswers, CustomValue } from "./custom-values.js";
 export type Dir = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 /** Item bucket kind used across inventory, shop goods, change-items, etc. */
@@ -385,6 +387,7 @@ export interface VehicleDef {
 export interface Actor {
   id: number;
   name: string;
+  custom?: CustomAnswers;
   classId: number;
   level?: number;
   charset?: string;
@@ -417,6 +420,7 @@ export interface Learning {
 export interface ClassDef {
   id: number;
   name: string;
+  custom?: CustomAnswers;
   icon?: number;
   base: Params;
   growth: Params;
@@ -430,6 +434,7 @@ export type SkillScope = "enemy" | "enemies" | "ally" | "allies" | "self" | stri
 export interface Skill {
   id: number;
   name: string;
+  custom?: CustomAnswers;
   icon?: number;
   type: string; // skillType key: "phys" | "magic" | "heal" | custom
   power?: number;
@@ -524,6 +529,7 @@ export interface GrowEffect {
 export interface StateDef {
   id: number;
   name: string;
+  custom?: CustomAnswers;
   icon?: number;
   color?: string;
   /** Who decides what the fighter does: "act" = can't act at all; "foe", "any",
@@ -594,6 +600,10 @@ export interface StateDef {
 export interface Item {
   id: number;
   name: string;
+  /** Never gets a prefix or suffix. */
+  noParts?: boolean;
+  /** Answers to the author's Custom Values, by their number. */
+  custom?: CustomAnswers;
   icon?: number;
   price?: number;
   hp?: number;
@@ -664,6 +674,10 @@ export interface Unleash {
 export interface Weapon {
   id: number;
   name: string;
+  /** Never gets a prefix or suffix. */
+  noParts?: boolean;
+  /** Answers to the author's Custom Values, by their number. */
+  custom?: CustomAnswers;
   icon?: number;
   price?: number;
   wtypeId?: number;
@@ -689,6 +703,10 @@ export interface Weapon {
 export interface Armor {
   id: number;
   name: string;
+  /** Never gets a prefix or suffix. */
+  noParts?: boolean;
+  /** Answers to the author's Custom Values, by their number. */
+  custom?: CustomAnswers;
   icon?: number;
   price?: number;
   atypeId?: number;
@@ -748,6 +766,8 @@ export interface EnemyDrop {
   kind: "item" | "weapon" | "armor" | string;
   id: number;
   denominator: number;
+  /** Its prefix and suffix (gear-parts.ts). Absent = the usual chance. */
+  parts?: PartChoice;
 }
 
 /** One per-victory currency reward row (multi-currency wallet): the defeated
@@ -761,6 +781,7 @@ export interface CurrencyReward {
 export interface Enemy {
   id: number;
   name: string;
+  custom?: CustomAnswers;
   sprite?: string;
   color?: string;
   stats: Params;
@@ -943,6 +964,8 @@ export interface QuestReward {
   itemKind?: ItemKind;
   id?: number;
   count?: number;
+  /** Its prefix and suffix (gear-parts.ts). Absent = the usual chance. */
+  parts?: PartChoice;
 }
 
 export interface QuestFailEffect {
@@ -1124,6 +1147,9 @@ export interface CmdVar {
   op: "set" | "add" | "sub" | "rnd";
   val: number;
   val2?: number;
+  /** Read this Custom Value instead of `val`, of this hero (0 = the highest in the party). */
+  customId?: number;
+  customActor?: number;
 }
 export interface CmdTransfer {
   t: "transfer";
@@ -1154,6 +1180,8 @@ export interface CmdItem {
    *  run time and `val` is ignored. Absent/0 = the constant `val` (the exact
    *  pre-upgrade shape, so untouched projects stay byte-identical). */
   valVarId?: number;
+  /** Prefix and suffix of what is gained (gear-parts.ts). Absent = the usual chance. */
+  parts?: PartChoice;
 }
 export interface CmdParty {
   t: "party";
@@ -1181,13 +1209,30 @@ export interface CmdBattle {
 export interface ShopGood {
   kind: ItemKind;
   id: number;
+  /** Sold with a prefix or suffix (gear-parts.ts). Absent = plain. */
+  parts?: PartChoice;
 }
 export interface CmdShop {
   t: "shop";
   goods: ShopGood[];
+  /** Pieces with a prefix or suffix offered besides the goods, and after how many
+   *  minutes of play there are others (0 = every visit, -1 = never). Absent = none. */
+  special?: { count: number; every: number };
   /** Currency Types list id the shop trades in. Absent/0/1 = classic gold
    *  (the exact pre-wallet shop); ids ≥ 2 price every good in that wallet
    *  currency, shown with the list entry's name instead of system.currency. */
+  currencyId?: number;
+}
+/** The blacksmith: makes the prefix or suffix of a weapon or armor anew, for money. */
+export interface CmdForge {
+  t: "forge";
+  before?: boolean;
+  after?: boolean;
+  /** Also give one to a piece that has none. */
+  add?: boolean;
+  /** Price for each, and a share (%) of what the plain piece costs on top. */
+  price?: number;
+  rate?: number;
   currencyId?: number;
 }
 export interface CmdWait {
@@ -1656,6 +1701,7 @@ export type AnyCommand =
   | CmdHeal
   | CmdBattle
   | CmdShop
+  | CmdForge
   | CmdWait
   | CmdSe
   | CmdMusic
@@ -2560,6 +2606,10 @@ export interface Project {
   items: Item[];
   weapons: Weapon[];
   armors: Armor[];
+  /** Prefixes and suffixes for found gear (gear-parts.ts). Absent = not used. */
+  gearParts?: PartRules;
+  /** The author's own values for Database entries (custom-values.ts). Absent = none. */
+  customValues?: CustomValue[];
   enemies: Enemy[];
   troops: Troop[];
   maps: GameMap[];

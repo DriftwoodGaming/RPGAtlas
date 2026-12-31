@@ -139,7 +139,7 @@ export const $ = (id: any): any => document.getElementById(id);
   const audioAssetOpts = (kinds: string[]) =>
     libraryMetas()
       .filter((m: any) => m.type === "audio" && kinds.includes(m.kind || "se"))
-      .map((m: any) => ({ v: m.key, l: "♪ " + m.name, group: "Your own audio" }));
+      .map((m: any) => ({ v: m.key, l: "♪ " + Assets.assetLabel(m.key), group: "Your own audio" }));
   export const MUSIC_OPTS = () =>
     [{ v: "none", l: "(none)" }]
       .concat(builtinOpts(Sfx.RECORDINGS, "Soundtrack"))

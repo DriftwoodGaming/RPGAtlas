@@ -34,7 +34,12 @@ export function registerStateCommands(): void {
   registerCommand("var", (c: any, { state, services }: InterpContext) => {
     const cur = state.vars[c.id] || 0;
     let v = c.val;
-    if (c.op === "rnd") {
+    // The value of a Custom Value: a hero's, or the highest in the party.
+    if (c.customId && services.customValue) {
+      const who = state.party.filter((a: any) => !Number(c.customActor) || a.actorId === Number(c.customActor));
+      const all = who.map((a: any) => services.customValue(a, c.customId)).map((x: any) => (x === true ? 1 : Number(x) || 0));
+      v = all.length ? Math.max(...all) : 0;
+    } else if (c.op === "rnd") {
       // 0 is a real bound — only an ABSENT val2 means "no upper bound" (the
       // old `||` read "…to 0" as unset, so a −5…0 range always produced −5).
       // The pair is also normalized: a range typed high-to-low rolls the same
@@ -99,12 +104,19 @@ export function registerStateCommands(): void {
     state.gold = services.clamp(state.gold + delta, 0, 9999999);
   });
 
-  registerCommand("item", (c: any, { state, services }: InterpContext) => {
+  registerCommand("item", (c: any, { interp, state, services }: InterpContext) => {
     // valVarId ≥ 1 reads the amount from that game variable at run time
     // (unset/non-numeric variables read 0); absent/0 = the constant `val`.
     const amount =
       Number(c.valVarId) >= 1 ? Number(state.vars[c.valVarId]) || 0 : c.val;
-    services.addInv(c.kind || "item", c.id, c.op === "sub" ? -amount : amount);
+    const kind = c.kind || "item";
+    if (c.op !== "sub" && amount > 0 && services.giveInv) {
+      // Remembered for this event: "You found \weapon[1]!" then names the piece it was.
+      const got: number[] = services.giveInv(kind, c.id, amount, c.parts);
+      // Friends in a room don't have the piece, so for them it keeps its plain name.
+      if (!services.mpOnline()) (interp.given = interp.given || {})[kind + c.id] = got.some((id) => id !== c.id) ? got : null;
+    } else if (c.op === "sub" && amount > 0 && services.takeInv) services.takeInv(kind, c.id, amount);
+    else services.addInv(kind, c.id, c.op === "sub" ? -amount : amount);
   });
 
   registerCommand("party", (c: any, { state, services }: InterpContext) => {

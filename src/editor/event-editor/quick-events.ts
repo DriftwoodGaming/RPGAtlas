@@ -23,7 +23,8 @@ import { refreshToolbar } from "../workspace";
 import { pushUndo } from "../map-editor/history";
 import { eventAt } from "../map-editor/painting";
 import { flashStatus } from "../map-editor/status";
-import { editCommand } from "./command-defs";
+import { editCommand, shopSpecials } from "./command-defs";
+import { partChoice } from "../database/part-choice";
 import { openLocationPicker } from "./location-picker";
 import { isBossTroop, monsterDefaults, monsterForm, monsterPages } from "./quick-monster";
 import { becomeEnemy, enemyFields, pickEnemy } from "./map-enemy";
@@ -109,14 +110,17 @@ import { NEW_TEXT } from "../../shared/show-text";
       const arr = w.kind === "weapon" ? S.proj.weapons : w.kind === "armor" ? S.proj.armors : S.proj.items;
       if (!isGold) w.id = arr[0] ? arr[0].id : 0; // keep id valid when kind changes
       entryWrap.innerHTML = "";
-      entryWrap.appendChild(isGold ? h("span", null, "—") : sel(w, "id", dbOpts(arr)));
+      entryWrap.appendChild(isGold ? h("span", null, "—") : sel(w, "id", dbOpts(arr), redrawParts));
+      redrawParts();
     }
+    const own: any = {}, parts = partChoice(own, () => w), partsRow = row(field("Prefix or suffix", parts.el));
+    function redrawParts() { parts.redraw(); partsRow.hidden = parts.el.hidden; }
     const content = h("div", null,
       row(field("Kind", sel(w, "kind",
           [{ v: "item", l: "Item" }, { v: "weapon", l: "Weapon" }, { v: "armor", l: "Armor" }, { v: "gold", l: "Gold" }],
           redrawEntry)),
         field("Entry", entryWrap),
-        field("Amount", nIn(w, "val", 1, 9999))));
+        field("Amount", nIn(w, "val", 1, 9999))), partsRow);
     redrawEntry();
     modal({
       title: "New Chest",
@@ -127,7 +131,7 @@ import { NEW_TEXT } from "../../shared/show-text";
           close();
           const give = w.kind === "gold"
             ? { t: "gold", op: "add", val: w.val }
-            : { t: "item", kind: w.kind, id: w.id, op: "add", val: w.val };
+            : { t: "item", kind: w.kind, id: w.id, op: "add", val: w.val, ...(own.parts ? { parts: own.parts } : {}) };
           const db = w.kind === "weapon" ? S.proj.weapons : w.kind === "armor" ? S.proj.armors : S.proj.items;
           const label = w.kind === "gold" || RA.byId(db, w.id) ? prizeCode(w) : "nothing";
           placeQuickEvent(cell, "Chest", [
@@ -199,6 +203,7 @@ import { NEW_TEXT } from "../../shared/show-text";
         const e = RA.byId(arr, gd.id);
         list.appendChild(h("div", { class: "minirow" },
           h("span", null, (({ weapon: "Weapon", armor: "Armor" } as any)[gd.kind] || "Item") + ": " + (e ? e.name : "?")),
+          partChoice(gd, () => gd, "Plain").el,
           h("button", { class: "mini", onclick() { goods.splice(i, 1); redrawGoods(); } }, "✕")));
       });
       const pick = { kind: "item", id: S.proj.items.length ? S.proj.items[0].id : 0 };
@@ -216,10 +221,11 @@ import { NEW_TEXT } from "../../shared/show-text";
         h("button", { class: "mini", onclick() { if (pick.id) { goods.push({ kind: pick.kind, id: pick.id }); redrawGoods(); } } }, "+ add")));
     }
     redrawGoods();
+    const extra = shopSpecials(null);
     const content = h("div", null,
       charsetField(w, "charset", "Looks like"),
       field("Greeting", tIn(w, "greeting")),
-      h("div", { class: "fld" }, h("span", null, "Goods for sale"), list));
+      h("div", { class: "fld" }, h("span", null, "Goods for sale"), list), extra.el);
     modal({
       title: "New Shopkeeper",
       class: "roomy cmd-modal",
@@ -229,7 +235,9 @@ import { NEW_TEXT } from "../../shared/show-text";
           close();
           const cmds: any[] = [];
           if (w.greeting) cmds.push({ ...NEW_TEXT, name: "", face: w.charset, text: w.greeting });
-          cmds.push({ t: "shop", goods });
+          const shop: any = { t: "shop", goods };
+          extra.commit(shop);
+          cmds.push(shop);
           placeQuickEvent(cell, "Shopkeeper", [
             mkPage({ charset: w.charset, trigger: "action" }, cmds),
           ]);

@@ -136,6 +136,7 @@ export interface MzReadState {
   party?: any[];
   gold?: number;
   inv?: { item?: Record<string | number, number>; weapon?: Record<string | number, number>; armor?: Record<string | number, number> };
+  made?: { list?: Record<string, any> } | null;
 }
 
 /** The `$game*` globals a gated snippet sees. Read-only: `value`/`size`/`gold`/
@@ -157,7 +158,10 @@ export function mzGlobalsFromState(state: MzReadState): MzGlobals {
   // `$dataItems[n]` form can't reach here (the gate rejects `$dataItems`), so a
   // numeric id is what a gated snippet can actually pass.
   const itemId = (item: any): number => (item && typeof item === "object" ? Number(item.id) : Number(item));
+  // A piece with a prefix or suffix (made-gear.ts) counts as the plain one.
+  const made = Object.entries((st.made && st.made.list) || {}) as [string, { k: "item" | "weapon" | "armor"; b: number }][];
   const owns = (id: number): boolean =>
+    made.some(([piece, m]) => m.b === id && ((bag[m.k] || {})[piece] || 0) > 0) ||
     ((bag.item && bag.item[id]) || 0) > 0 ||
     ((bag.weapon && bag.weapon[id]) || 0) > 0 ||
     ((bag.armor && bag.armor[id]) || 0) > 0;

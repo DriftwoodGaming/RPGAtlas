@@ -20,6 +20,7 @@ import { REF_LISTS, type RefKind } from "../../shared/project-refs";
 import {
   sharedNumericFields, applyBulk, cloneEntries, writeDbClip, readDbClip, type BulkOp,
 } from "./bulk";
+import { entryExtras } from "./values-tab";
 
 export const STAT_KEYS = ["mhp", "mmp", "atk", "def", "mat", "mdf", "agi", "luk"];
 export const TRAIT_SKILL_TYPES = [
@@ -283,6 +284,7 @@ const REF_KIND_OF = Object.fromEntries(
 export function listFormTab(spec: any) {
   // spec: {list(), blank(), form(e, box), kind?, reorderable?, allowEmpty?,
   //        groupOf?(e): its heading, for a "show only" list; extra?(show, current): more buttons;
+  //        removed?(): entries were deleted;
   //        pictureOf?(e): {key, paint()}, a small picture painted when its row is seen}
   // Stage E upgrades: a search box filters the list; per-row checkboxes drive
   // multi-select bulk actions (Bulk Edit / Duplicate / Copy / Delete); Copy/
@@ -372,7 +374,9 @@ export function listFormTab(spec: any) {
   }
   function redrawForm() {
     formEl.innerHTML = "";
-    if (cur) spec.form(cur, formEl, () => { redrawList(); });
+    if (!cur) return;
+    spec.form(cur, formEl, () => { redrawList(); });
+    entryExtras(kind, cur, formEl);
   }
 
   function redrawBulk() {
@@ -409,6 +413,7 @@ export function listFormTab(spec: any) {
       spec.list().splice(0, arr.length, ...arr.filter((e: any) => !checked.has(e)));
       checked.clear();
       if (!spec.list().includes(cur)) cur = spec.list()[0] || null;
+      if (spec.removed) spec.removed();
       touch(); redrawList(); redrawForm();
     });
   }
@@ -469,6 +474,7 @@ export function listFormTab(spec: any) {
       if (group) { group = ""; groupBox.value = ""; }
       spec.list().push(e);
       cur = e; touch(); redrawList(); redrawForm();
+      listEl.querySelector("li.sel")?.scrollIntoView({ block: "nearest" }); // new ones land at the far end
     } }, "+ New"),
     h("button", { class: "mini", title: "Paste entries from the cross-project clipboard", onclick: pasteClip }, "Paste"),
     h("button", { title: "Delete the selected entry", onclick() {
@@ -478,6 +484,7 @@ export function listFormTab(spec: any) {
         const arr = spec.list();
         arr.splice(arr.indexOf(cur), 1);
         cur = arr[0] || null;
+        if (spec.removed) spec.removed();
         touch(); redrawList(); redrawForm();
       });
     } }, "Delete"),

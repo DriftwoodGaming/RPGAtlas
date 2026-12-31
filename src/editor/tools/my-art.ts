@@ -25,7 +25,7 @@ const TYPES: [string, string][] = [
 ];
 const MOST = 400; // a cut-up sheet can be thousands of tiles
 
-const labelOf = (m: AssetMeta) => (m.type === "audio" ? m.name : Assets.assetLabel(m.key).replace(/^asset:[^/]+\//, ""));
+const labelOf = (m: AssetMeta) => Assets.assetLabel(m.key).replace(/^asset:[^/]+\//, "");
 
 /** Take art out of the game. Only what nothing uses goes; returns what stayed. */
 export async function takeOut(metas: AssetMeta[]): Promise<AssetMeta[]> {

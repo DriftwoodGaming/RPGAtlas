@@ -63,15 +63,20 @@
       return "";
     }
     /** The same in message codes, so the message shows the icons (runtime/messages.js). */
-    function rewardCode(entry) {
+    function rewardCode(entry, got) {
       const amount = Math.max(0, rewardAmount(entry));
+      // What it turned out to be: a Jagged Iron Sword instead of the plain one.
+      if (got && got.length) return got.filter((id, i) => got.indexOf(id) === i).map((id) => {
+        const n = got.filter((x) => x === id).length;
+        return "\\" + rewardItemKind(entry) + "[" + id + "]" + (n > 1 ? " ×" + n : "");
+      }).join(", ");
       if (entry && entry.kind === "gold" && amount) return "\\gold[" + amount + "]";
       if (entry && entry.kind === "item" && amount && RA.byId(dbFor(rewardItemKind(entry)), Number(entry.id) || 0))
         return "\\" + rewardItemKind(entry) + "[" + entry.id + "]" + (amount > 1 ? " ×" + amount : "");
       return rewardLabel(entry);
     }
-    function rewardSummary(list) {
-      const parts = (list || []).map(rewardCode).filter(Boolean);
+    function rewardSummary(list, got) {
+      const parts = (list || []).map((rw, i) => rewardCode(rw, got && got[i])).filter(Boolean);
       if (!parts.length) return "";
       if (parts.length === 1) return parts[0];
       if (parts.length === 2) return parts[0] + " and " + parts[1];
@@ -188,9 +193,10 @@
         objectiveStateSlot(st, i).current = Math.min(objectiveProgress(def, st, i), objectiveCount(obj));
       });
     }
+    /** Answers with the special pieces each line gave, where it gave any. */
     function applyQuestRewards(list) {
-      for (const rw of list || []) {
-        if (!rw || !rw.kind) continue;
+      return (list || []).map((rw) => {
+        if (!rw || !rw.kind) return null;
         const amount = Math.max(0, rewardAmount(rw));
         if (rw.kind === "exp") {
           for (const a of G.party) gainExp(a, amount);
@@ -198,9 +204,11 @@
           G.gold = clamp(G.gold + amount, 0, 9999999);
         } else if (rw.kind === "item") {
           const id = Number(rw.id) || 0;
-          if (id) addInv(rewardItemKind(rw), id, amount);
+          const got = id ? addInv(rewardItemKind(rw), id, amount, rw.parts) : null;
+          return Array.isArray(got) && got.some((x) => x !== id) ? got : null;
         }
-      }
+        return null;
+      });
     }
     function applyQuestEffects(list) {
       let changedState = false;
@@ -364,14 +372,15 @@
         const def = questDef(id);
         const st = questState(id);
         if (!def || !st || st.status !== "active" || !questObjectivesMet(def, st, ctx)) return false;
-        const rewardText = rewardSummary(def.rewards);
+        let rewardText = rewardSummary(def.rewards);
         snapshotObjectiveProgress(def, st);
         st.status = "completed";
         st.completedAt = now();
         st.failedAt = 0;
         if (!st.rewardsApplied) {
           consumeFetchObjectives(def, st);
-          applyQuestRewards(def.rewards);
+          const got = applyQuestRewards(def.rewards);
+          if (got.some(Boolean)) rewardText = rewardSummary(def.rewards, got);
           st.rewardsApplied = true;
         }
         unlockQuestChain(def, st);

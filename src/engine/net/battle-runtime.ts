@@ -1059,7 +1059,7 @@ export function createHeadlessBattle(
         const theirs = party.filter((b: any) => b.coopPid === p.pid);
         if (!theirs.length || !theirs.some((b: any) => b.hp > 0)) continue;
         const loot: { kind: string; id: number }[] = [];
-        for (const e of defeated) for (const l of rollDrops(e.d.drops, dropRate, rndf)) loot.push(l);
+        for (const e of defeated) for (const l of rollDrops(e.d.drops, dropRate, rndf)) loot.push({ kind: l.kind, id: l.id });
         rewards.set(p.pid, { exp, gold, wallet: currencyRewards, loot });
       }
     } else if (result === "lose") {

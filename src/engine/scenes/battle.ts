@@ -26,7 +26,6 @@ import {
   actorIncomingRate,
   gainExp,
   invCount,
-  addInv,
   dbFor,
   onEnemyKilled,
   noteBattleFailure,
@@ -35,6 +34,7 @@ import {
   addCurrency,
   currencyName,
 } from "../state/game-state.js";
+import { giveInv } from "../state/made-gear.js";
 import { useItemOn, iconEntryHtml, bar } from "./menus.js";
 import { hpBarColor, motionReduced } from "../state/player-options.js";
 import { STAGE_RESIZED } from "../screen.js";
@@ -2467,10 +2467,10 @@ export const Battle: any = {
         const dropRate = partyAbility("dropDouble") ? 2 : 1;
         for (const e of defeated) {
           for (const loot of rollDrops(e.d.drops, dropRate, rndf)) {
-            const rec = RA.byId(dbFor(loot.kind), loot.id);
-            if (!rec) continue;
-            addInv(loot.kind, loot.id, 1);
-            found.push(loot);
+            if (!RA.byId(dbFor(loot.kind), loot.id)) continue;
+            const [id] = giveInv(loot.kind as any, loot.id, 1, loot.parts); // maybe a special one
+            const rec = RA.byId(dbFor(loot.kind), id);
+            found.push({ kind: loot.kind, id });
             await tell("Found " + rec.name + "!", 700, "Found " + Assets.iconHtml(rec.icon, "msg-icon") + esc(rec.name) + "!");
           }
         }

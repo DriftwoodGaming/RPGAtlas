@@ -14,6 +14,7 @@ import {
   mzDamageValue,
   mzHitRoll,
   parseFormula,
+  powerAsFormula,
   type FormulaEnv,
 } from "../src/shared/formula";
 import { mulberry32 } from "../src/shared/rng";
@@ -518,5 +519,19 @@ describe("MZ pipeline sp-params (M3·B: dmgRate + grd)", () => {
     expect(mzDamageValue({ ...args, randomInt: seq([10, 20]) })).toBe(
       mzDamageValue({ ...args, dmgRate: 1, grd: 1, randomInt: seq([10, 20]) }),
     );
+  });
+});
+
+describe("powerAsFormula: an empty formula box, written out", () => {
+  const run = (skill: { type: string; power: number }, more = "") => getFormula(powerAsFormula(skill) + more)!.eval({ a: A, b: B, v: () => 0, randomInt: () => 0 } as unknown as FormulaEnv);
+
+  it("is worth what Power is worth, so adding a value makes a skill stronger", () => {
+    expect(run({ type: "magic", power: 26 })).toBeCloseTo(26 + 25 * 2 - 6 * 1.5);
+    expect(run({ type: "phys", power: 24 })).toBeCloseTo(24 + 52 * 2 - 16 * 1.2);
+    expect(run({ type: "magic", power: 26 }, " + 5")).toBeCloseTo(26 + 25 * 2 - 6 * 1.5 + 5);
+  });
+
+  it("leaves Power out for healing, which adds it by itself", () => {
+    expect(run({ type: "heal", power: 40 })).toBeCloseTo(25 * 1.2);
   });
 });

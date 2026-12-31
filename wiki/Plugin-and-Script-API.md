@@ -110,6 +110,7 @@ Reusable conversations can be awaited with `game.callDialogue(id)`, just like
 | Call | Notes |
 |---|---|
 | `game.party()` | The live party array (actors with `hp`, `mp`, `level`, equipment…) |
+| `game.customValue(who, name)` | A [Custom Value](The-Database#custom-values), by its name or number: of a hero or an enemy in battle (everything they wear and their states included), or of one Database entry. `null` if there is none of that name |
 | `game.state()` | The whole mutable game state — switches, vars, inventory, position. The save file is this object; touch with care. |
 
 ### Quests

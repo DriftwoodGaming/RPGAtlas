@@ -36,6 +36,7 @@ import { barHtml, barMode } from "./battle-bars.js";
 import { carriedChoice, carryChoice, openAt, remembersChoices, type CarriedChoice } from "./battle-memory.js";
 import { showScrollText } from "./presentation-runtime.js";
 import { frameWait } from "./map.js";
+import { baseIdOf } from "../state/made-gear.js";
 import { Shop } from "./shop.js";
 
 /** The message the player closed a moment ago. Choices that open right after it
@@ -294,7 +295,7 @@ async function pickCommand(me: BattleAllyView, d: BattleCmdDirective, sess: CmdS
       const it = myItems[ii];
       last.itemId = it.id;
       const ally = await pickOwnAlly(d, it.revive ? "dead" : "living", sess, last);
-      if (ally != null) return { type: "item", id: it.id, ally };
+      if (ally != null) return { type: "item", id: baseIdOf(it.id), ally }; // the others know only the plain one
     } else if (d.canEscape && i === 4) {
       return { type: "escape" };
     } else if (i === 3) {

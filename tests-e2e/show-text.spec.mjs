@@ -22,11 +22,22 @@ async function play(page, texts) {
 const boxOf = (el) => ({ w: el.offsetWidth, h: el.offsetHeight, left: el.offsetLeft, right: el.offsetParent.clientWidth - el.offsetLeft - el.offsetWidth });
 
 test("a message shrinks to its words, has its final size from the first letter, and an older one stays big", async ({ page }) => {
+  // Measured by the page itself while the letters come: a slow machine may ask only after the last one.
+  await page.addInitScript((box) => {
+    const boxOf = new Function("return " + box)();
+    const watch = new MutationObserver(() => {
+      const win = document.querySelector(".msgwin"), n = win?.querySelector(".msg-text")?.textContent.length;
+      if (!n) return;
+      window.__firstLetters = { n, box: boxOf(win) };
+      watch.disconnect();
+    });
+    watch.observe(document, { childList: true, subtree: true, characterData: true });
+  }, boxOf.toString());
   await play(page, [{ text: TWO, ...FIT }, { text: TWO }, { text: "Hi", name: "Old Fisherman Bartholomew", ...FIT }]);
   const win = page.locator(".msgwin");
   await expect(win).toBeVisible();
-  const first = await win.evaluate(boxOf);
-  expect(await win.locator(".msg-text").evaluate((el) => el.textContent.length)).toBeLessThan(TWO.length);
+  const { n, box: first } = await (await page.waitForFunction(() => window.__firstLetters)).jsonValue();
+  expect(n).toBeLessThan(TWO.length);
   await expect(win).toHaveClass(/msg-done/);
   expect(await win.evaluate(boxOf)).toEqual(first);
   expect(first.w).toBeLessThan(400);

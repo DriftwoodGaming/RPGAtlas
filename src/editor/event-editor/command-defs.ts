@@ -25,6 +25,9 @@ import { messageVoiceFields } from "../text-voice";
 import { textCodeBar, textCodesHelp } from "./text-codes";
 import { NEW_TEXT } from "../../shared/show-text";
 import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots";
+import { choiceWords, partRules } from "../../shared/gear-parts";
+import { customValues, findValue } from "../../shared/custom-values";
+import { partChoice } from "../database/part-choice";
 
   // Speech-balloon glyph names (Project Compass M2·A), RM balloon ids 1–15;
   // 11–15 are custom slots in RM, kept as generic "Balloon N".
@@ -127,6 +130,13 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
    *  command list's branch labels can share it. Output is unchanged for
    *  pre-upgrade shapes; only the new operands (variable-vs-variable, item
    *  count) add text. */
+  function customSummary(cond: any): string {
+    const v = findValue(S.proj, cond.id), who = Number(cond.actorId) ? RA.byId(S.proj.actors, cond.actorId) : null;
+    if (!v) return "(a custom value that was deleted)";
+    return (Number(cond.actorId) ? (who ? who.name : "#" + cond.actorId) : "Anyone in the party") + ": " + v.name + " " +
+      (v.type === "number" ? (cond.cmp || ">=") + " " + (Number(cond.val) || 0) : v.type === "yesno" ? "is " + (cond.val === false ? "no" : "yes") : "is “" + (cond.text || "") + "”");
+  }
+
   export function condSummary(cond: any): string {
     if (!cond) return "always";
     // Condition groups read as their members joined by AND/OR. A nested group
@@ -150,6 +160,7 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
       : k === "item" ? "Has " + dbName(cond.itemKind === "weapon" ? S.proj.weapons : cond.itemKind === "armor" ? S.proj.armors : S.proj.items, cond.id) + (cond.count != null ? " " + (cond.cmp || ">=") + " " + cond.count : "")
       : k === "region" ? "Player in region " + (cond.id || 0)
       : k === "time" ? "Clock is " + (cond.from || 0) + ":00–" + (cond.to || 0) + ":00"
+      : k === "custom" ? customSummary(cond)
       : k === "online" ? "Playing online is " + (cond.val === false ? "OFF" : "ON")
       : k === "playerCount" ? "Player count " + (cond.cmp || ">=") + " " + (cond.val || 0)
       : k === "mzScript" ? "Script: " + (cond.code || "").split("\n")[0].slice(0, 38)
@@ -167,6 +178,24 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
       : (k === "gold" || !k)
         ? (cond.currencyId > 1 ? currencyLabel(cond.currencyId) : "Gold") + " " + (cond.cmp || ">=") + " " + cond.val
         : String(k);
+  }
+
+  /** "Special pieces" of a shop: how many it has besides its goods, and when it gets
+   *  others. Hidden in a game without prefixes and suffixes. */
+  export function shopSpecials(now: any): { el: any; commit: (c: any) => void } {
+    const w = { count: Number(now && now.count) || 0, mode: now && now.every > 0 ? 1 : now && now.every < 0 ? -1 : 0, every: now && now.every > 0 ? now.every : 30 };
+    const minutes = field("Minutes", nIn(w, "every", 1, 6000)), when = field("New ones", sel(w, "mode", [{ v: 0, l: "At every visit" }, { v: 1, l: "After some time of play" }, { v: -1, l: "Never: when they are sold, they are gone" }], () => show()));
+    const count = nIn(w, "count", 0, 20);
+    const show = () => { when.hidden = !w.count; minutes.hidden = !w.count || w.mode !== 1; };
+    count.addEventListener("input", show);
+    show();
+    const el = h("div", { class: "shop-specials" }, row(field("Special pieces besides these", count), when, minutes),
+      h("div", { class: "dim" }, "Made from the goods above, each with a prefix or a suffix, and each there only once. 0 = none."));
+    el.hidden = !partRules(S.proj);
+    return { el, commit(c: any) {
+      if (w.count > 0) c.special = { count: w.count, every: w.mode === 1 ? Math.max(1, Number(w.every) || 30) : w.mode };
+      else delete c.special;
+    } };
   }
 
   // ============================ command definitions ============================
@@ -190,6 +219,7 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
       case "selfsw": return "Self-Switch " + c.key + " = " + (c.val ? "ON" : "OFF");
       case "var": {
         const op = c.op === "set" ? "=" : c.op === "add" ? "+=" : c.op === "sub" ? "−=" : "= rnd";
+        if (c.customId) return "Variable " + varName(c.id) + " = " + ((findValue(S.proj, c.customId) || { name: "(a custom value that was deleted)" }).name) + " of " + (Number(c.customActor) ? dbName(S.proj.actors, c.customActor) : "the party (highest)");
         if (c.op !== "rnd") return "Variable " + varName(c.id) + " " + op + " " + c.val;
         // 0 is a real bound (see the `var` handler) and the range reads
         // low..high whichever way round the author typed it.
@@ -209,11 +239,12 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
       case "dialogue": return "Play Dialogue: " + dialogueName(c.dialogueId);
       case "transfer": { const m = RA.byId(S.proj.maps, c.mapId); return "Transfer → " + (m ? m.name : "?") + " (" + c.x + "," + c.y + ")"; }
       case "gold": return (c.op === "sub" ? "Lose" : "Gain") + " " + (c.valVarId ? "Var " + varName(c.valVarId) : c.val) + " " + (c.currencyId > 1 ? currencyLabel(c.currencyId) : S.proj.system.currency);
-      case "item": return (c.op === "sub" ? "Lose" : "Gain") + " " + dbName(c.kind === "weapon" ? S.proj.weapons : c.kind === "armor" ? S.proj.armors : S.proj.items, c.id) + " ×" + (c.valVarId ? "Var " + varName(c.valVarId) : c.val);
+      case "item": return (c.op === "sub" ? "Lose" : "Gain") + " " + dbName(c.kind === "weapon" ? S.proj.weapons : c.kind === "armor" ? S.proj.armors : S.proj.items, c.id) + " ×" + (c.valVarId ? "Var " + varName(c.valVarId) : c.val) + (c.op !== "sub" && choiceWords(S.proj, c.parts) ? " (" + choiceWords(S.proj, c.parts) + ")" : "");
       case "party": return (c.op === "add" ? "Add" : "Remove") + " party member: " + dbName(S.proj.actors, c.actorId);
       case "heal": return c.full ? "Recover All" : "Heal " + (c.hp || 0) + " HP / " + (c.mp || 0) + " MP";
       case "battle": return "Battle: " + dbName(S.proj.troops, c.troopId) + (c.escape === false ? " (no escape)" : "") + (c.lose ? " (lose allowed)" : "");
-      case "shop": return "Open Shop (" + (c.goods || []).length + " goods" + (c.currencyId > 1 ? ", " + currencyLabel(c.currencyId) : "") + ")";
+      case "shop": return "Open Shop (" + (c.goods || []).length + " goods" + (c.special && c.special.count && partRules(S.proj) ? " + " + c.special.count + " special" : "") + (c.currencyId > 1 ? ", " + currencyLabel(c.currencyId) : "") + ")";
+      case "forge": return "Open Blacksmith" + (c.add ? " (also adds new ones)" : "") + (c.currencyId > 1 ? " (" + currencyLabel(c.currencyId) + ")" : "");
       case "wait": return "Wait " + c.frames + " frames";
       case "waitPlayers": return "Wait for All Players (" + (c.timeout == null ? 10 : c.timeout) + "s)";
       case "se": return "Sound: " + c.name + (c.pitch && c.pitch !== 1 ? " (pitch " + Math.round(c.pitch * 100) + "%)" : "");
@@ -331,6 +362,12 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
         if (!w.itemKind) w.itemKind = "item";
         const arr = w.itemKind === "weapon" ? S.proj.weapons : w.itemKind === "armor" ? S.proj.armors : S.proj.items;
         if (!RA.byId(arr, w.id)) w.id = arr[0] ? arr[0].id : 0;
+      } else if (w.kind === "custom") {
+        const all = customValues(S.proj);
+        if (!all.some((v) => v.id === Number(w.id))) w.id = all[0] ? all[0].id : 0;
+        if (w.actorId == null) w.actorId = 0;
+        if (w.text == null) w.text = "";
+        if (!w.cmp) w.cmp = ">=";
       }
     }
     function redraw() {
@@ -418,6 +455,16 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
             span.appendChild(h("span", { class: "dim" }, "N/A"));
           }
         }
+      } else if (w.kind === "custom") {
+        const all = customValues(S.proj), v = findValue(S.proj, w.id);
+        if (!v) { sub.appendChild(h("div", { class: "dim" }, "This game has no values of its own yet. Add one in Database, Custom Values.")); return; }
+        if (v.type === "yesno") w.val = w.val === false || w.val === "false" ? "false" : "true";
+        else if (typeof w.val !== "number") w.val = 1;
+        sub.appendChild(row(field("Value", sel(w, "id", all.map((x) => ({ v: x.id, l: x.name })), redraw)),
+          field("Of", sel(w, "actorId", dbOpts(S.proj.actors, "Anyone in the party"))),
+          ...(v.type === "number" ? [field("Cmp", sel(w, "cmp", cmpOpts())), field("Number", nIn(w, "val"))]
+            : v.type === "yesno" ? [field("Is", sel(w, "val", [{ v: "true", l: "Yes" }, { v: "false", l: "No" }]))] : [field("Is", tIn(w, "text"))])));
+        sub.appendChild(h("div", { class: "dim" }, "Counts what the hero, their class, their gear and their states say together."));
       } else if (w.kind === "region") {
         sub.appendChild(row(field("Region id (0–63; player's tile)", nIn(w, "id", 0, 63))));
       } else if (w.kind === "time") {
@@ -445,7 +492,9 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
       { v: "switch", l: "Switch" }, { v: "var", l: "Variable" }, { v: "selfsw", l: "Self-Switch" },
       { v: "quest", l: "Quest Status" }, { v: "item", l: "Has item" }, { v: "gold", l: "Gold" }, { v: "actor", l: "Actor" },
       { v: "region", l: "Player Region" }, { v: "time", l: "Time of Day" },
-      { v: "online", l: "Playing Online" }, { v: "playerCount", l: "Player Count" }
+      { v: "online", l: "Playing Online" }, { v: "playerCount", l: "Player Count" },
+      // Only in a game that has some, so nobody else has to wonder about it.
+      ...(customValues(S.proj).length || w.kind === "custom" ? [{ v: "custom", l: "Custom Value" }] : []),
     ], redraw)));
     root.appendChild(sub); // fillDefaults() runs inside redraw(), for every kind
     redraw();
@@ -462,6 +511,7 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
         const countMode = w.countMode != null ? w.countMode : (w.count != null ? "cmp" : "any");
         if (w.val === "true") w.val = true;
         if (w.val === "false") w.val = false;
+        if (w.kind !== "custom") delete w.text;
         // Only gold conditions keep a currencyId, and only for wallet ids —
         // classic-gold conditions stay in their pre-wallet shape.
         if (w.kind !== "gold" || Number(w.currencyId) <= 1) delete w.currencyId;
@@ -869,10 +919,21 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
     { t: "var", label: "Control Variable", make: () => ({ t: "var", id: 1, op: "set", val: 0, val2: 0 }),
       form(c: any, box: any) {
         const w = { id: c.id, op: c.op, val: c.val, val2: c.val2 || 0 };
+        // "Custom Value" is offered in a game that has some; the rest see what they always saw.
+        const mine = customValues(S.proj).filter((v) => v.type !== "text"), own = { op: c.customId ? "custom" : c.op, id: Number(c.customId) || (mine[0] ? mine[0].id : 0), who: Number(c.customActor) || 0 };
+        const plain = h("span", { class: "frow" }, field("Value", nIn(w, "val")), field("…to (random)", nIn(w, "val2")));
+        const ofMine = h("span", { class: "frow" }, field("Custom Value", sel(own, "id", mine.map((v) => ({ v: v.id, l: v.name })))), field("Of", sel(own, "who", dbOpts(S.proj.actors, "The highest in the party"))));
+        const show = () => { plain.hidden = own.op === "custom"; ofMine.hidden = !plain.hidden; };
         box.appendChild(row(field("Variable", sel(w, "id", varOpts())),
-          field("Op", sel(w, "op", [{ v: "set", l: "Set =" }, { v: "add", l: "Add +" }, { v: "sub", l: "Sub −" }, { v: "rnd", l: "Random" }])),
-          field("Value", nIn(w, "val")), field("…to (random)", nIn(w, "val2"))));
-        return () => Object.assign(c, w);
+          field("Op", sel(own, "op", [{ v: "set", l: "Set =" }, { v: "add", l: "Add +" }, { v: "sub", l: "Sub −" }, { v: "rnd", l: "Random" }, ...(mine.length || c.customId ? [{ v: "custom", l: "Set = a Custom Value" }] : [])], show)),
+          plain, ofMine));
+        show();
+        return () => {
+          w.op = own.op === "custom" ? "set" : own.op;
+          Object.assign(c, w);
+          delete c.customId; delete c.customActor;
+          if (own.op === "custom" && own.id) { c.customId = own.id; if (own.who) c.customActor = own.who; }
+        };
       } },
     { t: "transfer", label: "Transfer Player", make: () => ({ t: "transfer", mapId: 1, x: 0, y: 0, dir: 0 }),
       form(c: any, box: any) {
@@ -914,11 +975,15 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
     { t: "item", label: "Change Items", make: () => ({ t: "item", kind: "item", id: 1, op: "add", val: 1 }),
       form(c: any, box: any) {
         const w = { kind: c.kind || "item", id: c.id, op: c.op, val: c.val, valVarId: c.valVarId || 0, src: c.valVarId ? "var" : "const" };
-        const entryWrap = h("span");
+        const entryWrap = h("span"), own: any = { parts: c.parts };
+        const parts = partChoice(own, () => w), partsRow = row(field("Prefix or suffix", parts.el));
+        const redrawParts = () => { parts.redraw(); partsRow.hidden = parts.el.hidden || w.op === "sub"; };
         function redraw() {
           const arr = w.kind === "weapon" ? S.proj.weapons : w.kind === "armor" ? S.proj.armors : S.proj.items;
           entryWrap.innerHTML = "";
-          entryWrap.appendChild(sel(w, "id", dbOpts(arr)));
+          entryWrap.appendChild(sel(w, "id", dbOpts(arr), redrawParts));
+          if (!RA.byId(arr, w.id) && arr[0]) { w.id = arr[0].id; entryWrap.firstChild.value = String(w.id); }
+          redrawParts();
         }
         const amtSpan = h("span", { id: "itemamt" });
         const redrawAmt = () => {
@@ -927,13 +992,15 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
         };
         box.appendChild(row(field("Kind", sel(w, "kind", [{ v: "item", l: "Item" }, { v: "weapon", l: "Weapon" }, { v: "armor", l: "Armor" }], redraw)),
           field("Entry", entryWrap),
-          field("Op", sel(w, "op", [{ v: "add", l: "Gain" }, { v: "sub", l: "Lose" }])),
+          field("Op", sel(w, "op", [{ v: "add", l: "Gain" }, { v: "sub", l: "Lose" }], redrawParts)),
           field("Amount from", sel(w, "src", [{ v: "const", l: "Constant" }, { v: "var", l: "Variable" }], redrawAmt)),
           field("Count", amtSpan)));
+        box.appendChild(partsRow);
         redraw();
         redrawAmt();
         return () => {
           c.kind = w.kind; c.id = w.id; c.op = w.op; c.val = w.val;
+          if (own.parts && w.op !== "sub") c.parts = own.parts; else delete c.parts;
           // Keep valVarId only when a real variable is picked — constant-amount
           // commands stay in their pre-upgrade shape.
           if (w.src === "var" && Number(w.valVarId) >= 1) c.valVarId = Number(w.valVarId);
@@ -1058,6 +1125,7 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
             const e = RA.byId(arr, gd.id);
             list.appendChild(h("div", { class: "minirow" },
               h("span", null, (({ weapon: "Weapon", armor: "Armor" } as any)[gd.kind] || "Item") + ": " + (e ? e.name : "?")),
+              partChoice(gd, () => gd, "Plain").el,
               h("button", { class: "mini", onclick() { goods.splice(i, 1); redraw(); } }, "✕")));
           });
           const pick = { kind: "item", id: S.proj.items.length ? S.proj.items[0].id : 0 };
@@ -1076,7 +1144,20 @@ import { kindOfType, typeOfPiece, type GearKind } from "../../shared/equip-slots
         }
         redraw();
         box.appendChild(h("div", { class: "fld" }, h("span", null, "Goods"), list));
-        return () => { c.goods = goods; setCurrency(c, w.currencyId); };
+        const extra = shopSpecials(c.special);
+        box.appendChild(extra.el);
+        return () => { c.goods = goods; setCurrency(c, w.currencyId); extra.commit(c); };
+      } },
+    // Only useful with prefixes and suffixes; the form says so in a game without them.
+    { t: "forge", label: "Open Blacksmith", make: () => ({ t: "forge", before: true, after: true, add: true, price: 50, rate: 50 }),
+      form(c: any, box: any) {
+        const w = { before: c.before !== false, after: c.after !== false, add: !!c.add, price: Number(c.price) || 0, rate: Number(c.rate) || 0, currencyId: c.currencyId || 1 };
+        if (!partRules(S.proj)) box.appendChild(h("div", { class: "form-warn" }, "This game doesn't use prefixes and suffixes yet, so the blacksmith would have nothing to do. Turn them on in Database, Prefixes & Suffixes."));
+        box.appendChild(h("div", { class: "dim" }, "The player picks a weapon or armor and pays to have its prefix or suffix made anew. What comes out is a surprise."));
+        box.appendChild(ticks(tick("Can change the prefix", chk(w, "before")), tick("Can change the suffix", chk(w, "after")),
+          tick("Can add one that is missing", chk(w, "add"), "Then plain gear can be brought here too. Turn it off to work only on gear that already has one.")));
+        box.appendChild(row(field("Price", nIn(w, "price", 0, 9999999)), field("plus % of what the plain piece costs", nIn(w, "rate", 0, 1000)), field("Paid in", sel(w, "currencyId", currencyOpts()))));
+        return () => { Object.assign(c, { before: w.before, after: w.after, add: w.add, price: w.price, rate: w.rate }); setCurrency(c, w.currencyId); };
       } },
     { t: "wait", label: "Wait", make: () => ({ t: "wait", frames: 60 }),
       form(c: any, box: any) {

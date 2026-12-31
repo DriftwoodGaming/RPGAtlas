@@ -10,7 +10,7 @@
 
 import { clamp } from "./util.js";
 import { ctx } from "./state/engine-context.js";
-import { G, Quests, evaluateQuestFailures } from "./state/game-state.js";
+import { G, Quests, customValue, evaluateQuestFailures } from "./state/game-state.js";
 import { Interp } from "./interpreter/interp.js";
 import { zonesAtTile } from "../shared/zone-geom.js";
 
@@ -34,6 +34,11 @@ export const scriptApi: any = {
   },
   party() {
     return G.party;
+  },
+  /** A Custom Value by its name (or number): of a hero, an enemy in battle, or any
+   *  Database entry. null when there is no value of that name. */
+  customValue(who: any, name: any) {
+    return customValue(who, name);
   },
   quest(id: any) {
     return Quests.get(id);

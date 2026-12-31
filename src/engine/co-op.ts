@@ -20,7 +20,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { ctx, fns } from "./state/engine-context.js";
-import { G, makeActor, addInv } from "./state/game-state.js";
+import { G, makeActor } from "./state/game-state.js";
+import { takeInv } from "./state/made-gear.js";
 import { el, esc } from "./util.js";
 import { defaultWorld } from "./state/default-world.js";
 import { applyBattleEnd } from "./scenes/battle-coop.js";
@@ -137,7 +138,7 @@ function onBattleEvent(ev: BattleEvent): void {
   if (ev.ev === "itemUsed") {
     // The authority consumed one of my items resolving my battler's command;
     // decrement my own bag now (the host never held it).
-    addInv("item", ev.id, -1);
+    takeInv("item", ev.id, 1); // a Strong Potion went over as a Potion
     return;
   }
   if (ev.ev !== "end") return;

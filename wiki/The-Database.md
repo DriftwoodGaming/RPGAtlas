@@ -100,6 +100,39 @@ A healing skill only goes off when it helps somebody, and one unleashed skill ne
 Equippable defense — same idea as weapons (defense parameters, icon, price, class permissions). **Equip slot**
 says where it is worn. The slots are your game's own [equipment types](#equipment-types).
 
+### Prefixes and Suffixes
+Optional, and off until you tick **Use prefixes and suffixes in this game**. Then an *Iron Sword* from a chest can turn
+out to be a **Jagged Iron Sword of the Bear**, with a little more Attack and Defense. You never have to use this, and
+turning it off again breaks nothing.
+
+The quickest start is **Add the ready-made ones**: 48 of them, for weapons, armor and potions. For your own, give each:
+
+- a **name**, and whether it goes before or after the item's name;
+- **what it adds**, such as Attack from 1 to 4. Every find rolls its own number. A line can also count in % of what the
+  item has, or take something away. **Traits** work as they do on gear;
+- **where it can appear**: weapons, armor, only some types of them, or items that restore HP or MP (a *Strong Potion*);
+- **how often** it comes up, and from which **party level** on;
+- what it does to the **price**, and whether it raises the **rarity** (and with it the color of the name).
+
+A line at the top shows a finished example from your own game while you type.
+
+**How often** sets the chances. They count for everything the party finds: enemy drops, chests and gifts (*Change
+Items*), and quest rewards. **Find ten things** shows what that feels like. Any single drop, chest or reward can go its
+own way: *Always plain*, *Always special*, or *Exactly this one*. A weapon, armor or item can be left out for good with
+**Never gets a prefix or suffix**, at the bottom of its page. Heroes start with plain gear.
+
+**Shops** sell plain goods unless you say otherwise: in *Open Shop*, a line can be sold with a prefix or suffix, and
+**Special pieces besides these** adds some that are there only once. The **Open Blacksmith** command lets players pay to
+have a prefix or suffix made anew.
+
+Good to know:
+
+- Special pieces have a line of their own in the bag. Plain ones still stack.
+- "Has an Iron Sword" in a condition or a quest is true for a Jagged one too. When an event takes one away, plain ones go first.
+- In a message right after the gift, `\weapon[1]` shows the name of the piece it really was.
+- In battles with friends online, a special piece counts as the plain one. Shops there sell plain goods, and the
+  blacksmith is closed.
+
 ### Enemies
 The monsters you fight. Each enemy has **stats**, **rewards** (EXP and gold), a **weighted action
 list** (what it tends to do each turn), **traits**, and a **sprite + color tint**. The summary at the top says
@@ -186,6 +219,22 @@ Each equipment type is a **slot** in the game's Equip menu. Add as many as you l
 For each one, choose if it **holds a weapon** or **holds armor**, and how many of it a hero can wear (two rings, for
 example). Every hero can use a new slot right away. To take a slot away from someone, untick it in
 **Actors ▸ Equipment** or **Classes ▸ Equipment**.
+
+### Custom Values
+Optional. Give weapons, enemies, skills and so on a **field of your own**, such as *Holy Power* or *Made of*. Name it
+here once, choose if it holds a **number**, a **text** or a **yes or no**, and tick the pages that should have it. It is
+then an ordinary field at the bottom of those pages. It does the work of RPG Maker's note tags, and there is nothing to
+spell or remember.
+
+On its own a value changes nothing, and the tab says so until something in your game reads it:
+
+- **Events**: *Conditional Branch* with the condition type **Custom Value**, or *Control Variable* with **Set = a Custom Value**.
+- **Formulas** of skills and items: `a.custom[1]` is the user's, `b.custom[1]` the target's. The formula box has a button
+  for each value, so you need not know its number. In an empty box it adds the value to what the skill does already.
+- **Plugins and scripts**: `game.customValue(hero, "Holy Power")`.
+
+A hero's number is that of the hero, their class, everything they wear and their states added together. A prefix or
+suffix can add to it as well.
 
 ### Multiplayer
 Turn your game **online** here. Tick **Enable Play Together** to let friends join with a room

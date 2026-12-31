@@ -9,6 +9,7 @@ import { Assets } from "../shared/deps.js";
 import { Renderer } from "../renderer/index.js";
 import { billboardMode, playerBillboard, seenFrom, seenPoint } from "../shared/billboard.js";
 import { clampTilt, edgeClamp, FAR_LENS, fillZoom, HD_FOV, keepInView, makeCam, projectToScreen, stayOnMap, type Vec3 } from "../shared/hd-camera.js";
+import { slant } from "../shared/float-lanes.js";
 import { billboardOf } from "./billboards.js";
 import { ctx, seenScene } from "./state/engine-context.js";
 import { scrollOffsetPx } from "./scenes/presentation-runtime.js";
@@ -99,6 +100,10 @@ function heroReach(lens: number): { up: number; out: number } {
 export function mapTilt(): number {
   const hd2d = ctx.map && ctx.map.hd2d;
   return hd2d && hd2d.tilt != null ? Number(hd2d.tilt) : 50;
+}
+/** How tall a row of ground and a tile straight up beside `who` look on the screen, in tiles. */
+export function mapSlant(who: any): { row: number; up: number } {
+  return hdIsLive() ? slant(clampTilt(mapTilt()), billboardMode(billboardOf(who)) > 1) : slant(null);
 }
 /** Where a character's feet are, 8px above the bottom of their tile. */
 const feetLine = (ry: number, TILE: number): number => (ry + 1) * TILE - 8;

@@ -5,7 +5,7 @@
    are parsed into a restricted AST and walked — never executed as code. The
    grammar is a closed whitelist: numbers, parens, + - * / %, unary minus,
    comparisons, ternary, `a.<stat>`/`b.<stat>` facade reads, `v[n]` variable
-   reads, nine Math functions, and (post-2.0) tabletop dice — the `2d6` /
+   reads, `a.custom[n]` Custom Value reads, nine Math functions, and (post-2.0) tabletop dice — the `2d6` /
    `4d6kh3` literal plus `roll(count, sides)`. Everything else (assignment,
    strings, `&&`/`||`, unknown identifiers/properties) is a parse REJECT:
    the importer reports it and the engine falls back to structured power, never
@@ -103,7 +103,10 @@ export const FORMULA_MAX_LENGTH = 512;
 export const FORMULA_MAX_DEPTH = 32;
 
 /** A battler facade: plain read-only numbers for the whitelisted stats. */
-export type FormulaBattler = Readonly<Record<(typeof FORMULA_STATS)[number], number>>;
+export type FormulaBattler = Readonly<Record<(typeof FORMULA_STATS)[number], number>> & {
+  /** A Custom Value by its number, `a.custom[3]`. Absent = 0. */
+  readonly custom?: (id: number) => number;
+};
 
 export interface FormulaEnv {
   a: FormulaBattler;
@@ -122,6 +125,7 @@ type Node =
   | { k: "num"; n: number }
   | { k: "stat"; who: "a" | "b"; stat: string }
   | { k: "var"; index: Node }
+  | { k: "custom"; who: "a" | "b"; id: number }
   | { k: "math"; fn: string; args: Node[] }
   /** `2d6` / `4d6kh3` / `roll(n, sides)` — count and sides are nodes so the
    *  function form can compute them; the literal form fills them with nums. */
@@ -305,6 +309,11 @@ function parse(src: string): Node | string {
         const e = expect(".");
         if (e) return `"${name}" needs a stat after it, like ${name}.atk`;
         const prop = next();
+        if (prop.t === "id" && prop.v === "custom") {
+          const open = next(), id = next(), close = next();
+          if (open.t !== "[" || id.t !== "num" || close.t !== "]") return `"${name}.custom" needs the number of a Custom Value, like ${name}.custom[1]`;
+          return { k: "custom", who: name, id: id.v as number };
+        }
         if (prop.t !== "id" || !(FORMULA_STATS as readonly string[]).includes(prop.v as string))
           return `"${name}.${prop.t === "id" ? prop.v : "?"}" isn't a stat a formula can read (try ${FORMULA_STATS.join("/")})`;
         return { k: "stat", who: name, stat: prop.v as string };
@@ -379,6 +388,7 @@ function run(n: Node, env: FormulaEnv): number {
     case "num": return n.n;
     case "stat": return Number(env[n.who][n.stat as (typeof FORMULA_STATS)[number]]) || 0;
     case "var": return Number(env.v(run(n.index, env))) || 0;
+    case "custom": { const read = env[n.who].custom; return read ? Number(read(n.id)) || 0 : 0; }
     case "dice":
       return rollDice(
         run(n.count, env),
@@ -514,4 +524,15 @@ export function mzHitRoll(args: MzHitArgs): "hit" | "miss" | "evade" {
   if (args.hitPct != null && args.rndf() >= args.hitPct / 100) return "miss";
   if (args.evadePct > 0 && args.rndf() < args.evadePct / 100) return "evade";
   return "hit";
+}
+
+/** What a skill's plain Power does in battle, written as a formula, so that adding
+ *  something to an empty formula box adds to the skill instead of replacing it.
+ *  (Healing adds Power on top of a formula by itself.) Keep in step with `heroBlow`
+ *  and `healAmount` in engine/scenes/fighter-math.ts. */
+export function powerAsFormula(skill: { type?: string; power?: number }): string {
+  if (skill.type === "heal") return "a.mat * 1.2";
+  const stats = skill.type === "phys" ? "a.atk * 2 - b.def * 1.2" : "a.mat * 2 - b.mdf * 1.5";
+  const power = Number(skill.power) || 0;
+  return power ? power + " + " + stats : stats;
 }

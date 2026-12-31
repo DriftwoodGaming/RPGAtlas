@@ -10,6 +10,7 @@ import { enemyColor, enemySel } from "../art-picker";
 import { h, tIn, nIn, sel, chk, field, row, tick, ticks, dbOpts, switchOpts, typeSelOpts } from "../dom";
 import { fitPicture } from "../picture-fit";
 import { touch } from "../persistence";
+import { partChoice } from "./part-choice";
 import { fairWords } from "../../shared/fair-level";
 import { categoryOrder, enemyCategory, openMonsterGallery } from "./monster-gallery";
 import { enemyFacts, enemyThumb, walkerOf } from "./monster-words";
@@ -186,7 +187,8 @@ export const enemiesTab = () => listFormTab({
         dbox.innerHTML = "";
         (e.drops || []).forEach((d: any, i: any) => {
           const entry = h("span");
-          entry.appendChild(sel(d, "id", dbOpts(dropArr(d.kind))));
+          const parts = partChoice(d, () => d);
+          entry.appendChild(sel(d, "id", dbOpts(dropArr(d.kind)), parts.redraw));
           dbox.appendChild(h("div", { class: "minirow" },
             sel(d, "kind", [{ v: "item", l: "Item" }, { v: "weapon", l: "Weapon" }, { v: "armor", l: "Armor" }], () => {
               const arr = dropArr(d.kind);
@@ -194,7 +196,7 @@ export const enemiesTab = () => listFormTab({
               touch(); redrawD();
             }),
             entry,
-            h("span", null, "1 in"), nIn(d, "denominator", 1, 1000),
+            h("span", null, "1 in"), nIn(d, "denominator", 1, 1000), parts.el,
             h("button", { class: "mini", onclick() {
               e.drops.splice(i, 1);
               if (!e.drops.length) delete e.drops;

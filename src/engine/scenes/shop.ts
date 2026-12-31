@@ -25,6 +25,42 @@ import { gearRow, whatItDoes } from "./item-info.js";
 import { placeFaces } from "./menu-frame.js";
 import type { ShopGood, ShopTransaction } from "../../shared/net/protocol.js";
 import { MAX_SHOP_TRANSACTIONS } from "../../shared/net/protocol.js";
+import { partRules, type PartChoice, type PartKind } from "../../shared/gear-parts.js";
+import { forgetUnused, rollPiece } from "../state/made-gear.js";
+import { playTime } from "../state/play-time.js";
+import { rnd } from "../util.js";
+
+/** One special piece on offer. `line` = it stands in for that line of the goods, and
+ *  another like it follows when it is sold; the others are there only once. */
+interface StockPiece { k: PartKind; id: number; line?: number; how?: PartChoice }
+interface Stock { at: number; goods: StockPiece[] }
+let stock: Stock | null = null;
+/** Lines of the goods that ask for a prefix or suffix of their own. */
+const asks = (gd: any): boolean => !!gd.parts && gd.parts !== "plain";
+
+/** Before a shop opens: the special pieces it has, kept from the last visit until it
+ *  is time for new ones. `special` = { count, every }: how many besides the goods, and
+ *  after how many minutes of play there are others (0 = every visit, -1 = never). */
+export function openStock(c: any, eventId: number): void {
+  const goods: any[] = c.goods || [], count = Number(c.special && c.special.count) || 0;
+  stock = null;
+  if (!partRules(ctx.proj) || !(count > 0 || goods.some(asks))) return;
+  const all: Record<string, Stock> = (G.shopStock = G.shopStock || {});
+  const key = G.mapId + ":" + eventId + ":" + count + ":" + goods.map((g) => g.kind[0] + g.id + (g.parts ? JSON.stringify(g.parts) : "")).join(",");
+  const every = Number(c.special && c.special.every) || 0, old = all[key];
+  if (old && (every < 0 || (every > 0 && playTime() - old.at < every * 60))) { stock = old; return; }
+  delete all[key];
+  forgetUnused();
+  const fresh: Stock = { at: playTime(), goods: [] };
+  goods.forEach((g, line) => { if (asks(g)) fresh.goods.push({ k: g.kind, id: rollPiece(g.kind, g.id, g.parts), line, how: g.parts }); });
+  for (let tries = 0, left = goods.length ? count : 0; left > 0 && tries < count * 6; tries++) {
+    const g = goods[rnd(goods.length)], id = rollPiece(g.kind, g.id, "always");
+    if (id === g.id || fresh.goods.some((x) => x.k === g.kind && x.id === id)) continue;
+    fresh.goods.push({ k: g.kind, id });
+    left--;
+  }
+  stock = all[key] = fresh;
+}
 
 /** Beside the goods: what the lit one does, and who in the party it is for. */
 function goodsPanel(goods: () => { kind: string; e: any }[]) {
@@ -47,6 +83,8 @@ function goodsPanel(goods: () => { kind: string; e: any }[]) {
 
 export const Shop: any = {
   async run(goods: any, currencyId?: any, onTransaction?: (line: ShopTransaction) => void) {
+    const here = stock; // only for this visit
+    stock = null;
     // Wallet-currency shops (currencyId ≥ 2) trade in that Currency Types
     // balance and label amounts with the list entry's name ("50 Gems"). The
     // classic path (absent/0/1) renders byte-identically to the pre-wallet
@@ -66,11 +104,14 @@ export const Shop: any = {
       let at = 0; // stay on the same line for the next one
       if (i === 0) {
         while (true) {
-          const entries = goods
-            .map((gd: any) => ({ gd, e: RA.byId(dbFor(gd.kind), gd.id) }))
-            .filter((x: any) => x.e);
+          const standIn = (line: number) => here && here.goods.find((x) => x.line === line);
+          const entries = [
+            ...goods.map((gd: any, line: number) => { const own = standIn(line); return own ? { gd: { kind: own.k, id: own.id }, own } : { gd }; }),
+            ...(here ? here.goods.filter((x) => x.line == null) : []).map((own, i) => ({ gd: { kind: own.k, id: own.id }, own, group: i ? undefined : "Special pieces" })),
+          ].map((x: any) => ({ ...x, e: RA.byId(dbFor(x.gd.kind), x.gd.id) })).filter((x: any) => x.e);
           const bi = await showList(
-            entries.map(({ gd, e }: any) => ({
+            entries.map(({ gd, e, group }: any) => ({
+              ...(group ? { group } : {}),
               html:
                 iconEntryHtml(e) +
                 ' <span class="cnt">' +
@@ -86,10 +127,13 @@ export const Shop: any = {
           );
           if (bi < 0) break;
           at = bi;
-          const { gd, e } = entries[bi];
+          const { gd, e, own } = entries[bi];
           addCurrency(cid, -e.price);
           addInv(gd.kind, gd.id, 1);
-          if (onTransaction) onTransaction({ op: "buy", itemType: gd.kind, id: gd.id, count: 1 });
+          if (own && here) {
+            if (own.line == null) here.goods.splice(here.goods.indexOf(own), 1);
+            else own.id = rollPiece(own.k, goods[own.line].id, own.how);
+          } else if (onTransaction) onTransaction({ op: "buy", itemType: gd.kind, id: gd.id, count: 1 });
           sysSe("shop");
         }
       } else {

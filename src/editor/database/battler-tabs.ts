@@ -14,11 +14,12 @@ import {
   elementSelOpts, skillTypeSelOpts,
 } from "../dom";
 import { touch } from "../persistence";
+import { customValues } from "../../shared/custom-values";
 import { animationPicker } from "./animation-gallery";
 import { gearEditor } from "./gear-tab";
 import { openClassGallery, openSkillGallery, skillHeadingOf, sortSkillHeadings } from "./skill-gallery";
 import { stateOps, statePicker } from "./state-gallery";
-import { getFormula, parseFormula } from "../../shared/formula";
+import { getFormula, parseFormula, powerAsFormula } from "../../shared/formula";
 import {
   STAT_KEYS, listFormTab, nameRefresher, iconPickerField,
   traitsEditor, subTabs,
@@ -273,6 +274,7 @@ export const skillsTab = () => listFormTab({
         okText: "✓ The formula replaces Power (a = user, b = target, v[n] = game variables, 2d6 = dice).",
         badTail: "The skill uses Power until it's fixed.",
         critical: true,
+        start: () => powerAsFormula(e),
       }));
       // M3·B: buffs/debuffs, permanent growth, and taught skills.
       p.appendChild(h("div", { class: "subhead" }, "Extra effects (optional)"));
@@ -307,6 +309,8 @@ export function damageFormulaEditor(
     badTail: string;
     /** Skills carry variance + a crit flag; items only variance. */
     critical: boolean;
+    /** What an empty box stands for, when a formula takes its place. */
+    start?: () => string;
   },
 ) {
   const p = h("div");
@@ -327,6 +331,7 @@ export function damageFormulaEditor(
   }
   const fIn = h("input", {
     type: "text",
+    style: "width:min(520px, 52vw)", // most formulas are longer than an ordinary field
     value: e.formula == null ? "" : e.formula,
     placeholder: "a.atk * 4 - b.def * 2   ·   or dice: 2d6 + a.atk",
     oninput(ev: any) {
@@ -344,16 +349,28 @@ export function damageFormulaEditor(
     touch();
     checkFormula();
   };
+  // The author's own numbers, one click each: nobody has to remember what [3] was.
+  const mine = customValues(S.proj).filter((v) => v.type !== "text");
+  const addTo = (src: string) => {
+    const old = String(e.formula || "").trim(), base = old || (opts.start ? opts.start() : "");
+    if (!old && base && !Number(e.variance)) vIn.value = String((e.variance = 15)); // as much luck as Power has
+    setFormula(base ? base + " + " + src : src);
+  };
+  const mineRow = mine.length ? h("div", { class: "minirow", style: "flex-wrap:wrap" }, h("span", { class: "dim" }, "Your own values:"),
+    ...mine.flatMap((v) => (opts.critical ? [["a", "user"], ["b", "target"]] : [["a", "target"]]).map(([who, word]) =>
+      h("button", { type: "button", class: "mini", title: "Adds " + who + ".custom[" + v.id + "] to the formula", onclick: () => addTo(who + ".custom[" + v.id + "]") }, "+ " + v.name + " (" + word + ")")))) : null;
   checkFormula();
   if (e.variance == null) e.variance = 0;
+  const vIn = nIn(e, "variance", 0, 100);
   p.appendChild(opts.critical
     ? row(
       field("Formula", fIn),
-      field("Variance %", nIn(e, "variance", 0, 100)),
+      field("Variance %", vIn),
       tick("Can critical", chk(e, "critical")),
     )
-    : row(field("Formula", fIn), field("Variance %", nIn(e, "variance", 0, 100))));
+    : row(field("Formula", fIn), field("Variance %", vIn)));
   p.appendChild(verdict);
+  if (mineRow) p.appendChild(mineRow);
   const DICE_PRESETS: [string, string][] = [
     ["1d6", "a small die"],
     ["2d6 + a.atk", "two dice plus Attack"],

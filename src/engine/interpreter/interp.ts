@@ -15,7 +15,9 @@
 import { RA } from "../../shared/deps.js";
 import { getCommand } from "./registry.js";
 import { ctx } from "../state/engine-context.js";
-import { G, Quests, invCount, currencyBalance } from "../state/game-state.js";
+import { G, Quests, customValue, currencyBalance } from "../state/game-state.js";
+import { baseIdOf, ownedCount } from "../state/made-gear.js";
+import { findValue } from "../../shared/custom-values.js";
 import { compareVariable } from "../util.js";
 import { wornIds } from "../../shared/equip-slots.js";
 import { evalMzScript, mzGlobalsFromState } from "../../shared/mz-script.js";
@@ -341,6 +343,17 @@ export class Interp {
     return G.topicsUsed;
   }
 
+  /** Pieces with a prefix or suffix this event has just handed out, by "weapon1". */
+  given: Record<string, number[] | null> | null = null;
+  /** "Found \weapon[1]!" said after giving it: the codes name the piece it was. */
+  nameGiven(text: any): any {
+    if (!this.given || typeof text !== "string") return text;
+    return text.replace(/\\(item|weapon|armor)\[(\d+)\]/gi, (code, kind, id) => {
+      const got = this.given![String(kind).toLowerCase() + Number(id)];
+      return got ? [...new Set(got)].map((x) => "\\" + kind + "[" + x + "]").join(", ") : code;
+    });
+  }
+
   testCond(cond: any, depth = 0): boolean {
     if (!cond) return true;
     const cmp = (a: any, b: any, op: any) => compareVariable(a, b, op);
@@ -384,8 +397,8 @@ export class Interp {
         // stale `val` left by editor kind-flipping must not change behavior);
         // absent keeps the classic "owns at least one" check.
         return cond.count != null
-          ? cmp(invCount(cond.itemKind || "item", cond.id), cond.count, cond.cmp || ">=")
-          : invCount(cond.itemKind || "item", cond.id) > 0;
+          ? cmp(ownedCount(cond.itemKind || "item", cond.id), cond.count, cond.cmp || ">=")
+          : ownedCount(cond.itemKind || "item", cond.id) > 0;
       case "gold":
         // currencyId ≥ 2 reads a wallet balance; absent/0/1 is classic gold.
         return cmp(currencyBalance(cond.currencyId), cond.val, cond.cmp || ">=");
@@ -417,10 +430,22 @@ export class Interp {
           // Every slot of that kind counts, as RM's isEquipped does, both hands
           // of a two-weapon fighter included. "(none)" (id 0) means they are
           // all empty.
-          const worn = wornIds(ctx.proj, actor, cond.check), want = Number(cond.itemId) || 0;
+          const worn = wornIds(ctx.proj, actor, cond.check).map(baseIdOf), want = Number(cond.itemId) || 0;
           return want ? worn.includes(want) : !worn.length;
         }
         return true;
+      }
+      case "custom": {
+        // A Custom Value of one hero, or (actorId 0) of anybody in the party.
+        const v = findValue(ctx.proj, cond.id);
+        if (!v) return false;
+        return G.party.some((a: any) => {
+          if (Number(cond.actorId) && a.actorId !== Number(cond.actorId)) return false;
+          const has = customValue(a, v.id);
+          if (v.type === "number") return cmp(has, Number(cond.val) || 0, cond.cmp || ">=");
+          if (v.type === "yesno") return has === (cond.val !== false);
+          return String(has).trim().toLowerCase() === String(cond.text || "").trim().toLowerCase();
+        });
       }
       case "online":
         // MP7·B: true when this game is in a multiplayer room. Solo ⇒ false.
