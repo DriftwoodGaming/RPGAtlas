@@ -5,6 +5,18 @@
 export const PATCH_NOTES = [
   {
     date: "December 31, 2026",
+    version: "2.14.0",
+    title: "RPGAtlas 2.14.0: heroes in motion, and an editor in your colors",
+    summary:
+      "The built-in people look better and fight with their whole body, the editor has themes, and RPGAtlas can now update itself.",
+    items: [
+      "Better-looking people, battle poses, 14 editor themes with My Theme, and shortcut buttons for Import, Resources and Plugins. The entries below tell you more.",
+      "This is the last version you need to download by hand. From here on, RPGAtlas offers new versions when you open a game, and you decide.",
+      "Projects from older versions open as before. To give a game you have already exported the new look, export it again.",
+    ],
+  },
+  {
+    date: "December 31, 2026",
     title: "RPGAtlas can update itself",
     summary:
       "When you open or start a game, RPGAtlas looks for a newer version and asks whether you want it. From this version on, there is no need to download new ones by hand.",

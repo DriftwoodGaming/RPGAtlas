@@ -7,7 +7,7 @@
 <p align="center"><i>Chart your world. Tell your story.</i></p>
 
 <p align="center">
-  <img alt="Version 2.13.0" src="https://img.shields.io/badge/version-2.13.0-ffd86a.svg">
+  <img alt="Version 2.14.0" src="https://img.shields.io/badge/version-2.14.0-ffd86a.svg">
   <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/License-GPLv3-blue.svg"></a>
   <img alt="Zero-install runtime" src="https://img.shields.io/badge/runtime-zero--install-brightgreen.svg">
   <img alt="Self-contained exports" src="https://img.shields.io/badge/exports-self--contained-brightgreen.svg">
@@ -140,6 +140,8 @@ plus an icon toolbar with everything one click away.
 | **Check My Project** | Find deleted maps, stuck events, and other mistakes, with a click to go and fix each one |
 | **Playtest Inspector** | Watch and change switches and variables while your game is running |
 | **Resource Manager** | Browse every generated tile/character/battler; export PNGs (incl. full sprite sheets) |
+| **Themes** | 14 editor color themes, dark and light, plus My Theme with your own colors |
+| **Updates** | Offers a new version when you open a game, and updates itself if you say yes. One tick turns the checking off |
 | **Character Generator** | Build, preview, save, and export 4- or 8-direction walking sprites with distinct Classic, Chibi, Heroic, and Storybook bodies, outfits, hair, and accessories |
 | **Generator Hub** | Create batches of names and story hooks with 20 generators for weapons, armor, spells, currencies, items, enemies, characters, factions, settlements, kingdoms, dungeons, taverns, potions, artifacts, quests, deities, ships, books, plants, and festivals |
 | **Map Properties** | Rename/resize maps, set music, configure random encounters, enable HD-2D (camera tilt, bloom, depth of field, fog color, lights, ambient) |
