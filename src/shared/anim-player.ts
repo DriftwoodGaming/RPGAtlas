@@ -42,7 +42,8 @@ export interface AnimEnv {
   drawIcon?: (index: number) => any;
   /** Resolve a non-"icons" flipbook sheet reference to a drawable URL —
    *  Phase 6 asset keys ("asset:characters/…") resolve through the library;
-   *  plain URLs pass through unchanged. Absent/null result = use as-is. */
+   *  plain URLs pass through unchanged. No resolver = use as-is; a null
+   *  result = the game lacks this picture, so nothing is drawn. */
   resolveSheet?: (sheet: string) => string | null | undefined;
   /** Millisecond clock (tests inject a manual one). Default performance.now. */
   now?: () => number;
@@ -269,8 +270,9 @@ function startFlipbook(fx: any, pt: any, item: AnimItem, tick: number, env?: Ani
   el.style.transform = "translate(-50%,-50%)";
   el.style.background = "transparent";
   let sheet = String(item.sheet || "icons");
-  if (sheet !== "icons" && env && env.resolveSheet) sheet = env.resolveSheet(sheet) || sheet;
-  if (sheet !== "icons") {
+  if (sheet !== "icons" && env && env.resolveSheet) sheet = env.resolveSheet(sheet) || "";
+  // A picture the game does not have (yet) stays unseen; it is not asked for.
+  if (sheet && sheet !== "icons") {
     const cols = Math.max(1, Number(item.cols) || 1);
     const rows = Math.max(1, Number(item.rows) || 1);
     el.style.backgroundImage = "url(" + JSON.stringify(sheet) + ")";

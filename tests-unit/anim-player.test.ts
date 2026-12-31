@@ -170,6 +170,18 @@ describe("playback", () => {
     expect(frames).toEqual([4, 5, 6]);
   });
 
+  it("shows a sheet of the game's own, and asks for nothing when the picture is missing", async () => {
+    for (const [found, picture] of [["blob:zap", 'url("blob:zap")'], [null, undefined]] as const) {
+      const made: any[] = [], fx = { ...mockFx(), spawn: () => { const el = fakeEl(); made.push(el); return el; } };
+      await run(
+        anim([{ at: 0, type: "flipbook", sheet: "asset:characters/zap", from: 0, to: 3, fps: 30, cols: 2, rows: 2 }]),
+        { fx, resolveSheet: () => found, targets: [{ x: 1, y: 1 }] } as any,
+      );
+      expect(made).toHaveLength(1);
+      expect(made[0].style.backgroundImage).toBe(picture);
+    }
+  });
+
   it("does not resolve before the last effect ends", async () => {
     let t = 0;
     const pending: Array<() => void> = [];
