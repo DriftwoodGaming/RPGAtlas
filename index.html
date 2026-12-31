@@ -5,8 +5,19 @@
 <title>RPGAtlas Editor</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="img/system/rpgatlas-logo.svg">
-<link rel="stylesheet" href="css/editor.css?v=100">
-<link rel="stylesheet" href="css/studio.css?v=4">
+<link rel="stylesheet" href="css/editor.css?v=101">
+<link rel="stylesheet" href="css/studio.css?v=5">
+<script>
+  // The chosen theme (src/editor/theme.ts), before anything is painted.
+  try {
+    const seen = JSON.parse(localStorage.getItem("rpgatlas_editor_theme")), root = document.documentElement;
+    if (seen && seen.vars) {
+      root.dataset.theme = seen.id;
+      for (const name in seen.vars) root.style.setProperty(name, seen.vars[name]);
+      root.style.colorScheme = seen.light ? "light" : "";
+    }
+  } catch { /* the usual look */ }
+</script>
 </head>
 <body>
   <header id="menubar">

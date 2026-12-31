@@ -1,6 +1,6 @@
 /* RPGAtlas — src/editor/studio/bar.ts
-   Atlas Studio's top bar: five task tabs, then undo, Save, Database and Play. Large
-   and labelled; the finer tools float on the map (tools.ts).
+   Atlas Studio's top bar: five task tabs, then undo and Save,
+   and on the right the big managers and Play. Large and labelled; the finer tools float on the map (tools.ts).
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 
 import { editorState as S, t } from "../editor-state";
@@ -48,7 +48,9 @@ export function buildStudioBar(bar: HTMLElement) {
     h("div", { class: "task-tabs", role: "group", "aria-label": t("Tasks") }, ...tabs),
     h("div", { class: "bar-group" }, act("undo"), act("redo"), act("save", "Save", "save")),
     h("span", { class: "spacer" }),
-    h("div", { class: "bar-group" }, act("db", "Database"), act("live-playtest", "Live", "live"), act("play", "Play", "play-big")),
+    h("div", { class: "bar-group" },
+      act("import-assets", "Import", "wide-only"), act("resources", "Resources", "wide-only"), act("plugins", "Plugins", "wide-only"),
+      act("db", "Database"), act("live-playtest", "Live", "live"), act("play", "Play", "play-big")),
   );
   mark();
 }

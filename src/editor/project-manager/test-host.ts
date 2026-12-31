@@ -316,8 +316,8 @@ function makeFakeHost(): FakeHost {
     async importEnsure() {
       /* the fake file system has no empty folders */
     },
-    async importReveal() {
-      /* no OS file manager under test */
+    async importReveal(root) {
+      (window as any).__ATLAS_TEST_HOST__.revealed = root; // no OS file manager under test
     },
     async importScan(root) {
       const rootFiles = files()[root] || {};

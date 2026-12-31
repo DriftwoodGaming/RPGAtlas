@@ -63,5 +63,5 @@ describe("built-in people", () => {
       for (let y = 0; y < 48; y++) if (d[y * 192 + 3] > 200 || d[y * 192 + 191] > 200) { cut.push(`${key} side ${dir} step ${step}`); break; }
     }
     expect(cut).toEqual([]);
-  });
+  }, 30_000); // over a thousand sprites: slow on a busy machine
 });

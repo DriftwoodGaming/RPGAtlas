@@ -12,6 +12,7 @@ layout; the panels, tools, layers and big managers work the same in Studio.
 | In the classic layout | In Atlas Studio |
 |---|---|
 | Toolbar ▸ **Save** | **Save**, beside Undo and Redo |
+| Toolbar ▸ **Open import-assets Folder**, **Resource Manager**, **Plugin Manager**, **Database** | **Import**, **Resources**, **Plugins** and **Database**, at the top right |
 | Map mode, the Tiles panel | **Ground** tab, Library ▸ **Tiles** |
 | Height mode | **Ground** tab ▸ **Height** |
 | Event mode | **Events** tab |
@@ -37,6 +38,22 @@ The Maps, Tiles, and Map views are **panels** you can rearrange freely:
 - The **View** menu shows/hides the Maps and Tiles panels, focuses the Map, cycles focus with `F6`,
   **Resets** the layout to default, and **saves/loads named layouts**. Every one of these is also in
   the Command Palette (`Ctrl+P`).
+
+---
+
+## Themes
+
+**View ▸ Theme** changes the colors of the whole editor, in both layouts. Click a theme to try it on, then
+choose **OK** to keep it or **Cancel** to go back.
+
+- **Dark:** Atlas Night (the usual look), Midnight, Steel, Deep Ocean, Forest, Ember, Grape, Cherry, Retro
+  Terminal, and High Contrast, which is the easiest to read.
+- **Light:** Daylight, Parchment, Mint and Cherry Blossom.
+- **My Theme:** pick your own background, text, button and highlight colors. Text that would be hard to
+  read on them is made clearer by itself.
+
+The theme belongs to this computer, not to the project, and it never changes your game. For how the menus
+and windows *inside* your game look, see [The Database](The-Database).
 
 ---
 
@@ -92,8 +109,9 @@ It has [a whole page of its own](Advanced-Map-Editor).
 | **Layer** | Choose which layer you're painting (Auto, Ground, Decor, Decor 2, Overhead) |
 | **Advanced** | The [Advanced Map Editor](Advanced-Map-Editor): panel, Terrain Studio, Automap rules, brush flip/rotate, stamps |
 | **Scale** | Zoom level for the canvas |
-| **Tools** | The big managers: Database, Plugin Manager, Audio Manager, Event Searcher, Resource Manager, Character Generator — plus the **Command Palette** |
-| **Generators** | Quick links and the searchable [Generator Hub](Generators) for names, lore hooks, batch copying, and saved favorites |
+| **View** | Show or hide panels, save panel layouts, pick a color **Theme** for the editor, and switch between Atlas Studio and the classic layout |
+| **Tools** | The big managers: Database, Plugin Manager, Audio Manager, Event Searcher, Resource Manager — plus the **Command Palette** |
+| **Generators** | The Character Generator, quick links and the searchable [Generator Hub](Generators) for names, lore hooks, batch copying, and saved favorites |
 | **Game** | Set Start Position, Playtest, and game-wide settings |
 | **Help** | Newest-first Patch Notes, Quick Help, **Detailed Tutorials** (step-by-step guides: multiplayer servers, the Advanced Map Editor, map properties, events, exporting), and About RPGAtlas |
 
@@ -183,7 +201,7 @@ control over what stacks on what, or to use the Overhead layer for things the pl
 | **Check My Project** (Game menu) | Lists mistakes in your game, such as a door to a deleted map or an Autorun event that never ends. Click one to go and fix it |
 | **Playtest Inspector** (Game menu) | Shows your game's switches and variables while it runs, and lets you change them |
 | **Resource Manager** | Look after the art you brought in, add an art pack, or save any built-in tile, character or battler as a PNG |
-| **Character Generator** | Compose original walking sprites (skin/hair/outfit/style). See [Characters & Custom Assets](Characters-and-Custom-Assets) |
+| **Character Generator** (Generators menu) | Compose original walking sprites (skin/hair/outfit/style). See [Characters & Custom Assets](Characters-and-Custom-Assets) |
 
 ---
 

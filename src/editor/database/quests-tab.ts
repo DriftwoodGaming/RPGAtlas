@@ -125,7 +125,7 @@ export const questsTab = () => listFormTab({
       if (!warnings.length) return;
       warningBox.innerHTML = "";
       warnings.forEach((text: any) => {
-        warningBox.appendChild(h("div", { class: "minirow", style: "color:#ffd1a8; white-space:normal" }, text));
+        warningBox.appendChild(h("div", { class: "minirow", style: "color:var(--warn); white-space:normal" }, text));
       });
       warningWrap.appendChild(h("div", { class: "subhead" }, "Warnings (" + warnings.length + ")"));
       warningWrap.appendChild(warningBox);

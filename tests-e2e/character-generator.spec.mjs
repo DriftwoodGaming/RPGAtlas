@@ -8,7 +8,7 @@ test("builds visibly distinct characters with intact eyes and saves every genera
   await page.goto("/index.html");
   await expect(page.locator("#save-ind")).toBeVisible();
 
-  await page.locator("#menus .menu-label", { hasText: "Tools" }).dispatchEvent("mousedown");
+  await page.locator("#menus .menu-label", { hasText: "Generators" }).dispatchEvent("mousedown");
   await page.locator(".menu-drop .menu-item", { hasText: "Character Generator" }).click();
 
   const modal = page.locator(".modal", { hasText: "Character Generator" });

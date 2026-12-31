@@ -13,6 +13,16 @@ Ground|Suelo|Sol|Boden|地面|地面|地面|Chão|지면|Suolo|Земля
 Build|Construir|Construire|Bauen|建築|建造|建造|Construir|건축|Costruisci|Строить
 Light|Luz|Lumière|Licht|明かり|光線|光照|Luz|조명|Luce|Свет
 Database|Base de datos|Base de données|Datenbank|データベース|資料庫|数据库|Banco de dados|데이터베이스|Database|База данных
+Import|Importar|Importer|Importieren|取り込み|匯入|导入|Importar|가져오기|Importa|Импорт
+Resources|Recursos|Ressources|Ressourcen|リソース|資源|资源|Recursos|리소스|Risorse|Ресурсы
+Plugins|Plugins|Plugins|Plugins|プラグイン|外掛|插件|Plugins|플러그인|Plugin|Плагины
+Theme|Tema|Thème|Farbschema|テーマ|佈景主題|主题|Tema|테마|Tema|Тема
+Theme…|Tema…|Thème…|Farbschema…|テーマ…|佈景主題…|主题…|Tema…|테마…|Tema…|Тема…
+My Theme|Mi tema|Mon thème|Mein Farbschema|マイテーマ|我的主題|我的主题|Meu tema|내 테마|Il mio tema|Моя тема
+Background|Fondo|Fond|Hintergrund|背景|背景|背景|Fundo|배경|Sfondo|Фон
+Text|Texto|Texte|Text|文字|文字|文字|Texto|글자|Testo|Текст
+Buttons|Botones|Boutons|Knöpfe|ボタン|按鈕|按钮|Botões|버튼|Pulsanti|Кнопки
+Highlights|Resaltados|Accents|Hervorhebungen|強調|重點色|强调色|Destaques|강조|Evidenziazioni|Выделение
 Live|En vivo|En direct|Live|ライブ|即時|实时|Ao vivo|실시간|Dal vivo|Вживую
 Play|Jugar|Jouer|Spielen|プレイ|遊玩|游玩|Jogar|플레이|Gioca|Играть
 Library|Biblioteca|Bibliothèque|Bibliothek|ライブラリ|素材庫|素材库|Biblioteca|라이브러리|Libreria|Библиотека

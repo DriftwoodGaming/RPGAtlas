@@ -40,6 +40,8 @@
     audio: svgIcon('<path d="M3 8v4h2.8L10 16V4L5.8 8H3z"/><path d="M12.8 7.2a4 4 0 0 1 0 5.6M15.3 5a7.2 7.2 0 0 1 0 10"/>'),
     search: svgIcon('<rect x="3" y="2.5" width="9.5" height="13" rx="1"/><path d="M5.6 6h4.3M5.6 9h4.3"/><circle cx="13.6" cy="13.6" r="3.4"/><path d="M16 16l2.4 2.4"/>'),
     resources: svgIcon('<rect x="3" y="4" width="14" height="12" rx="1.5"/><circle cx="7.4" cy="8.4" r="1.5"/><path d="M3 13.8l4-4 3 3 3.4-3.4 3.6 3.6"/>'),
+    import: svgIcon('<path d="M2.6 15.4V5a1.2 1.2 0 0 1 1.2-1.2h3.6l1.8 2h7a1.2 1.2 0 0 1 1.2 1.2v8.4a1.2 1.2 0 0 1-1.2 1.2H3.8a1.2 1.2 0 0 1-1.2-1.2z"/><path d="M10 8.4v5M7.8 11.4l2.2 2.2 2.2-2.2"/>'),
+    theme: svgIcon('<path d="M10 2.8a7.2 7.2 0 1 0 0 14.4c1.2 0 1.7-.8 1.5-1.7-.3-1.2.4-2 1.6-2h1.6a2.5 2.5 0 0 0 2.5-2.6C17 6.2 14 2.8 10 2.8z"/><circle cx="6.6" cy="9" r=".7"/><circle cx="9.6" cy="6.2" r=".7"/><circle cx="13" cy="7.8" r=".7"/>'),
     chargen: svgIcon('<circle cx="8" cy="6.5" r="3"/><path d="M2.8 17c.5-3.6 2.6-5.1 5.2-5.1s4.7 1.5 5.2 5.1"/><path d="M15.6 4.6v5M13.1 7.1h5"/>'),
     play: svgIcon('<path d="M5.5 3.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>'),
   };

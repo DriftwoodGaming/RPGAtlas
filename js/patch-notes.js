@@ -5,6 +5,19 @@
 export const PATCH_NOTES = [
   {
     date: "December 31, 2026",
+    title: "Editor themes and shortcut buttons",
+    summary:
+      "Give the editor the colors you like, and reach your art and plugins with one click.",
+    items: [
+      "View > Theme has 14 themes, dark and light: Atlas Night (the usual look), Midnight, Steel, Deep Ocean, Forest, Ember, Grape, Cherry, Retro Terminal, High Contrast, Daylight, Parchment, Mint and Cherry Blossom. Click one to try it on.",
+      "My Theme lets you pick your own background, text, button and highlight colors. Hard-to-read text is made clearer by itself.",
+      "Three new buttons at the top right, left of Database: Import opens your import-assets folder, Resources opens the Resource Manager, and Plugins opens the Plugin Manager.",
+      "The Character Generator is now at the top of the Generators menu.",
+      "Themes change only the editor, never your game.",
+    ],
+  },
+  {
+    date: "December 31, 2026",
     title: "Heroes that fight with their whole body",
     summary:
       "In side-view battles, the built-in people and everyone made in the Character Generator now strike real poses instead of sliding along in one picture.",

@@ -33,6 +33,7 @@ import {
   closeMenus, isMenuOpen,
 } from "./workspace";
 import { applyEditorFontScale, openKeyboardShortcuts } from "./help";
+import { applyTheme } from "./theme";
 import { dispatchKey, type KeyBinding } from "./keymap";
 import { activeEditScope } from "./edit-scope";
 import { initDockWorkspace } from "./dock/panels";
@@ -209,6 +210,7 @@ export async function bootWithProject(project: any) {
 
   editorI18n.localizeStatic();
   applyEditorFontScale(); // device UI-font-size setting (Phase 7 Stage B)
+  applyTheme(); // index.html showed the shades of last time; these are this version's
   // Build the dockable workspace (registers the View-menu commands the menubar
   // references) before the menubar/toolbar are built.
   initDockWorkspace();
