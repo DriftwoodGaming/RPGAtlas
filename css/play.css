@@ -1130,11 +1130,12 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 }
 
 /* ---------- side-view battle ---------- */
-/* battle.ts says how far: a step to act, or a run up to the enemy. */
+/* battle.ts says how far: a step to act, or a run up to the enemy. The weapon's
+   grip (41px into its picture) sits in the hand of whatever pose is shown. */
 .actor-spr.acting, .enemy-spr.acting { z-index: 3; transform: translate(var(--step-x, 0), var(--step-y, 0)); }
 .casting .battler-body { filter: brightness(1.35) saturate(1.15); transition: filter 0.5s; }
 .battle-weapon {
-  position: absolute; left: -12px; bottom: 14px; width: 48px; height: 48px; z-index: 2; pointer-events: none;
+  position: absolute; left: calc(var(--grip-x, 29px) - 41px); top: calc(var(--grip-y, 100% - 21px) - 41px); width: 48px; height: 48px; z-index: 2; pointer-events: none;
   image-rendering: pixelated; transform-origin: 85% 85%; animation: weapon-swing 0.42s ease-in both;
 }
 .battle-weapon.thrust { animation-name: weapon-thrust; }

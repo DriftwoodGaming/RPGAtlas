@@ -245,6 +245,54 @@ test.describe("battle stage: rows, footing and idle motion", () => {
     expect(mira.lift).toBeGreaterThan(bren.lift + 0.01);
   });
 
+  test("heroes show with their body what happens to them", async ({ page }) => {
+    test.setTimeout(60_000);
+    await gotoWithAtlasQuest(page, "/play.html", {
+      transformProject(project) {
+        project.system.battleSystem = "turn";
+        project.system.party = [1, 2, 3, 4];
+        project.enemies.forEach((e) => { e.params = { ...e.params, mhp: 60, atk: 14, agi: 1 }; });
+        project.weapons.forEach((w) => { w.params = { ...w.params, atk: 200 }; });
+        project.actors[3].weaponId = 5; // Slip has a bow
+        return project;
+      },
+    });
+    await page.getByText("New Game", { exact: true }).click();
+    await expect.poll(() => page.evaluate(() => window.Atlas && window.Atlas.atlas.scene), { timeout: 10_000 }).toBe("map");
+    // Keep a diary of every pose, then start with one hero down and one nearly beaten.
+    await page.evaluate(() => {
+      const party = window.Atlas.game.party();
+      party[1].hp = 3;
+      party[2].hp = 0;
+      window.__poses = [[], [], [], []];
+      new MutationObserver((changes) => {
+        const heroes = [...document.querySelectorAll(".actor-spr")];
+        for (const c of changes) window.__poses[heroes.indexOf(c.target)]?.push(c.target.dataset.pose);
+      }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-pose"] });
+      window.Atlas.atlas.startBattle(1, true);
+    });
+    const cmd = page.locator(".cmdwin");
+    const poses = () => page.evaluate(() => [...document.querySelectorAll(".actor-spr")].map((n) => n.dataset.pose));
+    await expect(cmd).toBeVisible();
+    expect(await poses()).toEqual(["ready", "weary", "fallen", "ready"]);
+
+    // Turn 1: everyone who can guards, and the enemies strike.
+    for (let i = 0; i < 3; i++) await cmd.getByText("Guard", { exact: true }).click();
+    await expect.poll(async () => (await poses())[0]).toBe("guard");
+    // Turn 2: Ardan's sword and Slip's bow end it.
+    await expect(cmd).toBeVisible({ timeout: 20_000 });
+    await cmd.getByText("Attack", { exact: true }).click();
+    await page.keyboard.press("Enter");
+    if ((await poses())[1] !== "fallen") await cmd.getByText("Guard", { exact: true }).click();
+    await cmd.getByText("Attack", { exact: true }).click();
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await poses())[0], { timeout: 20_000 }).toBe("cheer");
+    const [ardan, , bren, slip] = await page.evaluate(() => window.__poses);
+    expect(ardan.join(" ")).toContain("run windup strike");
+    expect(slip).toContain("aim");
+    expect(new Set(bren)).toEqual(new Set(["fallen"]));
+  });
+
   test("Move Back changes the hero's row and uses the turn", async ({ page }) => {
     await startStage(page);
     const row = () => page.evaluate(() => window.Atlas.game.party()[0].row);

@@ -673,6 +673,19 @@ const Assets = (() => {
     }
     return charCache[k];
   }
+  /** One of the battle poses (AtlasArt.people.POSES), the size of a walking frame, or
+   *  null for pictures that have none. `hand`: where the near hand is, in its pixels. */
+  function charPoseCanvas(idx, pose) {
+    const cs = charsets[idx];
+    if (!cs || cs.kind !== "human" || !cs.params || cs.external || cs.draw || !Folk.POSES.includes(pose)) return null;
+    const k = idx + "_" + pose;
+    if (!charCache[k]) {
+      const P = Folk.posed(normalizeHumanParams(cs.params), pose);
+      charCache[k] = sizedFrame(AtlasArt.canvasOf(P), charSize(cs.key), TILE * 0.75);
+      charCache[k].hand = P.hand;
+    }
+    return charCache[k];
+  }
   /** A frame in map pixels: as many as it covers on the flat map. */
   function charFlatCanvas(idx, dir, frame) {
     const c = charFrameCanvas(idx, dir, frame);
@@ -1076,7 +1089,7 @@ const Assets = (() => {
 
   return {
     TILE, PALETTE_COLS, paletteCols, tiles, T, drawTile, tileCanvas, tilesetCanvas, tileMaterial,
-    charsets, charsetIndex, drawChar, placeChar, charFrameCanvas, charFlatCanvas, charSize, charOwnSize, setCharSizes, charRise, faceCanvas, charSheetCanvas,
+    charsets, charsetIndex, drawChar, placeChar, charFrameCanvas, charPoseCanvas, charFlatCanvas, charSize, charOwnSize, setCharSizes, charRise, faceCanvas, charSheetCanvas,
     HAIR_STYLES, CHARACTER_ART_STYLES, CHARACTER_BODY_TYPES, CHARACTER_OUTFITS, CHARACTER_ACCESSORIES,
     humanPreviewCanvas, humanPortraitCanvas, registerHuman, removeCharset, registerCustomChars,
     ENEMY_TYPES, enemyCanvas, enemySize, SCENES, sceneCanvas, sceneUrl, sceneForTile, assetLabel, loadExternalAssets, bindExternalAssets, registerExternalAssets, forgetExternalAssets, exportUsedExternalAssets,

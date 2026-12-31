@@ -304,8 +304,8 @@
   }
   /* An arm from the shoulder over the elbow to the hand. `bend` moves the elbow
      sideways. The sleeve stops short of the hand, so hands always show. */
-  function sleeve(P, p, F, x0, y0, x1, y1, far, bend) {
-    const { b } = F, o = p.outfit, t = far ? -0.13 : 0, mx = (x0 + x1) / 2 + (bend || 0), my = (y0 + y1) / 2, r = b.aw;
+  function sleeve(P, p, F, x0, y0, x1, y1, far, bend, sag) {
+    const { b } = F, o = p.outfit, t = far ? -0.13 : 0, mx = (x0 + x1) / 2 + (bend || 0), my = (y0 + y1) / 2 + (sag || 0), r = b.aw;
     const m = Math.hypot(x1 - mx, y1 - my) || 1, short = r * (o === "robe" ? 1.1 : 0.8), cx = x1 - ((x1 - mx) / m) * short, cy = y1 - ((y1 - my) / m) * short;
     const arm = (r0, r1) => uni(cap(x0, y0, mx, my, r * r0, r * (r0 + r1) / 2), cap(mx, my, cx, cy, r * (r0 + r1) / 2, r * r1));
     const hand = (c) => P.fill(circ(x1, y1 + 0.5, r * 0.86), c || p.skin, { r, t: t + 0.03, e: 0.35 });
@@ -341,7 +341,8 @@
     const { cx, hy, hx, hh, u, back } = F.H, skin = ramp(p.skin), t = F.turn;
     if (back) return;
     const dark = mix(p.eyes, INK, 0.72), iris = rgbOf(p.eyes), brow = mix(p.hair, INK, 0.45), bigEye = F.eye[1] > 2;
-    if (!p.noEyes) eyesAt(F, (x, y, w, h) => {
+    if (F.shut) eyesAt(F, (x, y, w, h) => { for (let i = 0; i < w; i++) P.put(x + i, y + h - 1, dark); });
+    else if (!p.noEyes) eyesAt(F, (x, y, w, h) => {
       for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) P.put(x + i, y + j, j === 0 ? dark : j === h - 1 && bigEye ? mix(iris, [255, 255, 255], 0.3) : mix(iris, dark, j === 1 ? 0.55 : 0.1));
       if (w > 1 && bigEye) P.put(x, y + 1, [255, 255, 255]);
       else if (w > 1) P.put(x, y + h - 1, [250, 250, 255]);
@@ -354,20 +355,55 @@
     if (p.artStyle !== "heroic") { const by = Math.round(hy + hh * 0.52); for (const s of t < -0.75 ? [-0.1] : [-1, 1]) for (let i = 0; i < 2; i++) P.tint(Math.round(mx + s * hx * 0.62 - 0.5) + i * (s < 0 ? 1 : -1), by, [236, 104, 104], p.artStyle === "storybook" ? 0.4 : 0.24); }
   }
 
+  // ---------- battle poses ----------
+  /* How heroes stand and act in a battle, seen from the side and facing left.
+     drop: how far the knees bend · lean: how far the shoulders come forward
+     feet: how far the near and the far foot stand forward, in px
+     near, far: where that hand is from its shoulder, [forward, down], in arm lengths
+     (forward, a big head counts too: a hand has to clear the face)
+     elbow: [back, down] · over: the near arm passes in front of the head
+     nod: the head's own move · shut: closed eyes · front: turned to the player */
+  const POSES = {
+    ready: { drop: 1.2, lean: 1, feet: [-3.8, 4], near: [0.5, 0.62], far: [1.05, 0.34], elbow: [1.2, 1] },
+    run: { drop: 0.6, lean: 3, step: 1, near: [-0.7, 0.7], far: [0.9, 0.45], elbow: [1.4, 0.6] },
+    windup: { drop: 1.6, lean: -2, feet: [-4.4, 3.2], near: [-1.3, -0.95], far: [0.95, 0.3], elbow: [0.6, 1.2], over: true },
+    strike: { drop: 2.2, lean: 4, feet: [-6, 5.4], near: [1.5, 0.2], far: [-0.7, 0.55], elbow: [0, 0.6], over: true },
+    aim: { drop: 1, lean: -1, feet: [-3.6, 3.8], near: [0.35, -0.12], far: [1.6, -0.05], elbow: [2, 0.4], over: true },
+    cast: { drop: 0.4, lean: -1, feet: [-2.4, 2.6], near: [1.35, -0.3], far: [1.5, -1.05], elbow: [0, 1.8], over: true },
+    release: { drop: 1.8, lean: 3, feet: [-5, 4.4], near: [1.55, 0], far: [1.6, -0.25], elbow: [0, 0.8], over: true },
+    raise: { drop: 0, lean: 0, feet: [-1.6, 2], near: [0.35, 0.75], far: [1.45, -1.15], elbow: [0.8, 1] },
+    guard: { drop: 2.6, lean: 1, feet: [-4, 3.8], near: [1, -0.1], far: [1.05, 0.25], elbow: [0.4, 2], nod: [0.6, 0.8] },
+    hurt: { drop: 1.4, lean: -4, feet: [-4, 2.6], near: [0.9, 0.55], far: [1.1, 0.1], elbow: [0.6, 0.8], nod: [0.8, 0], shut: true },
+    weary: { drop: 5.4, lean: 3, feet: [4, -6.6], kneel: true, near: [0.75, 0.75], far: [0.6, 0.9], elbow: [1, 0], nod: [-0.6, 1.2] },
+    fallen: { drop: 0, lean: 0, feet: [-1, 1.6], near: [-0.35, 0.95], far: [1.1, 0.5], elbow: [0.6, 0], shut: true, flat: true },
+    cheer: { drop: 0, lean: 0, front: true, near: [0.95, -1.35], far: [0.95, -1.35], elbow: [1.2, 1.2] },
+  };
+  /** Moves the body above the hips sideways, row by row: `by` px at the shoulders. */
+  function leanOver(P, by, hips, shoulders) {
+    const src = P.d.slice(), w = P.w;
+    for (let y = 0; y < Math.min(P.h, Math.ceil(hips)); y++) {
+      const dx = Math.round(by * clamp((hips - y) / (hips - shoulders), 0, 1));
+      if (dx) for (let x = 0; x < w; x++) for (let c = 0, i = (y * w + x) * 4, j = i - dx * 4; c < 4; c++) P.d[i + c] = x - dx < 0 || x - dx >= w ? 0 : src[j + c];
+    }
+  }
+
   // ---------- the whole figure ----------
   const VIEW = { 0: [0, false], 4: [-0.5, false], 1: [-1, false], 6: [-0.5, true], 3: [0, true] };
   function gearOf(p) {
     const list = [p.accessory, p.accessory2].concat(p.gear || []);
     return list.filter((id, i) => id && GEAR[id] && list.indexOf(id) === i).map((id) => GEAR[id]);
   }
-  function person(P, p, dir, frame) {
+  function person(P, p, dir, frame, pose) {
+    const q = POSES[pose];
+    if (q) { dir = q.front ? 0 : 1; frame = q.step ? 2 : 1; }
     const [turn, back] = VIEW[dir] || VIEW[0], b = buildOf(p), side = turn < -0.75, n = -turn;
     const step = frame === 1 ? 0 : frame === 0 ? -1 : 1, lift = step ? -1 : 0, cx = 24;
-    for (const k of ["hy", "neck", "by"]) b[k] += lift;
-    const H = { cx: cx + turn * 0.8, hy: b.hy, hx: b.hx, hh: b.hh, turn, back, u: b.hx / 8.4, sway: step * (side ? 1.2 : 0.9) };
-    const F = { cx, b, H, turn, step, sway: step * 1.1, eye: b.eye }, gear = gearOf(p), covered = HEADWEAR[p.style], hair = covered ? p.under || "short" : p.style;
+    for (const k of ["hy", "neck", "by"]) b[k] += lift + (q ? q.drop : 0);
+    const nod = (q && q.nod) || [0, 0];
+    const H = { cx: cx + turn * 0.8 + nod[0], hy: b.hy + nod[1], hx: b.hx, hh: b.hh, turn, back, u: b.hx / 8.4, sway: step * (side ? 1.2 : 0.9) };
+    const F = { cx, b, H, turn, step, sway: step * 1.1, eye: b.eye, shut: !!(q && q.shut) }, gear = gearOf(p), covered = HEADWEAR[p.style], hair = covered ? p.under || "short" : p.style;
     const run = (stage) => { for (const g of gear) if (g[stage]) g[stage](P, p, F); };
-    P.shadow(cx, 45.5, b.sh + 4.5, 2.3, 0.34);
+    if (!q || !q.flat) P.shadow(cx, 45.5, b.sh + 4.5, 2.3, 0.34);
     run("back");
     if (!back) { hairBehind(P, p, H, hair, b.neck); }
 
@@ -377,10 +413,27 @@
     // Seen from the front the trailing foot is higher up; from the side its heel is.
     const foot = (s) => ({ x: cx + s * spread - stride * step * s * 0.9, y: b.leg - (side || step !== s ? 0 : 1.9 * lerp(1, 0.7, n)) + (step === -s && !side ? 0.4 : 0), knee: side && step ? 0.9 : 0, heel: side && step === -s ? 1 : 0 });
     const L = foot(-1), R = foot(1), toe = -n;
+    if (q && q.feet) for (const [f, x] of [[L, q.feet[0]], [R, q.feet[1]]]) { f.x = cx - x; f.knee = 0.8 + q.drop * 0.5; f.heel = q.kneel && x < 0 ? 1 : 0; }
     leg(P, p, F, cx + spread, R.x, R.y, n > 0.3, toe, R.knee, R.heel); leg(P, p, F, cx - spread, L.x, L.y, false, toe, L.knee, L.heel);
     // Arms hang beside the body and swing against the legs, elbows a little bent.
     const swing = (s) => ({ x: cx + s * (sx + 1.7 - (step === s ? 0.5 : 0)) * lerp(1, 0.12, n * n) + stride * step * s * (side ? 0.76 : 0.5) - (step ? 0 : 0.7 * n), y: handY - (step ? (step === s ? 1.7 : 0.5) : 0) });
     const a1 = swing(1), a0 = swing(-1), bend = side ? 1 : 0.8;
+    if (q) {
+      // Arms that reach somewhere: near is on the player's side of the body.
+      const long = buildOf(p).by - 0.6 - buildOf(p).neck - 2.6, wide = Math.max(long, b.hx * 0.95), [ex, ey] = q.elbow;
+      const at = (hand, s) => (side ? [cx + 0.6 - hand[0] * wide, shY + hand[1] * long] : [cx + s * (sx + hand[0] * wide), shY + hand[1] * long]);
+      const arm = (hand, s, far) => { const [x, y] = at(hand, s); sleeve(P, p, F, side ? cx + 0.6 : cx + s * sx, shY, x, y, far, side ? ex : s * ex, ey); };
+      arm(q.far, 1, side); if (!side) arm(q.near, -1, false);
+      torso(P, p, F); run("body");
+      if (side && !q.over) arm(q.near, -1, false);
+      head(P, p, F, hair, covered, run);
+      if (side && q.over) arm(q.near, -1, false);
+      if (q.lean) leanOver(P, -q.lean, b.by, b.neck);
+      P.outline(0.8);
+      const [hx, hy] = at(q.near, -1);
+      P.hand = { x: hx - q.lean * clamp((b.by - hy) / (b.by - b.neck), 0, 1), y: hy + 0.5 };
+      return P;
+    }
     if (side) { sleeve(P, p, F, cx + 0.6, shY, a1.x, a1.y, true, bend); torso(P, p, F); run("body"); sleeve(P, p, F, cx + 0.6, shY, a0.x, a0.y, false, bend); }
     else {
       sleeve(P, p, F, cx + sx, shY, a1.x, a1.y, n > 0.3, bend); if (!n) sleeve(P, p, F, cx - sx, shY, a0.x, a0.y, false, -bend);
@@ -413,6 +466,9 @@
     person(P, p, base == null ? dir : base, frame);
     return base == null ? P : A.pen(S, S).stamp(P, 0, 0, { flip: true });
   }
+
+  /** One battle pose. `hand` on the result is where the near hand is, for a weapon. */
+  const posed = (p, pose) => person(A.pen(S, S), p, 1, 1, pose);
 
   // ---------- portraits ----------
   const FACE = 96;
@@ -694,5 +750,5 @@
   ];
 
   const HAIR = ["spiky", "long", "short", "bob", "ponytail", "mohawk", "hat", "hood", "bald", "swept", "pixie", "curly", "afro", "braids", "bun", "twintails", "wizard", "straw", "helmet", "bandana"];
-  A.people = { PEOPLE, CREATURES, OBJECTS, HAIR, OUTFITS, ACCESSORIES, FACE, beast, sprite, person, portrait };
+  A.people = { PEOPLE, CREATURES, OBJECTS, HAIR, OUTFITS, ACCESSORIES, FACE, POSES: Object.keys(POSES), beast, sprite, posed, person, portrait };
 })();

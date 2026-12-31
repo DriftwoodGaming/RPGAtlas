@@ -5,6 +5,17 @@
 export const PATCH_NOTES = [
   {
     date: "December 31, 2026",
+    title: "Heroes that fight with their whole body",
+    summary:
+      "In side-view battles, the built-in people and everyone made in the Character Generator now strike real poses instead of sliding along in one picture.",
+    items: [
+      "They run up, swing back and strike with the weapon in their hand, aim a bow, cast and throw spells, and hold up an item.",
+      "They stand ready while they wait, shield themselves on Guard, flinch when hit, kneel when nearly beaten or unable to act, and cheer when you win.",
+      "There is nothing to set up. Heroes with a sheet of your own, or with an animal picture, move the way they did before.",
+    ],
+  },
+  {
+    date: "December 31, 2026",
     title: "Better-looking people",
     summary:
       "All 48 built-in people, and everyone made in the Character Generator, are drawn better from every side. Your characters change by themselves; there is nothing to do.",
