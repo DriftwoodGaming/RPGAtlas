@@ -4,6 +4,17 @@
 
 export const PATCH_NOTES = [
   {
+    date: "December 31, 2026",
+    title: "Tint Screen works on 3D maps",
+    summary:
+      "On a 3D map, Tint Screen covered everything with one flat color. Now it colors the map, the way it always has on flat maps.",
+    items: [
+      "Tint Screen on 3D maps: evening, night, sunset, gray and fades to black change the look of the map, at once or slowly, and the map stays visible.",
+      "Pictures over a 3D map take the tint too and stay as see-through as you made them. Balloons and the timer keep their own colors, so they are easy to read in the dark.",
+      "Flat maps and Tint Picture look the same as before.",
+    ],
+  },
+  {
     date: "December 30, 2026",
     version: "2.13.0",
     title: "RPGAtlas 2.13.0: loot with a surprise, and values of your own",
