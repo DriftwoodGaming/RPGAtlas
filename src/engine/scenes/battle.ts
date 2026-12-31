@@ -90,8 +90,10 @@ import {
   enemySpots,
   frontViewSpots,
   partySpots,
+  repaintFighter,
   standAt,
 } from "./battle-stage.js";
+import { createHeroPoses, MOVES } from "./battle-poses.js";
 import {
   coopLog,
   coopVictoryRewards,
@@ -276,7 +278,7 @@ export const Battle: any = {
         const wrap = el("div", "actor-spr");
         const ci = Assets.charsetIndex(a.charset);
         if (ci >= 0) {
-          const pose = Assets.charFrameCanvas(ci, 1, 1); // facing left
+          const pose = Assets.charPoseCanvas(ci, "ready") || Assets.charFrameCanvas(ci, 1, 1); // facing left
           // Twice their size on the map, but a giant still fits under the message.
           const { w, h } = pose.shown || { w: pose.width, h: pose.height };
           dressFighter(wrap, pose, (Math.min(2, (6 * Assets.TILE) / h) * w) / pose.width, "person");
@@ -289,6 +291,18 @@ export const Battle: any = {
         return wrap;
       });
     }
+    let won = false;
+    const poses = createHeroPoses({
+      heroes: () => (sideView ? G.party : []),
+      condition: (a) => ({ hp: a.hp, mhp: param(a, "mhp"), won, guarding: guards.has(a), helpless: cannotAct(a) }),
+      show(i, pose) {
+        const picture = actorSprs[i] && Assets.charPoseCanvas(Assets.charsetIndex(G.party[i].charset), pose);
+        if (!picture) return;
+        repaintFighter(actorSprs[i], picture);
+        actorSprs[i].dataset.pose = pose;
+      },
+      pace: () => paceNow(),
+    });
     /** Puts everyone on their spot. Run again when a hero changes rows. */
     function placeFighters(): void {
       const w = win.offsetWidth, h = win.offsetHeight, ground = strip.offsetTop;
@@ -427,6 +441,7 @@ export const Battle: any = {
         if (a) w.classList.toggle("dead", a.hp <= 0);
         if (a) w.classList.toggle("weary", a.hp > 0 && a.hp <= param(a, "mhp") / 4);
       });
+      poses.settle();
     }
     /** The host's view of every remote battler (co-op only; never called in
      *  solo). `coopGone` = a disconnect-withdrawn owner's battlers (D-6-4). */
@@ -1003,6 +1018,7 @@ export const Battle: any = {
       w.classList.remove("hurt");
       void w.offsetWidth;
       w.classList.add("hurt");
+      if (!guards.has(a)) poses.play(a, [["hurt", 420]]); // a guard holds
     }
     /** Step out to act, or with `to` run up close to that fighter, then go back. */
     const stepping = new WeakMap<any, any>();
@@ -1023,7 +1039,10 @@ export const Battle: any = {
       clearTimeout(stepping.get(w));
       stepping.set(w, setTimeout(() => w.classList.remove("acting"), ms / paceNow()));
     }
-    const actorStep = (a: any) => stepUp(actorSprs[G.party.indexOf(a)], 480);
+    const actorStep = (a: any, moves: keyof typeof MOVES) => {
+      stepUp(actorSprs[G.party.indexOf(a)], 480);
+      poses.play(a, MOVES[moves]);
+    };
     const enemyStep = (en: any) => stepUp(sprs[en.i], 480);
     /** Spells are cast, everything else is used. */
     const verb = (skill: any): string => (skill.type === "phys" ? " uses " : " casts ");
@@ -1056,15 +1075,17 @@ export const Battle: any = {
       if (!skill && by.d) key = ENEMY_BLOWS[by.d.sprite] || key;
       const color = skill && skill.color;
       if (key === "arrow") {
+        poses.play(by, MOVES.shot);
         swingWeapon(by, key);
         await pause(160);
         fx.effect("bolt", from, { to, of: "arrow", color });
         await pause(EFFECTS.bolt.ms * 0.88);
       } else if (isMelee(key)) {
         stepUp(actorSprs.includes(from) || by.d ? from : null, 620, to);
+        poses.play(by, MOVES.blow);
         await pause(210);
         swingWeapon(by, key);
-      }
+      } else poses.play(by, MOVES.swing);
       Sfx.play(skill ? skillSound(skill, critical) : weaponSound(weapon, critical, G.proj));
       fx.effect(key, to, { color, to: from });
       const element = skill && skill.element && effectForSkill({ type: "magic", element: skill.element });
@@ -1079,11 +1100,13 @@ export const Battle: any = {
       const from = battlerElement(by), key = effectForSkill(skill), color = skill.color, sound = skillSound(skill);
       if (!again) {
         from.classList.add("casting");
+        poses.play(by, [["cast", EFFECTS.cast.ms]]);
         fx.effect("cast", from, { color: color || EFFECTS[key].color });
         if (sound !== "magic") Sfx.play("magic");
         await pause(EFFECTS.cast.ms * 0.9);
         from.classList.remove("casting");
       }
+      poses.play(by, skill.type === "heal" ? [["raise", 560]] : [["release", 480]]);
       if (flies(key)) {
         for (const t of on) fx.effect("bolt", from, { to: battlerElement(t), of: key, color: key === "magic" ? color : EFFECTS[key].color });
         await pause(EFFECTS.bolt.ms * 0.88);
@@ -1543,7 +1566,7 @@ export const Battle: any = {
                 return attackInstead(c, "There is no " + c.item.name + " left.");
               c.target = await helpAgain(a, c.target, !!c.item.revive);
               if (!c.target) return attackInstead(c, "Nobody needs the " + c.item.name + ".");
-              actorStep(a);
+              actorStep(a, "item");
               const revived = c.item.revive && c.target.hp <= 0;
               const used = useItemOn(c.item, c.target, !remote);
               if (!used) return;
@@ -1578,7 +1601,7 @@ export const Battle: any = {
             // party slips away once the action resolves. Costs still apply.
             if (c.type === "skill" && c.skill && c.skill.escapeBattle) {
               if (!payFor(c)) return attackInstead(c, cantPay(c));
-              actorStep(a);
+              actorStep(a, "item");
               burst(actorElement(a), "status", { color: "#cfd8e8", count: 14, radius: 40 });
               refreshParty();
               await say(a.name + " uses " + c.skill.name + "!", 600);
@@ -1615,7 +1638,7 @@ export const Battle: any = {
               const anim = skill ? animById(skill.animationId) : attackAnim(a);
               const spell = !!skill && skill.type !== "phys";
               announce(a, skill);
-              if (anim || !spell) actorStep(a);
+              if (anim || !spell) actorStep(a, spell ? "spell" : "swing");
               /** Those the spell has reached; a further strike on them is shown anew. */
               const struck = new Set<any>();
               if (spell && !anim) {
@@ -1805,7 +1828,7 @@ export const Battle: any = {
                   : [c.target];
               const healAnim = animById(c.skill.animationId);
               announce(a, c.skill);
-              if (healAnim) actorStep(a);
+              if (healAnim) actorStep(a, "heal");
               else await showSpell(a, targets, c.skill);
               if (healAnim)
                 await playBattleAnim(
@@ -2430,6 +2453,8 @@ export const Battle: any = {
         // Victory jingle (M4·B): the 133-command override wins over the
         // imported System ME; "" silences it; none configured = the classic
         // sting, exactly as before.
+        won = true;
+        poses.settle();
         const victoryJingle = jingleKey("victory");
         if (victoryJingle) void playMe(victoryJingle);
         else if (victoryJingle == null) sysSe("victory");

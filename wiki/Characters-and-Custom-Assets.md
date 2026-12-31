@@ -8,7 +8,7 @@ yours: design characters in the Character Generator, or paste in your own art.
 
 ## The Character Generator
 
-Open **Tools ▸ Character Generator** to compose original walking sprites by mixing parts:
+Open **Generators ▸ Character Generator** to compose original walking sprites by mixing parts:
 
 - **Skin**, **hair**, **outfit**, and **style** options combine into a unique character.
 - Choose one of four separately drawn sprite builds. **Classic Pixel** keeps the balanced RPGAtlas

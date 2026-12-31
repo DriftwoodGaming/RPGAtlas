@@ -9,7 +9,7 @@ test("opens from the Generators menu and drives filters, batches, and saved name
   await expect(page.locator("#save-ind")).toBeVisible();
 
   await page.locator("#menus .menu-label", { hasText: "Generators" }).dispatchEvent("mousedown");
-  await expect(page.locator(".menu-drop .menu-item")).toHaveCount(13);
+  await expect(page.locator(".menu-drop .menu-item")).toHaveCount(14);
   await page.locator(".menu-drop .menu-item", { hasText: "Weapon Name Generator" }).click();
 
   const modal = page.locator(".modal.generator-hub-modal");

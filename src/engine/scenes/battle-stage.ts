@@ -163,6 +163,22 @@ export function dressFighter(wrap: any, source: any, scale: number, kind: "perso
   wrap.prepend(shadow, body);
 }
 
+/** Shows a dressed fighter in another picture of the same size, for example a
+ *  battle pose. The size, the shadow and the breathing stay as they are. A pose
+ *  that knows where its hand is says so, for the weapon (play.css). */
+export function repaintFighter(wrap: any, source: any): void {
+  const parts = [...wrap.querySelectorAll(":scope > .battler-body > canvas")];
+  for (const c of parts) {
+    const g = c.getContext("2d");
+    g.clearRect(0, 0, c.width, c.height);
+    g.drawImage(source, 0, 0, c.width, c.height);
+  }
+  if (!source.hand || !parts.length) return;
+  const scale = parseFloat(wrap.style.width) / source.width;
+  wrap.style.setProperty("--grip-x", source.hand.x * scale + "px");
+  wrap.style.setProperty("--grip-y", source.hand.y * scale + "px");
+}
+
 /** Stands a dressed fighter on its spot. */
 export function standAt(wrap: any, spot: Spot, screenW: number, screenH: number, stripTop: number): void {
   const w = parseFloat(wrap.style.width) || 0, h = parseFloat(wrap.style.height) || 0;

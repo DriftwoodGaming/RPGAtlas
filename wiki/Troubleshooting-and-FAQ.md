@@ -179,7 +179,9 @@ game says so. Install "WebView2 Runtime" from Microsoft and start the game again
 
 **Can I sell games I make?** Yes — your content is yours, no credit required.
 
-**Does it work offline?** Yes. Once you have the folder, nothing needs the internet.
+**Does it work offline?** Yes. Once you have the folder, nothing needs the internet. When there is a
+connection, RPGAtlas looks for a new version of itself as you open a game; you can
+[turn that off](Installation-and-Setup).
 
 **Can I use my own music or art?** Yes, both. Paste your files into your game's `import-assets` folder
 and pick them anywhere you would pick a built-in one. See

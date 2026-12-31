@@ -103,6 +103,9 @@ export interface ManagerHost {
   rmFolderScan?(folder: string): Promise<string[]>;
   rmFolderRead?(folder: string, path: string): Promise<Uint8Array>;
 
+  /** New versions of RPGAtlas itself (src/editor/updates.ts). */
+  updates?: UpdateHost;
+
   // --- Legacy global-library bridge (Project Harbor H4·A) -------------------
   // Optional read-only access to the old `<app-data>/library` so opening a project
   // that references global-library assets can copy them into the project's assets/
@@ -111,6 +114,28 @@ export interface ManagerHost {
   globalAssetList?(): Promise<AssetMeta[]>;
   globalAssetRead?(key: string): Promise<Blob | null>;
 }
+
+/** The newest published version next to this one (mirrors Rust `Found`). */
+export interface UpdateFound { current: string; latest: string; newer: boolean; notes: string }
+/** Every call rejects with one of the short codes in src-tauri/src/update.rs. */
+export interface UpdateHost {
+  check(): Promise<UpdateFound>;
+  /** Fetch it, put it in place and restart with `game` open. `progress` gets 0 to 1. */
+  install(game: string | null, progress: (part: number) => void): Promise<void>;
+  stop(): Promise<void>;
+  /** The download page, in the web browser. */
+  page(): Promise<void>;
+}
+export const realUpdates: UpdateHost = {
+  check: () => invokeTauri("update_check"),
+  install(game, progress) {
+    const channel = new (window as any).__TAURI__.core.Channel();
+    channel.onmessage = progress;
+    return invokeTauri("update_install", { game, progress: channel });
+  },
+  stop: () => invokeTauri("update_stop"),
+  page: () => invokeTauri("update_page"),
+};
 
 /** base64 → Blob for the legacy global-library reads (mirrors fs-asset-store.ts). */
 function base64ToBlob(base64: string, mime?: string): Blob {
@@ -144,6 +169,7 @@ function firstPath(res: unknown): string | null {
 
 /** The desktop host: H1 native commands + dialog-plugin pickers. */
 const realManagerHost: ManagerHost = {
+  updates: realUpdates,
   create: (parentDir, leaf, documentJson) => projectHost.create(parentDir, leaf, documentJson),
   open: (target) => projectHost.open(target),
   save: (root, documentJson) => projectHost.save(root, documentJson),

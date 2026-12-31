@@ -16,7 +16,7 @@ import {
   touchRecent,
   type Recent,
 } from "../../shared/recents";
-import type { ManagerHost } from "./manager-host";
+import { realUpdates, type ManagerHost, type UpdateHost } from "./manager-host";
 
 const DOCS_KEY = "atlas.fakehost.docs"; // { [root]: documentJson }
 const RECENTS_KEY = "atlas.fakehost.recents"; // Recent[]
@@ -127,6 +127,33 @@ export interface FakeHost extends ManagerHost {
   emitOpenProject(path: string): void;
 }
 
+/** What the pretend GitHub has: `{ latest, notes?, fail?, installFails? }`, or nothing
+ *  new. The real app keeps its real updates, so they can be tried with pretend games. */
+const UPDATE_KEY = "atlas.fakehost.update";
+function fakeUpdates(): UpdateHost {
+  if ((window as any).__TAURI__) return realUpdates;
+  const told = () => readJson<any>(UPDATE_KEY, {}), note = (more: any) => writeJson(UPDATE_KEY, { ...told(), ...more });
+  let stop = () => {};
+  return {
+    async check() {
+      const u = told();
+      note({ checks: (u.checks || 0) + 1 });
+      if (u.fail) throw u.fail;
+      return { current: "2.13.0", latest: u.latest || "2.13.0", newer: !!u.latest, notes: u.notes || "" };
+    },
+    async install(game, progress) {
+      progress(0.4);
+      if (told().installFails) throw told().installFails;
+      await new Promise<void>((resolve, reject) => { stop = () => reject("STOPPED"); if (!told().slow) resolve(); });
+      progress(1);
+      note({ installed: { game } });
+      return new Promise(() => {}); // the real app is gone by now
+    },
+    async stop() { stop(); },
+    async page() { note({ page: true }); },
+  };
+}
+
 function makeFakeHost(): FakeHost {
   let nextDirectory: string | null = null;
   let nextFolder: string | null = null;
@@ -151,6 +178,7 @@ function makeFakeHost(): FakeHost {
     readJson<{ metas: any[]; blobs: Record<string, string> }>(GLOBAL_KEY, { metas: [], blobs: {} });
 
   return {
+    updates: fakeUpdates(),
     async create(parentDir, leaf, documentJson) {
       if (!parentDir) throw new ProjectHostError("IO", "no parent dir");
       if (!leaf) throw new ProjectHostError("UNSAFE_PATH", "empty name");
@@ -316,8 +344,8 @@ function makeFakeHost(): FakeHost {
     async importEnsure() {
       /* the fake file system has no empty folders */
     },
-    async importReveal() {
-      /* no OS file manager under test */
+    async importReveal(root) {
+      (window as any).__ATLAS_TEST_HOST__.revealed = root; // no OS file manager under test
     },
     async importScan(root) {
       const rootFiles = files()[root] || {};

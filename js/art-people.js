@@ -19,8 +19,8 @@
   /* hy/hx/hh head centre and radii · neck/by torso top and bottom · leg sole line
      sh/wa/hip half widths · lw/aw limb thickness · eye [w, h] in px */
   const BUILD = {
-    classic: { hy: 17, hx: 8.4, hh: 8.2, neck: 24.5, by: 35, leg: 45.6, sh: 6.2, wa: 5, hip: 5.4, lw: 2.7, aw: 2.2, eye: [2, 3] },
-    chibi: { hy: 18.5, hx: 11, hh: 10, neck: 27.5, by: 36.5, leg: 45.6, sh: 5.6, wa: 5, hip: 5.6, lw: 2.8, aw: 2.2, eye: [3, 4] },
+    classic: { hy: 16.6, hx: 8.2, hh: 8.1, neck: 24, by: 33.8, leg: 45.6, sh: 6.2, wa: 5, hip: 5.4, lw: 2.7, aw: 2.2, eye: [2, 3] },
+    chibi: { hy: 18.5, hx: 11, hh: 10, neck: 27.5, by: 36, leg: 45.6, sh: 5.6, wa: 5, hip: 5.6, lw: 2.8, aw: 2.2, eye: [3, 4] },
     heroic: { hy: 12, hx: 6, hh: 6.4, neck: 18, by: 31, leg: 45.8, sh: 7.4, wa: 5, hip: 5.2, lw: 2.7, aw: 2.4, eye: [2, 2] },
     storybook: { hy: 15, hx: 8.2, hh: 7.8, neck: 22, by: 33, leg: 45.6, sh: 5.2, wa: 4, hip: 5.2, lw: 2.2, aw: 1.8, eye: [2, 4] },
   };
@@ -39,9 +39,14 @@
     return (x, y) => {
       const a = Math.atan2(x - H.cx, H.hy + H.hh * 1.4 - y) * (H.u > 2 ? 24 : 11), i = Math.floor(a), j = Math.floor(a / 3);
       const band = Math.abs((y - (H.hy - H.hh * 0.5)) / H.hh + Math.abs(x - H.cx) / H.hx * 0.16);
-      const shine = 0.05 + 0.13 * hash(i, 1, seed) * (0.4 + 0.6 * hash(j, 2, seed));
-      return (hash(i, 0, seed) - 0.5) * (H.u > 2 ? 0.11 : 0.15) + (hash(j, 0, seed) - 0.5) * 0.1 + (band < shine ? 0.16 : 0);
+      // The shine falls in patches on the lit side; one unbroken arc reads as a headband.
+      const lit = hash(j, 2, seed) > 0.3 && x - H.cx < H.hx * 0.5, shine = lit ? 0.04 + 0.17 * hash(i, 1, seed) : 0;
+      return (hash(i, 0, seed) - 0.5) * (H.u > 2 ? 0.11 : 0.15) + (hash(j, 0, seed) - 0.5) * 0.1 + (band < shine ? 0.16 : 0) - (hash(i, 3, seed) < 0.16 ? 0.12 : 0);
     };
+  }
+  // Hair that hangs: strands run down it instead of out from the crown.
+  function hanging(H, x0, seed) {
+    return (x, y) => { const i = Math.floor((x - x0) / (1.3 * H.u) + Math.sin((y - H.hy) / (4.5 * H.u)) * 0.5); return (hash(i, 0, seed) - 0.5) * 0.15; };
   }
   const FRINGE = {
     short: (q) => 0.1 + 0.14 * Math.abs(((q * 2.4 + 9) % 1) - 0.5), spiky: (q) => 0.02 + 0.5 * Math.abs(((q * 1.7 + 9.2) % 1) - 0.5),
@@ -64,15 +69,30 @@
   const capShape = (H, grow) => { const g = (grow || 1.4) * H.u; return ell(H.cx - H.turn * 0.5 * H.u, H.hy - 0.7 * H.u, H.hx + g, H.hh + g * 0.9); };
 
   function hairCap(P, p, H, style, grow) {
-    const gap = faceGap(H, style), low = H.hy + H.hh * (style === "bob" ? 0.98 : style === "long" || style === "braids" ? 0.85 : H.back ? 0.72 : 0.42);
-    P.fill(capShape(H, grow), p.hair, { r: H.hx * 0.9, tex: strands(H, 3), e: 0.45, clip: (x, y) => !gap(x, y) && y < low + (style === "bob" ? 0 : Math.sin(x * 1.9) * 0.8 * H.u) });
+    const gap = faceGap(H, style), low = H.hy + H.hh * (style === "bob" ? 0.98 : style === "long" || style === "braids" ? 0.85 : H.back ? 0.96 : 0.42);
+    // From behind, short hair runs down to a point in the neck.
+    const nape = (x) => (H.back && style !== "bob" ? Math.abs(x + 0.5 - H.cx) * 0.42 : 0);
+    P.fill(capShape(H, grow), p.hair, { r: H.hx * 0.9, tex: strands(H, 3), e: 0.45, clip: (x, y) => !gap(x, y) && y < low - nape(x) + (style === "bob" ? 0 : Math.sin(x * 1.9) * 0.8 * H.u) });
+    if (H.back && NAPE[style]) for (const [q, v, len] of [[-0.66, 0.1, 0.5], [0.68, 0.12, 0.46], [-0.24, 0.32, 0.56], [0.3, 0.28, 0.66]]) {
+      const x = H.cx + q * H.hx, y = H.hy + v * H.hh;
+      P.fill(curve(x, y - H.hh * 0.4, x + q * 1.4 * H.u, y, x - q * 1.8 * H.u, y + len * H.hh, H.hx * 0.36, 0.6 * H.u), p.hair, { r: 3.4 * H.u, e: 0.24, t: q > 0.2 ? -0.09 : -0.02, clip: (q2, v2) => v2 > y - H.hh * 0.1 });
+    }
   }
+  const NAPE = { short: 1, spiky: 1, swept: 1, pixie: 1 };
   // Hair hanging behind the body (drawn before it, or after it from behind).
   function hairBehind(P, p, H, style, to) {
     const u = H.u, o = { r: 4 * u, tex: strands(H, 5) }, away = -H.turn, sw = (H.sway || 0) * u;
     if (style === "long") {
-      const w = H.hx * lerp(1.05, 0.62, away), x = H.cx + away * H.hx * 0.52;
-      P.fill(melt(3 * u, ell(x, H.hy + 1 * u, w, H.hh), poly([[x - w * 0.95, H.hy], [x + w * 0.95, H.hy], [x + w * 0.86 + sw, to + 9 * u], [x + sw, to + 11 * u], [x - w * 0.86 + sw, to + 9 * u]], 1 * u)), p.hair, o);
+      const w = H.hx * lerp(1, 0.6, away), x = H.cx + away * H.hx * 0.55, top = H.hy - 0.4 * H.hh;
+      // From behind the locks grow out of the crown at uneven heights, so no seam shows.
+      const below = (a, y) => !H.back || y > H.hy + H.hh * (0.05 + 0.5 * hash(Math.floor(a / u / 1.5), 4, 5));
+      if (!H.back) P.fill(ell(x, H.hy + 1 * u, w, H.hh), p.hair, o);
+      else P.fill(poly([[x - w * 0.86, top], [x + w * 0.86, top], [x + w * 0.62 + sw, to + 4.5 * u], [x + sw, to + 6.5 * u], [x - w * 0.62 + sw, to + 4.5 * u]], 1 * u), p.hair, { r: 4 * u, t: -0.06, e: 0.3, clip: below });
+      // Five locks, the outer ones shorter and further back, each ending in a point.
+      for (const [q, len] of [[-0.78, 6], [0.78, 6.4], [-0.4, 8.6], [0.42, 8], [0, 9.8]]) {
+        const lx = x + q * w, down = to + len * u;
+        P.fill(curve(lx, top, lx + q * 1.6 * u, lerp(top, down, 0.6), lx - q * 1.4 * u + sw, down, w * 0.36, 0.5 * u), p.hair, { r: 2.6 * u, e: 0.4, t: Math.abs(q) > 0.6 ? -0.05 : 0, tex: hanging(H, lx, 5), clip: below });
+      }
     } else if (style === "ponytail") {
       const x = H.cx + (away ? away * H.hx * 1.05 : H.back ? 0 : H.hx * 0.7), y = H.hy - H.hh * 0.55;
       P.fill(curve(x, y, x + (away ? away * 6 : H.back ? 0 : 5) * u + sw, y + 2 * u, x + (away ? away * 4 : H.back ? 0 : 4) * u + sw * 1.5, to + 7 * u, 3 * u, 1 * u), p.hair, o);
@@ -81,6 +101,12 @@
   }
   const hairSides = (P, p, H, style, to) => {
     const u = H.u, away = -H.turn, sw = (H.sway || 0) * u;
+    if (style === "long" && !H.back) {
+      for (const s of away > 0.75 ? [0.62] : [-1, 1]) {
+        const x = H.cx + s * H.hx * 0.88 + away * 1.4 * u;
+        P.fill(curve(x, H.hy, x + s * 1.2 * u, to, x - s * 1.6 * u + sw, to + (away > 0.75 ? 8.5 : 6.5) * u, (away > 0.75 ? 3 : 2.1) * u, 0.6 * u), p.hair, { r: 2.4 * u, e: 0.4, tex: hanging(H, x, 6) });
+      }
+    }
     if (style === "twintails" || style === "braids") {
       const sides = away > 0.75 ? [0.35] : [-1, 1];
       for (const s of sides) {
@@ -196,8 +222,8 @@
     } },
     glasses: { head(P, p, F) { eyesAt(F, (x, y, w, h) => { const c = "#3a3440"; for (let i = -1; i <= w; i++) { P.put(x + i, y - 1, rgbOf(c)); P.put(x + i, y + h, rgbOf(c)); } for (let i = 0; i < h; i++) { P.put(x - 1, y + i, rgbOf(c)); P.put(x + w, y + i, rgbOf(c)); } P.tint(x, y, [220, 240, 255], 0.5); }); } },
     headband: { head(P, p, F) { const { cx, hy, hx, hh, u } = F.H; P.fill(capShape(F.H, 1.7), p.accent, { r: hx, clip: (x, y) => y >= hy - hh * 0.42 && y < hy - hh * 0.42 + 2.4 * u }); if (F.H.back || F.turn < -0.4) { const x = cx + (F.H.back ? 0 : hx * 1.05); P.fill(uni(curve(x, hy - hh * 0.3, x + 3, hy, x + 4 + F.sway, hy + 5, 1.2, 0.6), curve(x, hy - hh * 0.3, x + 1, hy + 2, x + 1 + F.sway, hy + 6, 1.1, 0.6)), p.accent, { r: 1.6 }); } } },
-    beard: { face(P, p, F) { const { cx, hy, hx, hh, u } = F.H, x = cx + F.turn * hx * 0.36, long = p.beardLong ? 6 : 0; P.fill(melt(2 * u, ell(x, hy + hh * 0.86, hx * lerp(0.74, 0.62, -F.turn), hh * 0.5), cap(x, hy + hh, x, hy + hh * 1.1 + long * u, 3 * u, 0.8 * u)), p.hair, { r: 4 * u, tex: strands(F.H, 8), clip: (q, y) => y > hy + hh * 0.42 && !(Math.abs(q + 0.5 - x) < 1.6 * u && y < hy + hh * 0.66) }); } },
-    moustache: { face(P, p, F) { const { cx, hy, hx, hh, u } = F.H, x = cx + F.turn * hx * 0.5; for (const s of F.turn < -0.7 ? [-0.4] : [-1, 1]) P.fill(curve(x, hy + hh * 0.5, x + s * 2.4 * u, hy + hh * 0.46, x + s * 4 * u, hy + hh * 0.66, 1.3 * u, 0.5 * u), p.hair, { r: 1.6 * u, e: 0.3 }); } },
+    beard: { face(P, p, F) { if (F.H.back) return; const { cx, hy, hx, hh, u } = F.H, x = cx + F.turn * hx * 0.36, long = p.beardLong ? 6 : 0; P.fill(melt(2 * u, ell(x, hy + hh * 0.86, hx * lerp(0.74, 0.62, -F.turn), hh * 0.5), cap(x, hy + hh, x, hy + hh * 1.1 + long * u, 3 * u, 0.8 * u)), p.hair, { r: 4 * u, tex: strands(F.H, 8), clip: (q, y) => y > hy + hh * 0.42 && !(Math.abs(q + 0.5 - x) < 1.6 * u && y < hy + hh * 0.66) }); } },
+    moustache: { face(P, p, F) { if (F.H.back) return; const { cx, hy, hx, hh, u } = F.H, x = cx + F.turn * hx * 0.5; for (const s of F.turn < -0.7 ? [-0.4] : [-1, 1]) P.fill(curve(x, hy + hh * 0.5, x + s * 2.4 * u, hy + hh * 0.46, x + s * 4 * u, hy + hh * 0.66, 1.3 * u, 0.5 * u), p.hair, { r: 1.6 * u, e: 0.3 }); } },
     eyepatch: { head(P, p, F) { const { cx, hy, hx, hh, u } = F.H; let n = 0; eyesAt(F, (x, y, w, h) => { if (n++) return; P.fill(ell(x + w / 2, y + h / 2, 2.4 * u, 2.4 * u), "#2a2430", { r: 2 * u, e: 0 }); }); for (let i = -hx; i < hx; i++) { const y = Math.round(hy - hh * 0.1 + i * 0.22); if (!faceGap(F.H, p.style)(cx + i, y)) continue; P.put(cx + i, y, [42, 36, 48]); } } },
     crown: { head(P, p, F) { const { cx, hy, hx, hh, u } = F.H, y = hy - hh * 0.72, w = hx * 0.86, pts = [[cx - w, y + 2 * u]]; for (let i = 0; i <= 6; i++) pts.push([cx - w * 1.06 + (i / 6) * w * 2.12, y - (i % 2 ? 2.4 : 6.2) * u]); pts.push([cx + w, y + 2 * u]); P.fill(poly(pts), "#f2c23e", { r: 2.6 * u }); if (!F.H.back) { P.fill(circ(cx + F.turn * 4 * u, y - 0.6 * u, 1.3 * u), "#d83a4a", { r: 2 * u }); if (F.turn > -0.7) P.fill(circ(cx + F.turn * 4 * u + 5 * u, y - 0.6 * u, 0.9 * u), "#3a8ad8", { r: 2 * u }); } } },
     "cat ears": { head(P, p, F) { const { cx, hy, hx, hh, u } = F.H; for (const s of F.turn < -0.7 ? [0.35] : [-1, 1]) { const x = cx + s * hx * 0.66, y = hy - hh * 0.72; P.fill(poly([[x - 3.6 * u, y + 2 * u], [x + s * 2 * u, y - 6.4 * u], [x + 3.6 * u, y + 2 * u]], 0.5 * u), p.hair, { r: 3 * u }); if (!F.H.back) P.fill(poly([[x - 1.6 * u, y + 0.6 * u], [x + s * 1.4 * u, y - 3.6 * u], [x + 1.6 * u, y + 0.6 * u]]), "#f0a8b0", { flat: true, e: 0 }); } } },
@@ -209,7 +235,7 @@
     backpack: { back(P, p, F) { if (F.H.back) return; const { cx, b } = F; if (F.turn < -0.3) P.fill(rect(cx + b.wa * 0.4, b.neck + 1, 6.4, 10, 2), "#8a5c34", { r: 3 }); }, body(P, p, F) { const { cx, b } = F; if (F.H.back) { P.fill(rect(cx - 5.4, b.neck + 1, 10.8, 10.6, 2), "#8a5c34", { r: 3 }); P.fill(rect(cx - 5.4, b.neck + 1, 10.8, 4.6, 2), "#a5713e", { r: 2 }); P.fill(rect(cx - 1, b.neck + 4.4, 2, 2.6), "#f0c850", { r: 1 }); P.fill(cap(cx - 5, b.neck - 0.6, cx + 5, b.neck - 0.6, 1.7), "#5a8a5a", { r: 2 }); } else if (F.turn > -0.7) for (const s of [-1, 1]) P.fill(cap(cx + s * b.sh * 0.6, b.neck + 0.6, cx + s * b.sh * 0.6, b.by - 5, 0.8), "#8a5c34", { r: 1.4, e: 0.3 }); } },
     wings: { back(P, p, F) { if (!F.H.back) wingPair(P, p, F); }, body(P, p, F) { if (F.H.back) wingPair(P, p, F); } },
     quiver: { back(P, p, F) { if (F.H.back) return; const { cx, b } = F; const x = cx + b.sh * 0.5 - F.turn * 3; P.fill(cap(x, b.neck + 4, x + 4, b.neck - 6, 1.8), "#8a5c34", { r: 2 }); for (const i of [0, 1.8]) P.fill(cap(x + 4 + i, b.neck - 7, x + 5 + i, b.neck - 10, 0.8), "#e8e0d0", { r: 1 }); }, body(P, p, F) { if (!F.H.back) return; const { cx, b } = F; P.fill(cap(cx + 3, b.by - 3, cx - 4, b.neck - 2, 2.4), "#8a5c34", { r: 2.4 }); for (const i of [0, 2, 4]) P.fill(cap(cx - 4.5 + i * 0.7, b.neck - 3, cx - 6.4 + i, b.neck - 7, 0.8), "#e8e0d0", { r: 1 }); } },
-    skull: { face(P, p, F) { eyesAt(F, (x, y, w, h) => { P.fill(ell(x + w / 2, y + h / 2, w * 0.95 + 0.4, h * 0.72 + 0.3), "#241a30", { flat: true, t: -0.3, e: 0 }); P.put(x + (w >> 1), y + (h >> 1), rgbOf(p.eyes)); }); const { cx, hy, hh, hx } = F.H, m = Math.round(cx + F.turn * hx * 0.5); P.put(m, hy + hh * 0.42, INK); P.put(m - 1, hy + hh * 0.42, INK); for (let i = -2; i <= 2; i++) P.put(m + i * 1.4, hy + hh * 0.72, INK); } },
+    skull: { face(P, p, F) { if (F.H.back) return; eyesAt(F, (x, y, w, h) => { P.fill(ell(x + w / 2, y + h / 2, w * 0.95 + 0.4, h * 0.72 + 0.3), "#241a30", { flat: true, t: -0.3, e: 0 }); P.put(x + (w >> 1), y + (h >> 1), rgbOf(p.eyes)); }); const { cx, hy, hh, hx } = F.H, m = Math.round(cx + F.turn * hx * 0.5); P.put(m, hy + hh * 0.42, INK); P.put(m - 1, hy + hh * 0.42, INK); for (let i = -2; i <= 2; i++) P.put(m + i * 1.4, hy + hh * 0.72, INK); } },
     tusks: { head(P, p, F) { const { cx, hy, hh, hx, u } = F.H; if (F.H.back) return; for (const s of F.turn < -0.7 ? [0] : [-1, 1]) { const x = cx + F.turn * hx * 0.6 + s * 2.4 * u, y = hy + hh * 0.72; P.fill(poly([[x - 1 * u, y + 1 * u], [x, y - 2.4 * u], [x + 1 * u, y + 1 * u]], 0.3 * u), "#f4ecd4", { r: 1.6 * u, e: 0.5 }); } } },
   };
   function wingPair(P, p, F) {
@@ -224,9 +250,9 @@
   const LONG = { robe: 1, dress: 1 };
 
   function torso(P, p, F) {
-    const { cx, b, turn } = F, n = -turn, back = F.H.back, w = lerp(1, 0.68, n), o = p.outfit, T = b.neck, B = b.by, sh = b.sh * w, wa = b.wa * w, hip = b.hip * w;
+    const { cx, b, turn } = F, n = -turn, back = F.H.back, w = lerp(1, 0.72, n), o = p.outfit, T = b.neck, B = b.by, sh = b.sh * w, wa = b.wa * w, hip = b.hip * w;
     const mid = lerp(T, B, 0.62), front = cx + turn * wa * 0.55;
-    const shape = (flare, to) => poly([[cx - sh * 0.86, T], [cx + sh * 0.86, T], [cx + sh, T + 3], [cx + wa, mid], [cx + hip * flare + F.sway * 0.3, to], [cx - hip * flare + F.sway * 0.3, to], [cx - wa, mid], [cx - sh, T + 3]], 0.7);
+    const shape = (flare, to) => poly([[cx - sh * 0.86, T], [cx + sh * 0.86, T], [cx + sh, T + 3], [cx + wa * lerp(1, 0.94, n), mid], [cx + hip * flare + F.sway * 0.3, to], [cx - hip * flare + F.sway * 0.3, to], [cx - wa, mid], [cx - sh - 0.5 * n, T + 3.6]], 0.7);
     const folds = (x, y) => (y > mid ? Math.sin((x - cx) * 1.15) * 0.09 : 0);
     const belt = (y, c, buckle) => { P.fill(rect(cx - wa - 0.5, y, wa * 2 + 1, 2.1, 0.5), c, { r: 1.6, e: 0.4 }); if (!back) P.fill(rect(front - 1.2, y - 0.2, 2.6, 2.5), buckle || "#f0c850", { r: 1.2, e: 0.3 }); };
     const vneck = (c, d) => { if (!back) P.fill(poly([[front - 2.4 * w, T - 1], [front + 2.4 * w, T - 1], [front, T + d]]), c, { flat: true, e: 0.35 }); };
@@ -276,22 +302,29 @@
       }
     }
   }
-  function sleeve(P, p, F, x0, y0, x1, y1, far) {
-    const { b } = F, o = p.outfit, t = far ? -0.13 : 0, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, r = b.aw;
-    P.fill(circ(x1, y1 + 0.6, r * 0.92), o === "armor" ? blend(p.shirt, "#2a2430", 0.25) : p.skin, { r: r, t });
-    if (o === "robe") P.fill(cap(x0, y0, x1, y1 - 0.8, r * 0.95, r * 1.5), p.shirt, { r: r * 1.4, t });
-    else if (o === "dress") { P.fill(cap(x0, y0, x1, y1, r * 0.8, r * 0.78), p.skin, { r, t }); P.fill(circ(x0, y0 + 0.4, r * 1.35), p.shirt, { r: r * 1.3, t }); }
-    else if (o === "leather" || o === "apron") { P.fill(cap(x0, y0, x1, y1 - 0.6, r, r * 0.9), o === "leather" ? "#e2d8c2" : p.shirt, { r, t }); if (o === "leather") P.fill(cap(mx, my + 0.8, x1, y1 - 1, r * 0.98), "#7a5638", { r, t, e: 0.3 }); }
-    else if (o === "gi") { P.fill(cap(mx, my, x1, y1, r * 0.8), p.skin, { r, t }); P.fill(cap(x0, y0, mx, my + 0.6, r * 1.05, r * 1.15), p.shirt, { r: r * 1.1, t }); }
-    else P.fill(cap(x0, y0, x1, y1 - 0.8, r * 1.04, r * 0.95), p.shirt, { r: r * 1.1, t });
-    if (o === "armor") { P.fill(cap(mx, my + 1, x1, y1 - 0.6, r * 1.06), p.shirt, { r, t: t + 0.03, e: 0.35 }); P.fill(ell(x0, y0 - 0.2, r * 1.5, r * 1.3), p.shirt, { r: r * 1.3, t: t + 0.06 }); }
-    if (o === "noble") { P.fill(ell(x0, y0 - 0.6, r * 1.3, r * 0.8), "#f0c850", { r: r, t }); P.fill(circ(x1, y1 - 1.4, r * 1.05), "#f4eee2", { r, t, e: 0.3 }); }
-    if (o === "coat") P.fill(cap(x1 - 0.1, y1 - 1.6, x1, y1 - 1, r * 1.08), p.accent, { r, t, e: 0.3 });
+  /* An arm from the shoulder over the elbow to the hand. `bend` moves the elbow
+     sideways. The sleeve stops short of the hand, so hands always show. */
+  function sleeve(P, p, F, x0, y0, x1, y1, far, bend, sag) {
+    const { b } = F, o = p.outfit, t = far ? -0.13 : 0, mx = (x0 + x1) / 2 + (bend || 0), my = (y0 + y1) / 2 + (sag || 0), r = b.aw;
+    const m = Math.hypot(x1 - mx, y1 - my) || 1, short = r * (o === "robe" ? 1.1 : 0.8), cx = x1 - ((x1 - mx) / m) * short, cy = y1 - ((y1 - my) / m) * short;
+    const arm = (r0, r1) => uni(cap(x0, y0, mx, my, r * r0, r * (r0 + r1) / 2), cap(mx, my, cx, cy, r * (r0 + r1) / 2, r * r1));
+    const hand = (c) => P.fill(circ(x1, y1 + 0.5, r * 0.86), c || p.skin, { r, t: t + 0.03, e: 0.35 });
+    if (o === "robe") { P.fill(arm(0.95, 1.32), p.shirt, { r: r * 1.4, t }); hand(); return; }
+    if (o === "dress") { P.fill(uni(cap(x0, y0, mx, my, r * 0.8), cap(mx, my, x1, y1, r * 0.76)), p.skin, { r, t }); hand(); P.fill(circ(x0, y0 + 0.4, r * 1.35), p.shirt, { r: r * 1.3, t }); return; }
+    if (o === "gi") { P.fill(cap(mx, my, x1, y1, r * 0.8), p.skin, { r, t }); hand(); P.fill(cap(x0, y0, mx, my + 0.6, r * 1.05, r * 1.15), p.shirt, { r: r * 1.1, t }); return; }
+    P.fill(arm(1.02, 0.92), o === "leather" ? "#e2d8c2" : p.shirt, { r: r * 1.1, t });
+    if (o === "leather") P.fill(cap(mx, my + 0.6, cx, cy, r * 0.98), "#7a5638", { r, t, e: 0.3 });
+    if (o === "armor") { P.fill(cap(mx, my + 0.8, cx, cy, r * 1.04), p.shirt, { r, t: t + 0.03, e: 0.35 }); P.fill(ell(x0, y0 - 0.2, r * 1.5, r * 1.3), p.shirt, { r: r * 1.3, t: t + 0.06 }); }
+    if (o === "noble") { P.fill(ell(x0, y0 - 0.6, r * 1.3, r * 0.8), "#f0c850", { r: r, t }); P.fill(circ(cx, cy, r * 1), "#f4eee2", { r, t, e: 0.3 }); }
+    if (o === "coat" || o === "tunic") P.fill(circ(cx, cy, r * 0.98), p.accent, { r, t, e: 0.3 });
+    hand(o === "armor" ? blend(p.shirt, "#2a2430", 0.25) : p.skin);
   }
-  function leg(P, p, F, x0, x1, y1, far, toe) {
-    const { b } = F, t = far ? -0.13 : 0, top = b.by - 1, boot = p.outfit === "armor" ? blend(p.shirt, "#2a2430", 0.2) : p.boots || "#6a4632", shin = lerp(top, y1, 0.56);
-    if (!LONG[p.outfit]) P.fill(cap(x0, top, x1, y1 - 2.4, b.lw, b.lw * 0.86), p.outfit === "gi" ? p.shirt : p.pants, { r: b.lw * 1.1, t: t + (p.outfit === "gi" ? -0.05 : 0) });
-    P.fill(uni(cap(lerp(x0, x1, 0.62), shin, x1, y1 - 2, b.lw * 0.98), ell(x1 + toe * 1.5, y1 - 1.5, b.lw + (toe ? 0.9 : 0.2), 1.7)), boot, { r: b.lw * 1.1, t });
+  /* `knee` bends the leg forward (to the left), `heel` lifts the heel of a foot that pushes off. */
+  function leg(P, p, F, x0, x1, y1, far, toe, knee, heel) {
+    const { b } = F, t = far ? -0.13 : 0, top = b.by - 1, boot = p.outfit === "armor" ? blend(p.shirt, "#2a2430", 0.2) : p.boots || "#6a4632";
+    const kx = lerp(x0, x1, 0.5) - (knee || 0), ky = lerp(top, y1, 0.5), h = heel || 0;
+    if (!LONG[p.outfit]) P.fill(uni(cap(x0, top, kx, ky, b.lw, b.lw * 0.92), cap(kx, ky, x1, y1 - 2.4, b.lw * 0.92, b.lw * 0.86)), p.outfit === "gi" ? p.shirt : p.pants, { r: b.lw * 1.1, t: t + (p.outfit === "gi" ? -0.05 : 0) });
+    P.fill(uni(cap(lerp(kx, x1, 0.3), lerp(ky, y1, 0.3), x1, y1 - 2.2 - h * 0.6, b.lw * 0.94), ell(x1 + toe * 1.5, y1 - 1.5 - h * 0.5, b.lw + (toe ? 0.9 : 0.1), 1.7, h ? -0.42 : 0)), boot, { r: b.lw * 1.1, t });
   }
 
   // ---------- face ----------
@@ -308,7 +341,8 @@
     const { cx, hy, hx, hh, u, back } = F.H, skin = ramp(p.skin), t = F.turn;
     if (back) return;
     const dark = mix(p.eyes, INK, 0.72), iris = rgbOf(p.eyes), brow = mix(p.hair, INK, 0.45), bigEye = F.eye[1] > 2;
-    if (!p.noEyes) eyesAt(F, (x, y, w, h) => {
+    if (F.shut) eyesAt(F, (x, y, w, h) => { for (let i = 0; i < w; i++) P.put(x + i, y + h - 1, dark); });
+    else if (!p.noEyes) eyesAt(F, (x, y, w, h) => {
       for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) P.put(x + i, y + j, j === 0 ? dark : j === h - 1 && bigEye ? mix(iris, [255, 255, 255], 0.3) : mix(iris, dark, j === 1 ? 0.55 : 0.1));
       if (w > 1 && bigEye) P.put(x, y + 1, [255, 255, 255]);
       else if (w > 1) P.put(x, y + h - 1, [250, 250, 255]);
@@ -321,37 +355,91 @@
     if (p.artStyle !== "heroic") { const by = Math.round(hy + hh * 0.52); for (const s of t < -0.75 ? [-0.1] : [-1, 1]) for (let i = 0; i < 2; i++) P.tint(Math.round(mx + s * hx * 0.62 - 0.5) + i * (s < 0 ? 1 : -1), by, [236, 104, 104], p.artStyle === "storybook" ? 0.4 : 0.24); }
   }
 
+  // ---------- battle poses ----------
+  /* How heroes stand and act in a battle, seen from the side and facing left.
+     drop: how far the knees bend · lean: how far the shoulders come forward
+     feet: how far the near and the far foot stand forward, in px
+     near, far: where that hand is from its shoulder, [forward, down], in arm lengths
+     (forward, a big head counts too: a hand has to clear the face)
+     elbow: [back, down] · over: the near arm passes in front of the head
+     nod: the head's own move · shut: closed eyes · front: turned to the player */
+  const POSES = {
+    ready: { drop: 1.2, lean: 1, feet: [-3.8, 4], near: [0.5, 0.62], far: [1.05, 0.34], elbow: [1.2, 1] },
+    run: { drop: 0.6, lean: 3, step: 1, near: [-0.7, 0.7], far: [0.9, 0.45], elbow: [1.4, 0.6] },
+    windup: { drop: 1.6, lean: -2, feet: [-4.4, 3.2], near: [-1.3, -0.95], far: [0.95, 0.3], elbow: [0.6, 1.2], over: true },
+    strike: { drop: 2.2, lean: 4, feet: [-6, 5.4], near: [1.5, 0.2], far: [-0.7, 0.55], elbow: [0, 0.6], over: true },
+    aim: { drop: 1, lean: -1, feet: [-3.6, 3.8], near: [0.35, -0.12], far: [1.6, -0.05], elbow: [2, 0.4], over: true },
+    cast: { drop: 0.4, lean: -1, feet: [-2.4, 2.6], near: [1.35, -0.3], far: [1.5, -1.05], elbow: [0, 1.8], over: true },
+    release: { drop: 1.8, lean: 3, feet: [-5, 4.4], near: [1.55, 0], far: [1.6, -0.25], elbow: [0, 0.8], over: true },
+    raise: { drop: 0, lean: 0, feet: [-1.6, 2], near: [0.35, 0.75], far: [1.45, -1.15], elbow: [0.8, 1] },
+    guard: { drop: 2.6, lean: 1, feet: [-4, 3.8], near: [1, -0.1], far: [1.05, 0.25], elbow: [0.4, 2], nod: [0.6, 0.8] },
+    hurt: { drop: 1.4, lean: -4, feet: [-4, 2.6], near: [0.9, 0.55], far: [1.1, 0.1], elbow: [0.6, 0.8], nod: [0.8, 0], shut: true },
+    weary: { drop: 5.4, lean: 3, feet: [4, -6.6], kneel: true, near: [0.75, 0.75], far: [0.6, 0.9], elbow: [1, 0], nod: [-0.6, 1.2] },
+    fallen: { drop: 0, lean: 0, feet: [-1, 1.6], near: [-0.35, 0.95], far: [1.1, 0.5], elbow: [0.6, 0], shut: true, flat: true },
+    cheer: { drop: 0, lean: 0, front: true, near: [0.95, -1.35], far: [0.95, -1.35], elbow: [1.2, 1.2] },
+  };
+  /** Moves the body above the hips sideways, row by row: `by` px at the shoulders. */
+  function leanOver(P, by, hips, shoulders) {
+    const src = P.d.slice(), w = P.w;
+    for (let y = 0; y < Math.min(P.h, Math.ceil(hips)); y++) {
+      const dx = Math.round(by * clamp((hips - y) / (hips - shoulders), 0, 1));
+      if (dx) for (let x = 0; x < w; x++) for (let c = 0, i = (y * w + x) * 4, j = i - dx * 4; c < 4; c++) P.d[i + c] = x - dx < 0 || x - dx >= w ? 0 : src[j + c];
+    }
+  }
+
   // ---------- the whole figure ----------
   const VIEW = { 0: [0, false], 4: [-0.5, false], 1: [-1, false], 6: [-0.5, true], 3: [0, true] };
   function gearOf(p) {
     const list = [p.accessory, p.accessory2].concat(p.gear || []);
     return list.filter((id, i) => id && GEAR[id] && list.indexOf(id) === i).map((id) => GEAR[id]);
   }
-  function person(P, p, dir, frame) {
+  function person(P, p, dir, frame, pose) {
+    const q = POSES[pose];
+    if (q) { dir = q.front ? 0 : 1; frame = q.step ? 2 : 1; }
     const [turn, back] = VIEW[dir] || VIEW[0], b = buildOf(p), side = turn < -0.75, n = -turn;
     const step = frame === 1 ? 0 : frame === 0 ? -1 : 1, lift = step ? -1 : 0, cx = 24;
-    for (const k of ["hy", "neck", "by"]) b[k] += lift;
-    const H = { cx: cx + turn * 0.8, hy: b.hy, hx: b.hx, hh: b.hh, turn, back, u: b.hx / 8.4, sway: step * (side ? 1.2 : 0.9) };
-    const F = { cx, b, H, turn, step, sway: step * 1.1, eye: b.eye }, gear = gearOf(p), covered = HEADWEAR[p.style], hair = covered ? p.under || "short" : p.style;
+    for (const k of ["hy", "neck", "by"]) b[k] += lift + (q ? q.drop : 0);
+    const nod = (q && q.nod) || [0, 0];
+    const H = { cx: cx + turn * 0.8 + nod[0], hy: b.hy + nod[1], hx: b.hx, hh: b.hh, turn, back, u: b.hx / 8.4, sway: step * (side ? 1.2 : 0.9) };
+    const F = { cx, b, H, turn, step, sway: step * 1.1, eye: b.eye, shut: !!(q && q.shut) }, gear = gearOf(p), covered = HEADWEAR[p.style], hair = covered ? p.under || "short" : p.style;
     const run = (stage) => { for (const g of gear) if (g[stage]) g[stage](P, p, F); };
-    P.shadow(cx, 45.5, b.sh + 4.5, 2.3, 0.34);
+    if (!q || !q.flat) P.shadow(cx, 45.5, b.sh + 4.5, 2.3, 0.34);
     run("back");
     if (!back) { hairBehind(P, p, H, hair, b.neck); }
 
     // legs, then arms: the far one first
-    const w = lerp(1, 0.62, n), shY = b.neck + 2.6, handY = b.by - 0.6, sx = b.sh * w;
-    const spread = b.hip * 0.52 * lerp(1, 0.35, n), stride = 5.2 * n, up = 1.9;
-    const foot = (s) => ({ x: cx + s * spread - stride * step * s * 0.9, y: b.leg - (step === s ? up * lerp(1, 0.7, n) : 0) + (step === -s && !side ? 0.4 : 0) });
+    const w = lerp(1, 0.66, n), shY = b.neck + 2.6, handY = b.by - 0.6, sx = b.sh * w;
+    const spread = b.hip * 0.55 * lerp(1, 0.3, n), stride = 5.7 * n;
+    // Seen from the front the trailing foot is higher up; from the side its heel is.
+    const foot = (s) => ({ x: cx + s * spread - stride * step * s * 0.9, y: b.leg - (side || step !== s ? 0 : 1.9 * lerp(1, 0.7, n)) + (step === -s && !side ? 0.4 : 0), knee: side && step ? 0.9 : 0, heel: side && step === -s ? 1 : 0 });
     const L = foot(-1), R = foot(1), toe = -n;
-    leg(P, p, F, cx + spread, R.x, R.y, n > 0.3, toe); leg(P, p, F, cx - spread, L.x, L.y, false, toe);
-    const swing = (s) => ({ x: cx + s * (sx + 1.5) * lerp(1, 0.2, n) + stride * step * s * 0.8, y: handY + (step ? (step === s ? -1.6 : 0.4) : 0) });
-    const a1 = swing(1), a0 = swing(-1);
-    if (side) { sleeve(P, p, F, cx + 0.6, shY, a1.x, a1.y, true); torso(P, p, F); run("body"); sleeve(P, p, F, cx + 0.6, shY, a0.x, a0.y, false); }
-    else {
-      sleeve(P, p, F, cx + sx, shY, a1.x, a1.y, n > 0.3); if (!n) sleeve(P, p, F, cx - sx, shY, a0.x, a0.y, false);
+    if (q && q.feet) for (const [f, x] of [[L, q.feet[0]], [R, q.feet[1]]]) { f.x = cx - x; f.knee = 0.8 + q.drop * 0.5; f.heel = q.kneel && x < 0 ? 1 : 0; }
+    leg(P, p, F, cx + spread, R.x, R.y, n > 0.3, toe, R.knee, R.heel); leg(P, p, F, cx - spread, L.x, L.y, false, toe, L.knee, L.heel);
+    // Arms hang beside the body and swing against the legs, elbows a little bent.
+    const swing = (s) => ({ x: cx + s * (sx + 1.7 - (step === s ? 0.5 : 0)) * lerp(1, 0.12, n * n) + stride * step * s * (side ? 0.76 : 0.5) - (step ? 0 : 0.7 * n), y: handY - (step ? (step === s ? 1.7 : 0.5) : 0) });
+    const a1 = swing(1), a0 = swing(-1), bend = side ? 1 : 0.8;
+    if (q) {
+      // Arms that reach somewhere: near is on the player's side of the body.
+      const long = buildOf(p).by - 0.6 - buildOf(p).neck - 2.6, wide = Math.max(long, b.hx * 0.95), [ex, ey] = q.elbow;
+      const at = (hand, s) => (side ? [cx + 0.6 - hand[0] * wide, shY + hand[1] * long] : [cx + s * (sx + hand[0] * wide), shY + hand[1] * long]);
+      const arm = (hand, s, far) => { const [x, y] = at(hand, s); sleeve(P, p, F, side ? cx + 0.6 : cx + s * sx, shY, x, y, far, side ? ex : s * ex, ey); };
+      arm(q.far, 1, side); if (!side) arm(q.near, -1, false);
       torso(P, p, F); run("body");
-      if (n) sleeve(P, p, F, cx - sx, shY, a0.x, a0.y, false);
-      if (!back && !n) for (const [q, s] of [[a0, -1], [a1, 1]]) if (step === s) sleeve(P, p, F, cx + s * sx, shY, q.x - s * 0.8, q.y, false);
+      if (side && !q.over) arm(q.near, -1, false);
+      head(P, p, F, hair, covered, run);
+      if (side && q.over) arm(q.near, -1, false);
+      if (q.lean) leanOver(P, -q.lean, b.by, b.neck);
+      P.outline(0.8);
+      const [hx, hy] = at(q.near, -1);
+      P.hand = { x: hx - q.lean * clamp((b.by - hy) / (b.by - b.neck), 0, 1), y: hy + 0.5 };
+      return P;
+    }
+    if (side) { sleeve(P, p, F, cx + 0.6, shY, a1.x, a1.y, true, bend); torso(P, p, F); run("body"); sleeve(P, p, F, cx + 0.6, shY, a0.x, a0.y, false, bend); }
+    else {
+      sleeve(P, p, F, cx + sx, shY, a1.x, a1.y, n > 0.3, bend); if (!n) sleeve(P, p, F, cx - sx, shY, a0.x, a0.y, false, -bend);
+      torso(P, p, F); run("body");
+      if (n) sleeve(P, p, F, cx - sx, shY, a0.x, a0.y, false, -bend);
+      else if (!back && step) sleeve(P, p, F, cx + step * sx, shY, step > 0 ? a1.x : a0.x, step > 0 ? a1.y : a0.y, false, step * bend);
     }
     head(P, p, F, hair, covered, run);
     P.outline(0.8);
@@ -365,9 +453,9 @@
     if (!covered || p.style !== "hood") { if (t > -0.75) { P.fill(ell(cx + hx * 0.98, hy + 1.6 * u, 1.5 * u, 2 * u), p.skin, { r: 2 * u, t: -0.08 }); if (!t) P.fill(ell(cx - hx * 0.98, hy + 1.6 * u, 1.5 * u, 2 * u), p.skin, { r: 2 * u }); } }
     face(P, p, F); run("face");
     if (p.style !== "hood") hairTop(P, p, H, hair);
-    if (t < -0.75 && !back && p.style !== "hood" && !/long|bob|afro|curly/.test(hair)) P.fill(ell(cx + hx * 0.2, hy + 1.8 * u, 1.6 * u, 2.1 * u), p.skin, { r: 2 * u });
-    if (covered) covered(P, p, H);
+    if (t < -0.75 && !back && p.style !== "hood" && !/long|bob|afro|curly/.test(hair)) P.fill(ell(cx + hx * 0.3, hy + 1.7 * u, 1.3 * u, 1.9 * u), p.skin, { r: 2 * u, t: -0.05, e: 0.22 });
     if (back) { hairBehind(P, p, H, hair, b.neck); hairSides(P, p, H, hair, b.neck); }
+    if (covered) covered(P, p, H);
     run("head");
   }
 
@@ -378,6 +466,9 @@
     person(P, p, base == null ? dir : base, frame);
     return base == null ? P : A.pen(S, S).stamp(P, 0, 0, { flip: true });
   }
+
+  /** One battle pose. `hand` on the result is where the near hand is, for a weapon. */
+  const posed = (p, pose) => person(A.pen(S, S), p, 1, 1, pose);
 
   // ---------- portraits ----------
   const FACE = 96;
@@ -659,5 +750,5 @@
   ];
 
   const HAIR = ["spiky", "long", "short", "bob", "ponytail", "mohawk", "hat", "hood", "bald", "swept", "pixie", "curly", "afro", "braids", "bun", "twintails", "wizard", "straw", "helmet", "bandana"];
-  A.people = { PEOPLE, CREATURES, OBJECTS, HAIR, OUTFITS, ACCESSORIES, FACE, beast, sprite, person, portrait };
+  A.people = { PEOPLE, CREATURES, OBJECTS, HAIR, OUTFITS, ACCESSORIES, FACE, POSES: Object.keys(POSES), beast, sprite, posed, person, portrait };
 })();

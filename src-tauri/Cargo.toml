@@ -1,6 +1,6 @@
 [package]
 name = "rpgatlas"
-version = "2.13.0"
+version = "2.14.0"
 description = "RPGAtlas desktop editor"
 authors = ["RPGAtlas contributors"]
 license = "GPL-3.0-or-later"
@@ -37,12 +37,17 @@ dunce = "1"
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
     "Win32_UI_WindowsAndMessaging",
 ] }
 # Switching off the browser's menu and keys (browser_ui.rs). The same versions
 # Tauri uses, so nothing new is built: they must move together with it.
 webview2-com = "0.38"
 windows-core = "0.61"
+# Fetching a new version from GitHub (update.rs), with Windows' own encryption,
+# certificates and proxy settings.
+ureq = { version = "=3.2.1", default-features = false, features = ["native-tls", "win-system-proxy"] }
+sha2 = "0.10"
 
 [profile.release]
 panic = "abort"

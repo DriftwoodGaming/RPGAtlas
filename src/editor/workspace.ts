@@ -18,6 +18,8 @@ import {
 } from "./editor-state";
 import { $, h } from "./dom";
 import { confirmBox } from "./modals";
+import { openThemePicker } from "./theme";
+import { openUpdateCheck, updatesAvailable } from "./updates";
 import {
   touch, saveNow, desktopFlush, exportProject, openStandaloneExport,
 } from "./persistence";
@@ -212,7 +214,7 @@ act("audio", { label: "Audio Manager…", icon: "audio", tip: "Audio Manager —
 act("search", { label: "Event Searcher…", icon: "search", tip: "Event Searcher — find text, or where a switch, item, map… is used", run: () => openEventSearcher() });
 act("projectcheck", { label: "Check My Project…", tip: "Check My Project — find deleted maps, stuck events and other mistakes", run: openProjectCheck });
 act("resources", { label: "Resource Manager…", icon: "resources", tip: "Resource Manager — your own art, art packs, and everything built in", run: () => openResourceManager() });
-act("import-assets", { label: "Open import-assets Folder…", tip: "Open the folder where you paste your own art and sounds",
+act("import-assets", { label: "Open import-assets Folder…", icon: "import", tip: "Open the folder where you paste your own art and sounds",
   enabled: importFolderAvailable,
   run() { revealImportAssets().catch((e: any) => flashStatus("Couldn't open the folder: " + ((e && e.message) || e))); } });
 act("chargen", { label: "Character Generator…", icon: "chargen", tip: "Character Generator — build original walking sprites", run: openCharGenerator });
@@ -227,11 +229,13 @@ for (const generatorId of QUICK_GENERATOR_IDS) {
 }
 act("autotile-import", { label: "Import Autotile Sheet…", tip: "Import an RPG-Maker A2 autotile sheet as terrain brushes", run: importAutotile });
 act("cmdpal", { label: "Command Palette…", key: "Ctrl+P", tip: "Search and run any editor command", run: openCommandPalette });
+act("theme", { label: "Theme…", icon: "theme", tip: "Theme — change the colors of the editor", run: openThemePicker });
 act("language", { label: "Interface Language…", run: openLanguageSettings });
 act("patchnotes", { label: "Patch Notes", run: openPatchNotes });
 act("shortcuts", { label: "Keyboard Shortcuts…", key: "?", run: openKeyboardShortcuts });
 act("help", { label: "Quick Help", run: openHelp });
 act("tutorials", { label: "Detailed Tutorials", tip: "Step-by-step guides — multiplayer servers, the Advanced Map Editor, map properties, events, exporting", run: () => openTutorials() });
+act("updates", { label: "Check for Updates…", tip: "Look for a newer version of RPGAtlas", enabled: updatesAvailable, run: openUpdateCheck });
 act("about", { label: "About RPGAtlas", run: openAbout });
 
 const TOOLBAR = [
@@ -242,7 +246,7 @@ const TOOLBAR = [
   ["layer-auto", "layer-ground", "layer-decor", "layer-decor2", "layer-over"],
   ["tool-pen", "tool-erase", "tool-rect", "tool-circle", "tool-fill", "tool-shadow"],
   ["zoomin", "zoomout", "zoom1"],
-  ["db", "dialogue", "plugins", "audio", "search", "resources", "chargen"],
+  ["db", "dialogue", "plugins", "audio", "search", "resources", "import-assets", "chargen"],
   ["hdpreview", "play"],
 ];
 export function buildToolbar() {
@@ -286,11 +290,11 @@ const MENUS = [
   { label: "Layer", items: ["layer-auto", "layer-ground", "layer-decor", "layer-decor2", "layer-over"] },
   { label: "Advanced", items: ["panel-advanced", "terrain-studio", "-", "adv-automap", "adv-automap-preview", "adv-automap-apply", "-", "adv-flip-h", "adv-flip-v", "adv-rotate", "-", "adv-capture-stamp", "adv-stamp-random"] },
   { label: "Scale", items: ["zoomin", "zoomout", "zoom1", "zoomfit"] },
-  { label: "View", items: ["panel-maps", "panel-tiles", "panel-map", "panel-advanced", "panel-console", "panel-inspector", "hdpreview", "worldview", "-", "focus-next-panel", "-", "dock-reset", "dock-save", "dock-load", "-", "ui-switch"] },
-  { label: "Tools", items: ["db", "dialogue", "plugins", "audio", "search", "-", "import-assets", "resources", "chargen", "-", "autotile-import", "-", "cmdpal"] },
-  { label: "Generators", items: ["generators", "-", ...QUICK_GENERATOR_IDS.map((id) => "generator-" + id)] },
+  { label: "View", items: ["panel-maps", "panel-tiles", "panel-map", "panel-advanced", "panel-console", "panel-inspector", "hdpreview", "worldview", "-", "focus-next-panel", "-", "dock-reset", "dock-save", "dock-load", "-", "theme", "ui-switch"] },
+  { label: "Tools", items: ["db", "dialogue", "plugins", "audio", "search", "-", "import-assets", "resources", "-", "autotile-import", "-", "cmdpal"] },
+  { label: "Generators", items: ["chargen", "generators", "-", ...QUICK_GENERATOR_IDS.map((id) => "generator-" + id)] },
   { label: "Game", items: ["play", "panel-inspector", "projectcheck", "build", "-", "mapprops", "hdpreview", "mode-start"] },
-  { label: "Help", items: ["language", "-", "shortcuts", "patchnotes", "help", "tutorials", "about"] },
+  { label: "Help", items: ["language", "-", "shortcuts", "patchnotes", "help", "tutorials", "-", "updates", "about"] },
 ];
 // Atlas Studio's menus: the same commands, sorted by its task tabs.
 const STUDIO_MENUS = [
@@ -301,11 +305,11 @@ const STUDIO_MENUS = [
   { label: "Build", items: ["build-select", "build-place", "build-paint", "build-erase", "light-lamp", "-", "build-turn", "build-raise", "build-lower", "build-duplicate", "build-delete", "-",
     "build-group", "build-ungroup", "build-save"] },
   { label: "View", items: ["view-3d", "view-flat", "view-grid", "-", "zoomin", "zoomout", "zoom1", "zoomfit", "-",
-    "panel-maps", "panel-library", "panel-outline", "panel-settings", "panel-console", "panel-inspector", "worldview", "-", "dock-reset", "dock-save", "dock-load", "-", "ui-switch"] },
-  { label: "Tools", items: ["db", "dialogue", "plugins", "audio", "search", "-", "import-assets", "resources", "chargen", "-", "cmdpal"] },
-  { label: "Generators", items: ["generators", "-", ...QUICK_GENERATOR_IDS.map((id) => "generator-" + id)] },
+    "panel-maps", "panel-library", "panel-outline", "panel-settings", "panel-console", "panel-inspector", "worldview", "-", "dock-reset", "dock-save", "dock-load", "-", "theme", "ui-switch"] },
+  { label: "Tools", items: ["db", "dialogue", "plugins", "audio", "search", "-", "import-assets", "resources", "-", "cmdpal"] },
+  { label: "Generators", items: ["chargen", "generators", "-", ...QUICK_GENERATOR_IDS.map((id) => "generator-" + id)] },
   { label: "Game", items: ["play", "live-playtest", "panel-inspector", "projectcheck", "build", "-", "mode-start"] },
-  { label: "Help", items: ["language", "-", "shortcuts", "patchnotes", "help", "tutorials", "about"] },
+  { label: "Help", items: ["language", "-", "shortcuts", "patchnotes", "help", "tutorials", "-", "updates", "about"] },
 ];
 const menusNow = () => (studioOn() ? STUDIO_MENUS : MENUS);
 // Palette feed: every registered command with its localized label, key hint,

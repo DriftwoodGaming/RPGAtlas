@@ -68,7 +68,7 @@ export function tilesetTab() {
     // Tile preview + label
     const prev = document.createElement("canvas");
     prev.width = 48; prev.height = 48;
-    prev.style.cssText = "image-rendering:pixelated;border:1px solid #2c2f44;border-radius:4px;flex:0 0 auto";
+    prev.style.cssText = "image-rendering:pixelated;border:1px solid var(--line);border-radius:4px;flex:0 0 auto";
     prev.getContext("2d")!.drawImage(Assets.tileCanvas(selTileIdx), 0, 0);
     detailEl.appendChild(h("div", { class: "ts-tile-heading" }, prev,
       h("div", null,

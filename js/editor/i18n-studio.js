@@ -13,6 +13,25 @@ Ground|Suelo|Sol|Boden|地面|地面|地面|Chão|지면|Suolo|Земля
 Build|Construir|Construire|Bauen|建築|建造|建造|Construir|건축|Costruisci|Строить
 Light|Luz|Lumière|Licht|明かり|光線|光照|Luz|조명|Luce|Свет
 Database|Base de datos|Base de données|Datenbank|データベース|資料庫|数据库|Banco de dados|데이터베이스|Database|База данных
+Import|Importar|Importer|Importieren|取り込み|匯入|导入|Importar|가져오기|Importa|Импорт
+Resources|Recursos|Ressources|Ressourcen|リソース|資源|资源|Recursos|리소스|Risorse|Ресурсы
+Plugins|Plugins|Plugins|Plugins|プラグイン|外掛|插件|Plugins|플러그인|Plugin|Плагины
+Theme|Tema|Thème|Farbschema|テーマ|佈景主題|主题|Tema|테마|Tema|Тема
+Theme…|Tema…|Thème…|Farbschema…|テーマ…|佈景主題…|主题…|Tema…|테마…|Tema…|Тема…
+My Theme|Mi tema|Mon thème|Mein Farbschema|マイテーマ|我的主題|我的主题|Meu tema|내 테마|Il mio tema|Моя тема
+Background|Fondo|Fond|Hintergrund|背景|背景|背景|Fundo|배경|Sfondo|Фон
+Text|Texto|Texte|Text|文字|文字|文字|Texto|글자|Testo|Текст
+Buttons|Botones|Boutons|Knöpfe|ボタン|按鈕|按钮|Botões|버튼|Pulsanti|Кнопки
+Highlights|Resaltados|Accents|Hervorhebungen|強調|重點色|强调色|Destaques|강조|Evidenziazioni|Выделение
+Check for Updates…|Buscar actualizaciones…|Rechercher des mises à jour…|Nach Updates suchen…|アップデートを確認…|檢查更新…|检查更新…|Procurar atualizações…|업데이트 확인…|Cerca aggiornamenti…|Проверить обновления…
+Updates|Actualizaciones|Mises à jour|Updates|アップデート|更新|更新|Atualizações|업데이트|Aggiornamenti|Обновления
+Update available|Actualización disponible|Mise à jour disponible|Update verfügbar|アップデートがあります|有可用的更新|有可用更新|Atualização disponível|업데이트가 있습니다|Aggiornamento disponibile|Доступно обновление
+Update Now|Actualizar ahora|Mettre à jour|Jetzt aktualisieren|今すぐ更新|立即更新|立即更新|Atualizar agora|지금 업데이트|Aggiorna ora|Обновить сейчас
+Keep This Version|Mantener esta versión|Garder cette version|Diese Version behalten|このバージョンを使い続ける|保留目前版本|保留当前版本|Manter esta versão|현재 버전 유지|Mantieni questa versione|Оставить эту версию
+Automatically check for updates|Buscar actualizaciones automáticamente|Rechercher automatiquement les mises à jour|Automatisch nach Updates suchen|自動でアップデートを確認する|自動檢查更新|自动检查更新|Procurar atualizações automaticamente|자동으로 업데이트 확인|Cerca aggiornamenti automaticamente|Автоматически проверять обновления
+Download Page|Página de descarga|Page de téléchargement|Download-Seite|ダウンロードページ|下載頁面|下载页面|Página de download|다운로드 페이지|Pagina di download|Страница загрузки
+Try Again|Reintentar|Réessayer|Erneut versuchen|もう一度試す|再試一次|重试|Tentar de novo|다시 시도|Riprova|Повторить
+Stop|Detener|Arrêter|Anhalten|中止|停止|停止|Parar|중지|Interrompi|Остановить
 Live|En vivo|En direct|Live|ライブ|即時|实时|Ao vivo|실시간|Dal vivo|Вживую
 Play|Jugar|Jouer|Spielen|プレイ|遊玩|游玩|Jogar|플레이|Gioca|Играть
 Library|Biblioteca|Bibliothèque|Bibliothek|ライブラリ|素材庫|素材库|Biblioteca|라이브러리|Libreria|Библиотека

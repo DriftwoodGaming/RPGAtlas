@@ -4,6 +4,67 @@
 
 export const PATCH_NOTES = [
   {
+    date: "December 31, 2026",
+    version: "2.14.0",
+    title: "RPGAtlas 2.14.0: heroes in motion, and an editor in your colors",
+    summary:
+      "The built-in people look better and fight with their whole body, the editor has themes, and RPGAtlas can now update itself.",
+    items: [
+      "Better-looking people, battle poses, 14 editor themes with My Theme, and shortcut buttons for Import, Resources and Plugins. The entries below tell you more.",
+      "This is the last version you need to download by hand. From here on, RPGAtlas offers new versions when you open a game, and you decide.",
+      "Projects from older versions open as before. To give a game you have already exported the new look, export it again.",
+    ],
+  },
+  {
+    date: "December 31, 2026",
+    title: "RPGAtlas can update itself",
+    summary:
+      "When you open or start a game, RPGAtlas looks for a newer version and asks whether you want it. From this version on, there is no need to download new ones by hand.",
+    items: [
+      "Update Now saves your game, fetches the new version and starts RPGAtlas again with your game open. Keep This Version changes nothing.",
+      "The window shows what's new, so you know what you would get.",
+      "Untick Automatically check for updates to stay on your version in peace.",
+      "Help > Check for Updates looks for a new version at any time, and is where you can turn the checking back on.",
+    ],
+  },
+  {
+    date: "December 31, 2026",
+    title: "Editor themes and shortcut buttons",
+    summary:
+      "Give the editor the colors you like, and reach your art and plugins with one click.",
+    items: [
+      "View > Theme has 14 themes, dark and light: Atlas Night (the usual look), Midnight, Steel, Deep Ocean, Forest, Ember, Grape, Cherry, Retro Terminal, High Contrast, Daylight, Parchment, Mint and Cherry Blossom. Click one to try it on.",
+      "My Theme lets you pick your own background, text, button and highlight colors. Hard-to-read text is made clearer by itself.",
+      "Three new buttons at the top right, left of Database: Import opens your import-assets folder, Resources opens the Resource Manager, and Plugins opens the Plugin Manager.",
+      "The Character Generator is now at the top of the Generators menu.",
+      "Themes change only the editor, never your game.",
+    ],
+  },
+  {
+    date: "December 31, 2026",
+    title: "Heroes that fight with their whole body",
+    summary:
+      "In side-view battles, the built-in people and everyone made in the Character Generator now strike real poses instead of sliding along in one picture.",
+    items: [
+      "They run up, swing back and strike with the weapon in their hand, aim a bow, cast and throw spells, and hold up an item.",
+      "They stand ready while they wait, shield themselves on Guard, flinch when hit, kneel when nearly beaten or unable to act, and cheer when you win.",
+      "There is nothing to set up. Heroes with a sheet of your own, or with an animal picture, move the way they did before.",
+    ],
+  },
+  {
+    date: "December 31, 2026",
+    title: "Better-looking people",
+    summary:
+      "All 48 built-in people, and everyone made in the Character Generator, are drawn better from every side. Your characters change by themselves; there is nothing to do.",
+    items: [
+      "Hands show in every outfit, arms hang and swing beside the body, and legs are a little longer.",
+      "Seen from the side, people take a real step: knees bend and the back heel lifts.",
+      "Long hair falls in locks, over the shoulders in front and down the back, and hats sit on top of it. Short hair has a proper back of the head.",
+      "Beards no longer show on the back of the head.",
+      "Portraits and monsters with a human body, such as the Vampire and the Harpy, get the same improvements.",
+    ],
+  },
+  {
     date: "December 30, 2026",
     version: "2.13.0",
     title: "RPGAtlas 2.13.0: loot with a surprise, and values of your own",

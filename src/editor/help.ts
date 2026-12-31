@@ -9,7 +9,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { PATCH_NOTES } from "../../js/patch-notes.js?v=135";
+import { PATCH_NOTES } from "../../js/patch-notes.js?v=136";
 import { editorI18n } from "./editor-state";
 import { $, h, field } from "./dom";
 import { modal } from "./modals";
@@ -140,7 +140,7 @@ export function openHelp() {
 <li><b>System tab</b>: screen size, UI area, screen scale, fonts &amp; font size, window opacity, system sounds &amp; music, side-view or front-view battles, start-transparent player.</li>
 <li><b>States</b>: poison / stun / regen-style battle effects, inflicted or cured by skills.</li>
 <li><b>Plugin Manager</b>: project-embedded JavaScript that runs at game boot, with map-load and per-frame hooks.</li>
-<li><b>Character Generator</b>: build original walking sprites; they appear in every sprite picker.</li>
+<li><b>Character Generator</b> (Generators menu): build original walking sprites; they appear in every sprite picker.</li>
 <li><b>Resource Manager</b>: look through the art you brought in, add an art pack, or save any built-in tile, character or battler as a PNG.</li>
 <li><b>Your own art and sound</b>: choose <b>Tools ▸ Open import-assets Folder…</b> and paste your files into the folder that fits. They come into your game by themselves.</li>
 </ul>
@@ -242,7 +242,7 @@ export function openAbout() {
 <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px">
   <img src="img/system/rpgatlas-logo.svg" alt="" width="56" height="56">
   <div>
-    <div style="font-size:20px;font-weight:800">RPG<span style="font-weight:300">Atlas</span> <span style="font-weight:400;font-size:14px;color:#ffd86a">2.13.0</span></div>
+    <div style="font-size:20px;font-weight:800">RPG<span style="font-weight:300">Atlas</span> <span style="font-weight:400;font-size:14px;color:var(--gold)">2.14.0</span></div>
     <div class="dim">Chart your world. Tell your story.</div>
   </div>
 </div>

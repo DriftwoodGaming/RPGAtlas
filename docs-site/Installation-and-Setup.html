@@ -44,6 +44,14 @@
 <ul><li><strong>To back up a game</strong>, copy or zip its folder.</li><li><strong>File ▸ Export Project As File…</strong> makes one single file with the art and sounds inside, handy for sending to someone.</li></ul>
 <p>More in <a href="Your-Game-Is-a-Folder.html">Your Game Is a Folder</a>. To turn a project into something other people can play, see <a href="Publishing-Your-Game.html">Publishing Your Game</a>.</p>
 <hr>
+<h2 id="getting-new-versions">Getting new versions</h2>
+<p>Each time you open or start a game, RPGAtlas asks GitHub whether a newer version is out. If there is one, a window shows what's new and you choose:</p>
+<ul><li><strong>Update Now</strong> saves your game, fetches the new version and starts RPGAtlas again with your game open.</li><li><strong>Keep This Version</strong> changes nothing.</li></ul>
+<p>Nothing is ever fetched or changed without your <strong>Update Now</strong>.</p>
+<p><strong>Staying on one version?</strong> Untick <strong>Automatically check for updates</strong> in that window and it won't come up again. <strong>Help ▸ Check for Updates…</strong> looks for a new version whenever you like, and has the same tick box to turn the checking back on.</p>
+<p>Good to know:</p>
+<ul><li>Without internet nothing happens, and you can work as always.</li><li>If RPGAtlas may not change files in its own folder (often the case with the <code>.msi</code> installer), it says so. Choose <strong>Download Page</strong> and install the new version by hand.</li><li>Want an older version back? Every version stays on the <a href="https://github.com/DriftwoodGaming/RPGAtlas/releases">releases page</a>.</li><li>Games you have exported never look for updates.</li></ul>
+<hr>
 <h2 id="building-the-app-from-source-advanced">Building the app from source (advanced)</h2>
 <p>You need <a href="https://nodejs.org/">Node.js</a> 20 or newer and the <a href="https://rustup.rs">Rust toolchain</a> with the Microsoft C++ Build Tools. Then, in the RPGAtlas folder, either double-click <strong><code>Rebuild-Desktop-App.bat</code></strong> or run:</p>
 <pre><code>npm install
