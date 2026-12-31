@@ -5,6 +5,20 @@
 export const PATCH_NOTES = [
   {
     date: "December 30, 2026",
+    version: "2.13.0",
+    title: "RPGAtlas 2.13.0: loot with a surprise, and values of your own",
+    summary:
+      "Gear and potions can turn up with a prefix or a suffix, shops and a blacksmith deal in special pieces, and Custom Values give your game numbers of its own. All of it is optional.",
+    items: [
+      "Prefixes & Suffixes, special pieces in Open Shop, Open Blacksmith and Custom Values are all new. The entry below tells you more.",
+      "A skill's formula box is wider, and the button for a Custom Value, such as + Holy Power (user), keeps the skill's normal damage and adds the value to it.",
+      "Your own songs, sounds and battle effects are listed by their names, such as Candy Waltz, the way your pictures are.",
+      "Animations, Flipbook: choose a sheet of your own, and it plays all of its pictures from the start.",
+      "A new Database entry made with + New is scrolled into view, and long names on the victory screen stay beside their picture.",
+    ],
+  },
+  {
+    date: "December 30, 2026",
     title: "Jagged Iron Sword of the Bear: prefixes, suffixes and values of your own",
     summary:
       "Loot can turn up with a prefix or a suffix and better stats, and you can give Database entries fields of your own. Both are optional: until you switch them on, your game stays exactly as it is.",
