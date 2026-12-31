@@ -66,23 +66,29 @@ test("Import, Resources and Plugins sit left of Database and open their windows"
   await expect.poll(() => page.evaluate(() => window.__ATLAS_TEST_HOST__.revealed)).toBe(root);
 });
 
-test("the top bar keeps its words in the desktop app's window, and always fits", async ({ page }) => {
-  const fits = () => page.locator("#toolbar").evaluate((e) => e.scrollWidth <= e.clientWidth);
-  const words = page.locator(".bar-btn.wide-only span");
-  for (const locale of ["en", "de", "ru"]) {
-    await page.setViewportSize({ width: 1264, height: 760 });
-    await page.goto("/index.html");
-    await page.evaluate((v) => localStorage.setItem("rpgatlas_editor_locale", v), locale);
-    await page.reload();
-    await expect(page.locator("#save-ind")).toBeVisible();
-    if (locale === "en") for (const word of await words.all()) await expect(word).toBeVisible();
-    await expect.poll(fits).toBe(true);
-    for (const width of [1060, 880]) {
+for (const locale of ["en", "de", "ru"]) test(`the top bar always fits, and gives up words only when it must (${locale})`, async ({ page }) => {
+  // How wide the words are depends on the computer's fonts, so this asks the bar itself.
+  const bar = () => page.locator("#toolbar").evaluate((e) => {
+    const steps = ["snug", "tight", "tighter", "tiny"], on = steps.filter((c) => e.classList.contains(c));
+    const fits = e.scrollWidth <= e.clientWidth, last = on.at(-1);
+    let needed = true;
+    if (last) { e.classList.remove(last); needed = e.scrollWidth > e.clientWidth; e.classList.add(last); }
+    return { fits, needed };
+  });
+  const good = { fits: true, needed: true };
+  await page.addInitScript((v) => localStorage.setItem("rpgatlas_editor_locale", v), locale);
+  await page.goto("/index.html");
+  await expect(page.locator("#save-ind")).toBeVisible();
+  for (const font of ["", "Verdana, 'DejaVu Sans', sans-serif"]) {
+    await page.setViewportSize({ width: 1280, height: 760 }); // the desktop app's own size
+    if (font) await page.addStyleTag({ content: `#toolbar, #toolbar * { font-family: ${font} !important; }` });
+    else if (locale === "en" && process.platform === "win32") for (const word of await page.locator(".bar-btn.wide-only span").all()) await expect(word).toBeVisible();
+    for (const width of [1270, 1060, 880, 1500]) {
       await page.setViewportSize({ width, height: 760 });
-      await expect.poll(fits, locale + " at " + width).toBe(true);
+      await expect.poll(bar, `${locale} ${font} at ${width}`).toEqual(good);
     }
-    await page.setViewportSize({ width: 1700, height: 760 });
-    await expect(words.first()).toBeVisible();
+    await page.setViewportSize({ width: 2100, height: 760 });
+    await expect(page.locator(".bar-btn.wide-only span").first()).toBeVisible();
   }
 });
 
