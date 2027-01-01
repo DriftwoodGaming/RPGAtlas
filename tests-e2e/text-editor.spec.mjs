@@ -49,6 +49,18 @@ test("a line can be found, changed and put back, and its copies change with it",
   await expect(second).toHaveValue("Watch your feet.");
 });
 
+test("a copy that was given its own words keeps them", async ({ page }) => {
+  await open(page);
+  await page.locator(".gt-search").fill("mind the");
+  const rows = page.locator(".gt-row");
+  await rows.first().locator(".gt-same input").uncheck();
+  await rows.first().locator("textarea").fill("Mind my cat.");
+  await rows.nth(1).locator("textarea").fill("Wipe your feet.");
+  await expect(rows.first().locator("textarea")).toHaveValue("Mind my cat.");
+  await expect.poll(async () => (await commands(page, 1))[0].text).toBe("Wipe your feet.");
+  expect((await commands(page, 0))[1].text).toBe("Mind my cat.");
+});
+
 test("words in scripts change without their code, and a lost fill-in is pointed out", async ({ page }) => {
   await open(page);
   await page.locator(".gt-nav button", { hasText: "Market" }).first().click();

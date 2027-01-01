@@ -10,10 +10,14 @@
 import { t } from "../i18n";
 import type { Place } from "../../shared/project-refs";
 import { customValues } from "../../shared/custom-values";
+import { compileGraph } from "../../shared/event-graph";
 import { ScriptDoc } from "./script-text";
 
-/** One place in the project that holds a string. */
-interface Slot { at: any; key: string | number; path: string }
+/** One place in the project that holds a string. Its path names things by id, so
+ *  that it still leads to the same text after a map before it was deleted.
+ *  `copies` = every object that keeps this string, `at` included. */
+interface Slot { at: any; key: string | number; path: string; copies?: any[] }
+const write = (s: Slot, value: string): void => { for (const at of s.copies || [s.at]) at[s.key] = value; };
 
 export interface TextEntry {
   id: string;
@@ -41,6 +45,39 @@ export interface TextSection { id: string; group: string; title: string; blocks:
 
 const arr = (v: any): any[] => (Array.isArray(v) ? v : []);
 const has = (s: any): s is string => typeof s === "string" && /\S/.test(s);
+const idOf = (e: any, i: number): string => String(e.id ?? "#" + i);
+
+/** Lists of commands inside a command, besides the branches of a choice. */
+const INNER = ["then", "else", "body", "onWin", "onEscape", "onLose"];
+
+/** A page drawn as a graph keeps each command twice: in its node, which the
+ *  editor reads, and in the list made from it, which the game runs (more than
+ *  once where paths join). Finds the copies of each command in that list, the
+ *  node's own first; null when the list was not made from this graph. */
+function graphCopies(pg: any): Map<any, any[]> | null {
+  const sources: any[] = [], groups = new Map<number, any[]>();
+  const mark = (c: any): any => {
+    const m: any = { ...c, source: sources.push(c) - 1 };
+    if (c.branches) m.branches = arr(c.branches).map((b) => arr(b).map(mark));
+    for (const k of INNER) if (c[k]) m[k] = arr(c[k]).map(mark);
+    return m;
+  };
+  const inside = (c: any): any[][] => [...arr(c.branches), ...INNER.map((k) => c[k])].map(arr);
+  const pair = (made: any[], list: any[]): boolean => made.length === list.length && made.every((m, i) => {
+    const c = list[i];
+    if (!c || c.t !== m.t) return false;
+    const group = groups.get(m.source) || [sources[m.source]];
+    group.push(c);
+    groups.set(m.source, group);
+    const a = inside(m), b = inside(c);
+    return a.length === b.length && a.every((l, n) => pair(l, b[n]));
+  });
+  const nodes = arr(pg.graph.nodes).map((n) => (n.cmd ? { ...n, cmd: mark(n.cmd) } : n));
+  if (!pair(compileGraph({ ...pg.graph, nodes }).commands, arr(pg.commands))) return null;
+  const copies = new Map<any, any[]>();
+  for (const group of groups.values()) for (const c of group) copies.set(c, group);
+  return copies;
+}
 
 /** `said` = a line with a name over it, in the same command. */
 type Kind = { label: string; said?: boolean; speaker?: string; depth?: number; oneLine?: boolean; script?: boolean; max?: number };
@@ -52,29 +89,31 @@ interface Visitor {
 
 /** Shows a visitor each string a player can read, and each script. */
 function walk(p: any, v: Visitor): void {
-  const put = (at: any, key: string | number, path: string, label: string, more: Partial<Kind> = {}) => {
-    if (at && typeof at[key] === "string") v.text({ at, key, path: path + "/" + key }, { label: t(label), ...more });
+  const put = (at: any, key: string | number, path: string, label: string, more: Partial<Kind> = {}, copies?: any[]) => {
+    if (at && typeof at[key] === "string") v.text({ at, key, path: path + "/" + key, copies }, { label: t(label), ...more });
   };
   const list = (at: any, path: string, label: string, more: Partial<Kind> = {}) =>
     arr(at).forEach((_x, i) => put(at, i, path, label, more));
 
-  const commands = (all: any, path: string, depth: number): void => arr(all).forEach((c, i) => {
+  const commands = (all: any, path: string, depth: number, twins?: Map<any, any[]> | null): void => arr(all).forEach((c, i) => {
     if (!c) return;
+    const copies = twins ? twins.get(c) : undefined;
+    if (copies && copies[1] !== c) return; // shown where it is said first
     const here = path + "/" + i, inside = { depth, oneLine: true };
     switch (c.t) {
-      case "text": put(c, "text", here, "Line", { depth, said: true, speaker: String(c.name || "") }); break;
-      case "scrollText": put(c, "text", here, "Scrolling text", { depth }); break;
-      case "changeName": put(c, "name", here, "New name", inside); break;
-      case "changeNickname": put(c, "nickname", here, "New nickname", inside); break;
-      case "changeProfile": put(c, "profile", here, "New profile", { depth }); break;
-      case "script": case "mzScript": put(c, "code", here, "Script", { depth, script: true }); break;
+      case "text": put(c, "text", here, "Line", { depth, said: true, speaker: String(c.name || "") }, copies); break;
+      case "scrollText": put(c, "text", here, "Scrolling text", { depth }, copies); break;
+      case "changeName": put(c, "name", here, "New name", inside, copies); break;
+      case "changeNickname": put(c, "nickname", here, "New nickname", inside, copies); break;
+      case "changeProfile": put(c, "profile", here, "New profile", { depth }, copies); break;
+      case "script": case "mzScript": put(c, "code", here, "Script", { depth, script: true }, copies); break;
     }
     const branches = arr(c.branches), options = c.t === "choices" ? arr(c.options) : [];
     for (let n = 0; n < Math.max(branches.length, options.length); n++) {
-      if (n < options.length) put(options, n, here + "/options", "Choice", inside);
-      commands(branches[n], here + "/branches/" + n, depth + 1);
+      if (n < options.length) put(options, n, here + "/options", "Choice", inside, copies && copies.map((x) => x.options));
+      commands(branches[n], here + "/branches/" + n, depth + 1, twins);
     }
-    for (const k of ["then", "else", "body", "onWin", "onEscape", "onLose"]) commands(c[k], here + "/" + k, depth + 1);
+    for (const k of INNER) commands(c[k], here + "/" + k, depth + 1, twins);
   });
 
   // ---- the story ----
@@ -83,20 +122,23 @@ function walk(p: any, v: Visitor): void {
     arr(m.events).forEach((ev, ei) => {
       const pages = arr(ev.pages);
       pages.forEach((pg, pi) => {
-        const path = "maps/" + mi + "/events/" + ei + "/pages/" + pi;
+        const path = "maps/" + idOf(m, mi) + "/events/" + idOf(ev, ei) + "/pages/" + pi;
         v.block((ev.name || t("Event {id}", { id: ev.id })) + (pages.length > 1 ? " " + t("(page {n})", { n: pi + 1 }) : ""),
           { label: m.name + " → " + ev.name, mapId: m.id, eventId: ev.id });
-        commands(pg.commands, path + "/commands", 0);
+        const twins = pg.graph ? graphCopies(pg) : undefined;
+        // A graph with a mistake in it makes no list: show what its nodes say.
+        if (twins === null) commands(arr(pg.graph.nodes).map((n) => n.cmd), path + "/graph", 0);
+        else commands(pg.commands, path + "/commands", 0, twins);
         const fight = (pg.combat || {}).own || {};
         arr(fight.phases).forEach((ph, i) => put(ph, "say", path + "/combat/" + i, "Said in battle"));
       });
     });
   });
   arr(p.dialogues).forEach((d, di) => {
-    const path = "dialogues/" + di, name = (id: any) => String((arr(d.speakers).find((s) => s.id === id) || {}).name || "");
+    const path = "dialogues/" + idOf(d, di), name = (id: any) => String((arr(d.speakers).find((s) => s.id === id) || {}).name || "");
     v.section(t("Story"), "dialogue" + d.id, t("Dialogue: {name}", { name: d.name }));
     for (const n of arr(d.nodes)) {
-      const at = path + "/nodes/" + d.nodes.indexOf(n);
+      const at = path + "/nodes/" + n.id;
       v.block(t("Step {n}", { n: n.id }), { label: d.name, dialogueId: d.id, nodeId: n.id });
       put(n, "text", at, "Line", { speaker: name(n.speakerId) });
       arr(n.options).forEach((o, i) => put(o, "text", at + "/options/" + i, "Choice", { oneLine: true }));
@@ -104,17 +146,18 @@ function walk(p: any, v: Visitor): void {
       commands(n.commands, at + "/commands", 0);
     }
     v.block(t("Topics"), { label: d.name, dialogueId: d.id });
-    arr(d.topics).forEach((tp, i) => put(tp, "text", path + "/topics/" + i, "Topic", { oneLine: true }));
+    arr(d.topics).forEach((tp, i) => put(tp, "text", path + "/topics/" + idOf(tp, i), "Topic", { oneLine: true }));
   });
   const db = (group: string, key: string, title: string, tab: string, each: (e: any, path: string) => void) => {
     v.section(group, key, t(title));
     arr(p[key]).forEach((e, i) => {
       if (!e) return;
       v.block(e.name || "#" + e.id, { label: tab + ": " + e.name, tab, entryId: e.id });
-      each(e, key + "/" + i);
+      const at = key + "/" + idOf(e, i);
+      each(e, at);
       for (const c of customValues(p))
         if (c.type === "text" && e.custom && typeof e.custom[c.id] === "string")
-          v.text({ at: e.custom, key: String(c.id), path: key + "/" + i + "/custom/" + c.id }, { label: c.name });
+          v.text({ at: e.custom, key: String(c.id), path: at + "/custom/" + c.id }, { label: c.name });
     });
   };
   db(t("Story"), "commonEvents", "Common Events", "Common Events", (e, at) => commands(e.commands, at + "/commands", 0));
@@ -131,7 +174,7 @@ function walk(p: any, v: Visitor): void {
     if (!pl || !pl.on || pl.builtin) return;
     v.section(t("Story"), "plugin" + pl.id, t("Plugin: {name}", { name: pl.name }));
     v.block(t("Words in this plugin"));
-    put(pl, "code", "plugins/" + i, "Text", { script: true });
+    put(pl, "code", "plugins/" + idOf(pl, i), "Text", { script: true });
   });
 
   // ---- the game itself ----
@@ -142,7 +185,7 @@ function walk(p: any, v: Visitor): void {
   put(sys, "currency", "system", "Money", { oneLine: true });
   v.block(t("On the screen"));
   arr((sys.hudDesign || {}).widgets).forEach((w, i) => {
-    const at = "system/hud/" + i;
+    const at = "system/hud/" + idOf(w, i);
     put(w, "label", at, "Label", { oneLine: true });
     if (w.type === "text") put(w, "text", at, "Text", { oneLine: true });
     arr(w.menuItems).forEach((it, n) => put(it, "label", at + "/menu/" + n, "Button", { oneLine: true }));
@@ -151,7 +194,7 @@ function walk(p: any, v: Visitor): void {
   list((sys.multiplayer || {}).presets, "multiplayer/presets", "Text", { oneLine: true, max: 60 });
   const types = (key: string, title: string) => {
     v.block(t(title), { label: "Types", tab: "Types" });
-    arr((sys.types || {})[key]).forEach((e, i) => put(e, "name", "system/types/" + key + "/" + i, "Name", { oneLine: true }));
+    arr((sys.types || {})[key]).forEach((e, i) => put(e, "name", "system/types/" + key + "/" + idOf(e, i), "Name", { oneLine: true }));
   };
   types("currencyTypes", "Currency Types");
   types("elements", "Elements");
@@ -164,7 +207,7 @@ function walk(p: any, v: Visitor): void {
   v.section(group, "places", t("Places"));
   arr(p.maps).forEach((m, i) => {
     v.block(t("Map {id}", { id: m.id }), { label: m.name, mapId: m.id });
-    put(m, "name", "maps/" + i, "Name", { oneLine: true });
+    put(m, "name", "maps/" + idOf(m, i), "Name", { oneLine: true });
   });
   const entry = (key: string, title: string, tab: string, more?: (e: any, at: string) => void) =>
     db(group, key, title, tab, (e, at) => {
@@ -190,7 +233,7 @@ function walk(p: any, v: Visitor): void {
   });
   v.section(group, "gearParts", t("Prefixes & Suffixes"));
   v.block("", { label: "Prefixes & Suffixes", tab: "Prefixes & Suffixes" });
-  arr((p.gearParts || {}).list).forEach((e, i) => put(e, "name", "gearParts/" + i, "Name", { oneLine: true }));
+  arr((p.gearParts || {}).list).forEach((e, i) => put(e, "name", "gearParts/" + idOf(e, i), "Name", { oneLine: true }));
 }
 
 /** Everything there is to read, without empty boxes, blocks or sections. */
@@ -213,22 +256,24 @@ export function collectText(p: any): TextSection[] {
   walk(p, {
     section(group, id, title) { sections.push({ id, group, title, blocks: [] }); },
     block(title, place) { block = { title, place, entries: [] }; sections[sections.length - 1].blocks.push(block); },
-    text({ at, key, path }, kind) {
+    text(slot, kind) {
+      const { at, key, path, copies } = slot;
       const base = { label: kind.label, speaker: kind.speaker || "", depth: kind.depth || 0, oneLine: !!kind.oneLine, unsure: false, max: kind.max };
-      if (kind.said) named({ at, key: "name", path });
+      if (kind.said) named({ at, key: "name", path, copies });
       if (!has(at[key])) return;
-      if (!kind.script) { add(block, { ...base, id: path, value: at[key] }, (value) => { at[key] = value; }); return; }
+      if (!kind.script) { add(block, { ...base, id: path, value: at[key] }, (value) => write(slot, value)); return; }
       const doc = new ScriptDoc(at[key]);
-      doc.texts.forEach((t, i) => add(block, { ...base, id: path + "#" + i, value: t.value, unsure: t.unsure },
-        (value) => { t.value = value; at[key] = doc.code(); }));
+      // With how many there are: "the third" is another text once one is emptied.
+      doc.texts.forEach((t, i) => add(block, { ...base, id: path + "#" + i + "/" + doc.texts.length, value: t.value, unsure: t.unsure },
+        (value) => { t.value = value; write(slot, doc.code()); }));
     },
   });
-  arr(p.dialogues).forEach((d, i) => arr(d.speakers).forEach((s, n) => named({ at: s, key: "name", path: "dialogues/" + i + "/speakers/" + n })));
+  arr(p.dialogues).forEach((d, i) => arr(d.speakers).forEach((s, n) => named({ at: s, key: "name", path: "dialogues/" + idOf(d, i) + "/speakers/" + idOf(s, n) })));
 
   const people: TextBlock = { title: t("Changing a name here changes it over every line that person says"), entries: [] };
   for (const [name, slots] of names)
     add(people, { id: "speaker/" + name, label: t("Name"), speaker: "", depth: 0, oneLine: true, unsure: false, value: name },
-      (value) => { for (const s of slots) s.at[s.key] = value; });
+      (value) => { for (const s of slots) write(s, value); });
   sections.push({ id: "people", group: t("Names and descriptions"), title: t("People who talk"), blocks: [people] });
 
   for (const s of sections) s.blocks = s.blocks.filter((b) => b.entries.length);
@@ -242,18 +287,18 @@ export function collectText(p: any): TextSection[] {
  *  a small thing for undo to remember, instead of every map. */
 export function textStrings(p: any): Record<string, string> {
   const view: Record<string, string> = {};
-  const show = (at: any, key: string | number, path: string) => Object.defineProperty(view, path, {
-    enumerable: true, configurable: true, get: () => at[key], set: (value) => { at[key] = value; },
+  const show = (slot: Slot) => Object.defineProperty(view, slot.path, {
+    enumerable: true, configurable: true, get: () => slot.at[slot.key], set: (value) => write(slot, value),
   });
   walk(p, {
     section() { /* only the strings matter */ }, block() { /* only the strings matter */ },
-    text({ at, key, path }, kind) {
-      show(at, key, path);
-      if (kind.said && typeof at.name === "string") show(at, "name", path + "/speaker");
+    text(slot, kind) {
+      show(slot);
+      if (kind.said && typeof slot.at.name === "string") show({ ...slot, key: "name", path: slot.path + "/speaker" });
     },
   });
   arr(p.dialogues).forEach((d, i) => arr(d.speakers).forEach((s, n) => {
-    if (typeof s.name === "string") show(s, "name", "dialogues/" + i + "/speakers/" + n + "/name");
+    if (typeof s.name === "string") show({ at: s, key: "name", path: "dialogues/" + idOf(d, i) + "/speakers/" + idOf(s, n) + "/name" });
   }));
   return view;
 }

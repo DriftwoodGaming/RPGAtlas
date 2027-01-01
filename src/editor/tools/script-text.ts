@@ -109,11 +109,11 @@ export function readsLikeText(s: string, at: Context = { prop: "", call: "", joi
   // Style sheets, shaders, file names, markup left over from a cut tag.
   if (/^[a-z-]+\s*:\S/.test(text) || /;\s*[a-z-]+\s*:/.test(text) || /\{[^}]*[:;][^}]*\}|=>|\)\s*\{|;\s*\n/.test(text)) return false;
   if (!/\s/.test(text)) {
-    if (/^[#.]?[\w$-]*[\w$]([./:#-][\w$-]+)+$/.test(text) && !/^[A-Z][a-z]+-[a-z]+$/.test(text)) return false;
+    if (/^[#.]?[\w$-]+([./:#][\w$-]+)*$/.test(text) && /[\w$][./:#-][\w$-]/.test(text) && !/^[A-Z][a-z]+-[a-z]+$/.test(text)) return false;
     const word = text.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "");
     if (KEY_NAMES.test(word)) return false;
     if (/[.!?…]$/.test(text) && /^["'“‘(.…]*\p{L}/u.test(text)) return true;
-    if (/^\p{Lu}[\p{Ll}'’]+$/u.test(word)) return true;
+    if (/^\p{Lu}[\p{Ll}'’]+(-\p{Ll}+)?$/u.test(word)) return true;
     if (TEXT_PROPS.has(at.prop) && !/[_\d]/.test(word)) return true;
     return /^\p{Lu}+$/u.test(word) && word.length > 1 ? null : false;
   }

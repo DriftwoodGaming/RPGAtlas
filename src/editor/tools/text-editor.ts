@@ -31,6 +31,7 @@ const redrawEditor = () => { rebuildMapList(); renderMap(); }; // map names may 
 const scope: ScopeSpec = {
   label: LABEL,
   get: () => textStrings(S.proj),
+  partial: true,
   refresh() { if (liveRefresh) liveRefresh(); else redrawEditor(); },
 };
 
@@ -160,7 +161,9 @@ export function openTextEditor(): void {
       back);
 
     function change(value: string) {
-      for (const x of together.checked ? [e, ...others] : [e]) {
+      // A copy that was given words of its own keeps them.
+      const before = e.value, alike = others.filter((x) => x.value === before || x.value === x.original);
+      for (const x of together.checked ? [e, ...alike] : [e]) {
         x.set(value);
         if (x !== e) rows.get(x)?.();
       }
@@ -187,7 +190,7 @@ export function openTextEditor(): void {
       if (current && s.id !== current) continue;
       for (const e of entriesOf(s)) {
         if (e.unsure && !showUnsure) continue;
-        const next = replaceIn(e.value, find, by.value);
+        const next = replaceIn(e.value, find, by.value).slice(0, e.max);
         if (next !== e.value) { e.set(next); n++; }
       }
     }

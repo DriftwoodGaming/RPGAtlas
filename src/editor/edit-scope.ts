@@ -11,7 +11,7 @@
    active-transaction state.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 
-import { type ScopeSpec, cloneScoped, sameScoped } from "./scoped-restore";
+import { type ScopeSpec, changedPart, cloneScoped, sameScoped } from "./scoped-restore";
 import { pushScopedUndo } from "./map-editor/history";
 
 const COMMIT_MS = 800; // idle time that closes one undoable edit window
@@ -54,7 +54,7 @@ export function commitEdit() {
   if (!active) return;
   const now = cloneScoped(active);
   if (sameScoped(baseline, now)) return;
-  pushScopedUndo(active, baseline);
+  pushScopedUndo(active, changedPart(active, baseline, now));
   baseline = now;
 }
 

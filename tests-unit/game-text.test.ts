@@ -9,7 +9,8 @@ import { Script } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { ScriptDoc } from "../src/editor/tools/script-text";
 import { collectText, fillIns, replaceIn, searchPattern, textStrings } from "../src/editor/tools/game-text";
-import { cloneScoped, restoreScoped } from "../src/editor/scoped-restore";
+import { changedPart, cloneCovered, cloneScoped, restoreScoped } from "../src/editor/scoped-restore";
+import { addNode, compileGraph, connect, decompileCommands } from "../src/shared/event-graph";
 
 const words = (code: string, unsure = false) => new ScriptDoc(code).texts.filter((t) => t.unsure === unsure).map((t) => t.original);
 const change = (code: string, value: string) => {
@@ -56,6 +57,12 @@ describe("words inside scripts", () => {
       expect(box.b).toBe("ok");
       expect(new ScriptDoc(next).texts[0].original).toBe(nasty);
     }
+  });
+  it("is quick with long words full of dashes", () => {
+    const start = performance.now();
+    expect(words(`load("a${"-b".repeat(400)}=");`)).toEqual([]);
+    expect(performance.now() - start).toBeLessThan(1000);
+    expect(words(`load("big-red_door.v2"); say("Yo-yo");`)).toEqual(["Yo-yo"]);
   });
   it("gives back an untouched or unreadable script letter for letter", () => {
     for (const file of ["js/plugins.js", "js/quests.js", "js/data.js"]) {
@@ -122,6 +129,60 @@ describe("the text of a project", () => {
     expect(p).not.toEqual(before);
     restoreScoped(scope, was);
     expect(p).toEqual(before);
+  });
+  it("undoes only its own texts, also after a map was deleted", () => {
+    const p = project(), scope = { label: "Text edit", partial: true, get: () => textStrings(p) };
+    p.maps.push({ id: 3, name: "Harbor", events: [{ id: 1, name: "Bo", pages: [{ commands: [{ t: "text", name: "Bo", text: "Ahoy." }] }] }] });
+    const was = cloneScoped(scope);
+    entry(p, "Ahoy.").set("Hello, sailor.");
+    const step = changedPart(scope, was, cloneScoped(scope));
+    expect(Object.values(step)).toEqual(["Ahoy."]);
+    p.maps = p.maps.filter((m: any) => m.id !== 1);
+    p.plugins[0].code = `show("Written later.");`;
+    const again = cloneCovered(scope, step);
+    restoreScoped(scope, step);
+    expect(p.maps.map((m: any) => [m.name, m.events[0].pages[0].commands[0].text])).toEqual([["Village, winter", "Good morning."], ["Harbor", "Ahoy."]]);
+    expect(p.plugins[0].code).toBe(`show("Written later.");`);
+    restoreScoped(scope, again);
+    expect(p.maps[1].events[0].pages[0].commands[0].text).toBe("Hello, sailor.");
+  });
+});
+
+describe("pages drawn as a graph", () => {
+  const say = (text: string) => ({ t: "text", name: "Ann", text }) as any;
+  const made = (graph: any) => ({ maps: [{ id: 1, name: "M", events: [{ id: 1, name: "E", pages: [{ graph, commands: compileGraph(graph).commands }] }] }] }) as any;
+  const pageOf = (p: any) => p.maps[0].events[0].pages[0];
+  it("changes the nodes and the list made from them alike", () => {
+    const p = made(decompileCommands([
+      say("Hi."), { t: "choices", options: ["Yes", "No"], branches: [[say("Good.")], [say("Hi.")]] } as any,
+      { t: "battle", troopId: 1, onWin: [say("You won!")], onLose: [] } as any, { t: "script", code: `deed("Done well.");` } as any,
+    ]));
+    for (const [from, to] of [["Yes", "Sure"], ["Good.", "Great."], ["You won!", "Well fought!"], ["Done well.", "All done."], ["Ann", "Anna"]]) entry(p, from).set(to);
+    entry(p, "Hi.").set("Hello."); // only the first of the two
+    const { graph, commands } = pageOf(p), text = JSON.stringify(commands);
+    for (const word of ["Sure", "Great.", "Well fought!", "All done.", "Anna", "Hello.", "Hi."]) expect(text).toContain(word);
+    expect(text).not.toContain('"Ann"');
+    expect(compileGraph(graph).commands).toEqual(commands);
+  });
+  it("lists a line once when two paths lead to it, and undoes it in both", () => {
+    const g = decompileCommands([{ t: "choices", options: ["A", "B"], branches: [[], []] } as any]);
+    const end = addNode(g, say("The same end."), 0, 0), start = g.nodes.find((n) => n.cmd && n.cmd.t === "choices")!;
+    connect(g, start.id, 0, end.id);
+    connect(g, start.id, 1, end.id);
+    const p = made(g), before = structuredClone(p), scope = { label: "x", partial: true, get: () => textStrings(p) }, was = cloneScoped(scope);
+    expect(all(p).filter((e) => e.value === "The same end.")).toHaveLength(1);
+    entry(p, "The same end.").set("Another end.");
+    expect(pageOf(p).commands[0].branches.map((b: any) => b[0].text)).toEqual(["Another end.", "Another end."]);
+    expect(compileGraph(pageOf(p).graph).commands).toEqual(pageOf(p).commands);
+    restoreScoped(scope, changedPart(scope, was, cloneScoped(scope)));
+    expect(p).toEqual(before);
+  });
+  it("shows what the nodes say when the graph can't be turned into a list", () => {
+    const p = made(decompileCommands([say("Round"), say("and round.")])), { graph } = pageOf(p);
+    connect(graph, graph.nodes[1].id, 0, graph.nodes[0].id); // in a circle
+    graph.nodes[0].cmd.text = "Around";
+    entry(p, "Around").set("About");
+    expect(graph.nodes[0].cmd.text).toBe("About");
   });
 });
 
