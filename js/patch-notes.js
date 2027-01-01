@@ -5,6 +5,28 @@
 export const PATCH_NOTES = [
   {
     date: "January 1, 2027",
+    title: "Exported games keep the pictures on walls and furniture",
+    summary:
+      "An imported tile picture that was only on a 3D piece was left out of exported games. Now it comes along.",
+    items: [
+      "Export Standalone Game: Windows games, web pages and web zips include every imported picture on your walls, blocks, roofs and furniture. If one was missing in a game you already exported, export it again.",
+      "Your Art no longer lists such a picture as not used, so Remove Not Used leaves it alone. Tiles named only in an automap rule count as used too.",
+      "Check My Project now tells you when the file of a picture on a 3D piece is gone.",
+    ],
+  },
+  {
+    date: "January 1, 2027",
+    title: "Tint Screen works on 3D maps",
+    summary:
+      "On a 3D map, Tint Screen covered everything with one flat color. Now it colors the map, the way it always has on flat maps.",
+    items: [
+      "Tint Screen on 3D maps: evening, night, sunset, gray and fades to black change the look of the map, at once or slowly, and the map stays visible.",
+      "Pictures over a 3D map take the tint too and stay as see-through as you made them. Balloons and the timer keep their own colors, so they are easy to read in the dark.",
+      "Flat maps and Tint Picture look the same as before.",
+    ],
+  },
+  {
+    date: "January 1, 2027",
     version: "2.16.0",
     title: "RPGAtlas 2.16.0: edit all the text of your game in one window",
     summary:

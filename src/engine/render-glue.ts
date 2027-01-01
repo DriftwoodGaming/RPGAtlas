@@ -30,7 +30,7 @@ import { drawFightGround, drawFightOver, fightLook } from "./scenes/fight-draw.j
 import { updateCombatHud } from "./combat-hud.js";
 import { bushAt } from "./scenes/tile-behavior.js";
 import { updateHud } from "./hud.js";
-import { drawPresentation } from "./scenes/presentation-runtime.js";
+import { drawPresentation, screenTone } from "./scenes/presentation-runtime.js";
 import { hdDetail } from "./screen.js";
 import { billboardOf } from "./billboards.js";
 import { cameraView, hdIsLive, groundPlacer, mapLens, mapTilt, screenPlacer, type Placer } from "./camera.js";
@@ -204,6 +204,7 @@ export async function render(): Promise<void> {
       t: ctx.globalT, // renderer animations (water waves etc.) key off the engine tick
       timeOfDay: G.timeOfDay == null ? 12 : G.timeOfDay,
       motionScale: weatherMotionScale(reduceMotion),
+      tone: scene === "map" ? screenTone() : null, // Tint Screen
     });
     fadedFrames.trim(); // after the draw, so nothing on screen is released
   }
@@ -270,8 +271,8 @@ export async function render(): Promise<void> {
     drawRemotePresence(ctx.g2d, remotePlayers, place, alpha);
   // Presentation layer (Project Compass M2·A): pictures, screen tint, balloons,
   // timer HUD — painted onto the 2D canvas over the map (works in HD + 2D),
-  // below the screen flash. Map scene only.
-  if (scene === "map") drawPresentation(ctx.g2d, place, TILE);
+  // below the screen flash. Map scene only. A 3D map got its tint just above.
+  if (scene === "map") drawPresentation(ctx.g2d, place, TILE, hdLive);
   if (ctx.flashTimer > 0) {
     const decay = ctx.flashTimer / (ctx.flashDuration || 15);
     ctx.g2d.save();

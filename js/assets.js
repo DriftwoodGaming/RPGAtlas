@@ -1055,6 +1055,10 @@ const Assets = (() => {
     for (const map of project.maps || []) {
       Object.values(map.layers || {}).forEach(useTiles);
       useLayers(map.layersAdv);
+      for (const piece of (map.build && map.build.pieces) || []) {
+        useTiles([piece.top, piece.front, piece.side]);
+        useTiles(Object.values(piece.paint || {}));
+      }
     }
     return used;
   }

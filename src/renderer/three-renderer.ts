@@ -30,6 +30,7 @@ import { LEAST_LEAN, billboardMode, propFoot, seenPoint, seenScale, type SeenFro
 import { buildGridOf, pieceShownAt, isNightHour, walkerHeight, type BuildGrid } from "../shared/blocks.js";
 import { entryArray, layerView } from "../shared/layer-view.js";
 import { buildQuads, sinkRows, tileRefKey, type TileRef } from "../shared/build-mesh.js";
+import { toneFills, type Tone, type ToneFill } from "../shared/tone.js";
 import type { Vec3 } from "../shared/hd-camera.js";
 import type { Billboard, MapPiece } from "../shared/schema.js";
 
@@ -629,6 +630,14 @@ export function createThreeRenderer(): any {
     "  outColor = vec4((lB < lMin || lB > lMax) ? a : b, 1.0);\n" +
     "}";
 
+  // One flat color over the finished picture (Tint Screen); how it mixes with
+  // the picture is set on the material.
+  const TONE_FS =
+    "precision mediump float;\n" +
+    "uniform vec4 uColor;\n" +
+    "out vec4 outColor;\n" +
+    "void main() { outColor = uColor; }";
+
   // ---------------------------- tiny mat4 ----------------------------
   // Verbatim from the classic renderer: bit-identical camera matrices.
   function perspective(fovY: number, aspect: number, near: number, far: number) {
@@ -986,6 +995,30 @@ export function createThreeRenderer(): any {
     blurU.uDir.value[1] = dirY / rt!.hh;
     r.setRenderTarget(dst);
     r.render(blurScene, camera);
+  }
+
+  /** Paint a screen tone over the picture on the canvas. The three mixes are
+   *  the 2D canvas's own multiply, lighter and source-over. */
+  function toneScene(how: ToneFill["how"]) {
+    const uColor = { value: new THREE.Vector4() };
+    const pass = passScene(TONE_FS, { uColor });
+    const m = (pass.children[0] as THREE.Mesh).material as THREE.RawShaderMaterial;
+    m.blending = THREE.CustomBlending;
+    m.blendEquation = THREE.AddEquation;
+    m.blendSrc = how === "multiply" ? THREE.ZeroFactor : how === "lighter" ? THREE.OneFactor : THREE.SrcAlphaFactor;
+    m.blendDst = how === "multiply" ? THREE.SrcColorFactor : how === "lighter" ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor;
+    m.blendSrcAlpha = THREE.ZeroFactor; // the canvas stays solid
+    m.blendDstAlpha = THREE.OneFactor;
+    return { pass, uColor };
+  }
+  const toneScenes = { multiply: toneScene("multiply"), lighter: toneScene("lighter"), "source-over": toneScene("source-over") };
+  function tonePass(r: THREE.WebGLRenderer, tone: Tone) {
+    r.setRenderTarget(null);
+    for (const fill of toneFills(tone)) {
+      const { pass, uColor } = toneScenes[fill.how];
+      uColor.value.set(fill.color[0] / 255, fill.color[1] / 255, fill.color[2] / 255, fill.alpha);
+      r.render(pass, camera);
+    }
   }
 
   // ---------------------------- availability ----------------------------
@@ -2949,6 +2982,7 @@ export function createThreeRenderer(): any {
         r.render(fxaaScene, camera);
       }
     }
+    if (extra.tone) tonePass(r, extra.tone);
     return cv;
   }
 
