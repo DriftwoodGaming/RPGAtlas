@@ -481,6 +481,7 @@ Waits|Espera|Attend|Wartet|様子を見る|等待|等待|Espera|기다림|Aspett
 Runs away|Huye|S'enfuit|Läuft weg|逃げる|逃跑|逃跑|Foge|도망침|Scappa|Убегает
 Calls {nameOf} for help|Pide ayuda a {nameOf}|Appelle {nameOf} à l'aide|Ruft {nameOf} zu Hilfe|{nameOf}を呼ぶ|呼叫{nameOf}支援|呼叫{nameOf}支援|Chama {nameOf} para ajudar|{nameOf}에게 도움 요청|Chiama {nameOf} in aiuto|Зовёт на помощь: {nameOf}
 Skill {skillId}|Habilidad {skillId}|Compétence {skillId}|Fähigkeit {skillId}|スキル{skillId}|技能 {skillId}|技能 {skillId}|Habilidade {skillId}|스킬 {skillId}|Abilità {skillId}|Навык {skillId}
+Strikes a hero|Golpea a un héroe|Frappe un héros|Greift einen Helden an|主人公を攻撃する|攻擊一名角色|攻击一名角色|Golpeia um herói|주인공을 공격함|Colpisce un eroe|Бьёт героя
 on turn {n} and every {b} turns|en el turno {n} y cada {b} turnos|au tour {n} puis tous les {b} tours|in Runde {n} und alle {b} Runden|{n}ターン目と、その後{b}ターンごと|第 {n} 回合及之後每 {b} 回合|第 {n} 回合及之后每 {b} 回合|no turno {n} e a cada {b} turnos|{n}턴과 이후 {b}턴마다|al turno {n} e ogni {b} turni|на ходу {n} и каждые {b} ходов
 on turn {n}|en el turno {n}|au tour {n}|in Runde {n}|{n}ターン目|第 {n} 回合|第 {n} 回合|no turno {n}|{n}턴에|al turno {n}|на ходу {n}
 with {pct} HP or less|con {pct} de PV o menos|avec {pct} de PV ou moins|bei {pct} HP oder weniger|HPが{pct}以下のとき|HP 在 {pct} 以下時|HP 在 {pct} 以下时|com {pct} de HP ou menos|HP가 {pct} 이하일 때|con {pct} di HP o meno|при {pct} HP или меньше

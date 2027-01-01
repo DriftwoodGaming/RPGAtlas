@@ -16,7 +16,7 @@ export function actionName(proj: any, a: any): string {
   if (a.act === "wait") return tr("Waits");
   if (a.act === "flee") return tr("Runs away");
   if (a.act === "call") return tr("Calls {nameOf} for help", { nameOf: nameOf(proj.enemies, a.enemyId, "nobody") });
-  return a.skillId ? nameOf(proj.skills, a.skillId, tr("Skill {skillId}", { skillId: a.skillId })) : tr("Attacks");
+  return a.skillId ? nameOf(proj.skills, a.skillId, tr("Skill {skillId}", { skillId: a.skillId })) : tr("Strikes a hero");
 }
 /** When a row can be used, or "" for always. */
 export function whenWords(proj: any, c: any): string {

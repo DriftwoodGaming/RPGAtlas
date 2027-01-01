@@ -57,7 +57,6 @@ Items|Objetos|Objets|Gegenstände|アイテム|物品|物品|Itens|아이템|Ogg
 Weapons|Armas|Armes|Waffen|武器|武器|武器|Armas|무기|Armi|Оружие
 States|Estados|États|Zustände|ステート|狀態|状态|Estados|상태|Stati|Состояния
 Slot {n}|Espacio {n}|Emplacement {n}|Platz {n}|スロット{n}|欄位 {n}|栏位 {n}|Espaço {n}|슬롯 {n}|Slot {n}|Ячейка {n}
-Attacks|Ataques|Attaques|Angriffe|攻撃|攻擊|攻击|Ataques|공격|Attacchi|Атаки
 Defense|Defensa|Défense|Abwehr|防御力|防御|防御|Defesa|방어력|Difesa|Защита
 Magic|Magia|Magie|Magie|魔法|魔法|魔法|Magia|마법|Magia|Магия
 Magic Def|Def. mágica|Déf. magique|Magieabwehr|魔法防御|魔法防御|魔法防御|Def. mágica|마법 방어|Dif. magica|Маг. защита
@@ -119,6 +118,7 @@ Change State|Cambiar estado|Changer un état|Zustand ändern|ステートを変�
 Get Location Info|Obtener datos del lugar|Lire les infos d'un lieu|Ortsinfo abfragen|場所の情報を取得|獲取地點訊息|获取地点信息|Obter dados do local|위치 정보 가져오기|Leggi info del luogo|Сведения о месте
 Enemy on the map|Enemigo en el mapa|Ennemi sur la carte|Gegner auf der Karte|マップ上の敵|地圖上的敵人|地图上的敌人|Inimigo no mapa|맵 위의 적|Nemico sulla mappa|Враг на карте
 HP|PV|PV|HP|HP|HP|HP|HP|HP|HP|HP
+Attacks|Ataques|Attaques|Angriffe|攻撃|攻擊|攻击|Ataques|공격|Attacchi|Атаки
 Calls for help|Pide ayuda|Appelle à l'aide|Ruft um Hilfe|仲間を呼ぶ|呼叫支援|呼叫支援|Pede ajuda|도움 요청|Chiede aiuto|Зовёт на помощь
 Costs {n} MP|Cuesta {n} PM|Coûte {n} PM|Kostet {n} MP|MPを{n}消費|消耗 {n} MP|消耗 {n} MP|Custa {n} MP|MP {n} 소모|Costa {n} MP|Стоит {n} MP
 Confirm|Confirmar|Confirmation|Bestätigen|確認|確認|确认|Confirmar|확인|Conferma|Подтвердить
