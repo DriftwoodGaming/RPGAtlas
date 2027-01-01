@@ -27,7 +27,7 @@ export function activeEditScope() { return active; }
 export function beginEdit(scope: ScopeSpec) {
   commitEdit();
   active = scope;
-  baseline = cloneScoped(scope);
+  baseline = scope.changes ? null : cloneScoped(scope);
 }
 
 /** The dialog closed: flush any pending window, then deactivate. */
@@ -52,6 +52,11 @@ export function noteEdit() {
 export function commitEdit() {
   if (timer) { clearTimeout(timer); timer = null; }
   if (!active) return;
+  if (active.changes) {
+    const was = active.changes();
+    if (was) pushScopedUndo(active, was);
+    return;
+  }
   const now = cloneScoped(active);
   if (sameScoped(baseline, now)) return;
   pushScopedUndo(active, changedPart(active, baseline, now));
@@ -67,6 +72,6 @@ export function withEditsSuppressed(fn: () => void) {
 /** After a restore changed data an active scope covers, re-baseline it so the
     next edit window diffs against what is now on screen. */
 export function resyncEditBaseline() {
-  if (!active) return;
+  if (!active || active.changes) return;
   baseline = cloneScoped(active);
 }

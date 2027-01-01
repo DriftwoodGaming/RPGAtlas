@@ -30,6 +30,19 @@ import { cmdSummary, condSummary, editCommand, pickCommand } from "./command-def
     }
   }
 
+  /** Which command of a page this is, counted as walkCommands meets them, and the other
+   *  way round: finds a command again in a copy of its page. */
+  export function commandNumber(list: any, cmd: any): number {
+    let n = -1, at = -1;
+    walkCommands(list, (c: any) => { n++; if (c === cmd) at = n; });
+    return at;
+  }
+  export function nthCommand(list: any, at: number): any {
+    let n = -1, found: any = null;
+    walkCommands(list, (c: any) => { if (++n === at) found = c; });
+    return found;
+  }
+
   // ============================ command list widget ============================
   export function buildCmdRows(list: any, depth: any, out: any) {
     list.forEach((c: any, i: any) => {
@@ -330,5 +343,11 @@ import { cmdSummary, condSummary, editCommand, pickCommand } from "./command-def
       if (i < 0 || !listEl.children[i] || ["if", "choices", "loop", "battle"].includes(cmd.t)) { redraw(); return; }
       listEl.children[i].textContent = rowText(rows[i]);
     }
-    return { el: wrap, redraw, refresh };
+    /** Selects a command and brings it into view. */
+    function show(cmd: any) {
+      if (!cmd) return;
+      redraw(cmd);
+      listEl.querySelector(".cmdrow.sel")?.scrollIntoView({ block: "center" });
+    }
+    return { el: wrap, redraw, refresh, show };
   }

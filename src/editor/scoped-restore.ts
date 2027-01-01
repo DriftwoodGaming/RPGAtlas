@@ -11,9 +11,15 @@
 
 export interface ScopeSpec {
   label: string;        // Edit-menu / tooltip descriptor ("Database edit")
-  get(): any;           // the LIVE container the scope covers (array or object)
+  /** The LIVE container the scope covers (array or object). For a partial scope
+   *  `data` is the snapshot at hand: nothing outside its keys is needed. */
+  get(data?: any): any;
   skip?: string[];      // top-level keys left untouched (["maps"] for the project scope)
   partial?: boolean;    // get() is a flat list of values; undo puts back only those an edit changed
+  /** A scope that keeps its own account of its edits: what the values changed since
+   *  the last call said before, or null. Then nothing is copied or compared, which
+   *  would be felt while typing in a big project. */
+  changes?(): any;
   refresh?(): void;     // UI redraw after an undo/redo restores this scope
 }
 
@@ -21,8 +27,8 @@ export interface ScopeSpec {
 const clone = (v: any) => (v == null ? v : JSON.parse(JSON.stringify(v)));
 
 /** Snapshot the scope's current data (skipped keys excluded). */
-export function cloneScoped(scope: ScopeSpec): any {
-  const src = scope.get();
+export function cloneScoped(scope: ScopeSpec, data?: any): any {
+  const src = scope.get(data);
   if (!scope.skip || !scope.skip.length || Array.isArray(src)) return clone(src);
   const out: any = {};
   for (const k of Object.keys(src)) if (!scope.skip.includes(k)) out[k] = src[k];
@@ -43,14 +49,13 @@ export function changedPart(scope: ScopeSpec, before: any, now: any): any {
 
 /** The scope's current state, as far as an undo entry covers it. */
 export function cloneCovered(scope: ScopeSpec, data: any): any {
-  const now = cloneScoped(scope);
-  if (!scope.partial) return now;
-  return Object.fromEntries(Object.entries(now).filter(([k]) => k in data));
+  if (!scope.partial) return cloneScoped(scope);
+  return Object.fromEntries(Object.entries(cloneScoped(scope, data)).filter(([k]) => k in data));
 }
 
 /** Write a captured snapshot back into the scope's live container, in place. */
 export function restoreScoped(scope: ScopeSpec, data: any) {
-  restoreInto(scope.get(), clone(data), scope.skip || []);
+  restoreInto(scope.get(data), clone(data), scope.skip || []);
 }
 
 /** Recursive in-place restore: arrays are replaced wholesale; objects keep

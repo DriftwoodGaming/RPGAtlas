@@ -5,6 +5,20 @@
 export const PATCH_NOTES = [
   {
     date: "January 1, 2027",
+    title: "Edit Game Text: write new lines, and never lose your place",
+    summary:
+      "Edit Game Text now stays open under the event, dialogue or Database you open from it, and you can add, remove and hand over lines of dialogue right in the list.",
+    items: [
+      "Open event, Open dialogue and Open in Database open on top. Close them and you are back at the same line, with your changes shown. Open event goes straight to the right page and line.",
+      "Three new buttons after every line of dialogue: Add a line above, Add a line below, and Remove the line (it asks first). Ctrl+Enter adds a line below while you type.",
+      "Click the name beside a line to change who says it.",
+      "Undo takes back every step, also added and removed lines and what you changed in a window opened from here. There is a Redo button too, and Ctrl+Z and Ctrl+Y work.",
+      "Only what I changed shows just the texts you changed since you opened the window. Empty lines of dialogue are listed now, so you can find and fill them.",
+      "Edit Game Text opens again where you left it, and typing no longer stutters in games with many thousands of lines.",
+    ],
+  },
+  {
+    date: "January 1, 2027",
     version: "2.16.2",
     title: "RPGAtlas 2.16.2: pictures in My pieces and stamps are safe",
     summary:

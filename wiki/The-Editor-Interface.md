@@ -211,7 +211,7 @@ control over what stacks on what, or to use the Overhead layer for things the pl
 | **Database** | The data behind your game — actors, classes, skills, items, enemies, system settings. See [The Database](The-Database) |
 | **Plugin Manager** | Add or edit JavaScript plugins. See [Plugins](Plugins) |
 | **Audio Manager** | Listen to every built-in song, sound effect and background sound. See [Audio](Audio) |
-| **Edit Game Text** | Every word of your game in one window, in story order. Search it, type to change it, or use **Replace All** to rename someone everywhere. Words inside scripts and plugins are listed too. |
+| **Edit Game Text** | Every word of your game in one window, in story order. Search it, type to change it, or use **Replace All** to rename someone everywhere. Words inside scripts and plugins are listed too. The buttons after a line of dialogue add a line above it, add one below it (or press **Ctrl+Enter**), or remove it, and a click on the name beside it changes who says it. **Open event**, **Open dialogue** and **Open in Database** open on top, and closing them brings you back to the same line. **Undo** and **Redo** cover every step. |
 | **Event Searcher** | Find message text or event names, or pick a switch, variable, item, map… and see everywhere it is used. The Database has a **Where used?** button that does the same |
 | **Check My Project** (Game menu) | Lists mistakes in your game, such as a door to a deleted map or an Autorun event that never ends. Click one to go and fix it |
 | **Playtest Inspector** (Game menu) | Shows your game's switches and variables while it runs, and lets you change them |

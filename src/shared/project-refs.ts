@@ -21,6 +21,8 @@ export interface Place {
   label: string;
   mapId?: number;
   eventId?: number;
+  /** The event's page, counted from 0. */
+  page?: number;
   dialogueId?: number;
   nodeId?: number;
   /** Database tab, by its caption, and the entry on it. */
@@ -86,7 +88,7 @@ export function eachCommandList(p: any, visit: (commands: any[], place: Place, p
 function eventPlace(m: any, ev: any, page: number): Place {
   return {
     label: m.name + " → " + (ev.name || say("Event") + " " + ev.id) + (arr(ev.pages).length > 1 ? " " + say("(page {n})", { n: page + 1 }) : ""),
-    mapId: m.id, eventId: ev.id,
+    mapId: m.id, eventId: ev.id, page,
   };
 }
 function dbPlace(kind: Exclude<RefKind, "switch" | "var">, entry: any): Place {

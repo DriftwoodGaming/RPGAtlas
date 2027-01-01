@@ -10,6 +10,7 @@ function world() {
   const D = window.DataDefaults, p = D.newProject(), m = p.maps[0];
   const say = (name, text) => ({ t: "text", name, face: "", text });
   const event = (id, name, commands) => { const pg = D.newPage(); pg.commands = commands; return { id, name, x: 3 + id, y: 5, pages: [pg] }; };
+  p.dialogues = [{ id: 1, name: "Evening", startNodeId: 1, speakers: [], topics: [], nodes: [{ id: 1, kind: "line", speakerId: 0, portrait: "", voice: "", text: "Good day.", key: "", nextId: 0 }] }];
   m.name = "Market";
   m.events = [
     event(1, "Baker", [say("Ann", "Fresh bread today, {name}!"), say("Ann", "Mind the step."),
@@ -87,11 +88,136 @@ test("Replace All renames someone everywhere in one step that Undo takes back", 
   await expect.poll(async () => (await commands(page, 0))[0].name).toBe("Ann");
 });
 
-test("Open event goes to where a line is said", async ({ page }) => {
+const top = (page) => page.locator("#modal-root > .overlay").last();
+const row = (page, text) => page.locator(".gt-row").filter({ has: page.locator("textarea") }).nth(text);
+const texts = (page) => page.locator(".gt-list .gt-line textarea").evaluateAll((all) => all.map((x) => x.value));
+const market = (page) => page.locator('.gt-nav button[data-section="map1"]').click();
+
+test("an event opens on top, at its line, and closing it leads back to the same place", async ({ page }) => {
   await open(page);
-  await page.locator(".gt-search").fill("bread today");
-  await expect(page.locator(".gt-row")).toHaveCount(1);
-  await page.getByRole("button", { name: "Open event" }).click();
-  await expect(page.locator(".gt-modal")).toHaveCount(0);
+  await page.locator(".gt-search").fill("the step");
+  await expect(page.locator(".gt-row")).toHaveCount(2);
+  await page.locator(".gt-row").first().evaluate((el) => { el.__same = true; });
+  await page.getByRole("button", { name: "Open event" }).first().click();
   await expect(page.locator(".event-modal .event-name-input")).toHaveValue("Baker");
+  await expect(page.locator(".event-modal .cmdrow.sel")).toContainText("Mind the step.");
+  await expect(page.locator(".gt-modal")).toBeVisible();
+  // Change the line in there.
+  await page.locator(".event-modal .event-inspector textarea").first().fill("Mind the steps!");
+  await page.locator(".event-footer button.primary").click();
+  await expect(page.locator(".event-modal")).toHaveCount(0);
+  const first = page.locator(".gt-row").first();
+  await expect(first.locator("textarea")).toHaveValue("Mind the steps!");
+  await expect(page.locator(".gt-search")).toHaveValue("the step");
+  await expect(page.locator(".gt-row")).toHaveCount(2);
+  expect(await first.evaluate((el) => !!el.__same)).toBe(true); // the same list, not a new one
+  // Its Undo also takes back what was done in there, and typing still works.
+  await page.locator(".gt-foot").getByRole("button", { name: "Undo" }).click();
+  await expect(first.locator("textarea")).toHaveValue("Mind the step.");
+  await first.locator(".gt-same input").uncheck();
+  await first.locator("textarea").fill("Careful.");
+  await expect.poll(async () => (await commands(page, 0))[1].text).toBe("Careful.");
+});
+
+test("dialogues and the Database open on top too", async ({ page }) => {
+  await open(page);
+  await page.locator('.gt-nav button[data-section="actors"]').click();
+  await page.getByRole("button", { name: "Open in Database" }).first().click();
+  await expect(page.locator(".db-modal")).toBeVisible();
+  await page.locator(".db-modal .modal-btns button").click();
+  await expect(top(page).locator(".gt-modal")).toBeVisible();
+  await expect(page.locator('.gt-nav button.sel')).toHaveAttribute("data-section", "actors");
+  await page.locator('.gt-nav button[data-section^="dialogue"]').click();
+  await page.getByRole("button", { name: "Open dialogue" }).first().click();
+  await page.locator(".dialogue-modal .dialogue-inspector textarea").fill("Good evening.");
+  await page.locator(".dialogue-modal > .modal-btns button").click();
+  await expect(top(page).locator(".gt-modal")).toBeVisible();
+  await expect(page.locator(".gt-row textarea").first()).toHaveValue("Good evening.");
+});
+
+test("lines are added above and below, and removed after asking; Undo takes each step back", async ({ page }) => {
+  await open(page);
+  await market(page);
+  await row(page, 1).evaluate((el) => { el.__same = true; });
+  await row(page, 0).getByRole("button", { name: "Add a line below." }).click();
+  await expect(page.locator(".gt-row textarea").nth(1)).toBeFocused();
+  await page.keyboard.type("Still warm.");
+  await row(page, 0).getByRole("button", { name: "Add a line above." }).click();
+  await page.keyboard.type("Good day!");
+  const now = ["Good day!", "Fresh bread today, {name}!", "Still warm.", "Mind the step.", "Here you are.", "Mind the step."];
+  expect(await texts(page)).toEqual(now);
+  expect(await row(page, 3).evaluate((el) => !!el.__same)).toBe(true); // only the new rows were made
+  await expect.poll(async () => (await commands(page, 0)).filter((c) => c.t === "text").map((c) => c.name + ": " + c.text))
+    .toEqual(now.slice(0, 4).map((x) => "Ann: " + x));
+
+  const trash = row(page, 1).getByRole("button", { name: "Remove the line." });
+  await expect(trash).toHaveAttribute("title", "Remove the line.");
+  await trash.click();
+  await expect(top(page)).toContainText("Are you sure you want to remove this dialogue line from the event?");
+  await expect(top(page)).toContainText("Fresh bread today");
+  await page.getByRole("button", { name: "No, keep this line." }).click();
+  expect(await texts(page)).toEqual(now);
+  await trash.click();
+  await page.getByRole("button", { name: "Yes, remove this line." }).click();
+  expect(await texts(page)).toEqual(now.filter((x) => !x.startsWith("Fresh")));
+  await expect.poll(async () => (await commands(page, 0))[1].text).toBe("Still warm.");
+
+  const undo = page.locator(".gt-foot").getByRole("button", { name: "Undo" }), redo = page.locator(".gt-foot").getByRole("button", { name: "Redo" });
+  await undo.click();
+  expect(await texts(page)).toEqual(now);
+  await redo.click();
+  expect((await texts(page)).length).toBe(5);
+  for (let i = 0; i < 5; i++) await undo.click(); // the removal, two texts, two lines
+  expect(await texts(page)).toEqual(["Fresh bread today, {name}!", "Mind the step.", "Here you are.", "Mind the step."]);
+  await undo.click();
+  await expect(page.locator(".gt-said")).toContainText("There is no text change to undo.");
+});
+
+test("Ctrl+Enter writes on, and another person can say the line", async ({ page }) => {
+  await open(page);
+  await market(page);
+  await row(page, 0).locator("textarea").focus();
+  await page.keyboard.press("Control+Enter");
+  await page.keyboard.type("Who is there?");
+  await row(page, 1).locator(".gt-name").click();
+  await page.locator(".menu-drop .menu-item", { hasText: "Someone else…" }).click();
+  await page.locator(".gt-ask input").fill("Bo");
+  await page.keyboard.press("Enter");
+  await expect(row(page, 1).locator(".gt-name")).toHaveText("Bo");
+  await expect.poll(async () => (await commands(page, 0)).slice(0, 2).map((c) => c.name)).toEqual(["Ann", "Bo"]);
+  await page.getByRole("checkbox", { name: "Only what I changed" }).check();
+  await expect(page.locator(".gt-row")).toHaveCount(1);
+  await page.locator(".gt-foot button.primary").click();
+  await expect(page.locator(".gt-modal")).toHaveCount(0);
+});
+
+test("opens again where it was", async ({ page }) => {
+  await open(page);
+  await page.locator('.gt-nav button[data-section="skills"]').click();
+  await page.locator(".gt-list").evaluate((el) => { el.scrollTop = 1500; });
+  const title = () => page.locator(".gt-list").evaluate((el) => [...el.querySelectorAll(".gt-part")].find((x) => x.getBoundingClientRect().bottom > el.getBoundingClientRect().top + 1).textContent);
+  const was = await title();
+  await page.locator(".gt-foot button.primary").click();
+  await page.locator("#menus .menu-label", { hasText: "Tools" }).dispatchEvent("mousedown");
+  await page.locator(".menu-drop .menu-item", { hasText: "Edit Game Text" }).click();
+  await expect(page.locator(".gt-nav button.sel")).toHaveAttribute("data-section", "skills");
+  expect(await title()).toBe(was);
+});
+
+test("the list does not move while another window is open", async ({ page }) => {
+  await open(page);
+  await page.locator('.gt-nav button[data-section="skills"]').click();
+  const at = () => page.locator(".gt-list").evaluate((el) => Math.round(el.scrollTop));
+  await page.locator(".gt-list").evaluate((el) => { el.scrollTop = 2500; });
+  const was = await at();
+  expect(was).toBeGreaterThan(2000);
+  // A button that can be seen, so that the test itself scrolls nothing.
+  await page.locator(".gt-list").evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    [...el.querySelectorAll(".gt-block button")].find((b) => b.getBoundingClientRect().top > box.top + 200).click();
+  });
+  await expect(page.locator(".db-modal")).toBeVisible();
+  await page.locator(".db-modal .modal-btns button").click();
+  await expect(top(page).locator(".gt-modal")).toBeVisible();
+  expect(await at()).toBe(was);
 });
