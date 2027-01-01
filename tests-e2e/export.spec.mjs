@@ -96,6 +96,66 @@ test.describe("standalone export", () => {
     await game.close();
   });
 
+  test("an imported picture used only on a 3D wall is in the exported game", async ({ page, context }) => {
+    test.setTimeout(60_000);
+    await page.goto("/index.html");
+    await expect(page.locator("#menubar")).toBeVisible();
+    const html = await page.evaluate(async () => {
+      const io = await import("/js/editor/project-io.js");
+      const { Assets, DataDefaults } = window;
+      const picture = (color) => {
+        const c = document.createElement("canvas");
+        c.width = c.height = 48;
+        const g = c.getContext("2d");
+        g.fillStyle = color;
+        g.fillRect(0, 0, 48, 48);
+        return c.toDataURL();
+      };
+      const proj = DataDefaults.newProject(), map = proj.maps[0];
+      await Assets.registerExternalAssets([
+        { type: "tilesets", name: "test-wall", src: picture("#ff00ff") },
+        { type: "tilesets", name: "test-unused", src: picture("#00ffff") },
+      ], proj);
+      const W = 20, H = 14, zeros = () => Array(W * H).fill(0);
+      Object.assign(map, {
+        width: W, height: H, events: [], shadows: zeros(), passOv: zeros(), heights: zeros(), regions: zeros(), lights: [],
+        encounters: { troops: [], rate: 0 },
+        layers: { ground: Array(W * H).fill(Assets.T.grass), decor: zeros(), decor2: zeros(), over: zeros() },
+        hd2d: { enabled: true, tilt: 50, ambient: 1 },
+        build: { pieces: [{ id: 1, kind: "block", x: 6, y: 3, z: 0, w: 8, d: 2, h: 3, top: Assets.T.grass, front: proj.assets.tiles["asset:tilesets/test-wall"] }] },
+      });
+      delete map.layersAdv;
+      delete map.zones;
+      Object.assign(proj.system, { startMapId: map.id, startX: 10, startY: 8 });
+      return (await io.buildStandaloneGame(proj, Assets)).html;
+    });
+
+    const game = await context.newPage();
+    await game.setContent(html, { waitUntil: "load" });
+    expect(await game.evaluate(() => window.RPGATLAS_ASSETS.map((a) => a.name))).toEqual(["test-wall"]);
+    await game.getByText("New Game", { exact: true }).click();
+    await expect(game.locator(".titlewin")).toHaveCount(0, { timeout: 20_000 });
+    // The wall is the only magenta thing there is; the light may dim it a little.
+    await expect.poll(async () => {
+      const shot = (await game.screenshot()).toString("base64");
+      return page.evaluate(async (data) => {
+        const image = new Image();
+        image.src = "data:image/png;base64," + data;
+        await image.decode();
+        const c = document.createElement("canvas");
+        c.width = image.width;
+        c.height = image.height;
+        const g = c.getContext("2d");
+        g.drawImage(image, 0, 0);
+        const px = g.getImageData(0, 0, c.width, c.height).data;
+        let wall = 0;
+        for (let i = 0; i < px.length; i += 4) if (px[i] > 90 && px[i + 2] > 90 && px[i + 1] * 2 < Math.min(px[i], px[i + 2])) wall++;
+        return wall / (c.width * c.height);
+      }, shot);
+    }, { timeout: 20_000 }).toBeGreaterThan(0.02);
+    await game.close();
+  });
+
   test("the export window offers all three ways, and says when one didn't work", async ({ page }) => {
     await page.goto("/index.html");
     await expect(page.locator("#save-ind")).toBeVisible();

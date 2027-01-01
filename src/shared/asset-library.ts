@@ -157,7 +157,10 @@ function eachAssetRef(project: any, visit: (holder: any, field: string | number,
   }
 }
 
-/** Every tile array of a map: the four classic layers plus any extra ones. */
+/** Every list of tile numbers on a map: the four classic layers, any extra
+ *  ones, the pictures on its 3D pieces, and the tiles its automap rules name.
+ *  js/assets.js collectUsedExternalKeys walks the same places for exported
+ *  games, except the rules, which only the editor reads. */
 function tileArrays(map: any): number[][] {
   const out: number[][] = Object.values(map.layers || {});
   const add = (layers: any[]) => {
@@ -167,12 +170,18 @@ function tileArrays(map: any): number[][] {
     }
   };
   add(map.layersAdv);
+  for (const piece of map.build?.pieces || []) {
+    out.push([piece.top, piece.front, piece.side], Object.values(piece.paint || {}));
+  }
+  for (const rule of map.automapRules || []) {
+    for (const part of [...(rule.if || []), ...(rule.then || [])]) out.push([part.tile, part.terrain]);
+  }
   return out;
 }
 
 /** Every `asset:` key the project uses: anything a page, command, map or
  *  Database entry names (a character brings its same-named faceset along, via
- *  `catalog`), plus painted tiles through the proj.assets.tiles key→id registry.
+ *  `catalog`), plus the tiles on its maps through the proj.assets.tiles key→id registry.
  *  Pure — feeds export embedding, the browser's used/unused badges, rename
  *  rewrites, and delete warnings. */
 export function usedAssetKeys(project: any, catalog: CatalogEntry[] = []): Set<string> {

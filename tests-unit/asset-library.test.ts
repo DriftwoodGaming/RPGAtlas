@@ -29,6 +29,7 @@ import {
   stripEmbeddedAssets,
   usedAssetKeys,
 } from "../src/shared/asset-library";
+import { TILE_FLAG_H, TILE_FLAG_R } from "../src/shared/tile-flags";
 
 class FakeStore implements AssetStore {
   metas = new Map<string, AssetMeta>();
@@ -211,6 +212,33 @@ describe("the used-asset audit", () => {
     const used = usedAssetKeys(proj);
     expect(used.has("asset:tilesets/lava")).toBe(false);
     expect(used.has("field" as any)).toBe(false);
+  });
+  it("counts tiles that are only on 3D pieces, flipped or turned ones too", () => {
+    const proj = fixtureProject();
+    proj.assets.tiles = Object.fromEntries(
+      ["roof", "wall", "gable", "door", "window", "unused"].map((name, i) => ["asset:tilesets/" + name, 60 + i]),
+    );
+    proj.maps[0].build = {
+      pieces: [
+        { id: 1, kind: "block", top: 60, front: 61 | TILE_FLAG_H, side: 62, paint: { "s:0,0": 63, "s:1,2": 64 | TILE_FLAG_R } },
+        { id: 2, kind: "light" }, // no pictures at all
+      ],
+    };
+    const tiles = Array.from(usedAssetKeys(proj)).filter((key) => key.startsWith("asset:tilesets/"));
+    expect(tiles.sort()).toEqual(["door", "gable", "roof", "wall", "window"].map((name) => "asset:tilesets/" + name));
+  });
+  it("counts tiles that only an automap rule names", () => {
+    const proj = fixtureProject();
+    proj.assets.tiles = { "asset:tilesets/mud": 60, "asset:tilesets/reeds": 61, "asset:tilesets/moss": 62, "asset:tilesets/unused": 63 };
+    proj.maps[0].automapRules = [
+      {
+        id: 1,
+        if: [{ kind: "near", terrain: 60, radius: 2 }, { kind: "tileIs", layerId: "core:decor", tile: 61 }, { kind: "regionIs", region: 63 }],
+        then: [{ kind: "placeTile", layerId: "core:decor", tile: 62 }, { kind: "setRegion", region: 63 }],
+      },
+    ];
+    const tiles = Array.from(usedAssetKeys(proj)).filter((key) => key.startsWith("asset:tilesets/"));
+    expect(tiles.sort()).toEqual(["asset:tilesets/moss", "asset:tilesets/mud", "asset:tilesets/reeds"]);
   });
   it("pairs a used character with its same-named faceset via the catalog", () => {
     const used = usedAssetKeys(fixtureProject(), [
