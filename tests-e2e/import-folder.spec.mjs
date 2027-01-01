@@ -166,6 +166,40 @@ test.describe("import-assets folder", () => {
     await expect(cell("asset:enemies/imp")).toBeVisible({ timeout: 20_000 });
   });
 
+  test("Remove Not Used keeps tiles that are only in a saved piece or a saved stamp", async ({ page }) => {
+    test.setTimeout(60_000);
+    const root = await newGame(page, "Saved");
+    const names = ["fence", "moss", "shed", "slab"]; // each its own color: the same picture twice arrives once
+    for (const [i, name] of names.entries()) await paste(page, root, `import-assets/tilesets/${name}.png`, 48, 48, "#88442" + i);
+    await comeBack(page);
+    const doc = () => page.evaluate((r) => JSON.parse(JSON.parse(localStorage.getItem("atlas.fakehost.docs"))[r]), root);
+    const keyOf = async (name) => (await keys(page, root)).find((key) => key.startsWith("asset:tilesets/" + name));
+    await expect.poll(async () => { // arrived, numbered and saved
+      const { tiles } = (await doc()).assets, all = await keys(page, root);
+      return all.length === 4 && all.every((key) => tiles[key]);
+    }, { timeout: 20_000 }).toBe(true);
+    const [fence, , shed] = await Promise.all(names.map(keyOf));
+
+    // Closed, given a saved piece and a saved stamp, and opened again.
+    await page.goto("/index.html?fakehost");
+    await page.evaluate(([r, fence, shed]) => {
+      const docs = JSON.parse(localStorage.getItem("atlas.fakehost.docs")), game = JSON.parse(docs[r]), id = game.assets.tiles;
+      game.piecePresets = [{ id: 1, name: "My shed", pieces: [{ id: 1, kind: "block", x: 0, y: 0, z: 0, w: 1, d: 1, h: 1, front: id[shed] }] }];
+      game.stamps = [{ id: 1, name: "Fence", w: 1, h: 1, layers: { decor: [id[fence]] } }];
+      docs[r] = JSON.stringify(game);
+      localStorage.setItem("atlas.fakehost.docs", JSON.stringify(docs));
+    }, [root, fence, shed]);
+    await page.locator(".pm-recent", { hasText: "Saved" }).click();
+    await expect(page.locator("#save-ind")).toBeVisible();
+
+    await page.locator("#menus .menu-label", { hasText: "Tools" }).click();
+    await page.locator(".menu-item", { hasText: "Resource Manager" }).click();
+    for (const key of [fence, shed]) await expect(page.locator(`.resource-modal .res-cell[data-key="${key}"]`)).toContainText("in your game");
+    await page.locator(".resource-modal button", { hasText: "Remove 2 Not Used" }).click();
+    await page.locator(".overlay").last().locator("button", { hasText: "OK" }).click();
+    await expect.poll(() => keys(page, root)).toEqual([fence, shed]);
+  });
+
   test("sounds and songs are listed by their names, like pictures", async ({ page }) => {
     const root = await newGame(page, "Tunes");
     await page.evaluate((r) => {

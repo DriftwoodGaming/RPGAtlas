@@ -157,6 +157,10 @@ function eachAssetRef(project: any, visit: (holder: any, field: string | number,
   }
 }
 
+/** The tile numbers on 3D pieces. */
+const pieceTiles = (pieces: any[]): number[][] =>
+  (pieces || []).flatMap((piece) => [[piece.top, piece.front, piece.side], Object.values(piece.paint || {}) as number[]]);
+
 /** Every list of tile numbers on a map: the four classic layers, any extra
  *  ones, the pictures on its 3D pieces, and the tiles its automap rules name.
  *  js/assets.js collectUsedExternalKeys walks the same places for exported
@@ -170,18 +174,27 @@ function tileArrays(map: any): number[][] {
     }
   };
   add(map.layersAdv);
-  for (const piece of map.build?.pieces || []) {
-    out.push([piece.top, piece.front, piece.side], Object.values(piece.paint || {}));
-  }
+  out.push(...pieceTiles(map.build?.pieces));
   for (const rule of map.automapRules || []) {
     for (const part of [...(rule.if || []), ...(rule.then || [])]) out.push([part.tile, part.terrain]);
   }
   return out;
 }
 
+/** The same for what waits in the editor to be placed again: the author's saved
+ *  pieces (Library ▸ Mine) and stamps. Games never read these, so they are not
+ *  in collectUsedExternalKeys. */
+function savedTileArrays(project: any): number[][] {
+  return [
+    ...pieceTiles((project.piecePresets || []).flatMap((saved: any) => saved.pieces || [])),
+    ...(project.stamps || []).flatMap((stamp: any) => Object.values(stamp.layers || {})),
+  ];
+}
+
 /** Every `asset:` key the project uses: anything a page, command, map or
  *  Database entry names (a character brings its same-named faceset along, via
- *  `catalog`), plus the tiles on its maps through the proj.assets.tiles key→id registry.
+ *  `catalog`), plus the tiles on its maps and in saved pieces and stamps, through
+ *  the proj.assets.tiles key→id registry.
  *  Pure — feeds export embedding, the browser's used/unused badges, rename
  *  rewrites, and delete warnings. */
 export function usedAssetKeys(project: any, catalog: CatalogEntry[] = []): Set<string> {
@@ -212,12 +225,10 @@ export function usedAssetKeys(project: any, catalog: CatalogEntry[] = []): Set<s
   for (const key of Object.keys(tileIds)) tileKeyById.set(Number(tileIds[key]), key);
 
   if (tileKeyById.size) {
-    for (const map of project.maps || []) {
-      for (const cells of tileArrays(map)) {
-        for (const raw of cells || []) {
-          const key = raw && tileKeyById.get(tileId(raw));
-          if (isAssetKey(key)) used.add(key);
-        }
+    for (const cells of [...(project.maps || []).flatMap(tileArrays), ...savedTileArrays(project)]) {
+      for (const raw of cells || []) {
+        const key = raw && tileKeyById.get(tileId(raw));
+        if (isAssetKey(key)) used.add(key);
       }
     }
   }
