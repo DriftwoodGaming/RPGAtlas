@@ -7,6 +7,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import { RA, editorState as S } from "../editor-state";
 import { WEAPON_AIMS } from "../../shared/weapon-aim.js";
 import { WEAPON_STYLES } from "../../shared/weapon-moves";
@@ -49,12 +50,12 @@ export const itemsTab = () => listFormTab({
     if (e.stateId == null) e.stateId = 0;
     if (!e.stateOp) e.stateOp = "remove";
     if (e.stateChance == null) e.stateChance = 100;
-    box.appendChild(h("div", { class: "subhead" }, "State effect (optional)"));
+    box.appendChild(h("div", { class: "subhead" }, tr("State effect (optional)")));
     const stateField = field("State", statePicker(e, "stateId", "(none)"));
     const whichState = () => { stateField.hidden = e.stateOp === "cure" || e.stateOp === "dispel"; };
     whichState();
     box.appendChild(row(
-      field("Effect", sel(e, "stateOp", stateOps("Add state", "Cure state"), whichState)),
+      field("Effect", sel(e, "stateOp", stateOps(tr("Add state"), tr("Cure state")), whichState)),
       stateField,
       field("Chance %", nIn(e, "stateChance", 0, 100)),
       field("TP given", nIn(e, "gainTp", 0, 100))));
@@ -65,13 +66,13 @@ export const itemsTab = () => listFormTab({
     // the field is here — same sandboxed parser, same live plain-language check.
     box.appendChild(damageFormulaEditor(e, {
       ref: { atk: 30, def: 10 },
-      title: "Advanced recovery (optional)",
-      noneText: "No formula — this item restores exactly the amounts above (the classic way).",
-      okText: "✓ The formula's result is ADDED to Restores HP (a and b are both the ally using it, 2d6 = dice).",
-      badTail: "Only the flat amounts above are used until it's fixed.",
+      title: tr("Advanced recovery (optional)"),
+      noneText: tr("No formula — this item restores exactly the amounts above (the classic way)."),
+      okText: tr("✓ The formula's result is ADDED to Restores HP (a and b are both the ally using it, 2d6 = dice)."),
+      badTail: tr("Only the flat amounts above are used until it's fixed."),
       critical: false,
     }));
-    box.appendChild(h("div", { class: "subhead" }, "Extra effects (optional)"));
+    box.appendChild(h("div", { class: "subhead" }, tr("Extra effects (optional)")));
     box.appendChild(extraEffectsEditor(e));
   },
 });
@@ -82,10 +83,9 @@ function slotOpts(kind: GearKind): any[] {
 }
 /** What a weapon or armor does besides its stats. */
 function gearTraits(e: any) {
-  return group("Traits", traitsEditor(e, "No traits. It only adds the stats above.", {
+  return group("Traits", traitsEditor(e, tr("No traits. It only adds the stats above."), {
     gear: true,
-    about: "What the hero gets while wearing it: a fire ring that halves Fire damage, a sword that can poison. " +
-      "For a two-handed weapon, add Equipment ▸ Keeps empty: Shield.",
+    about: tr("What the hero gets while wearing it: a fire ring that halves Fire damage, a sword that can poison. For a two-handed weapon, add Equipment ▸ Keeps empty: Shield."),
   }));
 }
 
@@ -99,15 +99,15 @@ function longField(label: string, input: any) {
 const gearTab = (kind: GearKind) => ({
   groupOf: (e: any) => gearHeading(S.proj, kind, e),
   groupOrder: (names: string[]) => sortGearHeadings(S.proj, kind, names),
-  extra: (show: any) => [h("button", { class: "mini", title: "See the ready-made " + (kind === "weapon" ? "weapons" : "armor") + " and add some to this game",
-    onclick: () => openGearGallery(kind, (id) => show((kind === "weapon" ? S.proj.weapons : S.proj.armors).find((x: any) => x.id === id))) }, "Built-in…")],
+  extra: (show: any) => [h("button", { class: "mini", title: (kind === "weapon" ? tr("See the ready-made weapons and add some to this game") : tr("See the ready-made armor and add some to this game")),
+    onclick: () => openGearGallery(kind, (id) => show((kind === "weapon" ? S.proj.weapons : S.proj.armors).find((x: any) => x.id === id))) }, tr("Built-in…"))],
 });
 function gearRest(e: any, kind: GearKind, animation?: any): any[] {
   const pr = h("div", { class: "frow" }), unleash = unleashEditor(e, kind);
   for (const k of STAT_KEYS) { if (e.params[k] == null) e.params[k] = 0; pr.appendChild(field(k.toUpperCase() + " +", nIn(e.params, k, -999, k === "mhp" || k === "mmp" ? 9999 : 999))); }
   pr.addEventListener("input", unleash.refresh); // its strength comes from the stats
   if (e.desc == null) e.desc = "";
-  return [pr, ...(animation ? [animation] : []), longField("Description", tIn(e, "desc")), unleash.el, gearTraits(e)];
+  return [pr, ...(animation ? [animation] : []), longField(tr("Description"), tIn(e, "desc")), unleash.el, gearTraits(e)];
 }
 
 export const weaponsTab = () => listFormTab({
@@ -128,10 +128,10 @@ export const weaponsTab = () => listFormTab({
     // Normal-attack battle animation (Phase 5). "(default FX)" = legacy hit FX.
     if (e.animationId == null) e.animationId = 0;
     // How it moves in fights on the map (Action Combat), when it differs from its type.
-    const styles: any = [{ v: "", l: "(like its type)" }, ...WEAPON_STYLES.map((s) => ({ v: s.id, l: s.name }))];
+    const styles: any = [{ v: "", l: tr("(like its type)") }, ...WEAPON_STYLES.map((s) => ({ v: s.id, l: s.name }))];
     styles.stringValues = true;
     const own = (key: string): { v: string } => ({ get v() { return e[key] || ""; }, set v(v: string) { if (v) e[key] = v; else delete e[key]; } });
-    const aims: any = [{ v: "", l: "(automatic)" }, ...WEAPON_AIMS.map((a) => ({ v: a.id, l: a.label }))];
+    const aims: any = [{ v: "", l: tr("(automatic)") }, ...WEAPON_AIMS.map((a) => ({ v: a.id, l: a.label }))];
     aims.stringValues = true;
     box.append(...gearRest(e, "weapon", h("div", { class: "frow" }, field("Attack animation", animationPicker(e, "animationId", "(automatic)")), field("On the map it moves like", sel(own("mapStyle"), "v", styles)), field("Its picture points", sel(own("mapAim"), "v", aims)))));
   },
@@ -160,8 +160,8 @@ export const troopsTab = () => listFormTab({
     const members = membersOf(S.proj, t), first = members.find((m: any) => m.boss) || members[0];
     return { key: first ? first.sprite + first.color : "", paint: () => (first ? enemyThumb(first, 26) : null) };
   },
-  extra: (show: any) => [h("button", { class: "mini", title: "See the built-in groups of monsters and add them to this game",
-    onclick: () => openMonsterGallery({ what: "troop", mode: "library", onPick: (id) => show(S.proj.troops.find((t: any) => t.id === id)) }) }, "Built-in…")],
+  extra: (show: any) => [h("button", { class: "mini", title: tr("See the built-in groups of monsters and add them to this game"),
+    onclick: () => openMonsterGallery({ what: "troop", mode: "library", onPick: (id) => show(S.proj.troops.find((t: any) => t.id === id)) }) }, tr("Built-in…"))],
   blank: () => ({ id: 0, name: "Troop", enemies: [], pages: [] }),
   form(e: any, box: any, redrawList: any) {
     // Post-1.0 UX: name stays on top; members and battle-event pages live on
@@ -172,9 +172,8 @@ export const troopsTab = () => listFormTab({
     const stage = h("div", { class: "troop-stage" }), hard = h("div", { class: "troop-fair" });
     function lineUp() {
       const members = membersOf(S.proj, e);
-      stage.replaceChildren(members.length ? troopPicture(members, 560, 170) : h("div", { class: "dim" }, "Nobody is in this troop yet. Choose its members below."));
-      hard.textContent = members.length ? fairWords(S.proj, members) + " · " + members.reduce((s: number, m: any) => s + (Number(m.exp) || 0), 0) + " EXP · " +
-        members.reduce((s: number, m: any) => s + (Number(m.gold) || 0), 0) + " " + (S.proj.system.currency || "gold") : "";
+      stage.replaceChildren(members.length ? troopPicture(members, 560, 170) : h("div", { class: "dim" }, tr("Nobody is in this troop yet. Choose its members below.")));
+      hard.textContent = members.length ? tr("{fairWords} · {reduce} EXP · {reduce2} {n}", { fairWords: fairWords(S.proj, members), reduce: members.reduce((s: number, m: any) => s + (Number(m.exp) || 0), 0), reduce2: members.reduce((s: number, m: any) => s + (Number(m.gold) || 0), 0), n: S.proj.system.currency || "gold" }) : "";
     }
     lineUp();
     box.appendChild(stage);
@@ -182,8 +181,8 @@ export const troopsTab = () => listFormTab({
     e.pages = Array.isArray(e.pages) ? e.pages : [];
     let curPage = e.pages[0] || null;
     box.appendChild(subTabs("troops", [
-      { label: "Members", build: buildMembers },
-      { label: "Battle events", build: buildBattleEvents },
+      { label: tr("Members"), build: buildMembers },
+      { label: tr("Battle events"), build: buildBattleEvents },
     ]));
     return;
 
@@ -203,7 +202,7 @@ export const troopsTab = () => listFormTab({
         for (let i = 0; i < 4; i++) {
           const slot = { v: e.enemies[i] || 0 };
           const slotBox = mbox.appendChild(h("div", { class: "troop-slot" }));
-          slotBox.appendChild(field("Slot " + (i + 1), sel(slot, "v", dbOpts(S.proj.enemies, "(empty)"), () => {
+          slotBox.appendChild(field(tr("Slot {n}", { n: i + 1 }), sel(slot, "v", dbOpts(S.proj.enemies, "(empty)"), () => {
             // hiddenSlots indexes the COMPACTED enemies array (that's what the
             // battle reads), while these are four fixed grid slots. Leaving a
             // gap used to shift every flag onto the wrong enemy — or drop it
@@ -229,18 +228,18 @@ export const troopsTab = () => listFormTab({
           const member = RA.byId(S.proj.enemies, e.enemies[i]);
           slotBox.appendChild(h("div", { class: "troop-slot-row" },
             h("span", { class: "troop-slot-pic" }, member ? enemyThumb(member, 64) : null),
-            h("button", { type: "button", class: "mini", title: "Choose by looking at pictures", onclick() {
+            h("button", { type: "button", class: "mini", title: tr("Choose by looking at pictures"), onclick() {
               openMonsterGallery({ what: "enemy", mode: "pick", current: e.enemies[i], onPick(id) {
                 if (i < e.enemies.length) e.enemies[i] = id; else e.enemies.push(id);
                 touch(); redrawM(); lineUp(); redrawList();
               } });
-            } }, "Browse…")));
+            } }, tr("Browse…"))));
           // An empty slot can't be hidden — the flag would be thrown away by
           // syncHidden while the box still looked ticked.
           const empty = i >= e.enemies.length;
           slotBox.appendChild(tick("Hidden at start", h("input", {
             type: "checkbox",
-            title: empty ? "Pick an enemy for this slot first" : "Start this enemy hidden (reveal it with Enemy Appear)",
+            title: empty ? tr("Pick an enemy for this slot first") : tr("Start this enemy hidden (reveal it with Enemy Appear)"),
             onchange(ev2: any) {
               if (ev2.target.checked) hiddenSet.add(i);
               else hiddenSet.delete(i);
@@ -253,17 +252,17 @@ export const troopsTab = () => listFormTab({
         }
       }
       redrawM();
-      p.appendChild(h("div", { class: "subhead", style: "margin-top:0" }, "Members (up to 4)"));
+      p.appendChild(h("div", { class: "subhead", style: "margin-top:0" }, tr("Members (up to 4)")));
       p.appendChild(mbox);
-      p.appendChild(h("div", { class: "dim" }, "A hidden member joins the fight when a battle event runs “Enemy Appear” on its slot."));
-      p.appendChild(h("div", { class: "subhead" }, "Into battle"));
+      p.appendChild(h("div", { class: "dim" }, tr("A hidden member joins the fight when a battle event runs “Enemy Appear” on its slot.")));
+      p.appendChild(h("div", { class: "subhead" }, tr("Into battle")));
       const own = { get v() { return e.transition || ""; }, set v(id: string) { if (id) e.transition = id; else delete e.transition; } };
-      p.appendChild(field("Screen effect when this battle starts", sel(own, "v", cutOpts({ v: "", l: "Same as other battles" }))));
+      p.appendChild(field("Screen effect when this battle starts", sel(own, "v", cutOpts({ v: "", l: tr("Same as other battles") }))));
       const song = { get v() { return e.music || ""; }, set v(key: string) { if (key) e.music = key; else delete e.music; } };
-      const songs: any = [{ v: "", l: "Same as other battles" } as any].concat(MUSIC_OPTS());
+      const songs: any = [{ v: "", l: tr("Same as other battles") } as any].concat(MUSIC_OPTS());
       songs.stringValues = true;
       p.appendChild(field("Music in this battle", sel(song, "v", songs)));
-      p.appendChild(h("div", { class: "dim" }, "Give a boss an entrance of its own. The effects can be watched on the System tab, under “Battles”."));
+      p.appendChild(h("div", { class: "dim" }, tr("Give a boss an entrance of its own. The effects can be watched on the System tab, under “Battles”.")));
       return p;
     }
 
@@ -279,18 +278,18 @@ export const troopsTab = () => listFormTab({
         pageBar.innerHTML = "";
         e.pages.forEach((pg: any, i: any) => {
           pageBar.appendChild(h("button", { class: "mini" + (pg === curPage ? " sel" : ""),
-            onclick() { curPage = pg; redrawPages(); } }, "Page " + (i + 1)));
+            onclick() { curPage = pg; redrawPages(); } }, tr("Page {n}", { n: i + 1 })));
         });
-        pageBar.appendChild(h("button", { class: "mini", title: "Add a battle-event page", onclick() {
+        pageBar.appendChild(h("button", { class: "mini", title: tr("Add a battle-event page"), onclick() {
           const pg = blankPage();
           e.pages.push(pg); curPage = pg; touch(); redrawPages();
-        } }, "+ page"));
+        } }, tr("+ page")));
         if (curPage) {
-          pageBar.appendChild(h("button", { class: "mini danger", title: "Delete this page", onclick() {
+          pageBar.appendChild(h("button", { class: "mini danger", title: tr("Delete this page"), onclick() {
             e.pages.splice(e.pages.indexOf(curPage), 1);
             curPage = e.pages[0] || null;
             touch(); redrawPages();
-          } }, "× delete"));
+          } }, tr("× delete")));
         }
         redrawPageBody();
       }
@@ -299,7 +298,7 @@ export const troopsTab = () => listFormTab({
         const pg = curPage;
         if (!pg) {
           pageBody.appendChild(h("div", { class: "dim" },
-            "No battle events. Add a page to run event commands mid-battle when its condition is met (boss dialogue, reinforcement switches, phase changes…)."));
+            tr("No battle events. Add a page to run event commands mid-battle when its condition is met (boss dialogue, reinforcement switches, phase changes…).")));
           return;
         }
         pg.cond = pg.cond || {};
@@ -318,21 +317,21 @@ export const troopsTab = () => listFormTab({
           // check can fire the page.
           tick("Only at turn end", chk(c, "turnEnd")),
           field("Span", sel(pg, "span", [
-            { v: "battle", l: "Once per battle" },
-            { v: "turn", l: "Once per turn" },
-            { v: "moment", l: "Each time it becomes true" },
+            { v: "battle", l: tr("Once per battle") },
+            { v: "turn", l: tr("Once per turn") },
+            { v: "moment", l: tr("Each time it becomes true") },
           ]))));
         pageBody.appendChild(row(
           field("Enemy slot", sel(c.enemyHpBelow, "index",
             e.enemies.map((eid: any, i: any) => {
               const en = RA.byId(S.proj.enemies, eid);
-              return { v: i, l: "Slot " + (i + 1) + (en ? " · " + en.name : "") };
+              return { v: i, l: (en ? tr("Slot {n} · {name}", { n: i + 1, name: en.name }) : tr("Slot {n}", { n: i + 1 })) };
             }))),
           field("enemy HP ≤ % (0 = off)", nIn(c.enemyHpBelow, "pct", 0, 100)),
           field("Actor", sel(c.actorHpBelow, "actorId", dbOpts(S.proj.actors, "(off)"))),
           field("actor HP ≤ %", nIn(c.actorHpBelow, "pct", 0, 100)),
           field("Switch ON", sel(c, "switchId", switchOpts()))));
-        pageBody.appendChild(h("div", { class: "subhead" }, "Commands (run while the battle pauses)"));
+        pageBody.appendChild(h("div", { class: "subhead" }, tr("Commands (run while the battle pauses)")));
         pageBody.appendChild(cmdListWidget(() => pg.commands, { snapshot() {} }).el);
       }
       p.appendChild(pageBar);
@@ -352,19 +351,19 @@ export const commonEventsTab = () => listFormTab({
     e.commands = Array.isArray(e.commands) ? e.commands : [];
     e.trigger = ["none", "auto", "parallel"].includes(e.trigger) ? e.trigger : "none";
     e.switchId = Math.max(0, Number(e.switchId) || 0);
-    box.appendChild(h("div", { class: "subhead" }, "Common event settings"));
+    box.appendChild(h("div", { class: "subhead" }, tr("Common event settings")));
     box.appendChild(row(
       field("Name", nameRefresher(e, redrawList)),
       field("Trigger", sel(e, "trigger", [
-        { v: "none", l: "None" },
-        { v: "auto", l: "Autorun" },
-        { v: "parallel", l: "Parallel" },
+        { v: "none", l: tr("None") },
+        { v: "auto", l: tr("Autorun") },
+        { v: "parallel", l: tr("Parallel") },
       ])),
       field("Activation switch", sel(e, "switchId", switchOpts())),
     ));
     box.appendChild(h("div", { class: "dim" },
-      "Autorun and Parallel run while the selected switch is ON. Choose (none) to keep the trigger always active. Direct calls run regardless of this switch."));
-    box.appendChild(h("div", { class: "subhead" }, "Contents"));
+      tr("Autorun and Parallel run while the selected switch is ON. Choose (none) to keep the trigger always active. Direct calls run regardless of this switch.")));
+    box.appendChild(h("div", { class: "subhead" }, tr("Contents")));
     box.appendChild(cmdListWidget(() => e.commands, { snapshot() {} }).el);
   },
 });

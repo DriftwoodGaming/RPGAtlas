@@ -5,6 +5,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { Assets, RA, editorState as S } from "../editor-state";
 import { characterSel } from "../art-picker";
 import { dbOpts, field, h, nIn, row, sel, tIn, tick, ticks, chk } from "../dom";
@@ -16,13 +17,13 @@ import { NEW_TEXT } from "../../shared/show-text";
 
 const strings = (opts: any): any => { opts.stringValues = true; return opts; };
 const MOVES: any = strings([
-  { v: "still", l: "Stands still" }, { v: "wander", l: "Wanders around" }, { v: "chase", l: "Chases the player" },
+  { v: "still", l: t("Stands still") }, { v: "wander", l: t("Wanders around") }, { v: "chase", l: t("Chases the player") },
 ]);
 const STARTS: any = strings([
-  { v: "touch", l: "The player touches it, or it catches them" }, { v: "action", l: "The player presses the action button" },
+  { v: "touch", l: t("The player touches it, or it catches them") }, { v: "action", l: t("The player presses the action button") },
 ]);
 const AFTER: any = strings([
-  { v: "gone", l: "It is gone for good" }, { v: "back", l: "It is back when the player returns to this map" },
+  { v: "gone", l: t("It is gone for good") }, { v: "back", l: t("It is back when the player returns to this map") },
 ]);
 
 export interface QuickMonster {
@@ -47,14 +48,14 @@ export function monsterDefaults(troop: any): QuickMonster {
   return {
     troopId: troop ? troop.id : 1, charset: walkerOf(who) || "guard",
     move: boss ? "still" : "wander", starts: boss ? "action" : "touch", after: "gone", escape: !boss,
-    before: boss ? "So, you made it this far. It ends here!" : "", text: boss ? "The way is clear at last." : "", gold: 0, itemId: 0,
+    before: boss ? t("So, you made it this far. It ends here!") : "", text: boss ? t("The way is clear at last.") : "", gold: 0, itemId: 0,
   };
 }
 /** The pages of the event. `mkPage` fills in what every page has. */
 export function monsterPages(w: QuickMonster, mkPage: (opts: any, commands: any[]) => any): any[] {
   const item = RA.byId(S.proj.items, w.itemId), won: any[] = [], say = (text: string) => ({ ...NEW_TEXT, name: "", text });
-  if (w.gold > 0) won.push({ t: "gold", op: "add", val: w.gold }, say("You found \\gold[" + w.gold + "]!"));
-  if (item) won.push({ t: "item", kind: "item", id: item.id, op: "add", val: 1 }, say("You found \\item[" + item.id + "]!"));
+  if (w.gold > 0) won.push({ t: "gold", op: "add", val: w.gold }, say(t("You found \\gold[{gold}]!", { gold: w.gold })));
+  if (item) won.push({ t: "item", kind: "item", id: item.id, op: "add", val: 1 }, say(t("You found \\item[{id}]!", { id: item.id })));
   if (w.text) won.push(say(w.text));
   // Self-switch A brings up the empty page below; Erase only lasts until the map is left.
   won.push(w.after === "gone" ? { t: "selfsw", key: "A", val: true } : { t: "erase" });
@@ -86,11 +87,11 @@ export function monsterForm(w: QuickMonster): any {
   }
   function redrawTroop() {
     const troop = RA.byId(S.proj.troops, w.troopId), members = membersOf(S.proj, troop);
-    troopBox.replaceChildren(sel(w, "troopId", dbOpts(S.proj.troops), changed), h("button", { type: "button", title: "Choose by looking at pictures", onclick(ev: any) {
+    troopBox.replaceChildren(sel(w, "troopId", dbOpts(S.proj.troops), changed), h("button", { type: "button", title: t("Choose by looking at pictures"), onclick(ev: any) {
       ev.preventDefault();
       openMonsterGallery({ what: "troop", mode: "pick", current: w.troopId, onPick(id) { w.troopId = id; changed(); redrawTroop(); } });
-    } }, "Browse…"));
-    stage.replaceChildren(members.length ? troopPicture(members, 560, 150) : h("div", { class: "dim" }, "Nobody is in this troop yet."));
+    } }, t("Browse…")));
+    stage.replaceChildren(members.length ? troopPicture(members, 560, 150) : h("div", { class: "dim" }, t("Nobody is in this troop yet.")));
     hard.textContent = fairWords(S.proj, members);
   }
   function changed() {
@@ -100,7 +101,7 @@ export function monsterForm(w: QuickMonster): any {
   }
   redrawTroop();
   redrawLook();
-  const extra = h("details", null, h("summary", null, "What it says and leaves behind"),
+  const extra = h("details", null, h("summary", null, t("What it says and leaves behind")),
     field("It says before the fight (optional)", tIn(w, "before")),
     field("Text after you win (optional)", tIn(w, "text")),
     row(field("Extra gold (0 = none)", nIn(w, "gold", 0, 999999)), field("Leaves an item", sel(w, "itemId", dbOpts(S.proj.items, "(nothing)")))));
@@ -113,5 +114,5 @@ export function monsterForm(w: QuickMonster): any {
     field("After you win", sel(w, "after", AFTER)),
     ticks(tick("The party can run away", chk(w, "escape"), "It stays where it is, and gives them a moment to get clear.")),
     extra,
-    h("div", { class: "dim" }, "Losing the fight is Game Over, as in every battle. Double-click the finished event to change anything else."));
+    h("div", { class: "dim" }, t("Losing the fight is Game Over, as in every battle. Double-click the finished event to change anything else.")));
 }

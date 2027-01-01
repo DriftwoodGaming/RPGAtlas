@@ -76,7 +76,7 @@ export function openHeightPicture(): void {
   modal({
     title: "Hills from a Picture",
     content: h("div", { class: "height-dialog" }, file, preview, note,
-      h("div", { class: "frow" }, slide("peak", "Highest hill", 1, 9), slide("smooth", "Smooth", 0, 4)),
+      h("div", { class: "frow" }, slide("peak", t("Highest hill"), 1, 9), slide("smooth", t("Smooth"), 0, 4)),
       h("div", { class: "frow" },
         h("label", { class: "fld" }, h("span", null, t("Steps")), h("select", { onchange(e: any) { o.step = Number(e.target.value); show(); } },
           h("option", { value: "0.5" }, t("Gentle (half steps)")), h("option", { value: "1" }, t("Blocky (full steps)"))))),

@@ -14,13 +14,13 @@ import { makeCam, projectToScreen, type Vec3 } from "../shared/hd-camera";
 import type { Billboard } from "../shared/schema";
 
 export const WAY_NAME: Record<Billboard, string> = {
-  stand: "Stand in the world", turn: "Turn to the camera", screen: "Face the screen", same: "Always look the same",
+  stand: t("Stand in the world"), turn: t("Turn to the camera"), screen: t("Face the screen"), same: t("Always look the same"),
 };
 const WAY_HINT: Record<Billboard, string> = {
-  stand: "Like a cardboard figure, as maps have always looked. Near the camera it looks squashed, and at the sides it leans.",
-  turn: "Also called Y-billboarding: it turns around its upright axis to face the camera. Near the camera it still looks squashed, and in the corners it leans.",
-  screen: "Never squashed, stretched or leaning. What is nearer to the camera still looks a little bigger.",
-  same: "Ignores where the camera is: always the same shape and the same size, wherever it stands on the screen.",
+  stand: t("Like a cardboard figure, as maps have always looked. Near the camera it looks squashed, and at the sides it leans."),
+  turn: t("Also called Y-billboarding: it turns around its upright axis to face the camera. Near the camera it still looks squashed, and in the corners it leans."),
+  screen: t("Never squashed, stretched or leaning. What is nearer to the camera still looks a little bigger."),
+  same: t("Ignores where the camera is: always the same shape and the same size, wherever it stands on the screen."),
 };
 
 /** Choices for sel(). `follow`: what happens when nothing is chosen here. */

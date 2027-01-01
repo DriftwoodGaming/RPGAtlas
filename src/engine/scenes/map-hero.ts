@@ -7,6 +7,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say as phrase } from "../../shared/words.js";
 import { RA } from "../../shared/deps.js";
 import { FACING, facingOf, reachOf, type Shape } from "../../shared/fight-shapes.js";
 import { inFight } from "../../shared/foe-brain.js";
@@ -280,7 +281,7 @@ function land(a: any, list: any[], act: HeroAct, ux: number, uy: number): void {
   for (const rt of list) joinFight(rt);
   if (style.sneak && !skill && list.length === 1 && fromBehind(list[0], ux, uy)) {
     power *= style.sneak;
-    say(list[0], "FROM BEHIND", "#d9b8ff", { size: 12, up: 0.6 });
+    say(list[0], phrase("FROM BEHIND"), "#d9b8ff", { size: 12, up: 0.6 });
   }
   strike(a, list, { power, magic: style.magic && !skill, skill }, (rt, out) => {
     const { dx, dy } = between(p, rt), [vx, vy] = around ? unit(dx, dy) : [ux, uy];
@@ -349,16 +350,16 @@ function useSlot(a: any, i: number): boolean {
   if (!absHas("slots")) return true;
   hero.slot = i;
   const s = slotsOf(a)[i], p = G.player;
-  if (!s) return no("Empty slot");
+  if (!s) return no(phrase("Empty slot"));
   const key = coolKey(a, s);
-  if (!cooled(key)) return no("Not ready yet");
+  if (!cooled(key)) return no(phrase("Not ready yet"));
   if (s.k === "item") return useQuickItem(a, RA.byId(dbFor("item"), s.id), key);
   const skill = RA.byId(ctx.proj.skills, s.id);
-  if (!skill || !learnedSkills(a).includes(skill)) return no("Forgotten");
-  if (skillBlocked(a, skill)) return no("Can't use that now");
+  if (!skill || !learnedSkills(a).includes(skill)) return no(phrase("Forgotten"));
+  if (skillBlocked(a, skill)) return no(phrase("Can't use that now"));
   const rules = fns.fightRules();
-  if (ownSide(skill) && !skill.commonEventId && !rules.helped(a, skill)) return no("Nobody needs it");
-  if (!rules.heroTurns.pay(a, skill)) return no("Not enough MP");
+  if (ownSide(skill) && !skill.commonEventId && !rules.helped(a, skill)) return no(phrase("Nobody needs it"));
+  if (!rules.heroTurns.pay(a, skill)) return no(phrase("Not enough MP"));
   cool(key, coolTicks(skill));
   const style = styleOf(a), last = style.strokes[style.strokes.length - 1];
   let stroke: Stroke;
@@ -371,20 +372,20 @@ function useSlot(a: any, i: number): boolean {
   return true;
 }
 function useQuickItem(a: any, it: any, key: string): boolean {
-  if (!it || !invCount("item", it.id)) return no("None left");
+  if (!it || !invCount("item", it.id)) return no(phrase("None left"));
   const wants = (m: any): boolean => (it.revive ? m.hp <= 0 : m.hp > 0 && (
     ((it.hp || it.hpPct || it.formula) && m.hp < param(m, "mhp")) || ((it.mp || it.mpPct) && m.mp < param(m, "mmp")) ||
     (!!(it.stateId || it.stateOp) && (it.stateOp ? (m.states || []).length > 0 : true)) || !!it.buffs));
   const who = wants(a) ? a : G.party.find(wants);
   if (it.escapeBattle) {
     for (const rt of foes()) rt.combat.lost = true;
-  } else if (!who) return no("Nobody needs it");
+  } else if (!who) return no(phrase("Nobody needs it"));
   const out = fns.useItemOn(it, who || a);
   if (!out) return true;
   cool(key, 90);
   const at = entityOf(who || a);
   if (out.hp) say(at, "+" + out.hp, "#8af0a0", { size: 17 });
-  if (out.mp) say(at, "+" + out.mp + " MP", "#8ac8ff", { size: 14, up: 0.5 });
+  if (out.mp) say(at, "+" + out.mp + " " + phrase("MP"), "#8ac8ff", { size: 14, up: 0.5 });
   playMapEffect("potion", at, {});
   return true;
 }
@@ -420,7 +421,7 @@ export function heroStruck(rt: any, order: any, power: number, fixed: number, pu
   const p = G.player, a = G.party[0], rules = fns.fightRules();
   if (!a || a.hp <= 0) return;
   if (untouchable()) {
-    if (hero.roll > 0) say(p, "DODGED", "#bfe8ff", { size: 12, up: 0.5 });
+    if (hero.roll > 0) say(p, phrase("DODGED"), "#bfe8ff", { size: 12, up: 0.5 });
     return;
   }
   const how = guardsAgainst(dx, dy);
@@ -429,7 +430,7 @@ export function heroStruck(rt: any, order: any, power: number, fixed: number, pu
     hero.safe = 20;
     sound("block", p, 1, 1.25);
     hitStop(6);
-    say(p, "PERFECT GUARD", "#fff2a0", { size: 15, up: 0.6 });
+    say(p, phrase("PERFECT GUARD"), "#fff2a0", { size: 15, up: 0.6 });
     fight.sparks.push({ rx: p.rx, ry: p.ry, who: p, t: 0, big: true, color: "#fff2a0", turn: 0 });
     if (!thrown) reel(rt);
     return;
@@ -488,7 +489,7 @@ function lead(turns: number): void {
 export function changeHero(): boolean {
   if (!absHas("switch")) return true;
   const i = G.party.findIndex((a: any, k: number) => k > 0 && a.hp > 0);
-  if (i < 0 || hero.fallen) return no("Nobody to change to");
+  if (i < 0 || hero.fallen) return no(phrase("Nobody to change to"));
   know("switchHero");
   lead(i);
   hero.safe = Math.max(hero.safe, 12);
@@ -507,7 +508,7 @@ function standUp(): void {
     sysSe("allydown");
     shake(4, 24);
     hitStop(8);
-    say(p, G.party[0].name + " falls!", "#ff9a8a", { size: 16, life: 80 });
+    say(p, phrase("{name} falls!", { name: G.party[0].name }), "#ff9a8a", { size: 16, life: 80 });
   }
   if (++hero.fallen < 55) return;
   const next = G.party.findIndex((a: any) => a.hp > 0);
@@ -518,7 +519,7 @@ function standUp(): void {
   hero.fallen = 0;
   if (next) lead(next);
   hero.safe = 110;
-  say(p, G.party[0].name + " steps in!", "#ffffff", { size: 14, life: 70 });
+  say(p, phrase("{name} steps in!", { name: G.party[0].name }), "#ffffff", { size: 14, life: 70 });
 }
 
 // ---- friends who help ----

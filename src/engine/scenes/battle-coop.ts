@@ -21,6 +21,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../shared/words.js";
 import type { BattlerLoadout, PlayerId } from "../../shared/net/protocol.js";
 import { MAX_LOADOUT_BATTLERS } from "../../shared/net/protocol.js";
 import {
@@ -75,9 +76,9 @@ export function isCoopHost(): boolean {
 }
 
 function nameOf(pid: PlayerId): string {
-  if (pid === defaultWorld.roster.local) return session.name || "Player";
+  if (pid === defaultWorld.roster.local) return session.name || say("Player");
   const e = getPlayer(defaultWorld, pid);
-  return (e && e.name) || "Player " + pid;
+  return (e && e.name) || say("Player {pid}", { pid });
 }
 
 /** Rebuild one contributed battler as a full actor: identity + level + equips

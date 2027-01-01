@@ -9,6 +9,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say as phrase } from "../../shared/words.js";
 import { clamp, esc, sysSe } from "../util.js";
 import { showList } from "../ui-stack.js";
 import { ctx } from "./engine-context.js";
@@ -63,17 +64,17 @@ export async function saveLoadMenu(mode: any): Promise<boolean> {
       const played = info && info.data && info.data.playTime;
       return {
         html:
-          '<span class="mn-main"><b>' + (s === AUTOSAVE_SLOT ? "Autosave" : "Slot " + s) + "</b><span>" +
+          '<span class="mn-main"><b>' + (s === AUTOSAVE_SLOT ? phrase("Autosave") : phrase("Slot {n}", { n: s })) + "</b><span>" +
           (info
-            ? esc(info.mapName) + " · Lv " + info.level + (played ? " · Played " + playTimeText(played) : "") +
+            ? esc(info.mapName) + " · " + phrase("Lv {level}", { level: info.level }) + (played ? " · " + phrase("Played {playTimeText}", { playTimeText: playTimeText(played) }) : "") +
               "<br>" + new Date(info.ts).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })
-            : "Empty") +
+            : phrase("Empty")) +
           '</span></span><span class="save-faces">' + party.map(faceHtml).join("") + "</span>",
         disabled: mode === "load" && !info,
       };
     }),
     {
-      title: mode === "save" ? "Save Game" : "Load Game",
+      title: mode === "save" ? phrase("Save Game") : phrase("Load Game"),
       className: "savewin",
     },
   );
@@ -84,11 +85,11 @@ export async function saveLoadMenu(mode: any): Promise<boolean> {
   if (mode === "save") {
     const payload = buildSavePayload();
     if (!saves.writeSlot(slot, payload)) {
-      await ctx.showMessage("", "Could not save — storage is full or unavailable.");
+      await ctx.showMessage("", phrase("Could not save — storage is full or unavailable."));
       return false;
     }
     sysSe("save");
-    await ctx.showMessage("", "Game saved to slot " + slot + ".");
+    await ctx.showMessage("", phrase("Game saved to slot {slot}.", { slot }));
     return false;
   } else {
     const info = slotInfo(slot);
@@ -96,7 +97,7 @@ export async function saveLoadMenu(mode: any): Promise<boolean> {
     try {
       await applySave(info.data);
     } catch {
-      await ctx.showMessage("", "That save could not be loaded — it may be corrupted or reference content that no longer exists.");
+      await ctx.showMessage("", phrase("That save could not be loaded — it may be corrupted or reference content that no longer exists."));
       return false;
     }
     sysSe("save");

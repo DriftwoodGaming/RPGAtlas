@@ -5,6 +5,7 @@
    GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../shared/words.js";
 import { Assets, RA } from "../shared/deps.js";
 import { el, esc, clamp } from "./util.js";
 import { ctx, fns } from "./state/engine-context.js";
@@ -90,7 +91,7 @@ function buildNode(widget: any): WidgetNode {
   if (widget.type === "quests") return { widget, el: el("div", "hud-widget quest-hud"), lastSig: null };
   if (widget.type === "gauge") {
     const box = el("div", "hud-widget hud-gauge");
-    box.appendChild(el("div", "hud-widget-title", esc(widget.label || "Gauge")));
+    box.appendChild(el("div", "hud-widget-title", esc(widget.label || say("Gauge"))));
     const value = el("div", "hud-gauge-value");
     const track = el("div", "hud-gauge-track");
     const fill = el("div", "hud-gauge-fill");
@@ -194,8 +195,8 @@ function rebuildTracker(node: WidgetNode, active: any[]): void {
     const box = el("div", "qh-quest");
     box.appendChild(el("div", "qh-name", esc(quest.name)));
     for (const objective of Quests.objectiveDisplay(quest.id)) {
-      box.appendChild(el("div", "qh-obj" + (objective.done ? " done" : ""),
-        (objective.done ? "✓ " : "▸ ") + esc(objective.text) + (objective.total > 1 ? " <span class='qh-count'>" + objective.current + "/" + objective.total + "</span>" : "")));
+      box.appendChild(el("div", (objective.done ? "qh-obj done" : "qh-obj"),
+        (objective.done ? (objective.total > 1 ? "✓ " + esc(objective.text) + " <span class='qh-count'>" + objective.current + "/" + objective.total + "</span>" : "✓ " + esc(objective.text) + "") : (objective.total > 1 ? "▸ " + esc(objective.text) + " <span class='qh-count'>" + objective.current + "/" + objective.total + "</span>" : "▸ " + esc(objective.text) + ""))));
     }
     node.el.appendChild(box);
   }
@@ -263,7 +264,7 @@ function boundValue(widget: any): { text: string; current: number; max: number }
   let value: any = widget.text || "";
   let max = Math.max(1, Number(widget.max) || 100);
   if (kind === "variable") value = Number(G.vars[widget.bindingId] || 0);
-  else if (kind === "switch") value = G.switches[widget.bindingId] ? "ON" : "OFF";
+  else if (kind === "switch") value = G.switches[widget.bindingId] ? say("ON") : say("OFF");
   else if (kind === "gold") value = Number(G.gold || 0);
   else if (kind === "actorHp") { value = actor ? Number(actor.hp || 0) : 0; max = actor ? param(actor, "mhp") : 1; }
   else if (kind === "actorMp") { value = actor ? Number(actor.mp || 0) : 0; max = actor ? param(actor, "mmp") : 1; }

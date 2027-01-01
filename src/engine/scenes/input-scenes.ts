@@ -11,6 +11,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../shared/words.js";
 import { Assets } from "../../shared/deps.js";
 import { el, esc, sysSe } from "../util.js";
 import { pushUI, removeUI, showList } from "../ui-stack.js";
@@ -38,15 +39,15 @@ export function numberInputScene(digits: number, initial: number): Promise<numbe
     let sel = n - 1; // start on the least-significant digit, like RM
 
     const win = el("div", "win numinputwin");
-    win.appendChild(el("div", "win-title", "Enter a number"));
+    win.appendChild(el("div", "win-title", say("Enter a number")));
     const rowEl = el("div", "numrow");
     win.appendChild(rowEl);
-    const okBtn = el("button", "num-ok", "✓ OK");
+    const okBtn = el("button", "num-ok", say("✓ OK"));
     okBtn.setAttribute("type", "button");
     okBtn.tabIndex = -1;
     okBtn.addEventListener("click", () => ui.onKey("ok"));
     win.appendChild(okBtn);
-    win.appendChild(el("div", "win-help", "◄ ► pick a digit · ▲ ▼ change it · Cancel starts over"));
+    win.appendChild(el("div", "win-help", say("◄ ► pick a digit · ▲ ▼ change it · Cancel starts over")));
 
     function turn(i: number, by: number) {
       sel = i;
@@ -64,7 +65,7 @@ export function numberInputScene(digits: number, initial: number): Promise<numbe
           a.addEventListener("click", () => turn(i, by));
           return a;
         };
-        const cell = el("span", "numcell" + (i === sel ? " sel" : ""), String(cells[i]));
+        const cell = el("span", (i === sel ? "numcell sel" : "numcell"), String(cells[i]));
         cell.addEventListener("click", () => { sel = i; sysSe("cursor"); redraw(); });
         col.append(arrow("▲", 1), cell, arrow("▼", -1));
         col.addEventListener("wheel", (e: any) => { e.preventDefault(); if (e.deltaY) turn(i, e.deltaY < 0 ? 1 : -1); }, { passive: false });
@@ -106,7 +107,7 @@ export async function selectItemScene(): Promise<number> {
 
   if (!owned.length) {
     // Nothing to choose — show a friendly, dismissable empty list (returns 0).
-    await showList([{ label: "(no items)", disabled: true }], { title: "Select an item", className: "selitemwin" });
+    await showList([{ label: say("(no items)"), disabled: true }], { title: say("Select an item"), className: "selitemwin" });
     return 0;
   }
   const items = owned.map(({ e, def }) => ({
@@ -114,7 +115,7 @@ export async function selectItemScene(): Promise<number> {
       (e.count > 1 ? " <span class='cnt'>×" + e.count + "</span>" : ""),
     help: def.desc || "",
   }));
-  const idx = await showList(items, { title: "Select an item", className: "selitemwin", cancellable: true });
+  const idx = await showList(items, { title: say("Select an item"), className: "selitemwin", cancellable: true });
   return idx >= 0 ? baseIdOf(owned[idx].e.id) : 0; // a Strong Potion is a Potion to the event
 }
 
@@ -130,7 +131,7 @@ const KEY_ROWS: string[][] = [
   "nopqrstuvwxyz".split(""),
   "0123456789 -.".split(""),
 ];
-const CTRL_ROW = [{ a: "back", l: "⌫ Back" }, { a: "ok", l: "✓ OK" }];
+const ctrlRow = (): { a: string; l: string }[] => [{ a: "back", l: say("⌫ Back") }, { a: "ok", l: say("✓ OK") }];
 
 export function nameInputScene(initialName: string, maxChars: number): Promise<string> {
   const cap = clampi(Math.floor(maxChars) || 1, 1, 16);
@@ -141,17 +142,19 @@ export function nameInputScene(initialName: string, maxChars: number): Promise<s
     const ctrlRowIdx = KEY_ROWS.length;
 
     const win = el("div", "win nameinputwin");
-    win.appendChild(el("div", "win-title", "Enter a name"));
+    win.appendChild(el("div", "win-title", say("Enter a name")));
     const nameEl = el("div", "name-field");
     win.appendChild(nameEl);
     const gridEl = el("div", "name-grid");
     win.appendChild(gridEl);
-    win.appendChild(el("div", "win-help", "Arrows or mouse to pick · OK to type · Cancel to erase"));
+    win.appendChild(el("div", "win-help", say("Arrows or mouse to pick · OK to type · Cancel to erase")));
+
+    const CTRL_ROW = ctrlRow();
 
     function rowLen(row: number): number { return row === ctrlRowIdx ? CTRL_ROW.length : KEY_ROWS[row].length; }
     /** A key at row `ri`, column `ci`; a click presses it. */
     function keyEl(ri: number, ci: number, cls: string, label: string): HTMLElement {
-      const k = el("span", "name-key" + cls + (ri === r && ci === c ? " sel" : ""), label);
+      const k = el("span", (ri === r && ci === c ? "name-key" + cls + " sel" : "name-key" + cls + ""), label);
       k.addEventListener("click", () => { r = ri; c = ci; activate(); });
       return k;
     }

@@ -218,7 +218,7 @@ import { shownPose } from "../../shared/event-page";
   // Region overlay (Phase 5): each id gets a stable hue; a ledge-style badge
   // shows the passOv=3 ledges too since region planning often pairs with them.
   export function regionColor(id: any, alpha: any) {
-    return "hsla(" + ((id * 47) % 360) + ", 75%, 55%, " + alpha + ")";
+    return `hsla(${(id * 47) % 360}, 75%, 55%, ${alpha})`;
   }
   function drawRegionOverlay(g: any, m: any, cells: CellRect | null) {
     g.textAlign = "center"; g.textBaseline = "middle";

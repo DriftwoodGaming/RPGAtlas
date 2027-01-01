@@ -50,6 +50,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 // FIRST import — idempotent headless window shim (see zone-event-runtime.ts).
+import { say as phrase } from "../../shared/words.js";
 import "./headless-env.js";
 
 import { RA } from "../../shared/deps.js";
@@ -156,7 +157,7 @@ function rebuildBattler(lo: BattlerLoadout): any {
 /** game-state's currencyName, tolerant of a project that names no currency
  *  unit or has no currencyTypes list. */
 function currencyLabel(proj: any, cid: number): string {
-  if (cid <= 1) return (proj.system && proj.system.currency) || "Gold";
+  if (cid <= 1) return (proj.system && proj.system.currency) || phrase("Gold");
   const types = proj.system && proj.system.types;
   const list = types && Array.isArray(types.currencyTypes) ? types.currencyTypes : [];
   const t = list.find((c: any) => c && c.id === cid);
@@ -191,7 +192,7 @@ export function createHeadlessBattle(
 
     const nameOf = (pid: PlayerId): string => {
       const e = world.roster.players.get(pid) as { name?: string } | undefined;
-      return (e && e.name) || "Player " + pid;
+      return (e && e.name) || phrase("Player {pid}", { pid });
     };
 
     // Participants: the party/proximity gate (A-3) — partied triggers open a
@@ -250,7 +251,7 @@ export function createHeadlessBattle(
         const reply = await emitDirectiveTimed(
           world,
           p.pid,
-          { kind: "battleJoin", troopId: sb.troopId, from: fromName || "A friend" },
+          { kind: "battleJoin", troopId: sb.troopId, from: fromName || phrase("A friend") },
           BATTLE_JOIN_TIMEOUT_TICKS,
         );
         const party = reply.kind === "battleJoin" ? reply.party : [];
@@ -362,7 +363,7 @@ export function createHeadlessBattle(
     const isEnemy = (b: any) => !!b.d;
     const nameOfB = (b: any) => (isEnemy(b) ? foeName(b) : b.name);
     const aliveB = (b: any) => (isEnemy(b) ? b.alive : b.hp > 0);
-    const takes = (b: any, dmg: number) => nameOfB(b) + (dmg > 0 ? " takes " + dmg + "!" : " takes no damage!");
+    const takes = (b: any, dmg: number) => (dmg > 0 ? phrase("{nameOfB} takes {dmg}!", { nameOfB: nameOfB(b), dmg }) : phrase("{nameOfB} takes no damage!", { nameOfB: nameOfB(b) }));
     const states = createBattleStates({
       proj, rnd, rndf, isEnemy,
       alive: aliveB,
@@ -449,7 +450,7 @@ export function createHeadlessBattle(
       hurtFoe: async (en, dmg) => dealToEnemy(en, dmg),
       commonEvent: (id) => new ServerInterp(null, undefined, undefined, TRIGGER_CTX).callCommonEvent(id),
       say: async (text) => log(text),
-      verb: (skill) => (skill.type === "phys" ? " uses " : " casts "),
+      uses: (who, skill) => phrase(skill.type === "phys" ? "{name} uses {name2}" : "{name} casts {name2}", { name: who, name2: skill.name }),
     });
     const partyAbility = (key: string) =>
       party.some((a: any) => RA.traitsOf(actorEffCarrier(a), "special", key).length > 0);
@@ -472,11 +473,11 @@ export function createHeadlessBattle(
       // Server battles come from events — never preemptive (M3·C first strikes
       // belong to the client map's random-encounter path).
       if (rndf() < chance) {
-        log("Got away safely!");
+        log(phrase("Got away safely!"));
         return true;
       }
       escapeFails++;
-      log("Couldn't escape!");
+      log(phrase("Couldn't escape!"));
       return false;
     }
 
@@ -706,8 +707,7 @@ export function createHeadlessBattle(
       const t = allyToHelp(pool, chosen, (b: any) => b.hp / Math.max(1, bStat(b, "mhp")));
       if (t && t !== chosen)
         log(
-          chosen.name + (revive ? " is already back up. " : " has fallen. ") + a.name + " helps " +
-            (t === a ? "themselves" : t.name) + " instead!",
+          (revive ? (t === a ? phrase("{name} is already back up. {name2} helps themselves instead!", { name: chosen.name, name2: a.name }) : phrase("{name} is already back up. {name2} helps {name3} instead!", { name: chosen.name, name2: a.name, name3: t.name })) : (t === a ? phrase("{name} has fallen. {name2} helps themselves instead!", { name: chosen.name, name2: a.name }) : phrase("{name} has fallen. {name2} helps {name3} instead!", { name: chosen.name, name2: a.name, name3: t.name }))),
         );
       return t;
     }
@@ -745,23 +745,23 @@ export function createHeadlessBattle(
     /** A plain blow against somebody on the same side. */
     async function strikeFriend(by: any, on: any): Promise<void> {
       if (physToHit(by, on) !== "hit") {
-        log(nameOfB(by) + "'s attack misses " + nameOfB(on) + "!");
+        log(phrase("{nameOfB}'s attack misses {nameOfB2}!", { nameOfB: nameOfB(by), nameOfB2: nameOfB(on) }));
         return;
       }
       const rate = elementRateVs(by, on, null) *
         (isEnemy(on) ? dmgRateVs(on, null) * guardFactorE(on) : actorIncomingRate(on, "physical", math.isGuarding(on), "phys"));
       const dmg = scaleDamage(variance(bStat(by, "atk") * 2 - bStat(on, "def") * 1.2), rate);
       const took = isEnemy(on) ? dealToEnemy(on, dmg) : states.lose(on, dmg);
-      log(nameOfB(by) + " attacks — " + takes(on, took));
+      log(phrase("{nameOfB} attacks — {takes}", { nameOfB: nameOfB(by), takes: takes(on, took) }));
       await afterHpDamage(on, took, hitElements(by, null));
-      if (!aliveB(on)) log(nameOfB(on) + (isEnemy(on) ? " is defeated!" : " falls!"));
+      if (!aliveB(on)) log((isEnemy(on) ? phrase("{nameOfB} is defeated!", { nameOfB: nameOfB(on) }) : phrase("{nameOfB} falls!", { nameOfB: nameOfB(on) })));
     }
     async function obey(c: any): Promise<void> {
       if (c.actor) {
         // ---------- party side ----------
         const a = c.actor;
         if (c.type === "guard") {
-          log(a.name + " guards.");
+          log(phrase("{name} guards.", { name: a.name }));
           return;
         }
         if (c.type === "item") {
@@ -774,10 +774,7 @@ export function createHeadlessBattle(
           if (!used) return;
           queueBattleEvent(world, [a.coopPid], { ev: "itemUsed", id: c.item.id });
           log(
-            a.name +
-              " uses " +
-              c.item.name +
-              (revived ? " — " + c.target.name + " is revived!" : " on " + c.target.name + "!"),
+            (revived ? phrase("{name} uses {name2} — {name3} is revived!", { name: a.name, name2: c.item.name, name3: c.target.name }) : phrase("{name} uses {name2} on {name3}!", { name: a.name, name2: c.item.name, name3: c.target.name })),
           );
           if (used.said) log(used.said);
           if (c.item.escapeBattle) escapePending = true;
@@ -785,7 +782,7 @@ export function createHeadlessBattle(
         }
         if (c.type === "skill" && c.skill && c.skill.escapeBattle) {
           if (!c.forced && !heroTurns.pay(a, c.skill)) return;
-          log(a.name + " uses " + c.skill.name + "!");
+          log(phrase("{name} uses {name2}!", { name: a.name, name2: c.skill.name }));
           escapePending = true;
           return;
         }
@@ -804,7 +801,7 @@ export function createHeadlessBattle(
           const everyone = !!skill && skill.scope === "enemies";
           const foe = foeToHit(enemies, c.target);
           if (!everyone && foe && c.target && foe !== c.target)
-            log(foeName(c.target) + " is already gone. " + a.name + " turns to " + foeName(foe) + "!");
+            log(phrase("{foeName} is already gone. {name} turns to {foeName2}!", { foeName: foeName(c.target), name: a.name, foeName2: foeName(foe) }));
           const targets = everyone ? livingE() : [foe].filter(Boolean);
           let hits = Math.max(1, Math.floor(Number(skill && skill.hits) || 1));
           if (c.type === "attack")
@@ -813,7 +810,7 @@ export function createHeadlessBattle(
             if (!standing()) break; // a counterattack or thorns got them
             const sub = substituteFor(t, livingE());
             if (sub) {
-              log(foeName(sub) + " covers " + foeName(t) + "!");
+              log(phrase("{foeName} covers {foeName2}!", { foeName: foeName(sub), foeName2: foeName(t) }));
               t = sub;
             }
             const { left } = await heroTurns.strike(a, t, skill, hits, 1, standing);
@@ -908,7 +905,7 @@ export function createHeadlessBattle(
         for (const en of opsList(index)) {
           if (!en.hidden) continue;
           en.hidden = false;
-          log(foeName(en) + " appears!");
+          log(phrase("{foeName} appears!", { foeName: foeName(en) }));
         }
       },
       async transform(index: number, enemyId: number) {
@@ -922,7 +919,7 @@ export function createHeadlessBattle(
           letterTwins(enemies);
           en.hp = Math.min(en.hp, bStat(en, "mhp"));
           if (en.mp != null) en.mp = Math.min(en.mp, bStat(en, "mmp"));
-          log(oldName + " transforms into " + foeName(en) + "!");
+          log(phrase("{oldName} transforms into {foeName}!", { oldName, foeName: foeName(en) }));
         }
       },
       async showAnim() {
@@ -1010,7 +1007,7 @@ export function createHeadlessBattle(
         await resolveAction(c);
         await checkTroopPages();
         if (escapePending) {
-          log("The party slips away!");
+          log(phrase("The party slips away!"));
           result = "escape";
           break battleLoop;
         }
@@ -1047,10 +1044,9 @@ export function createHeadlessBattle(
         (partyAbility("goldDouble") ? 2 : 1);
       const currencyRewards = currencyRewardTotals(defeated.map((e: any) => e.d));
       log(
-        "Victory!  +" + exp + " EXP, +" + gold + " " + ((proj.system && proj.system.currency) || "Gold") +
-          currencyRewards
+        phrase("Victory!  +{exp} EXP, +{gold} {n}{list}", { exp, gold, n: (proj.system && proj.system.currency) || phrase("Gold"), list: currencyRewards
             .map((r: any) => ", +" + r.amount + " " + currencyLabel(proj, r.currencyId))
-            .join(""),
+            .join("") }),
       );
       const dropRate = partyAbility("dropDouble") ? 2 : 1;
       // Participant draws in join order — the trigger sits first (A-8's
@@ -1065,7 +1061,7 @@ export function createHeadlessBattle(
     } else if (result === "lose") {
       if (noteBattleFailure)
         noteBattleFailure(sb.troopId, troop.enemies.map((id: any) => Number(id) || 0));
-      log("The party has fallen...");
+      log(phrase("The party has fallen..."));
       // D-9E-E1-1 (A-7 extended): a world battle never ends the world — every
       // participant's battlers get back up with 1 HP, N=1 included.
       for (const b of party) if (b.hp <= 0 && !b.coopGone) b.hp = 1;

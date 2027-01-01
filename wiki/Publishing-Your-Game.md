@@ -84,6 +84,7 @@ the RPGAtlas source on that system, builds a program for it.
 ## Before you ship: a quick checklist
 
 - [ ] **Game Title** set in [Database ▸ System](The-Database#system) (it names the file).
+- [ ] **Language of the game's menus** in [Database ▸ System](The-Database#system) fits the language you wrote in.
 - [ ] **Start position** set, on a walkable tile.
 - [ ] Playtested from a **fresh start** to the end.
 - [ ] Every **Transfer** has a matching way back (no soft-locks).

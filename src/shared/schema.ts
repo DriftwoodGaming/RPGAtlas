@@ -204,6 +204,9 @@ export interface HudDesign {
  *  a valid `SystemData` until migrateProject has run. */
 export interface SystemData {
   title: string;
+  /** The language of the built-in words of the finished game: menus, battles,
+   *  shops (src/words/). Absent = English. */
+  language?: string;
   startMapId: number;
   startX: number;
   startY: number;

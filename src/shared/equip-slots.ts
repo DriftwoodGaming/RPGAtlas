@@ -11,6 +11,8 @@
    Pure data in, data out, for the game, the editor, the importer and online
    servers alike. GPL-3.0-or-later (see LICENSE). */
 
+import { say } from "./words.js";
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 export type GearKind = "weapon" | "armor";
@@ -51,20 +53,20 @@ export function slotDefs(proj: any, dual = false): SlotDef[] {
   const types = equipTypes(proj);
   const mainOf = { weapon: mainType(types, "weapon"), armor: mainType(types, "armor") };
   const out: SlotDef[] = [];
-  const second = (): void => { if (dual) out.push({ key: "weapon2Id", typeId: mainOf.weapon ? mainOf.weapon.id : 0, kind: "weapon", label: "Second weapon" }); };
+  const second = (): void => { if (dual) out.push({ key: "weapon2Id", typeId: mainOf.weapon ? mainOf.weapon.id : 0, kind: "weapon", label: say("Second weapon") }); };
   // A list with no weapon (or no armor) type left still has the plain slot.
-  if (!mainOf.weapon) { out.push({ key: "weaponId", typeId: 0, kind: "weapon", label: "Weapon" }); second(); }
+  if (!mainOf.weapon) { out.push({ key: "weaponId", typeId: 0, kind: "weapon", label: say("Weapon") }); second(); }
   for (const t of types) {
     const kind = kindOfType(t), main = mainOf[kind] === t, count = countOfType(t);
     for (let n = 1; n <= count; n++) {
       out.push({
         key: main && n === 1 ? (kind === "weapon" ? "weaponId" : "armorId") : "slot:" + t.id + (n > 1 ? ":" + n : ""),
-        typeId: Number(t.id), kind, label: String(t.name || "Slot " + t.id) + (count > 1 ? " " + n : ""),
+        typeId: Number(t.id), kind, label: String(t.name || say("Slot {n}", { n: t.id })) + (count > 1 ? " " + n : ""),
       });
       if (main && n === 1 && kind === "weapon") second();
     }
   }
-  if (!mainOf.armor) out.push({ key: "armorId", typeId: 0, kind: "armor", label: "Armor" });
+  if (!mainOf.armor) out.push({ key: "armorId", typeId: 0, kind: "armor", label: say("Armor") });
   return out;
 }
 

@@ -5,6 +5,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "./i18n";
 import { Assets, RA, Sfx, t, editorState as S } from "./editor-state";
 import { touch } from "./persistence";
 import { libraryMetas } from "../shared/asset-library";
@@ -59,7 +60,7 @@ export const $ = (id: any): any => document.getElementById(id);
     for (const o of options) {
       if ((o.group || null) !== heading) {
         heading = o.group || null;
-        home = heading ? s.appendChild(h("optgroup", { label: heading })) : s;
+        home = heading ? s.appendChild(h("optgroup", { label: t(heading) })) : s;
       }
       home.appendChild(h("option", { value: o.v }, o.l));
     }
@@ -98,31 +99,31 @@ export const $ = (id: any): any => document.getElementById(id);
   // option helpers -------------------------------------------------------
   export function dbOpts(arr: any, noneLabel?: any) {
     const o = arr.map((e: any) => ({ v: e.id, l: e.id + ": " + e.name }));
-    if (noneLabel != null) o.unshift({ v: 0, l: noneLabel });
+    if (noneLabel != null) o.unshift({ v: 0, l: tr(noneLabel) });
     return o;
   }
   export function switchOpts() {
-    return [{ v: 0, l: "(none)" }].concat(S.proj.system.switches.map((n: any, i: any) => ({ v: i + 1, l: (i + 1) + ": " + (n || "—") })));
+    return [{ v: 0, l: tr("(none)") }].concat(S.proj.system.switches.map((n: any, i: any) => ({ v: i + 1, l: (i + 1) + ": " + (n || "—") })));
   }
   /** Every hour of the day, with the part of the day it belongs to. */
   export function hourOpts() {
-    const part = (n: number) => (n >= 5 && n < 10 ? "morning" : n >= 10 && n < 17 ? "day" : n >= 17 && n < 21 ? "evening" : "night");
+    const part = (n: number) => (n >= 5 && n < 10 ? tr("morning") : n >= 10 && n < 17 ? tr("day") : n >= 17 && n < 21 ? tr("evening") : tr("night"));
     return Array.from({ length: 24 }, (_, n) => ({ v: n, l: n + ":00 (" + part(n) + ")" }));
   }
   export function varOpts() {
-    return [{ v: 0, l: "(none)" }].concat(S.proj.system.variables.map((n: any, i: any) => ({ v: i + 1, l: (i + 1) + ": " + (n || "—") })));
+    return [{ v: 0, l: tr("(none)") }].concat(S.proj.system.variables.map((n: any, i: any) => ({ v: i + 1, l: (i + 1) + ": " + (n || "—") })));
   }
   export function cmpOpts() {
     return [{ v: ">=", l: "≥" }, { v: "==", l: "=" }, { v: "<=", l: "≤" }, {v: "<", l: "<"}, {v: ">", l: ">"}, {v: "!=", l: "≠"}];
   }
   /** Which heading a walking picture belongs under. */
   export function charsetGroup(c: any): string {
-    if (c.external) return "My art";
-    if (c.custom) return "Made with the Character Generator";
-    return c.creature ? "Animals and monsters" : c.kind === "object" ? "Things" : "People";
+    if (c.external) return tr("My art");
+    if (c.custom) return tr("Made with the Character Generator");
+    return c.creature ? tr("Animals and monsters") : c.kind === "object" ? tr("Things") : tr("People");
   }
   export function charsetOpts(humansOnly?: any) {
-    const o: any = [{ v: "", l: "(none)" }];
+    const o: any = [{ v: "", l: tr("(none)") }];
     Assets.charsets.forEach((c: any) => {
       if (humansOnly && c.kind !== "human") return;
       o.push({ v: c.key, l: c.name, group: charsetGroup(c) });
@@ -130,7 +131,7 @@ export const $ = (id: any): any => document.getElementById(id);
     o.stringValues = true;
     return o;
   }
-  export const DIR_OPTS = [{ v: 0, l: "Down" }, { v: 1, l: "Left" }, { v: 2, l: "Right" }, { v: 3, l: "Up" }];
+  export const DIR_OPTS = [{ v: 0, l: tr("Down") }, { v: 1, l: tr("Left") }, { v: 2, l: tr("Right") }, { v: 3, l: tr("Up") }];
   // The built-in sounds and songs, by their plain names and under headings, then the
   // project's own audio: bgm-kind assets in music selects, se/me-kind in SE selects,
   // bgs-kind (and bgm) in ambience-layer rows.
@@ -139,26 +140,26 @@ export const $ = (id: any): any => document.getElementById(id);
   const audioAssetOpts = (kinds: string[]) =>
     libraryMetas()
       .filter((m: any) => m.type === "audio" && kinds.includes(m.kind || "se"))
-      .map((m: any) => ({ v: m.key, l: "♪ " + Assets.assetLabel(m.key), group: "Your own audio" }));
+      .map((m: any) => ({ v: m.key, l: "♪ " + Assets.assetLabel(m.key), group: tr("Your own audio") }));
   export const MUSIC_OPTS = () =>
-    [{ v: "none", l: "(none)" }]
-      .concat(builtinOpts(Sfx.RECORDINGS, "Soundtrack"))
-      .concat(builtinOpts(Sfx.THEME_LIST, "Built-in music"))
+    [{ v: "none", l: tr("(none)") }]
+      .concat(builtinOpts(Sfx.RECORDINGS, tr("Soundtrack")))
+      .concat(builtinOpts(Sfx.THEME_LIST, tr("Built-in music")))
       .concat(audioAssetOpts(["bgm"]));
   export const SE_OPTS = () => {
-    const o: any = builtinOpts(Sfx.SOUNDS).concat(builtinOpts(Sfx.JINGLES, "Jingles"), audioAssetOpts(["se", "me"]));
+    const o: any = builtinOpts(Sfx.SOUNDS).concat(builtinOpts(Sfx.JINGLES, tr("Jingles")), audioAssetOpts(["se", "me"]));
     o.stringValues = true;
     return o;
   };
   export const BGS_OPTS = () => {
-    const o: any = builtinOpts(Sfx.AMBIENCE, "Built-in").concat(audioAssetOpts(["bgs", "bgm"]));
+    const o: any = builtinOpts(Sfx.AMBIENCE, tr("Built-in")).concat(audioAssetOpts(["bgs", "bgm"]));
     o.stringValues = true;
     return o;
   };
   // Jingle/ME pickers (Project Compass M4·B): the built-in jingles, then me-kind
   // assets, then the rest of the imported audio.
   export const ME_OPTS = () => {
-    const o: any = builtinOpts(Sfx.JINGLES, "Built-in").concat(audioAssetOpts(["me"]), audioAssetOpts(["se", "bgm", "bgs"]));
+    const o: any = builtinOpts(Sfx.JINGLES, tr("Built-in")).concat(audioAssetOpts(["me"]), audioAssetOpts(["se", "bgm", "bgs"]));
     o.stringValues = true;
     return o;
   };
@@ -171,16 +172,27 @@ export const $ = (id: any): any => document.getElementById(id);
   }
   export function skillTypeSelOpts() {
     const st = RA.typeList(S.proj, "skillTypes");
-    const base = [{ v: "phys", l: "Physical" }, { v: "magic", l: "Magical" }, { v: "heal", l: "Heal" }];
+    const base = [{ v: "phys", l: tr("Physical") }, { v: "magic", l: tr("Magical") }, { v: "heal", l: tr("Heal") }];
     return base.map((b) => { const f = st.find((s: any) => s.key === b.v); return { v: b.v, l: f ? f.name : b.l }; });
   }
   export function typeSelOpts(kind: any, noneLabel?: any) {
     const o = RA.typeList(S.proj, kind).map((t: any) => ({ v: t.id, l: t.name }));
-    if (noneLabel != null) o.unshift({ v: 0, l: noneLabel });
+    if (noneLabel != null) o.unshift({ v: 0, l: tr(noneLabel) });
     return o;
   }
+  /** The words shown for the codes a project stores. */
+  const CHOICE_WORDS: Record<string, string> = {
+    inactive: "Not started", active: "Active", completed: "Completed", failed: "Failed", abandoned: "Given up", incomplete: "Not completed",
+    main: "Main quest", side: "Side quest", guild: "Guild", hidden: "Hidden",
+    manual: "Only by an event", switch: "Switch", var: "Variable", battleLose: "A battle is lost", enemyDefeatCount: "Enemies defeated",
+    event: "Event", kill: "Defeat enemies", fetch: "Collect items",
+    burst: "Burst", ring: "Ring", rain: "Rain", spiral: "Spiral",
+    boat: "Boat", ship: "Ship", airship: "Airship", down: "Down", up: "Up", left: "Left", right: "Right",
+    region: "Region id", eventId: "Event id", tileId: "Tile id", terrain: "Terrain tag",
+  };
+  export const choiceWord = (code: string) => tr(CHOICE_WORDS[code] || code);
   export function stringSelOpts(values: any) {
-    const o = values.map((v: any) => ({ v, l: v }));
+    const o = values.map((v: any) => ({ v, l: choiceWord(v) }));
     o.stringValues = true;
     return o;
   }

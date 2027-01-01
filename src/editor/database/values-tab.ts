@@ -4,6 +4,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { editorState as S } from "../editor-state";
 import { VALUE_LISTS, customValues, valueOf, valuesOn, type CustomValue } from "../../shared/custom-values";
 import { partRules } from "../../shared/gear-parts";
@@ -17,15 +18,15 @@ export function valueUses(proj: any, id: number): string[] {
   const walk = (x: any): void => {
     if (!x || typeof x !== "object") return;
     if (Array.isArray(x)) { if (typeof x[0] !== "number") x.forEach(walk); return; } // not the tiles of a map
-    if (x.kind === "custom" && Number(x.id) === id) note("event condition");
-    if (x.t === "var" && Number(x.customId) === id) note("Control Variable command");
-    if (typeof x.formula === "string" && inFormula.test(x.formula)) note("formula");
+    if (x.kind === "custom" && Number(x.id) === id) note(t("event condition"));
+    if (x.t === "var" && Number(x.customId) === id) note(t("Control Variable command"));
+    if (typeof x.formula === "string" && inFormula.test(x.formula)) note(t("formula"));
     for (const v of Object.values(x)) if (v && typeof v === "object") walk(v);
   };
   for (const m of proj.maps || []) walk(m.events);
   for (const key of ["commonEvents", "dialogues", "troops", "skills", "items"]) walk(proj[key]);
-  for (const p of (proj.gearParts && proj.gearParts.list) || []) if ((p.rows || []).some((r: any) => r.stat === "value:" + id)) note("prefix or suffix");
-  return Object.entries(found).map(([what, n]) => n + " " + (n > 1 ? what.replace("prefix or suffix", "prefixes or suffixe") + "s" : what));
+  for (const p of (proj.gearParts && proj.gearParts.list) || []) if ((p.rows || []).some((r: any) => r.stat === "value:" + id)) note(t("prefix or suffix"));
+  return Object.entries(found).map(([what, n]) => n + " × " + what);
 }
 /** Answers to values that are gone must not turn up under a new one. */
 function forgetGone(): void {
@@ -36,31 +37,30 @@ function forgetGone(): void {
     if (!Object.keys(e.custom).length) delete e.custom;
   }
 }
-const TYPES: any = [{ v: "number", l: "A number" }, { v: "text", l: "Text" }, { v: "yesno", l: "Yes or no" }];
+const TYPES: any = [{ v: "number", l: t("A number") }, { v: "text", l: t("Text") }, { v: "yesno", l: t("Yes or no") }];
 TYPES.stringValues = true;
 
 export const valuesTab = () => {
   const list = () => ((S.proj as any).customValues = (S.proj as any).customValues || []);
-  const intro = h("div", { class: "dim values-intro" }, "Give your weapons, enemies, skills and so on a field of your own, such as “Holy Power” or “Made of”. " +
-    "Name it here once and it appears on the pages you tick. On its own it does nothing; events, formulas and plugins can read it. Nothing in RPGAtlas needs you to use this.");
+  const intro = h("div", { class: "dim values-intro" }, t("Give your weapons, enemies, skills and so on a field of your own, such as “Holy Power” or “Made of”. Name it here once and it appears on the pages you tick. On its own it does nothing; events, formulas and plugins can read it. Nothing in RPGAtlas needs you to use this."));
   return h("div", { class: "values-page" }, intro, listFormTab({
     kind: "customValues", list, allowEmpty: true, removed: forgetGone,
     blank: () => ({ id: 0, name: "New value", type: "number", on: ["weapons"], note: "" }),
     form(v: CustomValue, box: any, redrawList: any) {
       v.on = Array.isArray(v.on) ? v.on : [];
       const how = h("div", { class: "values-use" }), script = h("li"), name = nameRefresher(v, redrawList);
-      const showName = () => { script.textContent = "In a plugin or script: game.customValue(hero, \"" + v.name + "\")."; };
+      const showName = () => { script.textContent = t("In a plugin or script: game.customValue(hero, \"{name}\").", { name: v.name }); };
       name.addEventListener("input", showName);
       function explain() {
-        const uses = valueUses(S.proj, v.id), lines = ["In an event: Conditional Branch, condition type “Custom Value”."];
-        if (v.type !== "text") lines.push("In an event: Control Variable, Op “Custom Value”, to put it into a variable.");
-        if (v.type !== "text") lines.push("In the formula of a skill or item: a.custom[" + v.id + "] is the user's, b.custom[" + v.id + "] the target's. The formula box has a button for it.");
+        const uses = valueUses(S.proj, v.id), lines = [t("In an event: Conditional Branch, condition type “Custom Value”.")];
+        if (v.type !== "text") lines.push(t("In an event: Control Variable, Op “Custom Value”, to put it into a variable."));
+        if (v.type !== "text") lines.push(t("In the formula of a skill or item: a.custom[{id}] is the user's, b.custom[{id}] the target's. The formula box has a button for it.", { id: v.id }));
         showName();
-        how.replaceChildren(h("div", { class: uses.length ? "" : "values-unused" }, uses.length ? "Used by " + uses.join(", ") + "." : "Nothing in this game reads it yet, so it changes nothing so far. (Plugins are not checked.)"),
+        how.replaceChildren(h("div", { class: uses.length ? "" : "values-unused" }, uses.length ? t("Used by {list}.", { list: uses.join(", ") }) : t("Nothing in this game reads it yet, so it changes nothing so far. (Plugins are not checked.)")),
           h("ul", null, ...lines.map((x) => h("li", null, x)), script),
-          h("div", { class: "dim" }, v.type === "number" ? "A hero's number is that of the hero, their class, all they wear and their states added together."
-            : v.type === "yesno" ? "A hero's answer is yes if the hero, their class, something they wear or one of their states says yes."
-              : "A hero's text is the first one filled in: the hero's, then their class's, then what they wear, then their states'."));
+          h("div", { class: "dim" }, v.type === "number" ? t("A hero's number is that of the hero, their class, all they wear and their states added together.")
+            : v.type === "yesno" ? t("A hero's answer is yes if the hero, their class, something they wear or one of their states says yes.")
+              : t("A hero's text is the first one filled in: the hero's, then their class's, then what they wear, then their states'.")));
       }
       box.append(row(field("Name", name), field("What it holds", sel(v, "type", TYPES, explain))),
         row(field("A note for yourself, shown beside the field", tIn(v, "note"))),

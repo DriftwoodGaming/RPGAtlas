@@ -5,6 +5,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import { Assets, editorState as S } from "../editor-state";
 import { h, sel } from "../dom";
 import { modal } from "../modals";
@@ -49,7 +50,7 @@ export function openSkillGallery(o: SkillGalleryOptions): void {
   let chosen: any = entries.find((e) => e.own && e.skill.id === o.current) || null;
 
   // ---- the cards ----
-  const grid = h("div", { class: "anim-cards state-cards", role: "listbox", "aria-label": "Skills" });
+  const grid = h("div", { class: "anim-cards state-cards", role: "listbox", "aria-label": tr("Skills") });
   const cards = new Map<any, any>();
   function cardOf(entry: any): any {
     let card = cards.get(entry);
@@ -60,7 +61,7 @@ export function openSkillGallery(o: SkillGalleryOptions): void {
       cards.set(entry, card);
     }
     const there = has(entry);
-    card.lastElementChild.textContent = library ? (there ? "✓ in this game" : "") : there ? "" : "built-in";
+    card.lastElementChild.textContent = library ? (there ? tr("✓ in this game") : "") : there ? "" : "built-in";
     card.classList.toggle("sel", entry === chosen);
     card.setAttribute("aria-selected", String(entry === chosen));
     return card;
@@ -72,26 +73,26 @@ export function openSkillGallery(o: SkillGalleryOptions): void {
   function redraw() {
     const shown = shownNow(), rows: any[] = [];
     for (const g of sortSkillHeadings(shown.map((e) => headingOf(e.skill)))) {
-      rows.push(h("div", { class: "anim-cards-head" }, g));
+      rows.push(h("div", { class: "anim-cards-head" }, tr(g)));
       for (const e of shown) if (headingOf(e.skill) === g) rows.push(cardOf(e));
     }
-    if (!shown.length) rows.push(h("div", { class: "dim" }, "Nothing here is called that, or does that."));
+    if (!shown.length) rows.push(h("div", { class: "dim" }, tr("Nothing here is called that, or does that.")));
     grid.replaceChildren(...rows);
     const fresh = library ? shown.filter((e) => !has(e)).length : 0;
     all.hidden = !fresh;
-    all.textContent = "Add these " + fresh;
+    all.textContent = tr("Add these {fresh}", { fresh });
   }
 
   // ---- the chosen one ----
   const stage = animStage(), title = h("strong", { class: "anim-chosen" }), about = h("div", { class: "state-about" });
   function describe() {
-    title.textContent = chosen ? chosen.skill.name : "Choose a skill";
+    title.textContent = chosen ? chosen.skill.name : tr("Choose a skill");
     about.replaceChildren(...(chosen
       ? [h("div", { class: "dim" }, chosen.skill.desc || ""), h("ul", null, ...chosen.facts.map((f: string) => h("li", null, f)))]
-      : [h("div", { class: "dim" }, "Click one to see what it does.")]));
+      : [h("div", { class: "dim" }, tr("Click one to see what it does."))]));
     if (!use) return;
     use.disabled = !chosen || (library && has(chosen));
-    if (library) use.textContent = chosen && has(chosen) ? "Already in your game" : "Add to my game";
+    if (library) use.textContent = chosen && has(chosen) ? tr("Already in your game") : tr("Add to my game");
   }
   function show(entry: any) {
     const anim = (entry.from.animations || []).find((a: any) => a.id === entry.skill.animationId);
@@ -112,21 +113,21 @@ export function openSkillGallery(o: SkillGalleryOptions): void {
     if (!entry.own) { [id] = addBuiltInSkills(S.proj, [entry.skill], stock); touch(); }
     if (!library) win.close();
     o.onPick(id);
-    if (library) { flashStatus("Added " + entry.skill.name); redraw(); describe(); }
+    if (library) { flashStatus(tr("Added {name}", { name: entry.skill.name })); redraw(); describe(); }
   }
 
-  const groups: any = [{ v: "", l: "Every skill (" + entries.length + ")" }].concat(sortSkillHeadings(entries.map((e) => headingOf(e.skill))).map((g) => ({ v: g, l: g })));
+  const groups: any = [{ v: "", l: tr("Every skill ({n})", { n: entries.length }) }].concat(sortSkillHeadings(entries.map((e) => headingOf(e.skill))).map((g) => ({ v: g, l: tr(g) })));
   groups.stringValues = true;
   // `look` is not part of the project, so choosing a kind must not mark it changed.
   const kind = h("div", { "data-draft": "" }, sel(look, "group", groups, () => { redraw(); grid.scrollTop = 0; }));
-  const find = h("input", { type: "search", placeholder: "Search by name, or by what it does…", spellcheck: "false", "aria-label": "Search skills", oninput(e: any) { look.find = e.target.value; redraw(); grid.scrollTop = 0; } });
-  const all = h("button", { type: "button", hidden: "", title: "Add every skill shown here that this game does not have yet",
+  const find = h("input", { type: "search", placeholder: tr("Search by name, or by what it does…"), spellcheck: "false", "aria-label": tr("Search skills"), oninput(e: any) { look.find = e.target.value; redraw(); grid.scrollTop = 0; } });
+  const all = h("button", { type: "button", hidden: "", title: tr("Add every skill shown here that this game does not have yet"),
     onclick() {
       const fresh = shownNow().filter((e) => !has(e)).map((e) => e.skill);
       if (!fresh.length) return;
       const ids = addBuiltInSkills(S.proj, fresh, stock);
       touch(); o.onPick(ids[0]); redraw(); describe();
-      flashStatus("Added " + fresh.length + " skills");
+      flashStatus(tr("Added {n} skills", { n: fresh.length }));
     } });
   let use: any = null;
   const win = modal({
@@ -155,12 +156,12 @@ export function openClassGallery(current: any, onDone: (c: any) => void): void {
     const skills = c.learnings.map((l: any) => ({ level: l.level, name: (stock.skills.find((s: any) => s.id === l.skillId) || {}).name }));
     return h("section", { class: "class-card" },
       h("div", { class: "class-card-head" }, Assets.iconSpan(c.icon), h("strong", null, c.name),
-        h("span", { class: "dim" }, skills.length + " skills, " + c.traits.length + " traits, level 1 to " + skills[skills.length - 1].level)),
-      h("details", null, h("summary", null, "Skills"), h("p", null, skills.map((s: any) => s.level + " " + s.name).join(" · "))),
-      h("details", null, h("summary", null, "Traits"), h("ul", null, ...c.traits.map((t: any) => h("li", null, "Level " + traitLevel(t) + ": " + traitWords(stock, t))))),
+        h("span", { class: "dim" }, tr("{n} skills, {n2} traits, level 1 to {level}", { n: skills.length, n2: c.traits.length, level: skills[skills.length - 1].level }))),
+      h("details", null, h("summary", null, tr("Skills")), h("p", null, skills.map((s: any) => s.level + " " + s.name).join(" · "))),
+      h("details", null, h("summary", null, tr("Traits")), h("ul", null, ...c.traits.map((t: any) => h("li", null, tr("Level {traitLevel}: {traitWords}", { traitLevel: traitLevel(t), traitWords: traitWords(stock, t) }))))),
       h("div", { class: "class-card-acts" },
-        h("button", { type: "button", onclick: () => finish(addBuiltInClass(S.proj, c, stock), "Added " + c.name) }, "Add as a new class"),
-        current ? h("button", { type: "button", title: current.name + " keeps its name, icon, stats and equipment", onclick: () => finish(addBuiltInClass(S.proj, c, stock, current), current.name + " now has the skills and traits of the " + c.name) }, "Give its skills and traits to " + current.name) : null));
+        h("button", { type: "button", onclick: () => finish(addBuiltInClass(S.proj, c, stock), tr("Added {name}", { name: c.name })) }, tr("Add as a new class")),
+        current ? h("button", { type: "button", title: tr("{name} keeps its name, icon, stats and equipment", { name: current.name }), onclick: () => finish(addBuiltInClass(S.proj, c, stock, current), tr("{name} now has the skills and traits of the {name2}", { name: current.name, name2: c.name })) }, tr("Give its skills and traits to {name}", { name: current.name })) : null));
   });
   const win = modal({ title: "Ready-made classes", wide: true, content: h("div", { class: "class-cards" }, ...cards), buttons: [{ label: "Close" }] });
 }

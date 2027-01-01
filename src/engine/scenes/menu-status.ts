@@ -5,6 +5,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../shared/words.js";
 import { Assets } from "../../shared/deps.js";
 import { traitSummary, type TraitSource } from "../../shared/trait-summary.js";
 import { traitsAt } from "../../shared/level-traits.js";
@@ -41,22 +42,20 @@ function traitsHtml(a: any): string {
     '<span class="tr-element ' + MOODS[e.mood] + '" title="' + whence(e.from).replace(/"/g, "&quot;") + '"><span>' + esc(e.name) + "</span><b>" + esc(e.value) + "</b></span>").join("");
   const groups = all.groups.map((g) => '<div class="tr-group"><div class="tr-title">' + g.title + "</div>" +
     g.rows.map((r) => '<div class="tr-row ' + MOODS[r.mood] + '"><i></i><span>' + esc(r.words) + '</span><small>' + whence(r.from) + "</small></div>").join("") + "</div>").join("");
-  return '<div class="mn-heading">Elements</div><div class="tr-elements">' + elements + "</div>" +
-    '<div class="mn-heading">Traits</div>' + (groups || '<div class="mn-small">Nothing special yet. Classes, gear and states can bring some.</div>');
+  return '<div class="mn-heading">' + say("Elements") + '</div><div class="tr-elements">' + elements + '</div><div class="mn-heading">' + say("Traits") + "</div>" + (groups || '<div class="mn-small">' + say("Nothing special yet. Classes, gear and states can bring some.") + "</div>");
 }
 
 /** What the next levels bring: the first few new skills and traits. */
 function comingHtml(a: any): string {
   const rows = comingUp(a).slice(0, 5).map((n) =>
-    '<div class="tr-row good"><i></i><span>' + (n.skill ? Assets.iconHtml(n.skill.icon, "menu-icon") + esc(n.skill.name) : esc(traitText(n.trait))) +
-    "</span><small>Level " + n.level + "</small></div>");
-  return rows.length ? '<div class="mn-heading">Coming up</div><div class="tr-group tr-coming">' + rows.join("") + "</div>" : "";
+    '<div class="tr-row good"><i></i><span>' + (n.skill ? Assets.iconHtml(n.skill.icon, "menu-icon") + esc(n.skill.name) : esc(traitText(n.trait))) + "</span><small>" + say("Level {level}", { level: n.level }) + "</small></div>");
+  return rows.length ? '<div class="mn-heading">' + say("Coming up") + '</div><div class="tr-group tr-coming">' + rows.join("") + "</div>" : "";
 }
 
 /** Opens on hero `start`. Answers with a hero when the player asked for their
  *  Equip menu, or -1 when they went back. */
 export async function statusScene(start: number, canEquip: boolean): Promise<number> {
-  const frame = openFrame("Status", (actorClass(G.party[0]) || {}).icon, "statusscene");
+  const frame = openFrame(say("Status"), (actorClass(G.party[0]) || {}).icon, "statusscene");
   let hero = start, against = 0, answer = -1;
   const left = el("div", "mn-panel mn-herocard");
   // Side by side on a wide screen; one under the other, scrolling together, else.
@@ -72,15 +71,10 @@ export async function statusScene(start: number, canEquip: boolean): Promise<num
     const gear = gearSlots(a).map((s) => {
       const piece = gearIn(a, s);
       return '<div class="mn-line">' + Assets.iconHtml(piece ? piece.icon : s.icon, "menu-icon" + (piece ? "" : " mn-off")) +
-        '<span class="mn-main"><span>' + esc(s.label) + "</span><b>" + (piece ? nameHtml(piece) : s.neededBy ? "Kept free" : "Nothing") + "</b></span></div>";
+        '<span class="mn-main"><span>' + esc(s.label) + "</span><b>" + (piece ? nameHtml(piece) : s.neededBy ? say("Kept free") : say("Nothing")) + "</b></span></div>";
     });
     const about = String(a.profile || "").trim();
-    left.innerHTML = '<div class="mn-portrait">' + faceHtml(a) + '<div><div class="mn-heroname">' + esc(a.name) + "</div>" + (a.nickname ? '<div class="mn-nick">' + esc(a.nickname) + "</div>" : "") + '<div class="lv">' + classLine(a) +
-      '</div><div class="mn-small">' + (a.row === "back" ? "Back row" : "Front row") + "</div><div>" + stateChips(a) + "</div></div></div>" +
-      '<div class="mn-vitals">' + hpMp(a) + (usesTp() ? gauge("tp", Math.floor(Number(a.tp) || 0), 100) : "") + expGauge(a) + "</div>" +
-      '<div class="mn-small">' + (atTop(a) ? "At the highest level" : exp.left + " EXP to level " + (a.level + 1)) + (next ? "<br>Something new at level " + next.level : "") + "</div>" +
-      (about ? '<p class="mn-about">' + esc(about) + "</p>" : "") +
-      '<div class="mn-heading">Wearing</div>' + gear.join("");
+    left.innerHTML = '<div class="mn-portrait">' + faceHtml(a) + '<div><div class="mn-heroname">' + esc(a.name) + "</div>" + (a.nickname ? '<div class="mn-nick">' + esc(a.nickname) + "</div>" : "") + '<div class="lv">' + classLine(a) + '</div><div class="mn-small">' + say(a.row === "back" ? "Back row" : "Front row") + "</div><div>" + stateChips(a) + '</div></div></div><div class="mn-vitals">' + hpMp(a) + (usesTp() ? gauge("tp", Math.floor(Number(a.tp) || 0), 100) : "") + expGauge(a) + '</div><div class="mn-small">' + (atTop(a) ? say("At the highest level") : say("{left} EXP to level {n}", { left: exp.left, n: a.level + 1 })) + (next ? "<br>" + say("Something new at level {n}", { n: next.level }) : "") + "</div>" + (about ? '<p class="mn-about">' + esc(about) + "</p>" : "") + '<div class="mn-heading">' + say("Wearing") + "</div>" + gear.join("");
     placeFaces(left);
   }
   function drawStats(): void {
@@ -99,15 +93,7 @@ export async function statusScene(start: number, canEquip: boolean): Promise<num
       '</b><span class="mn-small">' + esc(stateText(d).replace(/\.$/, "") + ". " + stateTimeText(st, d)) + ".</span></span></div>");
     const scroll = panels.map((p) => p.scrollTop);
     right.innerHTML =
-      '<div class="mn-versus"><button type="button" tabindex="-1" class="mn-turn" data-by="-1" title="Compare with the one before">◀</button>' +
-      '<span>Compared with <b>' + esc(other.label) + "</b></span>" +
-      '<button type="button" tabindex="-1" class="mn-turn" data-by="1" title="Compare with the next">▶</button></div>' +
-      '<div class="mn-charted"><div>' + statChartSvg(chartAxes(now, other.stats), top, true, a.name + " compared with " + other.label) +
-      '<div class="mn-legend"><span class="mn-up">▲ higher</span><span class="mn-down">▼ lower</span><span class="mn-dashed">' + esc(other.label) + "</span></div></div>" +
-      '<div class="mn-table">' + statRows(now, other.stats, scale, "versus") + "</div></div>" +
-      (states.length ? '<div class="mn-heading">Right now</div>' + states.join("") : "") +
-      '<div class="mn-heading">Skills</div><div class="mn-chips">' +
-      (skills.map((s: any) => '<span class="mn-chip">' + Assets.iconHtml(s.icon, "menu-icon") + esc(s.name) + "</span>").join("") || '<span class="mn-small">None yet</span>') + "</div>";
+      '<div class="mn-versus"><button type="button" tabindex="-1" class="mn-turn" data-by="-1" title="' + say("Compare with the one before") + '">◀</button><span>' + say("Compared with") + " <b>" + esc(other.label) + '</b></span><button type="button" tabindex="-1" class="mn-turn" data-by="1" title="' + say("Compare with the next") + '">▶</button></div><div class="mn-charted"><div>' + statChartSvg(chartAxes(now, other.stats), top, true, say("{name} compared with {label}", { name: a.name, label: other.label })) + '<div class="mn-legend"><span class="mn-up">' + say("▲ higher") + '</span><span class="mn-down">' + say("▼ lower") + '</span><span class="mn-dashed">' + esc(other.label) + '</span></div></div><div class="mn-table">' + statRows(now, other.stats, scale, "versus") + "</div></div>" + (states.length ? '<div class="mn-heading">' + say("Right now") + "</div>" + states.join("") : "") + '<div class="mn-heading">' + say("Skills") + '</div><div class="mn-chips">' + (skills.map((s: any) => '<span class="mn-chip">' + Assets.iconHtml(s.icon, "menu-icon") + esc(s.name) + "</span>").join("") || '<span class="mn-small">' + say("None yet") + "</span>") + "</div>";
     more.innerHTML = traitsHtml(a) + comingHtml(a);
     panels.forEach((p, i) => { p.scrollTop = scroll[i]; });
     for (const b of right.querySelectorAll<HTMLElement>(".mn-versus button")) b.addEventListener("click", () => compare(Number(b.dataset.by)));
@@ -145,11 +131,11 @@ export async function statusScene(start: number, canEquip: boolean): Promise<num
     }
   };
   const hints: Hint[] = [
-    ...(G.party.length > 1 ? [{ keys: ["pagePrev", "pageNext"], label: "Change hero" }] : []),
-    { keys: ["left", "right"], label: "Compare with", handy: true },
-    { keys: ["up", "down"], label: "Scroll", extra: true },
-    ...(canEquip ? [{ keys: ["ok"], label: "Change gear" }] : []),
-    { keys: ["cancel"], label: "Back" },
+    ...(G.party.length > 1 ? [{ keys: ["pagePrev", "pageNext"], label: say("Change hero") }] : []),
+    { keys: ["left", "right"], label: say("Compare with"), handy: true },
+    { keys: ["up", "down"], label: say("Scroll"), extra: true },
+    ...(canEquip ? [{ keys: ["ok"], label: say("Change gear") }] : []),
+    { keys: ["cancel"], label: say("Back") },
   ];
   frame.setHints(hints);
   show(Math.max(0, Math.min(start, G.party.length - 1)));

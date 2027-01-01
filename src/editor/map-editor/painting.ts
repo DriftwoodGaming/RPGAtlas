@@ -7,6 +7,7 @@
    Copyright (C) 2026 RPGAtlas contributors - GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import { Assets, DataDefaults, RA, TILE, editorState as S, curMap } from "../editor-state";
 import { showPopupMenu } from "../modals";
 import { touch } from "../persistence";
@@ -267,7 +268,7 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
     S.proj.system.startMapId = S.curMapId;
     S.proj.system.startX = cell.x; S.proj.system.startY = cell.y;
     touch(); renderMap();
-    flashStatus("Start position set");
+    flashStatus(tr("Start position set"));
   }
   export function deleteSelectedEvent() {
     if (!S.selectedEvent) return;
@@ -289,40 +290,40 @@ import { strokeCells, strokeQuads, cellBounds } from "../../shared/stroke";
     const more = piece ? ["separator", { label: piece.name + "…", onClick: piece.open }] : [];
     if (ev) {
       showPopupMenu(e.clientX, e.clientY, [
-        { label: "Edit Event", onClick: () => openEventEditor(ev) },
-        { label: "Cut", key: "Ctrl+X", onClick: () => copySelection(true) },
-        { label: "Copy", key: "Ctrl+C", onClick: () => copySelection(false) },
-        { label: "Delete", onClick: () => deleteSelectedEvent() },
+        { label: tr("Edit Event"), onClick: () => openEventEditor(ev) },
+        { label: tr("Cut"), key: "Ctrl+X", onClick: () => copySelection(true) },
+        { label: tr("Copy"), key: "Ctrl+C", onClick: () => copySelection(false) },
+        { label: tr("Delete"), onClick: () => deleteSelectedEvent() },
         "separator",
-        { label: "Set Start Position Here", onClick: () => setStartHere(cell) },
+        { label: tr("Set Start Position Here"), onClick: () => setStartHere(cell) },
         ...more,
       ]);
     } else {
       showPopupMenu(e.clientX, e.clientY, [
-        { label: "New Event", onClick: () => newEventAt(cell) },
-        { label: "New Quick Event", submenu: [
-          { label: "Transfer", onClick: () => quickTransfer(cell) },
-          { label: "Sign", onClick: () => quickSign(cell) },
-          { label: "Chest", onClick: () => quickChest(cell) },
-          { label: "Villager", onClick: () => quickVillager(cell) },
-          { label: "Shopkeeper", onClick: () => quickShopkeeper(cell) },
-          { label: "Innkeeper", onClick: () => quickInnkeeper(cell) },
-          { label: "Locked Door", onClick: () => quickLockedDoor(cell) },
-          { label: "Door", onClick: () => quickDoor(cell) },
-          { label: "Gate", onClick: () => quickGate(cell) },
-          { label: "Switch", onClick: () => quickSwitch(cell) },
-          { label: "Save Point", onClick: () => quickSavePoint(cell) },
-          { label: "Healing Crystal", onClick: () => quickHealingCrystal(cell) },
-          { label: "Monster", onClick: () => quickMonster(cell) },
-          { label: "Boss", onClick: () => quickBoss(cell) },
-          { label: "Map Enemy (Action Combat)", onClick: () => quickMapEnemy(cell) },
-          { label: "Gift NPC", onClick: () => quickGift(cell) },
-          { label: "Quest Giver", onClick: () => quickQuestGiver(cell) },
+        { label: tr("New Event"), onClick: () => newEventAt(cell) },
+        { label: tr("New Quick Event"), submenu: [
+          { label: tr("Transfer"), onClick: () => quickTransfer(cell) },
+          { label: tr("Sign"), onClick: () => quickSign(cell) },
+          { label: tr("Chest"), onClick: () => quickChest(cell) },
+          { label: tr("Villager"), onClick: () => quickVillager(cell) },
+          { label: tr("Shopkeeper"), onClick: () => quickShopkeeper(cell) },
+          { label: tr("Innkeeper"), onClick: () => quickInnkeeper(cell) },
+          { label: tr("Locked Door"), onClick: () => quickLockedDoor(cell) },
+          { label: tr("Door"), onClick: () => quickDoor(cell) },
+          { label: tr("Gate"), onClick: () => quickGate(cell) },
+          { label: tr("Switch"), onClick: () => quickSwitch(cell) },
+          { label: tr("Save Point"), onClick: () => quickSavePoint(cell) },
+          { label: tr("Healing Crystal"), onClick: () => quickHealingCrystal(cell) },
+          { label: tr("Monster"), onClick: () => quickMonster(cell) },
+          { label: tr("Boss"), onClick: () => quickBoss(cell) },
+          { label: tr("Map Enemy (Action Combat)"), onClick: () => quickMapEnemy(cell) },
+          { label: tr("Gift NPC"), onClick: () => quickGift(cell) },
+          { label: tr("Quest Giver"), onClick: () => quickQuestGiver(cell) },
         ] },
-        { label: "Paste Event", key: "Ctrl+V", enabled: !!S.clipEvent,
+        { label: tr("Paste Event"), key: "Ctrl+V", enabled: !!S.clipEvent,
           onClick: () => { S.pasteMode = "event"; stampPaste(cell); } },
         "separator",
-        { label: "Set Start Position Here", onClick: () => setStartHere(cell) },
+        { label: tr("Set Start Position Here"), onClick: () => setStartHere(cell) },
         ...more,
       ]);
     }

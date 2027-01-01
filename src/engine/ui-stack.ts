@@ -75,7 +75,7 @@ export function showList(items: any[], opts?: any): Promise<number> {
     else if (opts.title) win.appendChild(el("div", "win-title", esc(opts.title)));
     const ul = el(
       "ul",
-      "menu-list" + (opts.cols > 1 ? " cols" + opts.cols : ""),
+      (opts.cols > 1 ? "menu-list cols" + opts.cols : "menu-list"),
     );
     win.appendChild(ul);
     if (opts.side) {

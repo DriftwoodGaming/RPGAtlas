@@ -3,6 +3,7 @@
    list you click to go and fix, plus assets this device doesn't have.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 
+import { t } from "../i18n";
 import { editorState as S } from "../editor-state";
 import { h } from "../dom";
 import { modal } from "../modals";
@@ -18,9 +19,8 @@ export function projectFindings(): Finding[] {
     for (const key of usedAssetKeys(S.proj, libraryCatalog()))
       if (isAssetKey(key) && assetUrlSync(key) == null)
         found.unshift({
-          level: "problem", place: { label: "Assets" },
-          text: "“" + key.replace(/^asset:[^/]+\//, "") + "” is used in your game, but its file is gone. Put it in " +
-            folderForType(key.replace(/^asset:/, "").split("/")[0]) + " again.",
+          level: "problem", place: { label: t("Assets") },
+          text: t("“{replace}” is used in your game, but its file is gone. Put it in {folderForType} again.", { replace: key.replace(/^asset:[^/]+\//, ""), folderForType: folderForType(key.replace(/^asset:/, "").split("/")[0]) }),
         });
   } catch { /* no asset library in this session — the rest still counts */ }
   return found;
@@ -45,12 +45,12 @@ export function openProjectCheck(): void {
     body.innerHTML = "";
     const found = projectFindings();
     if (!found.length) {
-      body.appendChild(h("p", { class: "check-ok" }, "✓ All good! No problems found."));
+      body.appendChild(h("p", { class: "check-ok" }, t("✓ All good! No problems found.")));
       return;
     }
-    body.appendChild(h("p", { class: "dim" }, "Click a line to go there and fix it."));
-    section("Problems", found.filter((f) => f.level === "problem"));
-    section("Worth a look", found.filter((f) => f.level === "tip"));
+    body.appendChild(h("p", { class: "dim" }, t("Click a line to go there and fix it.")));
+    section(t("Problems"), found.filter((f) => f.level === "problem"));
+    section(t("Worth a look"), found.filter((f) => f.level === "tip"));
   };
   const dlg = modal({
     title: "Check My Project", wide: true, content: body, dialogKeys: true,

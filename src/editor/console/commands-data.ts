@@ -6,7 +6,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { downloadBlob } from "../../../js/editor/project-io.js";
-import { EDITOR_LOCALE_MESSAGES } from "../../../js/editor/i18n.js";
+import { EDITOR_TABLES } from "../../words/editor.js";
+import { LANGUAGES, wordsIn } from "../../words/table.js";
 import { editorState as S, editorHooks } from "../editor-state";
 import { touch } from "../persistence";
 import { registerConsoleCommand, done, fail, text, type ConsoleBlock } from "./registry";
@@ -108,15 +109,15 @@ registerConsoleCommand({
   summary: "Check the editor translations for missing keys across languages",
   usage: "i18n check",
   run() {
-    const locales = Object.keys(EDITOR_LOCALE_MESSAGES);
-    const messagesOf = (loc: string) => (EDITOR_LOCALE_MESSAGES as any)[loc].messages || {};
+    const locales = Object.keys(LANGUAGES);
+    const words = new Map(locales.map((loc) => [loc, wordsIn(loc, EDITOR_TABLES)]));
     const union = new Set<string>();
-    for (const loc of locales) for (const k of Object.keys(messagesOf(loc))) union.add(k);
+    for (const loc of locales) for (const k of words.get(loc)!.keys()) union.add(k);
     const blocks: ConsoleBlock[] = [];
     const report: Record<string, string[]> = {};
     let missingTotal = 0;
     for (const loc of locales) {
-      const keys = new Set(Object.keys(messagesOf(loc)));
+      const keys = words.get(loc)!;
       const missing = [...union].filter((k) => !keys.has(k));
       report[loc] = missing;
       missingTotal += missing.length;
@@ -128,7 +129,7 @@ registerConsoleCommand({
     }
     if (!missingTotal) {
       blocks.push(text("✓ All " + locales.length + " translation dictionaries cover the same " + union.size + " keys.", "ok"));
-      blocks.push(text("(The full source-derived gate also runs in CI: tests-unit/i18n-parity.test.ts.)", "dim"));
+      blocks.push(text("(The full source-derived gate also runs in CI: tests-unit/words.test.ts.)", "dim"));
     }
     return { ok: !missingTotal, blocks, data: { locales, keys: union.size, missing: report } };
   },

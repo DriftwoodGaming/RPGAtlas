@@ -10,6 +10,8 @@
    js/patch-notes.js helpers, which stay in place this phase.
    GPL-3.0-or-later (see LICENSE). */
 
+// First: the built-in lists in the editor's language, before a window uses them.
+import "./built-in-lists";
 import { blockBrowserKeys, blockBrowserMenu } from "../platform/browser-ui";
 // Side-effect import: boot.ts wires the editor and boots it on evaluation.
 import "./boot";

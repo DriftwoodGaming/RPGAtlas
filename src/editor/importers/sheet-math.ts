@@ -6,6 +6,8 @@
    import-wizard.ts; everything here is vitest-covered.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 
+import { say } from "../../shared/words";
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 export interface GridOpts {
@@ -115,12 +117,12 @@ function tagFps(frames: AsepriteFrame[], from: number, to: number): number {
  *  Aseprite-like. Frame order: array order, or hash insertion order (which
  *  Aseprite writes in frame order). */
 export function parseAseprite(json: any): AsepriteSheet {
-  if (!json || typeof json !== "object" || !json.frames) throw new Error("Not an Aseprite JSON export (no frames).");
+  if (!json || typeof json !== "object" || !json.frames) throw new Error(say("Not an Aseprite JSON export (no frames)."));
   const raw: any[] = Array.isArray(json.frames) ? json.frames : Object.values(json.frames);
-  if (!raw.length) throw new Error("Aseprite JSON has no frames.");
+  if (!raw.length) throw new Error(say("Aseprite JSON has no frames."));
   const frames: AsepriteFrame[] = raw.map((f: any) => {
     const r = f && f.frame;
-    if (!r || typeof r.x !== "number") throw new Error("Not an Aseprite JSON export (frame shape).");
+    if (!r || typeof r.x !== "number") throw new Error(say("Not an Aseprite JSON export (frame shape)."));
     return { x: r.x, y: r.y, w: r.w, h: r.h, dur: Number(f.duration) || 100 };
   });
 

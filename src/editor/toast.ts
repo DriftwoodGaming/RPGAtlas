@@ -3,6 +3,7 @@
    happened, offers one button, and goes away by itself.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 
+import { t } from "./i18n";
 import { h } from "./dom";
 
 export interface ToastOptions {
@@ -21,7 +22,7 @@ export function toast(opts: ToastOptions): void {
   }
   const close = () => { clearTimeout(timer); card.remove(); };
   const card = h("div", { class: "toast" },
-    h("button", { class: "toast-x", title: "Close", "aria-label": "Close", onclick: () => close() }, "×"),
+    h("button", { class: "toast-x", title: t("Close"), "aria-label": t("Close"), onclick: () => close() }, "×"),
     h("strong", null, opts.title),
     ...(opts.lines || []).map((line) => h("div", { class: "toast-line" }, line)),
     opts.action

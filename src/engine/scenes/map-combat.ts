@@ -10,6 +10,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say as phrase } from "../../shared/words.js";
 import { Music } from "../../shared/deps.js";
 import { inFight } from "../../shared/foe-brain.js";
 import { ctx, fns } from "../state/engine-context.js";
@@ -41,10 +42,10 @@ function fightRules(): FightRules {
       if (b.d) {
         b.rt.combat.barT = 240;
         say(who, dmg + (how.critical ? "!" : ""), how.critical ? "#ffb648" : strong ? "#ffd86a" : how.color || "#fff3c4", { size: how.critical ? 23 : 17 });
-        if (strong || weak) say(who, strong ? "WEAK" : "RESISTED", strong ? "#ffd86a" : "#a8b0c8", { size: 11, up: 0.6 });
+        if (strong || weak) say(who, strong ? phrase("WEAK") : phrase("RESISTED"), strong ? "#ffd86a" : "#a8b0c8", { size: 11, up: 0.6 });
       } else say(who, "-" + dmg, how.color || "#ff8a80", { size: 18 });
     },
-    heal: (b, amount, unit) => say(bodyFor(b), "+" + amount + (unit === "MP" ? " MP" : ""), unit === "MP" ? "#8ac8ff" : "#8af0a0", { size: 16 }),
+    heal: (b, amount, unit) => say(bodyFor(b), "+" + amount + (unit === "MP" ? " " + phrase("MP") : ""), unit === "MP" ? "#8ac8ff" : "#8af0a0", { size: 16 }),
     note: (b, text, color) => say(bodyFor(b), text, color || "#d8e0ff", { size: 12, up: 0.45 }),
     cast(by, on, skill) {
       const targets = (on.length ? on : [by]).slice(0, 5).map(bodyFor);

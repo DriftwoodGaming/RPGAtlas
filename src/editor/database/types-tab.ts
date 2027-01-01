@@ -7,6 +7,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import { RA, editorState as S } from "../editor-state";
 import { countOfType, kindOfType, MAX_PER_TYPE } from "../../shared/equip-slots";
 import { rarityTint } from "../../shared/rarity";
@@ -33,9 +34,9 @@ function typeColumn(list: any, label: any, blank: any, lockedNote?: any, more?: 
       const input = h("input", { type: "text", value: entry.name || "",
         oninput(ev: any) { entry.name = ev.target.value; touch(); } });
       const del = h("button", {
-        class: "mini danger", title: "Delete", "aria-label": "Delete " + (entry.name || "entry"),
+        class: "mini danger", title: tr("Delete"), "aria-label": tr("Delete {n}", { n: entry.name || "entry" }),
         onclick() {
-          if (list.length <= 1) { alert("Keep at least one entry."); return; }
+          if (list.length <= 1) { alert(tr("Keep at least one entry.")); return; }
           list.splice(i, 1); touch(); redraw();
         },
       }, "✕");
@@ -46,7 +47,7 @@ function typeColumn(list: any, label: any, blank: any, lockedNote?: any, more?: 
   redraw();
   col.appendChild(rows);
   col.appendChild(h("button", { class: "mini types-add",
-    onclick() { list.push(blank()); touch(); redraw(); } }, "+ Add"));
+    onclick() { list.push(blank()); touch(); redraw(); } }, tr("+ Add")));
   if (lockedNote) col.appendChild(h("div", { class: "dim" }, lockedNote));
   return col;
 }
@@ -54,9 +55,9 @@ function typeColumn(list: any, label: any, blank: any, lockedNote?: any, more?: 
 /** What an equipment type holds, and how many of it a hero can wear. */
 function slotSettings(entry: any) {
   const holds = { v: kindOfType(entry) }, count = { v: countOfType(entry) };
-  const kinds: any = [{ v: "weapon", l: "Holds a weapon" }, { v: "armor", l: "Holds armor" }];
+  const kinds: any = [{ v: "weapon", l: tr("Holds a weapon") }, { v: "armor", l: tr("Holds armor") }];
   kinds.stringValues = true;
-  const counts = Array.from({ length: MAX_PER_TYPE }, (_, i) => ({ v: i + 1, l: i ? "Wear " + (i + 1) : "Wear one" }));
+  const counts = Array.from({ length: MAX_PER_TYPE }, (_, i) => ({ v: i + 1, l: i ? tr("Wear {n}", { n: i + 1 }) : tr("Wear one") }));
   return h("div", { class: "types-row types-more" },
     sel(holds, "v", kinds, () => { entry.holds = holds.v; }),
     sel(count, "v", counts, () => { if (count.v > 1) entry.count = count.v; else delete entry.count; }));
@@ -64,7 +65,7 @@ function slotSettings(entry: any) {
 
 /** The color of the names of such items, or none. */
 function rarityLook(entry: any) {
-  const color = h("input", { type: "color", title: "The color of these items' names in the game", "aria-label": "Color of " + entry.name,
+  const color = h("input", { type: "color", title: tr("The color of these items' names in the game"), "aria-label": tr("Color of {name}", { name: entry.name }),
     oninput(ev: any) { entry.color = ev.target.value; on.checked = true; touch(); } });
   const on = h("input", { type: "checkbox", onchange() { entry.color = on.checked ? color.value : ""; touch(); } });
   const tint = rarityTint(S.proj, entry);
@@ -77,30 +78,25 @@ export function typesTab() {
   const t = S.proj.system.types;
   const box = h("div", { class: "dbform single" });
   box.appendChild(h("div", { class: "dim", style: "margin-bottom:10px" },
-    "Define the categories your game uses. Elements drive resistances (set them on Classes ▸ Traits and pick one per skill). " +
-    "Skill types label the three combat classes — only Physical, Magical and Heal affect the damage formula. " +
-    "Weapon and armor types decide who can use what (Actors and Classes ▸ Equipment). " +
-    "Equipment types are the slots of the Equip menu: add one and every hero can wear something there. " +
-    "Currency types and enemy categories are planning labels for your game's money and monster families. Item rarities color the names of your loot. " +
-    "Renaming or reordering is always safe."));
+    tr("Define the categories your game uses. Elements drive resistances (set them on Classes ▸ Traits and pick one per skill). Skill types label the three combat classes — only Physical, Magical and Heal affect the damage formula. Weapon and armor types decide who can use what (Actors and Classes ▸ Equipment). Equipment types are the slots of the Equip menu: add one and every hero can wear something there. Currency types and enemy categories are planning labels for your game's money and monster families. Item rarities color the names of your loot. Renaming or reordering is always safe.")));
   const cols = h("div", { class: "types-cols" });
-  cols.appendChild(typeColumn(t.elements, "Elements",
+  cols.appendChild(typeColumn(t.elements, tr("Elements"),
     () => ({ key: uniqueTypeKey("elem", t.elements), name: "New Element" })));
-  cols.appendChild(typeColumn(t.skillTypes, "Skill Types",
+  cols.appendChild(typeColumn(t.skillTypes, tr("Skill Types"),
     () => ({ key: uniqueTypeKey("stype", t.skillTypes), name: "New Type" }),
-    "Extra skill types beyond the first three are labels only."));
-  cols.appendChild(typeColumn(t.weaponTypes, "Weapon Types",
+    tr("Extra skill types beyond the first three are labels only.")));
+  cols.appendChild(typeColumn(t.weaponTypes, tr("Weapon Types"),
     () => ({ id: RA.nextId(t.weaponTypes), name: "New Weapon Type" })));
-  cols.appendChild(typeColumn(t.armorTypes, "Armor Types",
+  cols.appendChild(typeColumn(t.armorTypes, tr("Armor Types"),
     () => ({ id: RA.nextId(t.armorTypes), name: "New Armor Type" })));
-  cols.appendChild(typeColumn(t.equipTypes, "Equipment Types",
+  cols.appendChild(typeColumn(t.equipTypes, tr("Equipment Types"),
     () => ({ id: RA.nextId(t.equipTypes), name: "New Slot" }),
-    "To take a slot away from some heroes, untick it in Classes or Actors ▸ Equipment.", slotSettings));
-  cols.appendChild(typeColumn(t.currencyTypes, "Currency Types",
+    tr("To take a slot away from some heroes, untick it in Classes or Actors ▸ Equipment."), slotSettings));
+  cols.appendChild(typeColumn(t.currencyTypes, tr("Currency Types"),
     () => ({ id: RA.nextId(t.currencyTypes), name: "New Currency" })));
-  cols.appendChild(typeColumn(t.enemyCategories, "Enemy Categories",
+  cols.appendChild(typeColumn(t.enemyCategories, tr("Enemy Categories"),
     () => ({ id: RA.nextId(t.enemyCategories), name: "New Category" })));
-  cols.appendChild(typeColumn(t.itemRarities, "Item Rarities",
+  cols.appendChild(typeColumn(t.itemRarities, tr("Item Rarities"),
     () => ({ id: RA.nextId(t.itemRarities), name: "New Rarity" }), undefined, rarityLook));
   box.appendChild(cols);
   return box;
@@ -119,7 +115,7 @@ export function nameListTab(key: any, prefix: any, maxEntries: any) {
       value: names[i],
       oninput(e: any) { names[i] = e.target.value; touch(); },
     });
-    const uses = h("button", { class: "mini", title: "See everywhere this is used", onclick(e: any) {
+    const uses = h("button", { class: "mini", title: tr("See everywhere this is used"), onclick(e: any) {
       e.preventDefault(); // it sits in the field's label
       openEventSearcher(key === "switches" ? "switch" : "var", i + 1);
     } }, "🔍");
@@ -130,7 +126,7 @@ export function nameListTab(key: any, prefix: any, maxEntries: any) {
   function updateAddButton() {
     const atLimit = names.length >= maxEntries;
     addBtn.disabled = atLimit;
-    addBtn.textContent = atLimit ? "Maximum " + maxEntries + " reached" : "Add New";
+    addBtn.textContent = atLimit ? tr("Maximum {maxEntries} reached", { maxEntries }) : tr("Add New");
   }
 
   box.appendChild(addBtn);

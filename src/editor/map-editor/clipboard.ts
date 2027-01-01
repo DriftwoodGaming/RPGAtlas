@@ -7,6 +7,7 @@
    Copyright (C) 2026 RPGAtlas contributors - GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { RA, LAYER_ORDER, editorState as S, curMap } from "../editor-state";
 import { touch } from "../persistence";
 import { renderMap } from "./map-render";
@@ -21,7 +22,7 @@ import { setMode, refreshToolbar } from "../workspace";
   }
   export function copySelection(cut: any) {
     if (S.mode === "event") {
-      if (!S.selectedEvent) { flashStatus("Select an event first (click one in Event mode)"); return; }
+      if (!S.selectedEvent) { flashStatus(t("Select an event first (click one in Event mode)")); return; }
       S.clipEvent = RA.clone(S.selectedEvent);
       S.clipTiles = null;
       if (cut) {
@@ -31,11 +32,11 @@ import { setMode, refreshToolbar } from "../workspace";
         S.selectedEvent = null;
         touch(); renderMap();
       }
-      flashStatus((cut ? "Event cut" : "Event copied") + " — Paste (Ctrl+V), then click to place");
+      flashStatus((cut ? t("Event cut — Paste (Ctrl+V), then click to place") : t("Event copied — Paste (Ctrl+V), then click to place")));
       refreshToolbar();
       return;
     }
-    if (S.mode !== "map" || !S.selection) { flashStatus("Shift+drag on the map to select an area first"); return; }
+    if (S.mode !== "map" || !S.selection) { flashStatus(t("Shift+drag on the map to select an area first")); return; }
     const m = curMap(), r = S.selection;
     const w = r.x2 - r.x1 + 1, h2 = r.y2 - r.y1 + 1;
     const clip: any = { w, h: h2, layers: {}, shadows: [], heights: [] };
@@ -63,7 +64,7 @@ import { setMode, refreshToolbar } from "../workspace";
       }
       touch(); renderMap();
     }
-    flashStatus((cut ? "Cut " : "Copied ") + w + "×" + h2 + " tiles — Paste (Ctrl+V), then click to stamp");
+    flashStatus(cut ? t("Cut {w}×{h2} tiles — Paste (Ctrl+V), then click to stamp", { w, h2 }) : t("Copied {w}×{h2} tiles — Paste (Ctrl+V), then click to stamp", { w, h2 }));
     refreshToolbar();
   }
   export function startPaste() {
@@ -74,10 +75,10 @@ import { setMode, refreshToolbar } from "../workspace";
       if (S.mode !== "map") setMode("map");
       S.pasteMode = "tiles";
     } else {
-      flashStatus("Clipboard is empty — Copy or Cut something first");
+      flashStatus(t("Clipboard is empty — Copy or Cut something first"));
       return;
     }
-    flashStatus("Click the map to paste (Esc or right-click cancels)");
+    flashStatus(t("Click the map to paste (Esc or right-click cancels)"));
     refreshToolbar(); renderMap();
   }
   export function stampPaste(cell: any) {
@@ -96,7 +97,7 @@ import { setMode, refreshToolbar } from "../workspace";
       }
       touch(); renderMap();
     } else if (S.pasteMode === "event" && S.clipEvent) {
-      if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
+      if (eventAt(cell.x, cell.y)) { flashStatus(t("That cell already has an event")); return; }
       pushUndo("Paste event");
       const m = curMap();
       const ev = RA.clone(S.clipEvent);

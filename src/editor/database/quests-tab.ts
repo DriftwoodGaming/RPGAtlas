@@ -7,6 +7,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { RA, editorState as S } from "../editor-state";
 import { h, tIn, nIn, sel, chk, field, row, tick, dbOpts, switchOpts, varOpts, stringSelOpts } from "../dom";
 import { touch } from "../persistence";
@@ -61,39 +62,39 @@ export const questsTab = () => listFormTab({
       const warnings: any[] = [];
       const questById = (id: any) => RA.byId(S.proj.quests, Number(id) || 0);
       const itemDbFor = (kind: any) => kind === "weapon" ? S.proj.weapons : kind === "armor" ? S.proj.armors : S.proj.items;
-      if (!e.objectives.length) pushQuestWarning(warnings, "This quest has no objectives.");
+      if (!e.objectives.length) pushQuestWarning(warnings, t("This quest has no objectives."));
 
       const seenNext = new Set();
       e.nextQuestIds.forEach((nextId: any) => {
         const id = Number(nextId) || 0;
         if (!id) return;
-        if (id === e.id) pushQuestWarning(warnings, "A quest cannot list itself as a next quest.");
-        if (seenNext.has(id)) pushQuestWarning(warnings, "This quest lists the same next quest more than once.");
+        if (id === e.id) pushQuestWarning(warnings, t("A quest cannot list itself as a next quest."));
+        if (seenNext.has(id)) pushQuestWarning(warnings, t("This quest lists the same next quest more than once."));
         seenNext.add(id);
-        if (!questById(id)) pushQuestWarning(warnings, "Next quest #" + id + " does not exist.");
+        if (!questById(id)) pushQuestWarning(warnings, t("Next quest #{id} does not exist.", { id }));
       });
 
       e.startReqs.forEach((rq: any) => {
         if (rq.kind === "quest") {
           const id = Number(rq.questId) || 0;
-          if (id && !questById(id)) pushQuestWarning(warnings, "Start requirement references missing quest #" + id + ".");
+          if (id && !questById(id)) pushQuestWarning(warnings, t("Start requirement references missing quest #{id}.", { id }));
         }
       });
 
       e.failEffects.forEach((fx: any) => {
         if (fx.kind === "questUnlock" || fx.kind === "questLock") {
           const id = Number(fx.questId) || 0;
-          if (id && !questById(id)) pushQuestWarning(warnings, "Fail effect references missing quest #" + id + ".");
+          if (id && !questById(id)) pushQuestWarning(warnings, t("Fail effect references missing quest #{id}.", { id }));
         }
       });
 
       e.failConditions.forEach((fc: any) => {
         if (fc.kind === "battleLose") {
           const id = Number(fc.troopId) || 0;
-          if (id && !RA.byId(S.proj.troops, id)) pushQuestWarning(warnings, "Fail condition references missing troop #" + id + ".");
+          if (id && !RA.byId(S.proj.troops, id)) pushQuestWarning(warnings, t("Fail condition references missing troop #{id}.", { id }));
         } else if (fc.kind === "enemyDefeatCount") {
           const id = Number(fc.enemyId) || 0;
-          if (id && !RA.byId(S.proj.enemies, id)) pushQuestWarning(warnings, "Fail condition references missing enemy #" + id + ".");
+          if (id && !RA.byId(S.proj.enemies, id)) pushQuestWarning(warnings, t("Fail condition references missing enemy #{id}.", { id }));
         }
       });
 
@@ -101,18 +102,18 @@ export const questsTab = () => listFormTab({
         const idx = i + 1;
         if (obj.kind === "kill") {
           const id = Number(obj.enemyId) || 0;
-          if (id && !RA.byId(S.proj.enemies, id)) pushQuestWarning(warnings, "Objective " + idx + " references missing enemy #" + id + ".");
+          if (id && !RA.byId(S.proj.enemies, id)) pushQuestWarning(warnings, t("Objective {n} references missing enemy #{id}.", { n: idx, id }));
         } else if (obj.kind === "fetch") {
           const kind = obj.itemKind || "item";
           const id = Number(obj.id) || 0;
-          if (id && !RA.byId(itemDbFor(kind), id)) pushQuestWarning(warnings, "Objective " + idx + " references missing " + kind + " #" + id + ".");
+          if (id && !RA.byId(itemDbFor(kind), id)) pushQuestWarning(warnings, t("Objective {n} references missing {kind} #{id}.", { n: idx, kind, id }));
           const mapId = Number(obj.targetMapId) || 0;
           const eventId = Number(obj.targetEventId) || 0;
           const map = mapId ? RA.byId(S.proj.maps, mapId) : null;
-          if (mapId && !map) pushQuestWarning(warnings, "Objective " + idx + " references missing turn-in map #" + mapId + ".");
-          if (eventId && !mapId) pushQuestWarning(warnings, "Objective " + idx + " has a turn-in event but no turn-in map.");
+          if (mapId && !map) pushQuestWarning(warnings, t("Objective {n} references missing turn-in map #{mapId}.", { n: idx, mapId }));
+          if (eventId && !mapId) pushQuestWarning(warnings, t("Objective {n} has a turn-in event but no turn-in map.", { n: idx }));
           if (map && eventId && !(map.events || []).some((ev2: any) => ev2.id === eventId)) {
-            pushQuestWarning(warnings, "Objective " + idx + " references missing turn-in event #" + eventId + " on map #" + mapId + ".");
+            pushQuestWarning(warnings, t("Objective {n} references missing turn-in event #{eventId} on map #{mapId}.", { n: idx, eventId, mapId }));
           }
         }
       });
@@ -127,7 +128,7 @@ export const questsTab = () => listFormTab({
       warnings.forEach((text: any) => {
         warningBox.appendChild(h("div", { class: "minirow", style: "color:var(--warn); white-space:normal" }, text));
       });
-      warningWrap.appendChild(h("div", { class: "subhead" }, "Warnings (" + warnings.length + ")"));
+      warningWrap.appendChild(h("div", { class: "subhead" }, t("Warnings ({n})", { n: warnings.length })));
       warningWrap.appendChild(warningBox);
     }
 
@@ -150,9 +151,9 @@ export const questsTab = () => listFormTab({
               parts.redraw();
             };
             rowEl.appendChild(sel(rw, "itemKind", [
-              { v: "item", l: "Item" },
-              { v: "weapon", l: "Weapon" },
-              { v: "armor", l: "Armor" },
+              { v: "item", l: t("Item") },
+              { v: "weapon", l: t("Weapon") },
+              { v: "armor", l: t("Armor") },
             ], redrawEntry));
             redrawEntry();
             rowEl.appendChild(entryWrap);
@@ -160,10 +161,10 @@ export const questsTab = () => listFormTab({
             rowEl.appendChild(parts.el);
           } else if (rw.kind === "switch") {
             rowEl.appendChild(sel(rw, "id", switchOpts()));
-            rowEl.appendChild(sel(rw, "val", [{ v: "true", l: "ON" }, { v: "false", l: "OFF" }]));
+            rowEl.appendChild(sel(rw, "val", [{ v: "true", l: t("ON") }, { v: "false", l: t("OFF") }]));
           } else if (rw.kind === "var") {
             rowEl.appendChild(sel(rw, "id", varOpts()));
-            rowEl.appendChild(sel(rw, "op", [{ v: "set", l: "Set" }, { v: "add", l: "Add" }, { v: "sub", l: "Sub" }]));
+            rowEl.appendChild(sel(rw, "op", [{ v: "set", l: t("Set") }, { v: "add", l: t("Add") }, { v: "sub", l: t("Sub") }]));
             rowEl.appendChild(nIn(rw, "amount", -9999999, 9999999));
           } else if (rw.kind === "questUnlock" || rw.kind === "questLock") {
             rowEl.appendChild(sel(rw, "questId", dbOpts(S.proj.quests, "(none)")));
@@ -193,7 +194,7 @@ export const questsTab = () => listFormTab({
           rowEl.appendChild(field("Type", sel(fc, "kind", stringSelOpts(["manual", "switch", "var", "battleLose", "enemyDefeatCount"]), redraw)));
           if (fc.kind === "switch") {
             rowEl.appendChild(field("Switch", sel(fc, "id", switchOpts())));
-            rowEl.appendChild(field("State", sel(fc, "val", [{ v: "true", l: "ON" }, { v: "false", l: "OFF" }])));
+            rowEl.appendChild(field("State", sel(fc, "val", [{ v: "true", l: t("ON") }, { v: "false", l: t("OFF") }])));
           } else if (fc.kind === "var") {
             rowEl.appendChild(field("Variable", sel(fc, "id", varOpts())));
             rowEl.appendChild(field("Cmp", sel(fc, "cmp", [{ v: ">=", l: "≥" }, { v: "==", l: "=" }, { v: "<=", l: "≤" }])));
@@ -204,7 +205,7 @@ export const questsTab = () => listFormTab({
             rowEl.appendChild(field("Enemy", sel(fc, "enemyId", dbOpts(S.proj.enemies, "(none)"))));
             rowEl.appendChild(field("Losses", nIn(fc, "count", 1, 99)));
           } else {
-            rowEl.appendChild(h("div", { class: "dim" }, "Manual fail only — use the Fail Quest command."));
+            rowEl.appendChild(h("div", { class: "dim" }, t("Manual fail only — use the Fail Quest command.")));
           }
           rowEl.appendChild(h("button", { class: "mini", onclick() { e.failConditions.splice(i, 1); touch(); redraw(); } }, "✕"));
           panel.appendChild(rowEl);
@@ -212,11 +213,11 @@ export const questsTab = () => listFormTab({
         panel.appendChild(h("button", { class: "mini", onclick() {
           e.failConditions.push({ kind: "manual" });
           touch(); redraw();
-        } }, "+ add fail condition"));
+        } }, t("+ add fail condition")));
         renderWarnings();
       }
       redraw();
-      parent.appendChild(h("div", { class: "subhead", style: "margin-top:0" }, "Fail conditions"));
+      parent.appendChild(h("div", { class: "subhead", style: "margin-top:0" }, t("Fail conditions")));
       parent.appendChild(panel);
     }
 
@@ -228,17 +229,17 @@ export const questsTab = () => listFormTab({
           if (!rq.kind) rq.kind = "quest";
           const rowEl = h("div", { class: "minirow" });
           rowEl.appendChild(sel(rq, "kind", [
-            { v: "quest", l: "Quest state" },
-            { v: "switch", l: "Switch" },
-            { v: "var", l: "Variable" },
+            { v: "quest", l: t("Quest state") },
+            { v: "switch", l: t("Switch") },
+            { v: "var", l: t("Variable") },
           ], redraw));
           if (rq.kind === "quest") {
-            const questOpts = [{ v: 0, l: "(none)" }].concat(S.proj.quests.filter((q: any) => q !== e).map((q: any) => ({ v: q.id, l: q.id + ": " + (q.name || "Quest") })));
+            const questOpts = [{ v: 0, l: t("(none)") }].concat(S.proj.quests.filter((q: any) => q !== e).map((q: any) => ({ v: q.id, l: q.id + ": " + (q.name || "Quest") })));
             rowEl.appendChild(sel(rq, "questId", questOpts));
             rowEl.appendChild(sel(rq, "status", stringSelOpts(["active", "completed", "failed", "abandoned"])));
           } else if (rq.kind === "switch") {
             rowEl.appendChild(sel(rq, "id", switchOpts()));
-            rowEl.appendChild(sel(rq, "val", [{ v: "true", l: "ON" }, { v: "false", l: "OFF" }]));
+            rowEl.appendChild(sel(rq, "val", [{ v: "true", l: t("ON") }, { v: "false", l: t("OFF") }]));
           } else {
             rowEl.appendChild(sel(rq, "id", varOpts()));
             rowEl.appendChild(sel(rq, "cmp", [{ v: ">=", l: "≥" }, { v: "==", l: "=" }, { v: "<=", l: "≤" }]));
@@ -250,11 +251,11 @@ export const questsTab = () => listFormTab({
         panel.appendChild(h("button", { class: "mini", onclick() {
           e.startReqs.push({ kind: "quest", questId: 0, status: "completed" });
           touch(); redraw();
-        } }, "+ add requirement"));
+        } }, t("+ add requirement")));
         renderWarnings();
       }
       redraw();
-      parent.appendChild(h("div", { class: "subhead", style: "margin-top:0" }, "Availability / start requirements"));
+      parent.appendChild(h("div", { class: "subhead", style: "margin-top:0" }, t("Availability / start requirements")));
       parent.appendChild(panel);
     }
     function objectiveEditor(parent: any) {
@@ -282,15 +283,15 @@ export const questsTab = () => listFormTab({
             };
             const redrawEvent = () => {
               const map = RA.byId(S.proj.maps, obj.targetMapId);
-              const eventOpts = [{ v: 0, l: "(any)" }].concat((map || { events: [] }).events.map((ev2: any) => ({ v: ev2.id, l: ev2.id + ": " + ev2.name })));
+              const eventOpts = [{ v: 0, l: t("(any)") }].concat((map || { events: [] }).events.map((ev2: any) => ({ v: ev2.id, l: ev2.id + ": " + ev2.name })));
               eventWrap.innerHTML = "";
               eventWrap.appendChild(sel(obj, "targetEventId", eventOpts));
             };
             if (!obj.itemKind) obj.itemKind = "item";
             rowEl.appendChild(field("Kind", sel(obj, "itemKind", [
-              { v: "item", l: "Item" },
-              { v: "weapon", l: "Weapon" },
-              { v: "armor", l: "Armor" },
+              { v: "item", l: t("Item") },
+              { v: "weapon", l: t("Weapon") },
+              { v: "armor", l: t("Armor") },
             ], redrawItem)));
             redrawItem();
             rowEl.appendChild(field("Entry", itemWrap));
@@ -303,13 +304,13 @@ export const questsTab = () => listFormTab({
           panel.appendChild(rowEl);
         });
         panel.appendChild(h("div", { class: "minirow" },
-          h("button", { class: "mini", onclick() { e.objectives.push({ kind: "event", label: "Talk to target", count: 1 }); touch(); redraw(); } }, "+ Event objective"),
-          h("button", { class: "mini", onclick() { e.objectives.push({ kind: "kill", label: "Defeat target enemies", enemyId: S.proj.enemies[0] ? S.proj.enemies[0].id : 0, count: 3 }); touch(); redraw(); } }, "+ Kill objective"),
-          h("button", { class: "mini", onclick() { e.objectives.push({ kind: "fetch", label: "Bring requested item", itemKind: "item", id: S.proj.items[0] ? S.proj.items[0].id : 0, count: 1, targetMapId: 0, targetEventId: 0, consumeOnComplete: false }); touch(); redraw(); } }, "+ Fetch objective")));
+          h("button", { class: "mini", onclick() { e.objectives.push({ kind: "event", label: t("Talk to target"), count: 1 }); touch(); redraw(); } }, t("+ Event objective")),
+          h("button", { class: "mini", onclick() { e.objectives.push({ kind: "kill", label: t("Defeat target enemies"), enemyId: S.proj.enemies[0] ? S.proj.enemies[0].id : 0, count: 3 }); touch(); redraw(); } }, t("+ Kill objective")),
+          h("button", { class: "mini", onclick() { e.objectives.push({ kind: "fetch", label: t("Bring requested item"), itemKind: "item", id: S.proj.items[0] ? S.proj.items[0].id : 0, count: 1, targetMapId: 0, targetEventId: 0, consumeOnComplete: false }); touch(); redraw(); } }, t("+ Fetch objective"))));
         renderWarnings();
       }
       redraw();
-      parent.appendChild(h("div", { class: "subhead", style: "margin-top:0" }, "Objectives"));
+      parent.appendChild(h("div", { class: "subhead", style: "margin-top:0" }, t("Objectives")));
       parent.appendChild(panel);
     }
 
@@ -322,11 +323,11 @@ export const questsTab = () => listFormTab({
     renderWarnings();
     box.appendChild(warningWrap);
     box.appendChild(subTabs("quests", [
-      { label: "General", build: buildGeneral },
-      { label: "Objectives", build: buildObjectives },
-      { label: "Requirements", build: buildRequirements },
-      { label: "Failure", build: buildFailure },
-      { label: "Rewards & next", build: buildRewardsNext },
+      { label: t("General"), build: buildGeneral },
+      { label: t("Objectives"), build: buildObjectives },
+      { label: t("Requirements"), build: buildRequirements },
+      { label: t("Failure"), build: buildFailure },
+      { label: t("Rewards & next"), build: buildRewardsNext },
     ]));
     return;
 
@@ -354,13 +355,13 @@ export const questsTab = () => listFormTab({
     function buildFailure() {
       const p = h("div");
       failConditionEditor(p);
-      effectEditor(p, e.failEffects, "Fail effects", "+ add fail effect", () => ({ kind: "switch", id: 1, val: "true" }), [
-        { v: "gold", l: "Money" },
-        { v: "item", l: "Item" },
-        { v: "switch", l: "Switch" },
-        { v: "var", l: "Variable" },
-        { v: "questUnlock", l: "Unlock quest" },
-        { v: "questLock", l: "Lock quest" },
+      effectEditor(p, e.failEffects, t("Fail effects"), t("+ add fail effect"), () => ({ kind: "switch", id: 1, val: "true" }), [
+        { v: "gold", l: t("Money") },
+        { v: "item", l: t("Item") },
+        { v: "switch", l: t("Switch") },
+        { v: "var", l: t("Variable") },
+        { v: "questUnlock", l: t("Unlock quest") },
+        { v: "questLock", l: t("Lock quest") },
       ]);
       p.appendChild(field("Failure / consequence text", h("textarea", { rows: 3, oninput(ev: any) { e.failText = ev.target.value; touch(); } }, e.failText || "")));
       p.appendChild(tick("Allow restart after fail", chk(e, "allowRestartOnFail")));
@@ -369,17 +370,17 @@ export const questsTab = () => listFormTab({
 
     function buildRewardsNext() {
       const p = h("div");
-      effectEditor(p, e.rewards, "Rewards", "+ add reward", () => ({ kind: "gold", amount: 100 }), [
-        { v: "exp", l: "XP" },
-        { v: "gold", l: "Money" },
-        { v: "item", l: "Item" },
+      effectEditor(p, e.rewards, t("Rewards"), t("+ add reward"), () => ({ kind: "gold", amount: 100 }), [
+        { v: "exp", l: t("XP") },
+        { v: "gold", l: t("Money") },
+        { v: "item", l: t("Item") },
       ]);
       const nextBox = h("div", { class: "minilist" });
       function redrawNext() {
         nextBox.innerHTML = "";
         e.nextQuestIds.forEach((id: any, i: any) => {
           const slot = { id };
-          const options = [{ v: 0, l: "(none)" }].concat(S.proj.quests.filter((q: any) => q !== e).map((q: any) => ({ v: q.id, l: q.id + ": " + (q.name || "Quest") })));
+          const options = [{ v: 0, l: t("(none)") }].concat(S.proj.quests.filter((q: any) => q !== e).map((q: any) => ({ v: q.id, l: q.id + ": " + (q.name || "Quest") })));
           nextBox.appendChild(h("div", { class: "minirow" },
             sel(slot, "id", options, () => {
               e.nextQuestIds[i] = slot.id;
@@ -393,11 +394,11 @@ export const questsTab = () => listFormTab({
           if (!candidate) return;
           e.nextQuestIds.push(candidate.id);
           touch(); redrawNext();
-        } }, "+ add next quest"));
+        } }, t("+ add next quest")));
         renderWarnings();
       }
       redrawNext();
-      p.appendChild(h("div", { class: "subhead" }, "Next quests"));
+      p.appendChild(h("div", { class: "subhead" }, t("Next quests")));
       p.appendChild(nextBox);
       p.appendChild(tick("Auto-start next quests", chk(e, "autoStartNext")));
       return p;

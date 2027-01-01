@@ -6,6 +6,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say as phrase } from "../../shared/words.js";
 import { Sfx } from "../../shared/deps.js";
 import { el, esc, sysSe } from "../util.js";
 import { pushUI, removeUI } from "../ui-stack.js";
@@ -39,21 +40,10 @@ export async function victoryScreen(report: VictoryReport, autoClose = 0): Promi
     const from = levelPoint(b.level, b.exp, expForLevel), to = levelPoint(b.a.level, b.a.exp, expForLevel);
     return { ...b, from, to, ms: countMs(from, to), gained: b.a.exp - b.exp, seen: b.level, grown: false };
   });
-  const win = el("div", "win victorywin" + (heroes.length > 3 ? " many" : ""));
+  const win = el("div", (heroes.length > 3 ? "win victorywin many" : "win victorywin"));
   win.innerHTML =
-    '<div class="vic-title">Victory!</div><div class="vic-body"><div class="vic-heroes">' +
-    heroes.map((b) =>
-      '<div class="vic-hero' + (b.fallen ? " fallen" : b.gained ? "" : " idle") + '">' + faceHtml(b.a) + '<div class="vic-main">' +
-      '<div class="vic-top"><b>' + esc(b.a.name) + '</b><span class="lv"></span><span class="vic-up">Level up!</span>' +
-      '<span class="vic-gain">' + (b.fallen ? "Fallen" : "+" + b.gained + " EXP") + "</span></div>" +
-      '<div class="vic-bar"><i></i></div><div class="vic-next"></div><div class="vic-better">' + (b.a.level > b.level ? better(b) : "") + "</div></div></div>").join("") +
-    '</div><div class="vic-loot"><div class="mn-heading">Rewards</div>' +
-    report.money.map((m) => '<div class="vic-money"><span class="vic-sum"></span> <span class="vic-unit">' + esc(m.name) + '</span><span class="vic-gain">+' + (m.to - m.from) + "</span></div>").join("") +
-    '<div class="vic-items">' +
-    report.items.map((it) => '<div class="vic-item"><span>' + iconEntryHtml(it.rec) + (it.count > 1 ? " <b>×" + it.count + "</b>" : "") + '</span><span class="vic-have">you have ' + it.have + "</span></div>").join("") +
-    "</div>" + (report.money.length || report.items.length ? "" : '<div class="mn-small">Nothing this time.</div>') +
-    '</div></div><div class="vic-foot"><span class="vic-go">' + inputPromptGlyph("ok") + " <span></span></span>" +
-    '<span class="vic-more">' + inputPromptGlyph("up") + inputPromptGlyph("down") + " See the rest</span></div>";
+    '<div class="vic-title">' + phrase("Victory!") + '</div><div class="vic-body"><div class="vic-heroes">' + heroes.map((b) =>
+      '<div class="vic-hero' + (b.fallen ? " fallen" : b.gained ? "" : " idle") + '">' + faceHtml(b.a) + '<div class="vic-main"><div class="vic-top"><b>' + esc(b.a.name) + '</b><span class="lv"></span><span class="vic-up">' + phrase("Level up!") + '</span><span class="vic-gain">' + (b.fallen ? phrase("Fallen") : "+" + b.gained + " EXP") + '</span></div><div class="vic-bar"><i></i></div><div class="vic-next"></div><div class="vic-better">' + (b.a.level > b.level ? better(b) : "") + "</div></div></div>").join("") + '</div><div class="vic-loot"><div class="mn-heading">' + phrase("Rewards") + "</div>" + report.money.map((m) => '<div class="vic-money"><span class="vic-sum"></span> <span class="vic-unit">' + esc(m.name) + '</span><span class="vic-gain">+' + (m.to - m.from) + "</span></div>").join("") + '<div class="vic-items">' + report.items.map((it) => '<div class="vic-item"><span>' + iconEntryHtml(it.rec) + (it.count > 1 ? " <b>×" + it.count + "</b>" : "") + '</span><span class="vic-have">' + phrase("you have {have}", { have: it.have }) + "</span></div>").join("") + "</div>" + (report.money.length || report.items.length ? "" : '<div class="mn-small">' + phrase("Nothing this time.") + "</div>") + '</div></div><div class="vic-foot"><span class="vic-go">' + inputPromptGlyph("ok") + ' <span></span></span><span class="vic-more">' + inputPromptGlyph("up") + inputPromptGlyph("down") + " " + phrase("See the rest") + "</span></div>";
   placeFaces(win);
   const all = (sel: string) => [...win.querySelectorAll(sel)] as HTMLElement[];
   const cards = all(".vic-hero"), sums = all(".vic-sum"), items = all(".vic-item");
@@ -71,9 +61,9 @@ export async function victoryScreen(report: VictoryReport, autoClose = 0): Promi
     const stats = allStats().filter((s) => now[s] !== b.stats[s])
       .map((s) => "<span>" + esc(statName(s)) + " <b>" + (now[s] > b.stats[s] ? "+" : "−") + Math.abs(now[s] - b.stats[s]) + "</b></span>");
     const learned = learnedSkills(b.a).filter((s: any) => !b.skills.includes(s.id))
-      .map((s: any) => '<span class="vic-skill">New skill: ' + iconEntryHtml(s) + "</span>");
+      .map((s: any) => '<span class="vic-skill">' + phrase("New skill: {iconEntryHtml}", { iconEntryHtml: iconEntryHtml(s) }) + "</span>");
     const traits = traitsGained(b.a, b.level, b.a.level).map(traitText).filter(Boolean)
-      .map((words) => '<span class="vic-skill vic-trait">New trait: ' + esc(words) + "</span>");
+      .map((words) => '<span class="vic-skill vic-trait">' + phrase("New trait: {words}", { words: esc(words) }) + "</span>");
     return stats.concat(learned, traits).join("");
   }
   function draw(): void {
@@ -82,9 +72,9 @@ export async function victoryScreen(report: VictoryReport, autoClose = 0): Promi
       const k = b.ms ? Math.min(1, Math.max(0, (clock - OPEN_MS) / b.ms)) : 1;
       const card = cards[i], bar = barAt(k >= 1 ? b.to : b.from + (b.to - b.from) * settle(k), expForLevel);
       const part = (sel: string) => card.querySelector(sel) as HTMLElement;
-      part(".lv").textContent = "Lv " + bar.level;
+      part(".lv").textContent = phrase("Lv {level}", { level: bar.level });
       part(".vic-bar i").style.width = bar.full * 100 + "%";
-      part(".vic-next").textContent = bar.left + " EXP to level " + (bar.level + 1);
+      part(".vic-next").textContent = phrase("{left} EXP to level {n}", { left: bar.left, n: bar.level + 1 });
       if (bar.level > b.seen) {
         b.seen = bar.level;
         rose = true;
@@ -113,7 +103,7 @@ export async function victoryScreen(report: VictoryReport, autoClose = 0): Promi
       if (!skipped) items[due - 1].scrollIntoView({ block: "nearest" });
     }
     const over = clock >= end;
-    go.textContent = over ? "Continue" : "Skip";
+    go.textContent = over ? phrase("Continue") : phrase("Skip");
     win.classList.toggle("counted", over);
     win.classList.toggle("long", over && body.scrollHeight > body.clientHeight + 2);
   }

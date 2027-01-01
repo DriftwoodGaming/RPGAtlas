@@ -245,7 +245,7 @@ const projectRepo = new BrowserProjectRepository(
     if (folderRoot) await flushFolderNow();
     else saveNow();
     const ok = !($("save-ind").textContent || "").startsWith("⚠");
-    flashStatus(ok ? "Saved to your game's folder" : "Your game could not be saved. Check that its folder is still there, then try again.");
+    flashStatus(ok ? t("Saved to your game's folder") : t("Your game could not be saved. Check that its folder is still there, then try again."));
     return ok;
   }
 
@@ -279,16 +279,16 @@ const projectRepo = new BrowserProjectRepository(
 
   function offerExternalReload(root: string, disk: string, conflict: boolean): void {
     const bodyText = conflict
-      ? "This game changed on your computer, and you have changes here that aren't saved yet."
-      : "This game changed on your computer since you opened it.";
-    const keepLabel = conflict ? "Keep my version" : "Keep looking at this";
+      ? t("This game changed on your computer, and you have changes here that aren't saved yet.")
+      : t("This game changed on your computer since you opened it.");
+    const keepLabel = conflict ? t("Keep my version") : t("Keep looking at this");
     modal({
       title: "This game changed on your computer",
       content: h(
         "div",
         null,
         h("p", null, bodyText),
-        h("p", { class: "dim" }, "Loading the newer version replaces what's open here."),
+        h("p", { class: "dim" }, t("Loading the newer version replaces what's open here.")),
       ),
       buttons: [
         { label: "Load the newer version", primary: true, onClick(c: any) {
@@ -304,6 +304,16 @@ const projectRepo = new BrowserProjectRepository(
       ],
       dismissable: false,
     });
+  }
+
+  /** Start the editor again with this game open and everything saved: a new
+   *  language is picked up as the windows are built. False = it could not save,
+   *  so nothing was closed. */
+  export async function reopenGame(): Promise<boolean> {
+    if (!(await desktopFlush())) return false;
+    if (folderRoot) setPendingOpen(folderRoot);
+    location.reload();
+    return true;
   }
 
   // Reload the newest folder bytes cleanly: mark the mirror as no longer crash evidence
@@ -350,10 +360,10 @@ const projectRepo = new BrowserProjectRepository(
     try {
       const bundled = await embedUsedAssets(S.proj);
       const path = await host.saveProjectToFile(bundled); // native Save dialog
-      if (!path) { flashStatus("Export cancelled — your game is still saved in its folder"); return; }
-      flashStatus("Exported a shareable copy to " + baseName(path));
+      if (!path) { flashStatus(t("Export cancelled — your game is still saved in its folder")); return; }
+      flashStatus(t("Exported a shareable copy to {baseName}", { baseName: baseName(path) }));
     } catch (e: any) {
-      flashStatus("Export failed: " + e.message);
+      flashStatus(t("Export failed: {message}", { message: e.message }));
     }
   }
 
@@ -362,14 +372,14 @@ const projectRepo = new BrowserProjectRepository(
     try {
       const result = await exportProjectFile(await embedUsedAssets(S.proj));
       if (result && result.cancelled) {
-        flashStatus("Project export cancelled");
+        flashStatus(t("Project export cancelled"));
       } else if (result && result.method === "picker") {
-        flashStatus("Project exported to " + result.fileName);
+        flashStatus(t("Project exported to {fileName}", { fileName: result.fileName }));
       } else if (result) {
-        flashStatus("Project export downloaded as " + result.fileName);
+        flashStatus(t("Project export downloaded as {fileName}", { fileName: result.fileName }));
       }
     } catch (e: any) {
-      alert("Project export failed: " + ((e && e.message) || e));
+      alert(t("Project export failed: {n}", { n: (e && e.message) || e }));
     }
   }
   // Standalone exports embed images through the js/assets.js used-asset walk;
@@ -403,7 +413,7 @@ const projectRepo = new BrowserProjectRepository(
    *  file's name, or null when the user cancelled. The Console's `build exe` and
    *  the export window both call this. `onStart` runs once the place is chosen. */
   export async function exportWindowsGame(onStart?: () => void): Promise<string | null> {
-    if (!host.isTauri) throw new Error("Windows games can only be made in the RPGAtlas desktop app.");
+    if (!host.isTauri) throw new Error(t("Windows games can only be made in the RPGAtlas desktop app."));
     const path = await host.gameExportChoose(S.proj.system.title || "");
     if (!path) return null;
     if (onStart) onStart();
@@ -434,36 +444,36 @@ const projectRepo = new BrowserProjectRepository(
             if (made) flashStatus(made);
           } catch (e: any) {
             status.className = "export-status bad";
-            status.textContent = "That didn't work. " + ((e && e.message) || e);
+            status.textContent = t("That didn't work. {n}", { n: (e && e.message) || e });
           } finally {
             busy = false;
           }
         } }, t(label)));
-    const working = () => { status.textContent = "Making your game…"; };
+    const working = () => { status.textContent = t("Making your game…"); };
     modal({
       title: "Export Standalone Game",
       class: "roomy export-modal",
       content: h("div", null,
-        h("p", null, "Turn your game into something other people can play. They don't need RPGAtlas."),
-        way("Windows game", "One .exe file. It opens in its own window, like any other game, and keeps its own saves.",
-          "Make Windows Game", async () => {
+        h("p", null, t("Turn your game into something other people can play. They don't need RPGAtlas.")),
+        way(t("Windows game"), t("One .exe file. It opens in its own window, like any other game, and keeps its own saves."),
+          t("Make Windows Game"), async () => {
             const name = await exportWindowsGame(working);
             return name && "Your game is ready: " + name;
           }, true),
-        way("Web page", "One .html file that opens in any web browser, on Windows, Mac, Linux and tablets.",
-          "Make Web Page", async () => {
+        way(t("Web page"), t("One .html file that opens in any web browser, on Windows, Mac, Linux and tablets."),
+          t("Make Web Page"), async () => {
             working();
             await exportStandaloneHtmlFile();
-            return "Your web page is in your Downloads folder.";
+            return t("Your web page is in your Downloads folder.");
           }),
-        way("itch.io or your own website", "A .zip ready to upload. Players can install it like an app and play it offline.",
-          "Make Web Zip", async () => {
+        way(t("itch.io or your own website"), t("A .zip ready to upload. Players can install it like an app and play it offline."),
+          t("Make Web Zip"), async () => {
             working();
             await exportWebZip();
-            return "Your web zip is in your Downloads folder.";
+            return t("Your web zip is in your Downloads folder.");
           }),
         status,
-        h("p", { class: "dim" }, "Windows may warn players about a game from an unknown publisher. They can choose More info, then Run anyway."),
+        h("p", { class: "dim" }, t("Windows may warn players about a game from an unknown publisher. They can choose More info, then Run anyway.")),
       ),
     });
   }
@@ -472,7 +482,7 @@ const projectRepo = new BrowserProjectRepository(
     r.onload = async () => {
       try {
         const p = JSON.parse(r.result);
-        if (!isProjectLike(p)) throw new Error("Not an RPGAtlas project file.");
+        if (!isProjectLike(p)) throw new Error(t("Not an RPGAtlas project file."));
         S.proj = validateProject(RA.migrateProject(p), "import");
         offerNewBuiltIns(S.proj, RA.stockAnimations());
         offerNewStates(S.proj, RA.defaultStates());
@@ -490,7 +500,7 @@ const projectRepo = new BrowserProjectRepository(
         S.undoStack.length = 0; S.redoStack.length = 0;
         editorHooks.rebuildAll();
         touch();
-      } catch (e: any) { alert("Import failed: " + e.message); }
+      } catch (e: any) { alert(t("Import failed: {message}", { message: e.message })); }
     };
     r.readAsText(file);
   }

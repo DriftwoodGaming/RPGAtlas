@@ -14,6 +14,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { h } from "../dom";
 import { modal } from "../modals";
 import {
@@ -81,14 +82,14 @@ export async function migrateGlobalLibraryAssets(project: any): Promise<number> 
 /** A friendly, non-blocking notice that the bridge ran (shown after boot). */
 export function showLegacyMigrationNotice(count: number): void {
   if (count <= 0) return;
-  const noun = count === 1 ? "picture or sound" : "pictures and sounds";
+  const noun = count === 1 ? t("picture or sound") : t("pictures and sounds");
   modal({
     title: "We tidied up your game",
     content: h(
       "div",
       null,
-      h("p", null, `We brought ${count} ${noun} into this game's folder, so everything your game needs is now in one place.`),
-      h("p", { class: "dim" }, "Now you can copy, back up, or zip your game's folder and it will work anywhere."),
+      h("p", null, t("We brought {n} {noun} into this game's folder, so everything your game needs is now in one place.", { n: count, noun })),
+      h("p", { class: "dim" }, t("Now you can copy, back up, or zip your game's folder and it will work anywhere.")),
     ),
     buttons: [{ label: "Great!", primary: true }],
   });

@@ -54,7 +54,7 @@ assert.match(commandSource, /export function conditionGroupWidget/,
   "the multi-condition (ALL/ANY) builder is exported for reuse");
 assert.match(workspaceSource, /conditionGroupWidget/,
   "dialogue conditions use the shared event-system picker, not a reduced local one");
-assert.match(commandSource, /t: "dialogue", label: "Play Dialogue"/,
+assert.match(commandSource, /t: "dialogue", label: tr\("Play Dialogue"\)/,
   "the event picker and Atlas Graph expose reusable dialogue assets");
 
 (async () => {

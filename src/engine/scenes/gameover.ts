@@ -8,6 +8,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../shared/words.js";
 import { Music } from "../../shared/deps.js";
 import { el, sysSe } from "../util.js";
 import { pushUI, removeUI } from "../ui-stack.js";
@@ -51,7 +52,7 @@ export async function gameOver(): Promise<void> {
   const gw = el(
     "div",
     "gameoverwin",
-    "<div>GAME OVER</div><div class='go-sub'>press confirm</div>",
+    "<div>" + say("GAME OVER") + "</div><div class='go-sub'>" + say("press confirm") + "</div>",
   );
   ctx.uiLayer.appendChild(gw);
   await new Promise<void>((resolve) => {

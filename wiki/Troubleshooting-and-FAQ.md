@@ -122,7 +122,7 @@ per player, no authoring needed):
 - Screen Shake (Off / Reduced / Full) and per-channel volume sliders have been there since earlier
   releases.
 
-Editor side: **Help ▸ Interface Language…** now also sets a **UI Font Size** (90–125%) for the
+Editor side: **Help ▸ Interface Language…** also sets a **UI Font Size** (90–125%) for the
 editor chrome on this device.
 
 ---

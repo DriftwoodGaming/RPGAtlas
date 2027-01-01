@@ -5,6 +5,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "./i18n";
 import { fitPicture } from "./picture-fit";
 import { Assets } from "./editor-state";
 import { charsetGroup, charsetOpts, h, sel } from "./dom";
@@ -63,8 +64,8 @@ function thumb(kind: ArtKind, key: string): Node | null {
 /** Which heading a choice belongs under. */
 function groupOf(kind: ArtKind, key: string): string {
   if (!key || key === "atlas:none") return "";
-  if (key.startsWith("asset:")) return "My art";
-  if (kind === "enemies" || kind === "pictures") return "Built in";
+  if (key.startsWith("asset:")) return t("My art");
+  if (kind === "enemies" || kind === "pictures") return t("Built in");
   const c = Assets.charsets[Assets.charsetIndex(key)];
   if (!c) return "";
   return charsetGroup(c);
@@ -86,14 +87,14 @@ export function openArtPicker(kind: ArtKind, choices: () => Choices, current: st
       if (!groups.has(g)) groups.set(g, []);
       groups.get(g)!.push(c);
     }
-    const names = [...groups.keys()].filter(Boolean).sort((a, b) => Number(b === "My art") - Number(a === "My art"));
+    const names = [...groups.keys()].filter(Boolean).sort((a, b) => Number(b === t("My art")) - Number(a === t("My art")));
     if (only && !names.includes(only)) only = "";
     tabs.innerHTML = "";
     // "(none)" and the like lead the first group instead of taking a row of their own.
     const lead = only ? [] : groups.get("") || [];
     if (names.length > 1) {
       for (const name of ["", ...names]) {
-        tabs.appendChild(h("button", { class: "mini" + (only === name ? " sel" : ""), onclick() { only = name; redraw(); } }, name || "All"));
+        tabs.appendChild(h("button", { class: "mini" + (only === name ? " sel" : ""), onclick() { only = name; redraw(); } }, name || t("All")));
       }
     }
     wall.innerHTML = "";
@@ -113,27 +114,27 @@ export function openArtPicker(kind: ArtKind, choices: () => Choices, current: st
       }
       wall.appendChild(grid);
     }
-    if (!shown) wall.appendChild(h("div", { class: "dim art-empty" }, "Nothing matches your search."));
+    if (!shown) wall.appendChild(h("div", { class: "dim art-empty" }, t("Nothing matches your search.")));
   }
 
-  const search = h("input", { type: "search", placeholder: "Search…", oninput(e: any) { query = e.target.value; redraw(); } });
+  const search = h("input", { type: "search", placeholder: t("Search…"), oninput(e: any) { query = e.target.value; redraw(); } });
   const note = h("span", { class: "dim" }, importFolderAvailable()
-    ? "Paste pictures into import-assets/" + FOLDER[kind] + " and they show up here."
+    ? t("Paste pictures into import-assets/{n} and they show up here.", { n: FOLDER[kind] })
     : "");
   const extra = h("div", { class: "art-extra" }, note);
   if (importFolderAvailable()) {
     extra.appendChild(h("button", { class: "mini", onclick() {
-      revealImportAssets().catch((e) => { note.textContent = "Couldn't open the folder: " + ((e && e.message) || e); });
-    } }, "Open import-assets Folder"));
+      revealImportAssets().catch((e) => { note.textContent = t("Couldn't open the folder: {n}", { n: (e && e.message) || e }); });
+    } }, t("Open import-assets Folder")));
   }
   if (kind === "pictures") {
     const url = h("input", { type: "text", placeholder: "https://…", value: /^(https?:|data:|img\/)/.test(current) ? current : "" });
-    extra.appendChild(h("label", { class: "art-url" }, "or a web address ", url,
-      h("button", { class: "mini", onclick() { const v = url.value.trim(); if (v) pick(v); } }, "Use")));
+    extra.appendChild(h("label", { class: "art-url" }, t("or a web address "), url,
+      h("button", { class: "mini", onclick() { const v = url.value.trim(); if (v) pick(v); } }, t("Use"))));
   }
   const stop = onProjectAssetsChanged(redraw);
   const m = modal({
-    title: { characters: "Choose a Character", faces: "Choose a Face", enemies: "Choose an Enemy", pictures: "Choose a Picture" }[kind],
+    title: { characters: t("Choose a Character"), faces: t("Choose a Face"), enemies: t("Choose an Enemy"), pictures: t("Choose a Picture") }[kind],
     class: "art-picker",
     wide: true,
     content: h("div", null, h("div", { class: "art-bar" }, search, tabs), wall, extra),
@@ -153,7 +154,7 @@ export function artSel(obj: any, key: string, kind: ArtKind, choices: () => Choi
   function redraw() {
     box.innerHTML = "";
     box.appendChild(sel(obj, key, choices(), onchange));
-    box.appendChild(h("button", { class: "mini", type: "button", title: "Choose by looking at pictures", onclick(e: any) {
+    box.appendChild(h("button", { class: "mini", type: "button", title: t("Choose by looking at pictures"), onclick(e: any) {
       e.preventDefault(); // inside a <label>, a click would also reach the drop-down
       openArtPicker(kind, choices, String(obj[key] == null ? "" : obj[key]), (v) => {
         obj[key] = v;
@@ -161,7 +162,7 @@ export function artSel(obj: any, key: string, kind: ArtKind, choices: () => Choi
         redraw();
         if (onchange) onchange(v);
       });
-    } }, "Browse…"));
+    } }, t("Browse…")));
   }
   redraw();
   return box;
@@ -174,4 +175,4 @@ export const faceSel = (obj: any, key: string, onchange?: (v: any) => void) =>
 export const enemySel = (obj: any, key: string, onchange?: (v: any) => void) =>
   artSel(obj, key, "enemies", enemyOpts, onchange);
 export const pictureSel = (obj: any, key: string, emptyLabel: string, opts: { none?: string; battle?: boolean } = {}, onchange?: (v: any) => void) =>
-  artSel(obj, key, "pictures", () => pictureOpts(emptyLabel, { ...opts, current: String(obj[key] || "") }), onchange);
+  artSel(obj, key, "pictures", () => pictureOpts(t(emptyLabel), { ...opts, current: String(obj[key] || "") }), onchange);

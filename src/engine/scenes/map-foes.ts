@@ -9,6 +9,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say as phrase } from "../../shared/words.js";
 import { Assets, Music, RA } from "../../shared/deps.js";
 import type { ActionCombat, FoePhase } from "../../shared/schema.js";
 import { BODY, FACING, reaches, type Shape } from "../../shared/fight-shapes.js";
@@ -35,7 +36,7 @@ import {
 
 /** Bumping into the hero: a short warning, for an enemy that only hurts by touching. */
 const BUMP: FoeAttack = {
-  id: "bump", name: "Bump", hint: "", from: 0, to: 1.2, warn: 16, live: 7, rest: 42, power: 0.8, push: 1, shape: { kind: "lane", r: 1.15, w: 0.25 },
+  id: "bump", get name() { return phrase("Bump"); }, hint: "", from: 0, to: 1.2, warn: 16, live: 7, rest: 42, power: 0.8, push: 1, shape: { kind: "lane", r: 1.15, w: 0.25 },
 };
 /** No more than this many get ready at the same time, so that there is a way out. */
 const MOST_AT_ONCE = 2;
@@ -457,7 +458,7 @@ function chargeOn(rt: any, act: FoeAct): void {
       sound("blunt", rt);
       shake(3, 12);
       c.stun = 80;
-      say(rt, "DIZZY", "#ffe27a", { size: 13 });
+      say(rt, phrase("DIZZY"), "#ffe27a", { size: 13 });
       playMapEffect("stun", rt, {});
     }
   }
@@ -537,7 +538,7 @@ function slipAway(rt: any): void {
   const c: MapFoe = rt.combat;
   c.dead = true;
   playMapEffect("smoke", rt, {});
-  say(rt, "GOT AWAY", "#d8e0ff", { size: 13 });
+  say(rt, phrase("GOT AWAY"), "#d8e0ff", { size: 13 });
 }
 /** EXP, gold and finds for an enemy beaten on the map, the same as a won battle pays,
  *  in lines that float up one after the other. */
@@ -546,7 +547,7 @@ function pay(rt: any): void {
   const has = (key: string) => G.party.some((a: any) => RA.traitsOf(actorEffCarrier(a), "special", key).length > 0);
   const exp = Number(enemy.exp) || 0, gold = (Number(enemy.gold) || 0) * (has("goldDouble") ? 2 : 1);
   const paid: string[] = [], lines: { text: string; color: string; icon?: number }[] = [];
-  if (exp) paid.push("+" + exp + " EXP");
+  if (exp) paid.push(phrase("+{exp} EXP", { exp }));
   if (gold) { addCurrency(1, gold); paid.push("+" + gold + " " + currencyName(1)); }
   for (const r of currencyRewardTotals([enemy])) { addCurrency(r.currencyId, r.amount); paid.push("+" + r.amount + " " + currencyName(r.currencyId)); }
   if (paid.length) lines.push({ text: paid.join("  "), color: "#ffe08a" });

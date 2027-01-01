@@ -8,6 +8,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars -- dragFromIdx is write-only
    in the original monolith source; preserved verbatim, so keep the dead assign. */
 
+import { keyCaps } from "../i18n";
 import { RA, t, editorState as S } from "../editor-state";
 import { h } from "../dom";
 import { touch } from "../persistence";
@@ -34,27 +35,27 @@ import { cmdSummary, condSummary, editCommand, pickCommand } from "./command-def
     list.forEach((c: any, i: any) => {
       out.push({ arr: list, idx: i, cmd: c, depth });
       if (c.t === "if") {
-        out.push({ label: "▸ Then", depth: depth });
+        out.push({ label: t("▸ Then"), depth: depth });
         buildCmdRows(c.then, depth + 1, out);
         out.push({ arr: c.then, idx: c.then.length, depth: depth + 1, slot: true });
-        out.push({ label: "▸ Else", depth: depth });
+        out.push({ label: t("▸ Else"), depth: depth });
         buildCmdRows(c.else, depth + 1, out);
         out.push({ arr: c.else, idx: c.else.length, depth: depth + 1, slot: true });
       } else if (c.t === "choices") {
         c.options.forEach((o: any, bi: any) => {
           const oc = c.conditions && c.conditions[bi];
-          out.push({ label: "▸ When [" + o + "]" + (oc ? " — if " + condSummary(oc) : ""), depth });
+          out.push({ label: (oc ? t("▸ When [{o}] — if {condSummary}", { o, condSummary: condSummary(oc) }) : t("▸ When [{o}]", { o })), depth });
           buildCmdRows(c.branches[bi], depth + 1, out);
           out.push({ arr: c.branches[bi], idx: c.branches[bi].length, depth: depth + 1, slot: true });
         });
       } else if (c.t === "loop") {
         if (!c.body) c.body = [];
-        out.push({ label: "▸ Repeat", depth: depth });
+        out.push({ label: t("▸ Repeat"), depth: depth });
         buildCmdRows(c.body, depth + 1, out);
         out.push({ arr: c.body, idx: c.body.length, depth: depth + 1, slot: true });
       } else if (c.t === "battle") {
         // M3·C: optional result branches (toggled in the Start Battle form).
-        for (const [key, lbl] of [["onWin", "If Win"], ["onEscape", "If Escape"], ["onLose", "If Lose"]] as const) {
+        for (const [key, lbl] of [["onWin", t("If Win")], ["onEscape", t("If Escape")], ["onLose", t("If Lose")]] as const) {
           if (!c[key]) continue;
           out.push({ label: "▸ " + lbl, depth });
           buildCmdRows(c[key], depth + 1, out);
@@ -232,7 +233,7 @@ import { cmdSummary, condSummary, editCommand, pickCommand } from "./command-def
       const b = selBlock();
       if (!b) return;
       S.clipCmd = b.cmds.map((c: any) => RA.clone(c));
-      flashStatus((cut ? "Cut " : "Copied ") + b.count + (b.count > 1 ? " commands" : " command"));
+      flashStatus((cut ? (b.count > 1 ? t("Cut {n} commands", { n: b.count }) : t("Cut {n} command", { n: b.count })) : (b.count > 1 ? t("Copied {n} commands", { n: b.count }) : t("Copied {n} command", { n: b.count }))));
       if (cut) {
         snap();
         b.arr.splice(b.lo, b.count);
@@ -244,7 +245,7 @@ import { cmdSummary, condSummary, editCommand, pickCommand } from "./command-def
     }
     function pasteSel() {
       const block = Array.isArray(S.clipCmd) ? S.clipCmd : (S.clipCmd ? [S.clipCmd] : null);
-      if (!block || !block.length) { flashStatus("Clipboard is empty — copy a command first"); return; }
+      if (!block || !block.length) { flashStatus(t("Clipboard is empty — copy a command first")); return; }
       const target = cur();
       let arr, idx;
       if (target && target.cmd) { arr = target.arr; idx = target.idx + 1; }   // after the focused command
@@ -282,16 +283,16 @@ import { cmdSummary, condSummary, editCommand, pickCommand } from "./command-def
         onclick() { if (!on) return; closeCmdMenu(); fn(); },
       }, h("span", { class: "mi-label" }, label), key ? h("span", { class: "mi-key" }, key) : null));
       const sep = () => menu.appendChild(h("div", { class: "menu-sep" }));
-      item("Add…", "", true, () => addAt());
-      item("Edit", "", isCmd, () => editAt());
+      item(t("Add…"), "", true, () => addAt());
+      item(t("Edit"), "", isCmd, () => editAt());
       sep();
-      item("Cut" + sfx, "Ctrl+X", isCmd, () => copySel(true));
-      item("Copy" + sfx, "Ctrl+C", isCmd, () => copySel(false));
-      item("Paste", "Ctrl+V", canPaste, () => pasteSel());
-      item("Delete" + sfx, "", isCmd, () => delAt());
+      item(t("Cut{sfx}", { sfx }), keyCaps("Ctrl+X"), isCmd, () => copySel(true));
+      item(t("Copy{sfx}", { sfx }), keyCaps("Ctrl+C"), isCmd, () => copySel(false));
+      item(t("Paste"), keyCaps("Ctrl+V"), canPaste, () => pasteSel());
+      item(t("Delete{sfx}", { sfx }), "", isCmd, () => delAt());
       sep();
-      item("Move Up", "", canUp, () => moveSel(-1));
-      item("Move Down", "", canDown, () => moveSel(1));
+      item(t("Move Up"), "", canUp, () => moveSel(-1));
+      item(t("Move Down"), "", canDown, () => moveSel(1));
       menu.style.left = x + "px"; menu.style.top = y + "px";
       document.body.appendChild(menu);
       menu.style.left = Math.max(4, Math.min(x, window.innerWidth - menu.offsetWidth - 4)) + "px";
@@ -305,9 +306,9 @@ import { cmdSummary, condSummary, editCommand, pickCommand } from "./command-def
     const btns = h("div", { class: "cmdbtns" },
       h("div", { class: "cmdbanner-title" }, h("span", null, t("Commands")), cmdCount, note ? h("span", { class: "dim" }, note) : null),
       h("div", { class: "cmdbtns-actions" },
-        h("button", { onclick: () => addAt() }, "+ Add"),
-        h("button", { onclick: () => editAt() }, "Edit"),
-        h("button", { onclick: delAt }, "Delete")),
+        h("button", { onclick: () => addAt() }, t("+ Add")),
+        h("button", { onclick: () => editAt() }, t("Edit")),
+        h("button", { onclick: delAt }, t("Delete"))),
     );
     // Ctrl+C/X/V and Delete work when the command list has focus. The global editor shortcuts
     // are suppressed while a modal is open, so there's no collision with map copy/paste.

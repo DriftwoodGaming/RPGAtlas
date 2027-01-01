@@ -51,8 +51,8 @@ const PREVIEW_TILE_ID = tileIdOf(PREVIEW_GROUP_ID);
 
 type Step = 0 | 1 | 2 | 3 | 4;
 const STEP_KEYS = [
-  "Studio: Source", "Studio: Layout", "Studio: Terrain Types",
-  "Studio: Rules", "Studio: Preview",
+  t("Studio: Source"), t("Studio: Layout"), t("Studio: Terrain Types"),
+  t("Studio: Rules"), t("Studio: Preview"),
 ];
 
 interface StudioState {
@@ -78,12 +78,12 @@ function freshState(): StudioState {
 }
 
 const ALL_KINDS: { kind: TerrainKind; label: string }[] = [
-  { kind: "blob47", label: "Terrain (A2 · 47-blob)" },
-  { kind: "edge16", label: "Edge / Fence (16)" },
-  { kind: "corner16", label: "Corner (16)" },
-  { kind: "a1", label: "Animated (A1)" },
-  { kind: "a3", label: "Building (A3)" },
-  { kind: "a4", label: "Wall (A4)" },
+  { kind: "blob47", label: t("Terrain (A2 · 47-blob)") },
+  { kind: "edge16", label: t("Edge / Fence (16)") },
+  { kind: "corner16", label: t("Corner (16)") },
+  { kind: "a1", label: t("Animated (A1)") },
+  { kind: "a3", label: t("Building (A3)") },
+  { kind: "a4", label: t("Wall (A4)") },
 ];
 
 // ---- module-scope live wizard (one at a time) ----
@@ -178,7 +178,7 @@ function stepSource(): HTMLElement {
       }, t("Quick A2 Import…")),
     ),
     st.sheet ? h("p", { class: "studio-dims" },
-      `${st.imgW}×${st.imgH}px · ${Math.round(st.imgW / TILE)}×${Math.round(st.imgH / TILE)} tiles`) : "",
+      t("{imgW}×{imgH}px · {n}×{n2} tiles", { imgW: st.imgW, imgH: st.imgH, n: Math.round(st.imgW / TILE), n2: Math.round(st.imgH / TILE) })) : "",
   ) as HTMLElement;
 }
 
@@ -199,7 +199,7 @@ function stepLayout(): HTMLElement {
       t("How is the sheet arranged? We guessed from its size — change it if needed.")),
     guess ? h("div", { class: "studio-detect" },
       "🔎 ", t("Auto-detected"), ": ", h("b", null, t(labelFor(guess.kind))),
-      h("span", { class: "dim" }, " — " + guess.reason),
+      h("span", { class: "dim" }, " — " + t(guess.reason)),
       st.kind !== guess.kind
         ? h("button", { class: "studio-mini", onclick() { st.kind = guess.kind; syncPreviewReg(); render(); } }, t("Use this"))
         : "",
@@ -224,7 +224,7 @@ function stepTypes(): HTMLElement {
     h("h3", null, t("Terrain")),
     h("div", { class: "studio-row" }, h("label", null, t("Name")), nameIn),
     ticks(
-      chk("Whole-cell terrain", "terrain", "(paints to the ground under Auto)"),
+      chk("Whole-cell terrain", "terrain", t("(paints to the ground under Auto)")),
       chk("Walkable", "pass"),
     ),
     h("h4", null, t("Pattern completion")),
@@ -412,22 +412,22 @@ function completeness(): { ok: boolean; label: string }[] {
   const out: { ok: boolean; label: string }[] = [];
   const grid = frameTileGrid(st.kind);
   const okSheet = !!st.sheet && st.imgW > 0 && st.imgH > 0;
-  out.push({ ok: okSheet, label: okSheet ? "Source sheet loaded" : "No source sheet" });
+  out.push({ ok: okSheet, label: okSheet ? t("Source sheet loaded") : t("No source sheet") });
   if (okSheet) {
     const cols = Math.round(st.imgW / TILE), rows = Math.round(st.imgH / TILE);
     const needCols = st.kind === "a1" ? grid.cols * (st.animOn ? st.frames : 1) : grid.cols;
     const fits = cols >= needCols && rows >= grid.rows;
     out.push({ ok: fits, label: fits
-      ? `Sheet covers the ${st.kind} layout (${requiredTileCount(st.kind)} tiles)`
-      : `Sheet is smaller than the ${st.kind} layout needs` });
+      ? t("Sheet covers the {kind} layout ({what} tiles)", { kind: st.kind, what: requiredTileCount(st.kind) })
+      : t("Sheet is smaller than the {kind} layout needs", { kind: st.kind }) });
     if (st.animOn) {
       const animFits = cols >= grid.cols * st.frames;
       out.push({ ok: animFits, label: animFits
-        ? `${st.frames} animation frames fit across the sheet`
-        : `Sheet is too narrow for ${st.frames} frames` });
+        ? t("{frames} animation frames fit across the sheet", { frames: st.frames })
+        : t("Sheet is too narrow for {frames} frames", { frames: st.frames }) });
     }
   }
-  out.push({ ok: !!st.name.trim(), label: st.name.trim() ? "Named" : "Give the terrain a name" });
+  out.push({ ok: !!st.name.trim(), label: st.name.trim() ? t("Named") : t("Give the terrain a name") });
   return out;
 }
 
@@ -484,7 +484,7 @@ function quickImportA2(): void {
       if (!f) return;
       const r = new FileReader();
       r.onload = () => {
-        const base = f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim() || "Autotile";
+        const base = f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim() || t("Autotile");
         importAutotileSheet(S.proj, String(r.result), base).then((added) => {
           touch();
           if (added.length) S.selectedTile = tileIdOf(added[0].id);

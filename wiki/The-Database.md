@@ -248,6 +248,7 @@ Game-wide presentation and rules. This tab is worth a careful look:
 | Setting | Effect |
 |---|---|
 | **Game Title** | Shown to players; used as the export filename |
+| **Language of the game's menus** | The words RPGAtlas itself puts in your game: title screen, menus, battles, shops, messages. Your own texts and names stay as you wrote them. New games start in the editor's language; games from before this setting stay in English until you change it |
 | **Screen shape, game width / height** | The game's resolution. Pick a classic or widescreen shape, or type your own size. New projects start in **Large widescreen (1280 × 720)** |
 | **In a bigger window** | **Fill the window** (never stretched, bars where the shapes differ), **Fill it and show more at the sides** (a wider window shows more of the map instead of bars), **Whole steps** (2×, 3×: every pixel a perfect square), or **Stop at a set size** |
 | **Start in full screen** | Exported games fill the screen from the player's first key press or click |

@@ -129,9 +129,9 @@ function probField(value: number | undefined, onSet: (v: number) => void): HTMLE
 // ------------------------------------------------------------- predicates ----
 
 const PRED_KINDS: [RulePredicate["kind"], string][] = [
-  ["terrainIs", "Terrain is"], ["tileIs", "Tile is"],
-  ["near", "Near"], ["notNear", "Not near"],
-  ["regionIs", "Region is"], ["passable", "Passable"],
+  ["terrainIs", t("Terrain is")], ["tileIs", t("Tile is")],
+  ["near", t("Near")], ["notNear", t("Not near")],
+  ["regionIs", t("Region is")], ["passable", t("Passable")],
 ];
 
 function defaultPredicate(kind: RulePredicate["kind"]): RulePredicate {
@@ -195,7 +195,7 @@ function predicateRow(rule: AutomapRule, p: RulePredicate, idx: number): HTMLEle
 // ---------------------------------------------------------------- actions ----
 
 const ACT_KINDS: [RuleAction["kind"], string][] = [
-  ["placeTile", "Place tile"], ["placeStamp", "Place stamp"], ["setRegion", "Set region"],
+  ["placeTile", t("Place tile")], ["placeStamp", t("Place stamp")], ["setRegion", t("Set region")],
 ];
 
 function defaultAction(kind: RuleAction["kind"]): RuleAction {
@@ -292,15 +292,15 @@ export function previewAutomap() {
   advHooks.render();
   advHooks.rebuildAutomap();
   flashStatus(edits.length
-    ? "Automap preview: " + edits.length + " cell change(s) — press Apply to commit"
-    : "Automap preview: no cells matched the current rules");
+    ? t("Automap preview: {n} cell change(s) — press Apply to commit", { n: edits.length })
+    : t("Automap preview: no cells matched the current rules"));
 }
 
 export function applyAutomap() {
   const m = curMap();
   if (!m) return;
   const edits = evaluate(m);
-  if (!edits.length) { flashStatus("Automap: no cells matched — nothing to apply"); return; }
+  if (!edits.length) { flashStatus(t("Automap: no cells matched — nothing to apply")); return; }
   pushUndo("Automap");
   applyAutomapEdits(m, edits);
   advState.automapPreview = null;
@@ -308,7 +308,7 @@ export function applyAutomap() {
   advHooks.render();
   advHooks.rebuildAutomap();
   advHooks.rebuildLayers();
-  flashStatus("Automap applied " + edits.length + " cell change(s) — Ctrl+Z undoes it as one step");
+  flashStatus(t("Automap applied {n} cell change(s) — Ctrl+Z undoes it as one step", { n: edits.length }));
 }
 
 export function clearAutomapPreview() {

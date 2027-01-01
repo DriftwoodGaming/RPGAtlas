@@ -11,6 +11,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { RA } from "../editor-state";
 import { h } from "../dom";
 import { validateProject, isProjectLike } from "../../shared/schema";
@@ -212,14 +213,14 @@ function renderLanding(card: HTMLElement, host: ManagerHost): void {
   const actions = h(
     "div",
     { class: "pm-actions" },
-    bigButton("＋", "New Project", "Start a brand-new game", () => renderNewForm(card, host)),
-    bigButton("📂", "Open Project", "Open a game folder you already have", () => browseOpen(host)),
+    bigButton("＋", t("New Project"), t("Start a brand-new game"), () => renderNewForm(card, host)),
+    bigButton("📂", t("Open Project"), t("Open a game folder you already have"), () => browseOpen(host)),
   );
 
   const recents = h(
     "div",
     { class: "pm-recents" },
-    h("div", { class: "pm-recents-head" }, "Recent games"),
+    h("div", { class: "pm-recents-head" }, t("Recent games")),
     h("div", { class: "pm-recents-list" }),
   );
 
@@ -230,7 +231,7 @@ function renderLanding(card: HTMLElement, host: ManagerHost): void {
       h(
         "div",
         { class: "pm-back-row" },
-        h("button", { class: "pm-btn", type: "button", onclick: () => closeManager() }, "← Back to my game"),
+        h("button", { class: "pm-btn", type: "button", onclick: () => closeManager() }, t("← Back to my game")),
       ),
     );
   }
@@ -250,7 +251,7 @@ function renderNewForm(card: HTMLElement, host: ManagerHost): void {
   const nameInput = h("input", {
     class: "pm-input",
     type: "text",
-    placeholder: "My Awesome Game",
+    placeholder: t("My Awesome Game"),
     maxlength: "80",
   }) as HTMLInputElement;
 
@@ -265,7 +266,7 @@ function renderNewForm(card: HTMLElement, host: ManagerHost): void {
   const preview = h("div", { class: "pm-preview" });
   const updatePreview = () => {
     preview.replaceChildren(
-      document.createTextNode("We'll make a folder called "),
+      document.createTextNode(t("We'll make a folder called ")),
       h("b", null, sanitizeFolderName(nameInput.value)),
     );
   };
@@ -296,7 +297,7 @@ function renderNewForm(card: HTMLElement, host: ManagerHost): void {
     templates.appendChild(el);
   }
 
-  const folderPath = h("span", { class: "pm-folder-path" }, "No folder chosen yet");
+  const folderPath = h("span", { class: "pm-folder-path" }, t("No folder chosen yet"));
   const chooseBtn = h(
     "button",
     {
@@ -318,7 +319,7 @@ function renderNewForm(card: HTMLElement, host: ManagerHost): void {
         }
       },
     },
-    "Choose folder…",
+    t("Choose folder…"),
   );
 
   const makeBtn = h(
@@ -329,31 +330,31 @@ function renderNewForm(card: HTMLElement, host: ManagerHost): void {
       onclick() {
         const name = nameInput.value.trim();
         if (!name) {
-          setErr("Please give your game a name.");
+          setErr(t("Please give your game a name."));
           return;
         }
         if (!state.parentDir) {
-          setErr("Choose a folder to make your game in.");
+          setErr(t("Choose a folder to make your game in."));
           return;
         }
         void createProject(name, state.parentDir, state.template, host, setErr);
       },
     },
-    "Make my game",
+    t("Make my game"),
   );
 
   card.appendChild(
     h(
       "div",
       { class: "pm-form" },
-      labeled("What's your game called?", h("div", null, nameInput, preview)),
-      labeled("What kind of game?", templates),
-      labeled("Where should it live?", h("div", { class: "pm-folder-row" }, chooseBtn, folderPath)),
+      labeled(t("What's your game called?"), h("div", null, nameInput, preview)),
+      labeled(t("What kind of game?"), templates),
+      labeled(t("Where should it live?"), h("div", { class: "pm-folder-row" }, chooseBtn, folderPath)),
       err,
       h(
         "div",
         { class: "pm-form-btns" },
-        h("button", { class: "pm-btn", type: "button", onclick: () => renderLanding(card, host) }, "Back"),
+        h("button", { class: "pm-btn", type: "button", onclick: () => renderLanding(card, host) }, t("Back")),
         makeBtn,
       ),
     ),
@@ -376,11 +377,11 @@ function renderMigrateForm(card: HTMLElement, host: ManagerHost, plan: FolderMig
     h(
       "div",
       { class: "pm-intro" },
-      h("p", null, "Welcome back! We found a game you were making."),
+      h("p", null, t("Welcome back! We found a game you were making.")),
       h(
         "p",
         { class: "dim" },
-        "Let's give it a folder of its own — then you can find it, back it up, zip it, and open it on any computer, just like the big game-makers.",
+        t("Let's give it a folder of its own — then you can find it, back it up, zip it, and open it on any computer, just like the big game-makers."),
       ),
     ),
   );
@@ -390,7 +391,7 @@ function renderMigrateForm(card: HTMLElement, host: ManagerHost, plan: FolderMig
   const nameInput = h("input", {
     class: "pm-input",
     type: "text",
-    placeholder: "My Awesome Game",
+    placeholder: t("My Awesome Game"),
     maxlength: "80",
   }) as HTMLInputElement;
   nameInput.value = plan.title; // prefilled from the game's own title
@@ -404,7 +405,7 @@ function renderMigrateForm(card: HTMLElement, host: ManagerHost, plan: FolderMig
   const preview = h("div", { class: "pm-preview" });
   const updatePreview = () => {
     preview.replaceChildren(
-      document.createTextNode("We'll make a folder called "),
+      document.createTextNode(t("We'll make a folder called ")),
       h("b", null, sanitizeFolderName(nameInput.value)),
     );
   };
@@ -414,7 +415,7 @@ function renderMigrateForm(card: HTMLElement, host: ManagerHost, plan: FolderMig
   });
   updatePreview();
 
-  const folderPath = h("span", { class: "pm-folder-path" }, "No folder chosen yet");
+  const folderPath = h("span", { class: "pm-folder-path" }, t("No folder chosen yet"));
   const chooseBtn = h(
     "button",
     {
@@ -436,7 +437,7 @@ function renderMigrateForm(card: HTMLElement, host: ManagerHost, plan: FolderMig
         }
       },
     },
-    "Choose folder…",
+    t("Choose folder…"),
   );
 
   const makeBtn = h(
@@ -447,30 +448,30 @@ function renderMigrateForm(card: HTMLElement, host: ManagerHost, plan: FolderMig
       onclick() {
         const name = nameInput.value.trim();
         if (!name) {
-          setErr("Please give your game a name.");
+          setErr(t("Please give your game a name."));
           return;
         }
         if (!state.parentDir) {
-          setErr("Choose a folder to put your game in.");
+          setErr(t("Choose a folder to put your game in."));
           return;
         }
         void migrateToFolder(name, state.parentDir, plan, host, setErr);
       },
     },
-    "Put my game in a folder",
+    t("Put my game in a folder"),
   );
 
   card.appendChild(
     h(
       "div",
       { class: "pm-form" },
-      labeled("What's your game called?", h("div", null, nameInput, preview)),
-      labeled("Where should it live?", h("div", { class: "pm-folder-row" }, chooseBtn, folderPath)),
+      labeled(t("What's your game called?"), h("div", null, nameInput, preview)),
+      labeled(t("Where should it live?"), h("div", { class: "pm-folder-row" }, chooseBtn, folderPath)),
       err,
       h(
         "div",
         { class: "pm-form-btns" },
-        h("button", { class: "pm-btn", type: "button", onclick: () => renderLanding(card, host) }, "Not now"),
+        h("button", { class: "pm-btn", type: "button", onclick: () => renderLanding(card, host) }, t("Not now")),
         makeBtn,
       ),
     ),
@@ -491,8 +492,8 @@ function migrateBanner(card: HTMLElement, host: ManagerHost, plan: FolderMigrati
     h(
       "span",
       { class: "pm-migrate-text" },
-      h("span", { class: "pm-migrate-label" }, "Put your old game in a folder"),
-      h("span", { class: "pm-migrate-sub" }, `We found “${plan.title}” — move it into a folder of its own.`),
+      h("span", { class: "pm-migrate-label" }, t("Put your old game in a folder")),
+      h("span", { class: "pm-migrate-sub" }, t("We found “{title}” — move it into a folder of its own.", { title: plan.title })),
     ),
   );
 }
@@ -510,7 +511,7 @@ async function loadRecents(container: HTMLElement, host: ManagerHost): Promise<v
     list = [];
   }
   if (!list.length) {
-    listEl.appendChild(h("div", { class: "pm-recents-empty" }, "No games yet. Make one to see it here."));
+    listEl.appendChild(h("div", { class: "pm-recents-empty" }, t("No games yet. Make one to see it here.")));
     return;
   }
 
@@ -564,7 +565,7 @@ function recentRow(
             void loadRecents(container, host);
           },
         },
-        "Remove",
+        t("Remove"),
       ),
     );
   }
@@ -609,7 +610,7 @@ async function createProject(
   try {
     doc = buildTemplateDocument(templateId, name);
   } catch {
-    setErr("Couldn't build that game. Try a different template.");
+    setErr(t("Couldn't build that game. Try a different template."));
     return;
   }
   try {
@@ -733,8 +734,8 @@ function confirmRecovery(): Promise<boolean> {
       content: h(
         "div",
         null,
-        h("p", null, "Last time, some changes to this game didn't finish saving into its folder."),
-        h("p", null, "Want to bring those changes back, or open the version saved in the folder?"),
+        h("p", null, t("Last time, some changes to this game didn't finish saving into its folder.")),
+        h("p", null, t("Want to bring those changes back, or open the version saved in the folder?")),
       ),
       buttons: [
         { label: "Bring my changes back", primary: true, onClick(c: any) { c(); finish(true); } },
@@ -755,8 +756,8 @@ function header(): HTMLElement {
     h(
       "div",
       { class: "pm-titles" },
-      h("div", { class: "pm-title" }, "RPGAtlas"),
-      h("div", { class: "pm-tag" }, "Let's make a game — start a new one, or open one you already have."),
+      h("div", { class: "pm-title" }, t("RPGAtlas")),
+      h("div", { class: "pm-tag" }, t("Let's make a game — start a new one, or open one you already have.")),
     ),
   );
 }

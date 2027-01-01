@@ -40,9 +40,9 @@ test("a weapon is given a skill to unleash, and older games take pieces from the
   await fld(page, "When").locator("select").selectOption({ label: "Right after an attack, as an extra" });
   await expect(page.locator(".unleash-words")).toHaveText("Unleashes Power Strike after an attack (35%)");
   // The better the weapon, the more it adds.
-  await expect(page.locator(".unleash-row")).toContainText("strength is 10: it adds 10");
+  await expect(page.locator(".unleash-row")).toContainText("strength is 10. It adds 10");
   await fld(page, "ATK +").locator("input").fill("40");
-  await expect(page.locator(".unleash-row")).toContainText("strength is 40: it adds 40");
+  await expect(page.locator(".unleash-row")).toContainText("strength is 40. It adds 40");
   await shot(page, "weapon");
 
   await openTab(page, "Armors");

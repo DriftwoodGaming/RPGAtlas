@@ -5,6 +5,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { keyCaps } from "./i18n";
 import { t, editorState as S } from "./editor-state";
 import { $, h } from "./dom";
 
@@ -31,7 +32,7 @@ import { $, h } from "./dom";
       win.appendChild(opts.footer);
     } else {
       const btnrow = h("div", { class: "modal-btns" });
-      (opts.buttons || [{ label: "Close" }]).forEach((b: any) => {
+      (opts.buttons || [{ label: t("Close") }]).forEach((b: any) => {
         btnrow.appendChild(h("button", {
           class: b.primary ? "primary" : "",
           onclick() { if (b.onClick) b.onClick(close); else close(); },
@@ -99,7 +100,7 @@ import { $, h } from "./dom";
       const hasSub = Array.isArray(it.submenu) && it.submenu.length;
       const rowEl = h("div", { class: "menu-item" + (on ? "" : " disabled") },
         h("span", { class: "mi-label" }, it.label),
-        it.key ? h("span", { class: "mi-key" }, it.key) : (hasSub ? h("span", { class: "mi-key" }, "▸") : null));
+        it.key ? h("span", { class: "mi-key" }, keyCaps(it.key)) : (hasSub ? h("span", { class: "mi-key" }, "▸") : null));
       if (!isSub) {
         rowEl.addEventListener("mouseenter", () => {
           // A pass-through (mouse skimming across rows) shouldn't flash a submenu open: defer the

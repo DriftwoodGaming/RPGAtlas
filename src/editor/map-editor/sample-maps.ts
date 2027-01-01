@@ -4,10 +4,11 @@
    live tile-rendered preview; "Add to project" appends a fresh copy with the
    next free map id and selects it, so beginners get a real map to explore and
    edit without touching the generator. Dialog body text is English-only by
-   design (i18n scope rule: chrome only — see js/editor/i18n.js).
+   design (i18n scope rule: chrome only — see src/words).
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { Assets, RA, editorState as S } from "../editor-state";
 import { h } from "../dom";
 import { modal } from "../modals";
@@ -45,7 +46,7 @@ function addSampleToProject(def: SampleMapDef) {
   S.curMapId = m.id;
   S.selectedEvent = null;
   rebuildMapList(); renderMap(); touch();
-  flashStatus(`Added sample map "${m.name}"`);
+  flashStatus(t("Added sample map \"{name}\"", { name: m.name }));
 }
 
 export function openSampleMapsBrowser() {
@@ -57,9 +58,9 @@ export function openSampleMapsBrowser() {
     const addBtn = h("button", { class: "mini", onclick(e: any) {
       addSampleToProject(def);
       const b = e.target;
-      b.textContent = "✓ Added";
-      setTimeout(() => { b.textContent = "+ Add to project"; }, 1200);
-    } }, "+ Add to project");
+      b.textContent = t("✓ Added");
+      setTimeout(() => { b.textContent = t("+ Add to project"); }, 1200);
+    } }, t("+ Add to project"));
     grid.appendChild(h("div", { class: "sample-card" },
       previewCanvas(preview),
       h("div", { class: "sample-name" }, def.name,
@@ -72,7 +73,7 @@ export function openSampleMapsBrowser() {
     wide: true,
     content: h("div", null,
       h("div", { class: "dim", style: "margin-bottom:8px" },
-        "Pick a ready-made map to start from — you can add as many as you like, then edit them freely."),
+        t("Pick a ready-made map to start from — you can add as many as you like, then edit them freely.")),
       grid),
     buttons: [{ label: "Close" }],
   });

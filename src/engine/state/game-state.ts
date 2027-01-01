@@ -11,6 +11,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../shared/words.js";
 import { RA, RPGAtlasQuests } from "../../shared/deps.js";
 import { clamp, sysSe } from "../util.js";
 import {
@@ -297,15 +298,15 @@ export function gainExp(a: any, amount: any, log: any, quiet = false): void {
     const before = learnedSkills(a).map((s: any) => s.id);
     a.level++;
     a.hp = Math.min(a.hp + 10, param(a, "mhp"));
-    if (log) log(a.name + " reached level " + a.level + "!");
+    if (log) log(say("{name} reached level {level}!", { name: a.name, level: a.level }));
     if (!quiet) sysSe("levelup");
     for (const s of learnedSkills(a)) {
       if (!before.includes(s.id) && log)
-        log(a.name + " learned " + s.name + "!");
+        log(say("{name} learned {name2}!", { name: a.name, name2: s.name }));
     }
     if (log) for (const t of traitsGained(a, a.level - 1, a.level)) {
       const words = traitWords(ctx.proj, t);
-      if (words) log(a.name + " gained a trait: " + words + "!");
+      if (words) log(say("{name} gained a trait: {words}!", { name: a.name, words }));
     }
   }
   if (a.level > start && traitsGained(a, start, a.level).length) regear(a);
@@ -390,6 +391,7 @@ export let onEnemyKilled: any;
 
 export function initQuestRuntime(): void {
   defaultWorld.questRuntime = RPGAtlasQuests.create({
+    say,
     G,
     RA,
     clamp,

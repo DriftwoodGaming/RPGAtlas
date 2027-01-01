@@ -6,6 +6,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../../shared/words.js";
 import { registerCommand, type InterpContext } from "../registry.js";
 import { hourOf } from "../../../shared/day-clock.js";
 
@@ -79,7 +80,7 @@ export function registerStateCommands(): void {
       eventId: interp.evRT ? interp.evRT.ev.id : 0,
     });
     if (res && res.rewardText) {
-      await services.showMessage("", "You received " + res.rewardText + "!");
+      await services.showMessage("", say("You received {rewardText}!", { rewardText: res.rewardText }));
     }
   });
 

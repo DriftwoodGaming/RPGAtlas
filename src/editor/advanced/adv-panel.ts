@@ -444,7 +444,7 @@ export function mountAdvanced(): HTMLElement {
 export function captureStampCommand(shelf?: () => string) {
   if (!S.proj) return;
   if (!S.selection) {
-    flashStatus("Select an area in the Map editor first (Shift+drag), then Save Selection as Stamp");
+    flashStatus(t("Select an area in the Map editor first (Shift+drag), then Save Selection as Stamp"));
     return;
   }
   nameDialog(t("Save Selection as Stamp…"), t("Stamp"), (name) => {
@@ -452,7 +452,7 @@ export function captureStampCommand(shelf?: () => string) {
     if (!s) return;
     advState.railTab = "stamps";
     if (railEl) renderRail(railEl);
-    flashStatus("Saved stamp “" + s.name + "” — " + (shelf ? shelf() : "open the Advanced editor's Stamps tab to place it"));
+    flashStatus((shelf ? t("Saved stamp “{name}” — {shelf}", { name: s.name, shelf: shelf() }) : t("Saved stamp “{name}” — open the Advanced editor's Stamps tab to place it", { name: s.name })));
   });
 }
 

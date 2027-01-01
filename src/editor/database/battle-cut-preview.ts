@@ -6,6 +6,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { Assets, RA, Sfx, TILE, editorState as S } from "../editor-state";
 import { h, sel, chk, field, row, tick, ticks, hint } from "../dom";
 import { paintFlatEvent, paintFlatMap } from "../map-editor/flat-map";
@@ -15,8 +16,8 @@ import { monsterCanvas, sceneCanvas } from "./anim-stage";
 /** Every effect for a drop-down list, under its heading. */
 export const cutOpts = (...first: { v: string; l: string }[]) => [
   ...first,
-  { v: "none", l: "No effect" },
-  { v: "random", l: "Surprise me (a different one each time)" },
+  { v: "none", l: t("No effect") },
+  { v: "random", l: t("Surprise me (a different one each time)") },
   ...CUT_EFFECTS.map((e) => ({ v: e.id, l: e.name, group: e.group })),
 ];
 
@@ -115,7 +116,7 @@ export function battleCutSettings(): any {
   }
   function tell() {
     const e = cutEffect(cut.start);
-    about.textContent = e ? e.about : cut.start === "random" ? "Any of the effects, a different one for every battle." : "The battle is simply there.";
+    about.textContent = e ? e.about : cut.start === "random" ? t("Any of the effects, a different one for every battle.") : t("The battle is simply there.");
   }
   const changed = () => { tell(); void watch(); };
   tell();
@@ -127,10 +128,10 @@ export function battleCutSettings(): any {
   return h("div", { class: "cut-set" },
     h("div", { class: "cut-choices" },
       field("Screen effect when a battle starts", sel(cut, "start", strings(cutOpts()), changed)), about,
-      row(field("When it ends, back to the map", sel(cut, "end", strings(cutOpts({ v: "same", l: "The same effect, backwards" })), changed)),
-        field("Speed", sel(cut, "speed", strings([{ v: "fast", l: "Quick" }, { v: "normal", l: "Normal" }, { v: "slow", l: "Slow" }]), changed))),
+      row(field("When it ends, back to the map", sel(cut, "end", strings(cutOpts({ v: "same", l: t("The same effect, backwards") })), changed)),
+        field("Speed", sel(cut, "speed", strings([{ v: "fast", l: t("Quick") }, { v: "normal", l: t("Normal") }, { v: "slow", l: t("Slow") }]), changed))),
       ticks(tick("Sound with the effect", chk(cut, "sound"), "Glass breaks, a sword swings, wind rushes: whatever suits the effect."),
         tick("Victory screen", chk(wins, "on"), "After a won battle every hero's EXP bar fills up, level-ups show what got better, the money counts up and the items found come in. Off: the battle tells it line by line.")),
       hint("A troop can have an effect of its own, on the Troops tab: a boss fight can start like no other. Players who ask for less motion get a soft fade.")),
-    h("div", { class: "cut-view" }, canvas, h("button", { class: "mini cut-watch", onclick: () => void watch() }, "▶ Watch it")));
+    h("div", { class: "cut-view" }, canvas, h("button", { class: "mini cut-watch", onclick: () => void watch() }, t("▶ Watch it"))));
 }

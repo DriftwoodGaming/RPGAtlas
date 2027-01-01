@@ -44,16 +44,16 @@ import { NEW_TEXT } from "../../shared/show-text";
   }
   export function addMap() {
     const id = RA.nextId(S.proj.maps);
-    const m = DataDefaults.newMap(id, "Map " + id, ...mapSizeFor(S.proj.system), Assets.T.grass);
+    const m = DataDefaults.newMap(id, t("Map {id}", { id }), ...mapSizeFor(S.proj.system), Assets.T.grass);
     S.proj.maps.push(m);
     S.curMapId = id;
     rebuildMapList(); renderMap(); touch();
     openMapProps();
   }
   export function deleteMap() {
-    if (S.proj.maps.length <= 1) { alert("A project needs at least one map."); return; }
+    if (S.proj.maps.length <= 1) { alert(t("A project needs at least one map.")); return; }
     const m = curMap();
-    confirmBox('Delete map "' + m.name + '"? This cannot be undone.', () => {
+    confirmBox(t("Delete map \"{name}\"? This cannot be undone.", { name: m.name }), () => {
       const danglers: any[] = [];
       for (const om of S.proj.maps) {
         if (om.id === m.id) continue;
@@ -68,7 +68,7 @@ import { NEW_TEXT } from "../../shared/show-text";
       S.curMapId = S.proj.maps[0].id;
       rebuildMapList(); renderMap(); touch();
       if (danglers.length) {
-        alert('Map "' + m.name + '" was deleted, but these events still have a Transfer Player command targeting it and need to be fixed manually:\n\n' + danglers.join("\n"));
+        alert(t("Map \"{name}\" was deleted, but these events still have a Transfer Player command targeting it and need to be fixed manually:\n\n{list}", { name: m.name, list: danglers.join("\n") }));
       }
     });
   }
@@ -91,22 +91,22 @@ import { NEW_TEXT } from "../../shared/show-text";
         field("Height", nIn(work, "height", 8, 100))
       ),
       row(field("Theme", sel(work, "theme", [
-        { v: "grassland", l: "Grassland / Forest" },
-        { v: "desert", l: "Desert / Oasis" },
-        { v: "cave", l: "Cave / Lava" },
-        { v: "snow", l: "Snow / Ice" },
-        { v: "swamp", l: "Swamp / Marsh" }
+        { v: "grassland", l: t("Grassland / Forest") },
+        { v: "desert", l: t("Desert / Oasis") },
+        { v: "cave", l: t("Cave / Lava") },
+        { v: "snow", l: t("Snow / Ice") },
+        { v: "swamp", l: t("Swamp / Marsh") }
       ])),
       field("Generator Style", sel(work, "style", [
-        { v: "wilderness", l: "Wilderness (Open)" },
-        { v: "cellular", l: "Cave (Cellular Automata)" },
-        { v: "maze", l: "Maze / Labyrinth" },
-        { v: "islands", l: "Islands" }
+        { v: "wilderness", l: t("Wilderness (Open)") },
+        { v: "cellular", l: t("Cave (Cellular Automata)") },
+        { v: "maze", l: t("Maze / Labyrinth") },
+        { v: "islands", l: t("Islands") }
       ])),
       field("Object Density", sel(work, "density", [
-        { v: "sparse", l: "Sparse" },
-        { v: "medium", l: "Medium" },
-        { v: "dense", l: "Dense" }
+        { v: "sparse", l: t("Sparse") },
+        { v: "medium", l: t("Medium") },
+        { v: "dense", l: t("Dense") }
       ]))),
       ticks(tick("Set as Starting Map", chk(work, "setStart"), "New games begin here."))
     );
@@ -132,7 +132,7 @@ import { NEW_TEXT } from "../../shared/show-text";
           rebuildMapList();
           renderMap();
           touch();
-          flashStatus(`Generated map "${m.name}"`);
+          flashStatus(t("Generated map \"{name}\"", { name: m.name }));
         } },
         { label: "Cancel" }
       ]
@@ -522,7 +522,7 @@ import { NEW_TEXT } from "../../shared/show-text";
     if (exitCell && exitIdx >= 0) {
       walkable.splice(exitIdx, 1);
       const eId = RA.nextId(m.events);
-      const e = DataDefaults.newEvent(eId, exitCell.x, exitCell.y, "Exit Portal");
+      const e = DataDefaults.newEvent(eId, exitCell.x, exitCell.y, t("Exit Portal"));
       
       const exitTile = (opts.theme === "cave" || opts.theme === "snow") ? T.stairs : T.path;
       m.layers.ground[exitCell.y * w + exitCell.x] = exitTile;
@@ -534,7 +534,7 @@ import { NEW_TEXT } from "../../shared/show-text";
         commands: [
           { t: "se", name: "door" },
           { t: "transfer", mapId: 1, x: 12, y: 12, dir: 0 },
-          { ...NEW_TEXT, name: "", text: "Returned to the village!" }
+          { ...NEW_TEXT, name: "", text: t("Returned to the village!") }
         ],
       };
       m.events.push(e);
@@ -542,7 +542,7 @@ import { NEW_TEXT } from "../../shared/show-text";
     
     function addRandomChest(cx: any, cy: any) {
       const eId = RA.nextId(m.events);
-      const evName = "Chest" + String(eId).padStart(3, "0");
+      const evName = t("Chest{padStart}", { padStart: String(eId).padStart(3, "0") });
       const e = DataDefaults.newEvent(eId, cx, cy, evName);
       
       const roll = Math.random();
@@ -564,7 +564,7 @@ import { NEW_TEXT } from "../../shared/show-text";
         const isWeapon = Math.random() < 0.5;
         const itemId = Math.floor(Math.random() * 3) + 1;
         cmd.push({ t: "item", kind: isWeapon ? "weapon" : "armor", id: itemId, op: "add", val: 1 });
-        lootName = `\\${isWeapon ? "weapon" : "armor"}[${itemId}]`;
+        lootName = (isWeapon ? "\\weapon[" + itemId + "]" : "\\armor[" + itemId + "]");
       }
       
       e.pages[0] = {
@@ -574,7 +574,7 @@ import { NEW_TEXT } from "../../shared/show-text";
         commands: [
           { t: "se", name: "chest" },
           ...cmd,
-          { ...NEW_TEXT, name: "", text: `Found ${lootName}!` },
+          { ...NEW_TEXT, name: "", text: t("Found {lootName}!", { lootName }) },
           { t: "selfsw", key: "A", val: true },
         ],
       };
@@ -583,7 +583,7 @@ import { NEW_TEXT } from "../../shared/show-text";
         charset: "chest_open", dir: 0,
         moveType: "fixed", trigger: "action", priority: "same", through: false,
         commands: [
-          { ...NEW_TEXT, name: "", text: "The chest is empty." }
+          { ...NEW_TEXT, name: "", text: t("The chest is empty.") }
         ],
       });
       m.events.push(e);
@@ -638,7 +638,7 @@ import { NEW_TEXT } from "../../shared/show-text";
     // applies name/notes/hd2d/resize in one burst ending in touch(), so the
     // dialog's changes commit as a single "Map properties" undo entry.
     beginEdit({
-      label: "Map properties",
+      label: t("Map properties"),
       get: () => m,
       refresh() {
         if (S.curMapId !== m.id) S.curMapId = m.id;
@@ -654,13 +654,13 @@ import { NEW_TEXT } from "../../shared/show-text";
       encTroops.forEach((tid: any, i: any) => {
         const tr = RA.byId(S.proj.troops, tid);
         troopBox.appendChild(h("div", { class: "minirow" },
-          h("span", null, tr ? tr.name : "(missing)"),
+          h("span", null, tr ? tr.name : t("(missing)")),
           h("button", { class: "mini", onclick() { encTroops.splice(i, 1); redrawTroops(); } }, "✕")));
       });
       const pick = { id: S.proj.troops.length ? S.proj.troops[0].id : 0 };
       const s = sel(pick, "id", dbOpts(S.proj.troops));
       troopBox.appendChild(h("div", { class: "minirow" }, s,
-        h("button", { class: "mini", onclick() { if (pick.id) { encTroops.push(pick.id); redrawTroops(); } } }, "+ add")));
+        h("button", { class: "mini", onclick() { if (pick.id) { encTroops.push(pick.id); redrawTroops(); } } }, t("+ add"))));
     }
     redrawTroops();
     // Ambience layers (Phase 6): looping background sounds mixed on the bgs bus.
@@ -671,7 +671,7 @@ import { NEW_TEXT } from "../../shared/show-text";
       amb.forEach((l: any) => {
         ambBox.appendChild(h("div", { class: "minirow" },
           sel(l, "key", BGS_OPTS()),
-          h("span", { class: "dim" }, " vol "),
+          h("span", { class: "dim" }, t(" vol ")),
           nIn(l, "vol", 0, 1, 0.05),
           h("button", { class: "mini", onclick() { amb.splice(amb.indexOf(l), 1); redrawAmbience(); } }, "✕")));
       });
@@ -679,7 +679,7 @@ import { NEW_TEXT } from "../../shared/show-text";
         h("button", { class: "mini", onclick() {
           amb.push({ key: "builtin:rain", vol: 0.6 });
           redrawAmbience();
-        } }, "+ add sound")));
+        } }, t("+ add sound"))));
     }
     redrawAmbience();
     // Region encounter pools (Phase 5): region id → troop list that replaces
@@ -696,18 +696,18 @@ import { NEW_TEXT } from "../../shared/show-text";
           .map((tid: any) => { const tr = RA.byId(S.proj.troops, tid); return tr ? tr.name : "(missing)"; })
           .join(", ");
         regionBox.appendChild(h("div", { class: "minirow" },
-          h("span", null, "Region " + rid + ": " + names),
+          h("span", null, t("Region {rid}: {names}", { rid, names })),
           h("button", { class: "mini", onclick() { delete byRegion[rid]; redrawRegions(); } }, "✕")));
       }
       const pick = { region: 1, id: S.proj.troops.length ? S.proj.troops[0].id : 0 };
       regionBox.appendChild(h("div", { class: "minirow" },
-        h("span", null, "Region"), nIn(pick, "region", 1, 63),
+        h("span", null, t("Region")), nIn(pick, "region", 1, 63),
         sel(pick, "id", dbOpts(S.proj.troops)),
         h("button", { class: "mini", onclick() {
           if (!pick.id || !pick.region) return;
           (byRegion[pick.region] = byRegion[pick.region] || []).push(pick.id);
           redrawRegions();
-        } }, "+ add")));
+        } }, t("+ add"))));
     }
     redrawRegions();
     // Night encounter pool (Phase 5): non-empty = replaces the default list
@@ -719,12 +719,12 @@ import { NEW_TEXT } from "../../shared/show-text";
       nightTroops.forEach((tid: any, i: any) => {
         const tr = RA.byId(S.proj.troops, tid);
         nightBox.appendChild(h("div", { class: "minirow" },
-          h("span", null, tr ? tr.name : "(missing)"),
+          h("span", null, tr ? tr.name : t("(missing)")),
           h("button", { class: "mini", onclick() { nightTroops.splice(i, 1); redrawNight(); } }, "✕")));
       });
       const pick = { id: S.proj.troops.length ? S.proj.troops[0].id : 0 };
       nightBox.appendChild(h("div", { class: "minirow" }, sel(pick, "id", dbOpts(S.proj.troops)),
-        h("button", { class: "mini", onclick() { if (pick.id) { nightTroops.push(pick.id); redrawNight(); } } }, "+ add")));
+        h("button", { class: "mini", onclick() { if (pick.id) { nightTroops.push(pick.id); redrawNight(); } } }, t("+ add"))));
     }
     redrawNight();
     const miniW = { show: m.minimap !== false };
@@ -761,14 +761,14 @@ import { NEW_TEXT } from "../../shared/show-text";
     const fogColorIn = h("input", { type: "color", value: hdW.fogColor,
       oninput(e: any) { hdW.fogColor = e.target.value; } });
     const notesIn = h("textarea", { class: "map-notes", rows: "3",
-      placeholder: "Author notes for this map (shown in the World View)…" });
+      placeholder: t("Author notes for this map (shown in the World View)…") });
     notesIn.value = m.notes || "";
     // Tabs (post-1.0 UX): the dialog reuses the Database sub-tab strip so it
     // shows one topic at a time. Inputs bind to the shared work objects and
     // the list boxes / notes / fog inputs are persistent nodes, so switching
     // tabs never loses unsaved edits; builders re-read current values.
     const content = subTabs("mapprops", [
-      { label: "General", build: () => h("div", null,
+      { label: t("General"), build: () => h("div", null,
         group("Map",
           row(field("Name", tIn(work, "name")),
             field("Width", nIn(work, "width", 5, 200)), field("Height", nIn(work, "height", 5, 200))),
@@ -788,23 +788,23 @@ import { NEW_TEXT } from "../../shared/show-text";
             tick("Loop ↕", chk(pxW, "loopY"), "Repeat it up and down."),
             tick("Locked to map", chk(pxW, "lock"), "It moves with the ground."))),
         group("Battle background",
-          row(field("Background", pictureSel(bbW, "back1", "Automatic (matches the ground)", { none: "See-through (the map shows)", battle: true })),
+          row(field("Background", pictureSel(bbW, "back1", t("Automatic (matches the ground)"), { none: t("See-through (the map shows)"), battle: true })),
             field("Second layer on top (optional)", pictureSel(bbW, "back2", "(none)", { battle: true })))),
         group("Notes", notesIn),
       ) },
-      { label: "Encounters", build: () => h("div", null,
+      { label: t("Encounters"), build: () => h("div", null,
         group("Random battles",
           field("Encounter rate (steps, 0 = off)", nIn(work, "rate", 0, 999)),
-          h("div", { class: "fld full" }, h("span", null, "Encounter troops"), troopBox)),
+          h("div", { class: "fld full" }, h("span", null, t("Encounter troops")), troopBox)),
         group("Region encounter pools", hint("Number parts of the map with Rules ▸ Regions first. These troops replace the ones above while the player stands there."), regionBox),
         group("Night encounter pool", hint("From 21:00 to 5:00 on the game's clock. Leave empty to use the troops above."), nightBox),
       ) },
-      { label: "HD-2D", build: () => h("div", null,
+      { label: t("HD-2D"), build: () => h("div", null,
         group("3D view",
           ticks(tick("Enabled", chk(hdW, "enabled"), "Draw this map in 3D. Off gives the classic top-down look.")),
           row(field("Camera tilt (25–89°)", nIn(hdW, "tilt", 25, 89)), field("Ambient light (0–2)", nIn(hdW, "ambient", 0, 2, 0.05)),
             field("Past the edge of the map", sel(hdW, "edge", [
-              { v: "", l: "Show the sky (fog color)" }, { v: "black", l: "Plain black" }, { v: "fill", l: "Never show it" },
+              { v: "", l: t("Show the sky (fog color)") }, { v: "black", l: t("Plain black") }, { v: "fill", l: t("Never show it") },
             ]))),
           hint("“Never show it” looks from far away and stops at the map's edges, like RPG Maker. Rooms smaller than the screen sit on black.")),
         group("Lights and shadows", ticks(
@@ -818,7 +818,7 @@ import { NEW_TEXT } from "../../shared/show-text";
           tick("Cliff auto-texturing", chk(hdW, "cliffs"), "Sculpted walls on the sides of high ground."))),
         hint("Paint elevation in Height mode (H). Point lights: drag gizmos in the HD-2D Viewport (F2), or place events named “light #rrggbb radius”. See changes live in the HD-2D Viewport."),
       ) },
-      { label: "Effects", build: () => h("div", null,
+      { label: t("Effects"), build: () => h("div", null,
         hint("Screen effects and atmosphere. These show in game when HD-2D is enabled (see the HD-2D tab)."),
         group("Camera", ticks(
           tick("Bloom", chk(hdW, "bloom"), "Bright things glow."),
@@ -830,12 +830,12 @@ import { NEW_TEXT } from "../../shared/show-text";
         group("Weather and color",
           ticks(tick("Distance fog", chk(hdW, "fog"), "Far things fade into the fog color.")),
           row(field("Fog color", fogColorIn), field("Weather particles", sel(hdW, "weather", [
-          { v: "", l: "None" }, { v: "rain", l: "Rain" },
-          { v: "snow", l: "Snow" }, { v: "motes", l: "Ambient motes" },
+          { v: "", l: t("None") }, { v: "rain", l: t("Rain") },
+          { v: "snow", l: t("Snow") }, { v: "motes", l: t("Ambient motes") },
         ])),
           field("Color grade", sel(hdW, "lut", [
-            { v: "", l: "None" }, { v: "warm", l: "Warm" }, { v: "cool", l: "Cool" },
-            { v: "night", l: "Night" }, { v: "sepia", l: "Sepia" }, { v: "noir", l: "Noir" },
+            { v: "", l: t("None") }, { v: "warm", l: t("Warm") }, { v: "cool", l: t("Cool") },
+            { v: "night", l: t("Night") }, { v: "sepia", l: t("Sepia") }, { v: "noir", l: t("Noir") },
           ])))),
         group("Time of day",
           ticks(tick("Day/night cycle", chk(hdW, "dayNight"), "The sun follows the game's clock.")),

@@ -8,6 +8,7 @@
    is the editor glue between them and the project document.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 
+import { t } from "./i18n";
 import type { Autotile, Project } from "../shared/schema";
 import {
   registerAutotile, unregisterAutotile, autotileCanvas, tileIdOf,
@@ -79,7 +80,7 @@ export function importAutotileSheet(proj: Project, dataUrl: string, baseName: st
       });
       resolve(added);
     };
-    img.onerror = () => reject(new Error("Could not decode autotile image"));
+    img.onerror = () => reject(new Error(t("Could not decode autotile image")));
     img.src = dataUrl;
   });
 }

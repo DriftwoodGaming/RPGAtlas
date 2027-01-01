@@ -12,6 +12,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../shared/words.js";
 import { Assets, Music, RA, Sfx } from "../../shared/deps.js";
 import { Renderer } from "../../renderer/index.js";
 import { drawLayerCell } from "../../shared/autotile-draw.js";
@@ -357,7 +358,7 @@ export async function loadMap(mapId: any): Promise<void> {
   ctx.map = RA.byId(ctx.proj.maps, mapId);
   if (!ctx.map) {
     ctx.map = ctx.proj.maps[0];
-    if (!ctx.map) throw new Error("Map " + mapId + " not found");
+    if (!ctx.map) throw new Error(say("Map {mapId} not found", { mapId }));
     mapId = ctx.map.id;
   }
   // Saved or start positions can point outside this map (deleted/resized

@@ -12,6 +12,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say as phrase } from "../../shared/words.js";
 import { Assets, Music, RA, Sfx } from "../../shared/deps.js";
 import { el, esc, sleep, clamp, rnd, rndf, sysSe, sysBgm } from "../util.js";
 import { mouseMoved, showList } from "../ui-stack.js";
@@ -194,7 +195,7 @@ export const Battle: any = {
       if (hid) hid.hidden = true;
     }
     letterTwins(enemies);
-    const win = el("div", "battlewin" + (sideView ? " side" : ""));
+    const win = el("div", (sideView ? "battlewin side" : "battlewin"));
     // Battle backgrounds (Project Compass M4·A): override (RM 283, cleared on
     // map load) → per-map battleback → System default. With none of those (or
     // missing art) the scene follows the ground under the party. Picking
@@ -209,7 +210,7 @@ export const Battle: any = {
         win.classList.add("hasbb");
         // Built-in scenery is pixel art; imported pictures keep smooth scaling.
         if (auto || backKeys.every((k) => k.startsWith("atlas:"))) win.classList.add("pixelbb");
-        win.style.backgroundImage = srcs.map((u: any) => `url("${u}")`).join(",");
+        win.style.backgroundImage = srcs.map((u: any) => "url(\"" + u + "\")").join(",");
       }
     }
     const fxLayer = el("div", "battle-fx");
@@ -225,7 +226,7 @@ export const Battle: any = {
     const partyArea = el("div", "battle-party");
     // While a round plays out, the empty corner says how to hurry it along.
     const dock = el("div", "battle-dockspace");
-    if (!coop) dock.appendChild(el("div", "battle-hurry", "Hold " + inputPromptGlyph("ok") + " to speed up"));
+    if (!coop) dock.appendChild(el("div", "battle-hurry", phrase("Hold {what} to speed up", { what: inputPromptGlyph("ok") })));
     strip.appendChild(dock);
     strip.appendChild(partyArea);
     win.appendChild(fxLayer);
@@ -384,18 +385,13 @@ export const Battle: any = {
       });
     }
     const vital = (label: string, now: number, max: number, color = "var(--" + label.toLowerCase() + "-bar)") =>
-      '<span class="bvital v-' + label.toLowerCase() + '"><span class="blabel">' + label + "</span>" +
+      '<span class="bvital v-' + label.toLowerCase() + '"><span class="blabel">' + phrase(label) + "</span>" +
       '<span class="bnum">' + now + "/" + max + "</span>" + bar(now, max, color) + "</span>";
     /** One fighter's line in the strip: name, row, HP, MP, TP and states. */
     function partyLine(a: any, mhp: number, mmp: number, note: string): string {
       const back = rowOf(a) === "back";
       return (
-        "<b>" + esc(a.name) + note + "</b>" +
-        '<span class="browrow' + (back ? " back" : "") + '">' + (back ? "Back" : "Front") + "</span>" +
-        vital("HP", a.hp | 0, mhp, heroBarColor(a.hp, mhp, hpBarColor(), !!ctx.playerOptions.colorAssist)) +
-        vital("MP", a.mp | 0, mmp) +
-        (tpActive && proj.system.displayTp ? vital("TP", tpOf(a), MAX_TP) : "") +
-        '<span class="bstates">' + stateIconsHtml(a) + "</span>"
+        "<b>" + esc(a.name) + note + '</b><span class="browrow' + (back ? " back" : "") + '">' + phrase(back ? "Back row" : "Front row") + "</span>" + vital("HP", a.hp | 0, mhp, heroBarColor(a.hp, mhp, hpBarColor(), !!ctx.playerOptions.colorAssist)) + vital("MP", a.mp | 0, mmp) + (tpActive && proj.system.displayTp ? vital("TP", tpOf(a), MAX_TP) : "") + '<span class="bstates">' + stateIconsHtml(a) + "</span>"
       );
     }
     const lowHp = (hp: number, mhp: number) => (hp <= 0 ? " dead" : hp <= mhp / 4 ? " low" : "");
@@ -457,7 +453,7 @@ export const Battle: any = {
           );
         })
         .join("");
-      return '<div class="coopally-sep" style="opacity:.6;font-size:.8em;margin:4px 0 2px">Your friends</div>' + rows;
+      return '<div class="coopally-sep" style="opacity:.6;font-size:.8em;margin:4px 0 2px">' + phrase("Your friends") + "</div>" + rows;
     }
     function refreshEnemies() {
       enemies.forEach((en: any, i: any) => {
@@ -538,7 +534,7 @@ export const Battle: any = {
     /** Says so when a hit is much stronger or weaker because of its element. */
     function callOut(node: any, rate: number, critical = false): void {
       const word = proj.system.hitWords === false ? null : hitWord(rate);
-      const text = [critical ? "CRITICAL!" : "", word === "weak" ? "WEAK!" : word === "resist" ? "RESISTED" : ""].filter(Boolean).join(" ");
+      const text = [critical ? phrase("CRITICAL!") : "", word === "weak" ? phrase("WEAK!") : word === "resist" ? phrase("RESISTED") : ""].filter(Boolean).join(" ");
       if (text) floatText(node, text, word === "resist" ? "resist" : "weak");
     }
     // Hidden (not yet appeared) and escaped enemies don't count (M3·C) —
@@ -578,7 +574,7 @@ export const Battle: any = {
       flare(hero, piece) {
         const at = actorElement(hero);
         burst(at, "status", { color: rarityColor(proj, piece) || "#ffe08a", count: 18, radius: 44 });
-        floatText(at, "UNLEASH!", "unleash");
+        floatText(at, phrase("UNLEASH!"), "unleash");
       },
     });
     /** Clamp vitals under (possibly buff-shrunk) maxima. */
@@ -674,7 +670,7 @@ export const Battle: any = {
       const live = livingE();
       if (live.length === 1) return live[0];
       const last = lastOf(a);
-      const t = await pickFighter(live, "Which enemy?",
+      const t = await pickFighter(live, phrase("Which enemy?"),
         last.foe && foeToHit(enemies, last.foe));
       if (t) last.foe = t;
       return t;
@@ -692,7 +688,7 @@ export const Battle: any = {
       if (!pool.length) return null;
       // The list opens on whoever is hurt most, or on whom this was used last time.
       const last = lastOf(a), again = last.allyFor === use && pool.includes(last.ally);
-      const t = await pickFighter(pool, "Which ally?", again ? last.ally : allyToHelp(pool, null, hpShare));
+      const t = await pickFighter(pool, phrase("Which ally?"), again ? last.ally : allyToHelp(pool, null, hpShare));
       if (t) { last.ally = t; last.allyFor = use; }
       return t;
     }
@@ -703,11 +699,11 @@ export const Battle: any = {
     const itemsLeft = (it: any) =>
       invCount("item", it.id) - ordered.filter((c: any) => c.type === "item" && c.item === it).length;
     const SCOPE_HELP: any = {
-      enemy: "For one enemy.",
-      enemies: "For all enemies.",
-      ally: "For one ally.",
-      allies: "For your whole party.",
-      self: "For the one who uses it.",
+      enemy: phrase("For one enemy."),
+      enemies: phrase("For all enemies."),
+      ally: phrase("For one ally."),
+      allies: phrase("For your whole party."),
+      self: phrase("For the one who uses it."),
     };
 
     /** Ask one hero what to do. `backTo` names the hero whose order Cancel goes
@@ -715,7 +711,7 @@ export const Battle: any = {
      *  everyone do the same as last round; the answer is then "again". */
     async function actorCommand(a: any, backTo = "", again = false): Promise<any> {
       markChoosing(a);
-      log.textContent = "What will " + a.name + " do?";
+      log.textContent = phrase("What will {name} do?", { name: a.name });
       win.classList.add("asking");
       const command = await chooseCommand(a, backTo, again);
       const last = lastOf(a);
@@ -730,31 +726,31 @@ export const Battle: any = {
       while (true) {
         const back = rowOf(a) === "back";
         const items = [
-          { html: Assets.iconHtml(48, "menu-icon") + "Attack" },
+          { html: Assets.iconHtml(48, "menu-icon") + phrase("Attack") },
           {
-            html: Assets.iconHtml(8, "menu-icon") + "Skills",
+            html: Assets.iconHtml(8, "menu-icon") + phrase("Skills"),
             disabled: !learnedSkills(a).length,
           },
           {
-            html: Assets.iconHtml(24, "menu-icon") + "Items",
+            html: Assets.iconHtml(24, "menu-icon") + phrase("Items"),
             disabled: !proj.items.some((it: any) => itemsLeft(it) > 0),
           },
-          { html: Assets.iconHtml(23, "menu-icon") + "Guard" },
+          { html: Assets.iconHtml(23, "menu-icon") + phrase("Guard") },
           {
-            html: Assets.iconHtml(20, "menu-icon") + (back ? "Move Up" : "Move Back"),
+            html: Assets.iconHtml(20, "menu-icon") + phrase(back ? "Move Forward" : "Move Back"),
             disabled: !!G.formationDisabled,
           },
           {
-            html: Assets.iconHtml(62, "menu-icon") + "Escape",
+            html: Assets.iconHtml(62, "menu-icon") + phrase("Escape"),
             disabled: !canEscape,
           },
         ];
         const i = await showList(items, {
           titleHtml: esc(a.name) + (backTo
-            ? '<span class="cmd-back" data-cancel title="Change what ' + esc(backTo).replace(/"/g, "&quot;") + ' does">' +
+            ? '<span class="cmd-back" data-cancel title="' + phrase("Change what {name} does", { name: esc(backTo).replace(/"/g, "&quot;") }) + '">' +
               inputPromptGlyph("cancel") + " " + esc(backTo) + "</span>"
             : again
-              ? '<span class="cmd-back" data-also title="Everyone does what they did last round">' + inputPromptGlyph("dash") + " Same again</span>"
+              ? '<span class="cmd-back" data-also title="' + phrase("Everyone does what they did last round") + '">' + inputPromptGlyph("dash") + " " + phrase("Same again") + "</span>"
               : ""),
           also: again ? { key: "dash", answer: -2 } : null,
           className: "cmdwin battledock",
@@ -776,8 +772,8 @@ export const Battle: any = {
                 iconEntryHtml(s) +
                 ' <span class="cnt">' +
                 skillMpCost(a, s) +
-                " MP" +
-                (tpActive && s.tpCost ? " · " + s.tpCost + " TP" : "") +
+                " " + phrase("MP") +
+                (tpActive && s.tpCost ? " · " + s.tpCost + " " + phrase("TP") : "") +
                 "</span>",
               help: s.desc || SCOPE_HELP[s.scope] || "",
               disabled:
@@ -785,7 +781,7 @@ export const Battle: any = {
                 (tpActive && tpOf(a) < (Number(s.tpCost) || 0)) ||
                 skillBlocked(a, s),
             })),
-            { title: "Skill", className: "cmdwin battledock tall", start: Math.max(0, skills.indexOf(last.skill)) },
+            { title: phrase("Skill"), className: "cmdwin battledock tall", start: Math.max(0, skills.indexOf(last.skill)) },
           );
           if (si < 0) continue;
           const s = (last.skill = skills[si]);
@@ -807,10 +803,10 @@ export const Battle: any = {
                 ' <span class="cnt">×' +
                 itemsLeft(it) +
                 "</span>",
-              help: itemsLeft(it) > 0 ? it.desc || "" : "Someone else is about to use it.",
+              help: itemsLeft(it) > 0 ? it.desc || "" : phrase("Someone else is about to use it."),
               disabled: itemsLeft(it) <= 0,
             })),
-            { title: "Item", className: "cmdwin battledock tall", start: Math.max(0, list.indexOf(last.item)) },
+            { title: phrase("Item"), className: "cmdwin battledock tall", start: Math.max(0, list.indexOf(last.item)) },
           );
           if (ii < 0) continue;
           last.item = list[ii];
@@ -838,7 +834,7 @@ export const Battle: any = {
       burst(target, kind || "hit", {
         color: kind === "poison" ? "#a050d8" : null,
       });
-      floatText(target, took > 0 ? "-" + took : "NO DAMAGE", took > 0 ? (kind === "crit" ? "crit" : "damage") : "state");
+      floatText(target, took > 0 ? "-" + took : phrase("NO DAMAGE"), took > 0 ? (kind === "crit" ? "crit" : "damage") : "state");
       if (words) words(took);
       if (en.hp <= 0) {
         en.hp = 0;
@@ -853,7 +849,7 @@ export const Battle: any = {
         sysSe("enemydown");
         burst(target, "death", { count: 22, radius: 62, duration: 900 });
         fx.effect("vanish", target);
-        floatText(target, "DEFEATED", "death");
+        floatText(target, phrase("DEFEATED"), "death");
       }
       return took;
     }
@@ -894,14 +890,15 @@ export const Battle: any = {
         .filter(([, f]: any) => f && f.level)
         .map(([stat, f]: any) => {
           const up = f.level > 0, turns = Math.max(1, f.turns | 0), name = esc(stat.toUpperCase());
-          return '<span class="buff-tag ' + (up ? "up" : "down") + '" title="' + name + (up ? " raised, " : " lowered, ") +
-            turns + (turns === 1 ? " turn left" : " turns left") + '">' + name + (up ? "▲" : "▼").repeat(Math.min(2, Math.abs(f.level))) + "</span>";
+          return '<span class="buff-tag ' + (up ? "up" : "down") + '" title="' + (up
+            ? turns === 1 ? phrase("{stat} raised, 1 turn left", { stat: name }) : phrase("{stat} raised, {n} turns left", { stat: name, n: turns })
+            : turns === 1 ? phrase("{stat} lowered, 1 turn left", { stat: name }) : phrase("{stat} lowered, {n} turns left", { stat: name, n: turns })) + '">' + name + (up ? "▲" : "▼").repeat(Math.min(2, Math.abs(f.level))) + "</span>";
         })
         .join("");
     }
     /** The same states as small icons, for the crowded party strip. */
     function stateIconsHtml(b: any) {
-      const guard = guards.has(b) ? '<span class="state-chip" style="border-color:#9ab8f0" title="On guard: takes less damage">' + Assets.iconHtml(23) + "</span>" : "";
+      const guard = guards.has(b) ? '<span class="state-chip" style="border-color:#9ab8f0" title="' + phrase("On guard: takes less damage") + '">' + Assets.iconHtml(23) + "</span>" : "";
       return guard + statesOf(b)
         .map((st: any) => {
           const d = stateDef(st.id);
@@ -945,10 +942,10 @@ export const Battle: any = {
       const took = states.lose(a, dmg), at = actorElement(a);
       if (took > 0) actorFlash(a);
       if (look.burst !== false) burst(at, look.burst || "hit", { color: look.color });
-      floatText(at, took > 0 ? "-" + took : "NO DAMAGE", took > 0 ? look.kind || "damage" : "state");
+      floatText(at, took > 0 ? "-" + took : phrase("NO DAMAGE"), took > 0 ? look.kind || "damage" : "state");
       if (a.hp <= 0) {
         burst(at, "death", { count: 20, radius: 55 });
-        floatText(at, "FALLEN", "death");
+        floatText(at, phrase("FALLEN"), "death");
         sysSe("allydown");
       }
       refreshParty();
@@ -956,7 +953,7 @@ export const Battle: any = {
       if (row) row.classList.add("struck");
       return took;
     }
-    const takes = (b: any, dmg: number) => nameOf(b) + (dmg > 0 ? " takes " + dmg + "!" : " takes no damage!");
+    const takes = (b: any, dmg: number) => (dmg > 0 ? phrase("{nameOf} takes {dmg}!", { nameOf: nameOf(b), dmg }) : phrase("{nameOf} takes no damage!", { nameOf: nameOf(b) }));
     const states = createBattleStates({
       proj, rnd, rndf, isEnemy, say,
       alive: aliveB,
@@ -1045,10 +1042,11 @@ export const Battle: any = {
     };
     const enemyStep = (en: any) => stepUp(sprs[en.i], 480);
     /** Spells are cast, everything else is used. */
-    const verb = (skill: any): string => (skill.type === "phys" ? " uses " : " casts ");
+    const uses = (who: string, skill: any): string =>
+      phrase(skill.type === "phys" ? "{name} uses {name2}" : "{name} casts {name2}", { name: who, name2: skill.name });
     /** Say who is doing what while it plays out; the result replaces it. */
     function announce(b: any, skill: any): void {
-      log.textContent = nameOf(b) + (skill ? verb(skill) + skill.name + "!" : " attacks!");
+      log.textContent = (skill ? uses(nameOf(b), skill) + "!" : phrase("{nameOf} attacks!", { nameOf: nameOf(b) }));
     }
     /** The hero's weapon, swung in their hand. */
     function swingWeapon(b: any, key: string): void {
@@ -1161,7 +1159,7 @@ export const Battle: any = {
       hurtFoe: (en, dmg, skill) => dealToEnemy(en, dmg, en.i, skill ? skillKind(skill) : undefined),
       commonEvent: (id) => new Interp(null).callCommonEvent(id),
       say,
-      verb,
+      uses,
       show: {
         announce,
         step: enemyStep,
@@ -1239,11 +1237,11 @@ export const Battle: any = {
         : clamp(0.55 + (pa - ea) * 0.03, 0.2, 0.95);
       if ((mzFlow && preemptive) || rndf() < chance) {
         sysSe("escape");
-        await say("Got away safely!", 800);
+        await say(phrase("Got away safely!"), 800);
         return true;
       }
       escapeFails++;
-      await say("Couldn't escape!", 700);
+      await say(phrase("Couldn't escape!"), 700);
       return false;
     }
 
@@ -1436,7 +1434,7 @@ export const Battle: any = {
       const t = foeToHit(enemies, chosen);
       if (t && chosen && t !== chosen) {
         sprs[t.i].classList.add("targeted");
-        await say(foeName(chosen) + " is already gone. " + a.name + " turns to " + foeName(t) + "!", 550);
+        await say(phrase("{foeName} is already gone. {name} turns to {foeName2}!", { foeName: foeName(chosen), name: a.name, foeName2: foeName(t) }), 550);
         sprs[t.i].classList.remove("targeted");
       }
       return t;
@@ -1446,8 +1444,7 @@ export const Battle: any = {
       const t = allyToHelp(revive ? party.filter((m: any) => m.hp <= 0 && !m.coopGone) : livingP(), chosen, hpShare);
       if (t && t !== chosen)
         await say(
-          chosen.name + (revive ? " is already back up. " : " has fallen. ") + a.name + " helps " +
-            (t === a ? "themselves" : t.name) + " instead!",
+          (revive ? (t === a ? phrase("{name} is already back up. {name2} helps themselves instead!", { name: chosen.name, name2: a.name }) : phrase("{name} is already back up. {name2} helps {name3} instead!", { name: chosen.name, name2: a.name, name3: t.name })) : (t === a ? phrase("{name} has fallen. {name2} helps themselves instead!", { name: chosen.name, name2: a.name }) : phrase("{name} has fallen. {name2} helps {name3} instead!", { name: chosen.name, name2: a.name, name3: t.name }))),
           600,
         );
       return t;
@@ -1455,7 +1452,7 @@ export const Battle: any = {
     /** The order can't be carried out at all: attack, so the turn still counts. */
     async function attackInstead(c: any, why: string): Promise<void> {
       if (c.forced) return;
-      await say(why + " " + c.actor.name + " attacks instead!", 700);
+      await say(phrase("{why} {name} attacks instead!", { why, name: c.actor.name }), 700);
       await obey({ type: "attack", actor: c.actor, target: foeToHit(enemies, lastOf(c.actor).foe) });
     }
     /** Pay for a skill. False when the hero can't (any more). */
@@ -1469,7 +1466,7 @@ export const Battle: any = {
       if (tcost) a.tp = tpOf(a) - tcost;
       return true;
     }
-    const cantPay = (c: any) => c.actor.name + " is too worn out for " + c.skill.name + ".";
+    const cantPay = (c: any) => phrase("{name} is too worn out for {name2}.", { name: c.actor.name, name2: c.skill.name });
     /** Could this hero still do what they did last round? */
     function canRepeat(c: any): boolean {
       if (c.type === "item") return itemsLeft(c.item) > 0;
@@ -1518,9 +1515,9 @@ export const Battle: any = {
     async function strikeFriend(by: any, on: any): Promise<void> {
       announce(by, null);
       if (physToHit(by, on) !== "hit") {
-        floatText(battlerElement(on), "MISS", "state");
+        floatText(battlerElement(on), phrase("MISS"), "state");
         sysSe("miss");
-        await say(nameOf(by) + "'s attack misses " + nameOf(on) + "!", 550);
+        await say(phrase("{nameOf}'s attack misses {nameOf2}!", { nameOf: nameOf(by), nameOf2: nameOf(on) }), 550);
         return;
       }
       const rate = elementRateVs(by, on, null) *
@@ -1528,9 +1525,9 @@ export const Battle: any = {
       const dmg = scaleDamage(variance(bStat(by, "atk") * 2 - bStat(on, "def") * 1.2), rate);
       await showBlow(by, on, null, false);
       const took = isEnemy(on) ? await dealToEnemy(on, dmg, on.i) : hurtActor(on, dmg);
-      await say(nameOf(by) + " attacks — " + takes(on, took), 550);
+      await say(phrase("{nameOf} attacks — {takes}", { nameOf: nameOf(by), takes: takes(on, took) }), 550);
       await afterHpDamage(on, took, hitElements(by, null));
-      if (!aliveB(on)) await say(nameOf(on) + (isEnemy(on) ? " is defeated!" : " falls!"), 450);
+      if (!aliveB(on)) await say((isEnemy(on) ? phrase("{nameOf} is defeated!", { nameOf: nameOf(on) }) : phrase("{nameOf} falls!", { nameOf: nameOf(on) })), 450);
     }
     /** Do what was ordered. */
     async function obey(c: any): Promise<void> {
@@ -1543,15 +1540,15 @@ export const Battle: any = {
                 count: 10,
                 radius: 30,
               });
-              floatText(actorElement(a), "GUARD", "state");
-              await say(a.name + " guards.", 450);
+              floatText(actorElement(a), phrase("GUARD"), "state");
+              await say(phrase("{name} guards.", { name: a.name }), 450);
               return;
             }
             if (c.type === "row") {
               a.row = rowOf(a) === "back" ? "front" : "back";
               placeFighters();
               refreshParty();
-              await say(a.name + " moves to the " + a.row + " row.", 550);
+              await say(phrase(a.row === "back" ? "{name} moves to the back row." : "{name} moves to the front row.", { name: a.name }), 550);
               return;
             }
             if (c.type === "item") {
@@ -1563,9 +1560,9 @@ export const Battle: any = {
               // deductInv true, no event — no new draw, byte-identical).
               const remote = !!a.coopPid;
               if (!remote && invCount("item", c.item.id) <= 0)
-                return attackInstead(c, "There is no " + c.item.name + " left.");
+                return attackInstead(c, phrase("There is no {name} left.", { name: c.item.name }));
               c.target = await helpAgain(a, c.target, !!c.item.revive);
-              if (!c.target) return attackInstead(c, "Nobody needs the " + c.item.name + ".");
+              if (!c.target) return attackInstead(c, phrase("Nobody needs the {name}.", { name: c.item.name }));
               actorStep(a, "item");
               const revived = c.item.revive && c.target.hp <= 0;
               const used = useItemOn(c.item, c.target, !remote);
@@ -1579,18 +1576,13 @@ export const Battle: any = {
               if (used.hp || used.mp)
                 floatText(
                   actorElement(c.target),
-                  used.hp ? "+" + used.hp : "+" + used.mp + " MP",
+                  used.hp ? "+" + used.hp : "+" + used.mp + " " + phrase("MP"),
                   "heal",
                 );
               refreshParty();
               refreshStates(); // M3·B: items can add/cure states now
               await say(
-                a.name +
-                  " uses " +
-                  c.item.name +
-                  (revived
-                    ? " — " + c.target.name + " is revived!"
-                    : " on " + c.target.name + "!"),
+                (revived ? phrase("{name} uses {name2} — {name3} is revived!", { name: a.name, name2: c.item.name, name3: c.target.name }) : phrase("{name} uses {name2} on {name3}!", { name: a.name, name2: c.item.name, name3: c.target.name })),
               );
               if (used.said) await say(used.said, 550);
               // M3·C: an escape item (MZ effect 41) — the party slips away.
@@ -1604,7 +1596,7 @@ export const Battle: any = {
               actorStep(a, "item");
               burst(actorElement(a), "status", { color: "#cfd8e8", count: 14, radius: 40 });
               refreshParty();
-              await say(a.name + " uses " + c.skill.name + "!", 600);
+              await say(phrase("{name} uses {name2}!", { name: a.name, name2: c.skill.name }), 600);
               escapePending = true;
               return;
             }
@@ -1663,7 +1655,7 @@ export const Battle: any = {
                 // dying one (deterministic; native troops carry no flag).
                 const sub = substituteFor(t, livingE());
                 if (sub) {
-                  await say(foeName(sub) + " covers " + foeName(t) + "!", 550);
+                  await say(phrase("{foeName} covers {foeName2}!", { foeName: foeName(sub), foeName2: foeName(t) }), 550);
                   if (struck.delete(t)) struck.add(sub);
                   t = sub;
                 }
@@ -1672,24 +1664,24 @@ export const Battle: any = {
                 if (!skill || skill.type === "phys") {
                   const cnt = effSum(t, "special", "counterAttack");
                   if (cnt > 0 && a.hp > 0 && rndf() < cnt / 100) {
-                    await say(foeName(t) + " counters " + a.name + "'s attack!", 600);
+                    await say(phrase("{foeName} counters {name}'s attack!", { foeName: foeName(t), name: a.name }), 600);
                     let cdmg = variance(bStat(t, "atk") * 2 - bStat(a, "def") * 1.2);
                     cdmg = scaleDamage(cdmg, actorIncomingRate(a, "physical", isGuardingB(a), "phys"));
                     cdmg = hurtActor(a, cdmg, { burst: false });
                     await say(takes(a, cdmg), 550);
                     await afterHpDamage(a, cdmg, hitElements(t, null));
-                    if (a.hp <= 0) await say(a.name + " falls!", 500);
+                    if (a.hp <= 0) await say(phrase("{name} falls!", { name: a.name }), 500);
                     continue;
                   }
                 } else if (skill.type !== "heal") {
                   const mrf = effSum(t, "special", "magicReflect");
                   if (mrf > 0 && a.hp > 0 && rndf() < mrf / 100) {
-                    await say(foeName(t) + " reflects " + skill.name + "!", 600);
+                    await say(phrase("{foeName} reflects {name}!", { foeName: foeName(t), name: skill.name }), 600);
                     const rdmg = math.reflectedBlow(a, skill);
                     const took = hurtActor(a, rdmg, { burst: false });
                     await say(takes(a, took), 550);
                     await afterHpDamage(a, took, hitElements(a, skill));
-                    if (a.hp <= 0) await say(a.name + " falls!", 500);
+                    if (a.hp <= 0) await say(phrase("{name} falls!", { name: a.name }), 500);
                     continue;
                   }
                 }
@@ -1704,23 +1696,19 @@ export const Battle: any = {
                     (!skill || skill.type === "phys") &&
                     physToHit(a, t) !== "hit"
                   ) {
-                    floatText(sprs[t.i], "MISS", "state");
+                    floatText(sprs[t.i], phrase("MISS"), "state");
                     sysSe("miss");
                     await say(
-                      a.name +
-                        (skill ? "'s " + skill.name : "'s attack") +
-                        " misses " +
-                        foeName(t) +
-                        "!",
+                      (skill ? phrase("{name}'s {name2} misses {foeName}!", { name: a.name, name2: skill.name, foeName: foeName(t) }) : phrase("{name}'s attack misses {foeName}!", { name: a.name, foeName: foeName(t) })),
                       550,
                     );
                     continue;
                   }
                   // Magic evade (M3·B mev) — gated on the target's trait.
                   if (skill && skill.type !== "phys" && magicEvaded(t)) {
-                    floatText(sprs[t.i], "MISS", "state");
+                    floatText(sprs[t.i], phrase("MISS"), "state");
                     sysSe("miss");
-                    await say(foeName(t) + " evades " + skill.name + "!", 550);
+                    await say(phrase("{foeName} evades {name}!", { foeName: foeName(t), name: skill.name }), 550);
                     continue;
                   }
                   landed = true;
@@ -1738,21 +1726,14 @@ export const Battle: any = {
                     t.mp = enemyMp(t) - dealt;
                     flash(t.i);
                     burst(sprs[t.i], skillKind(skill));
-                    floatText(sprs[t.i], "-" + dealt + " MP", "damage");
+                    floatText(sprs[t.i], "-" + dealt + " " + phrase("MP"), "damage");
                     if (dtype === "mpDrain") {
                       a.mp = clamp(a.mp + dealt, 0, bStat(a, "mmp"));
-                      floatText(actorElement(a), "+" + dealt + " MP", "heal");
+                      floatText(actorElement(a), "+" + dealt + " " + phrase("MP"), "heal");
                       refreshParty();
                     }
                     await say(
-                      a.name +
-                        verb(skill) +
-                        skill.name +
-                        " — " +
-                        foeName(t) +
-                        " loses " +
-                        dealt +
-                        " MP!",
+                      phrase("{act} — {foeName} loses {dealt} MP!", { act: uses(a.name, skill), foeName: foeName(t), dealt }),
                       550,
                     );
                     continue;
@@ -1773,19 +1754,19 @@ export const Battle: any = {
                     (took) => {
                       callOut(sprs[t.i], elementRateVs(a, t, skill), !!critical);
                       total += took;
-                      if (++blows > 1) floatText(sprs[t.i], blows + " HITS  " + total, "combo");
+                      if (++blows > 1) floatText(sprs[t.i], phrase("{blows} HITS  {total}", { blows, total }), "combo");
                     },
                   );
                   const drained = dtype === "hpDrain" ? Math.min(had, dmg) : 0;
-                  await say(a.name + (skill ? verb(skill) + skill.name : " attacks") + " — " + takes(t, dmg), 550);
+                  await say((skill ? uses(a.name, skill) + " — " + takes(t, dmg) : phrase("{name} attacks — {takes}", { name: a.name, takes: takes(t, dmg) })), 550);
                   await afterHpDamage(t, dmg, hitElements(a, skill));
                   if (drained > 0 && a.hp > 0) {
                     a.hp = clamp(a.hp + drained, 0, bStat(a, "mhp"));
                     floatText(actorElement(a), "+" + drained, "heal");
                     refreshParty();
-                    await say(a.name + " absorbs " + drained + " HP!", 450);
+                    await say(phrase("{name} absorbs {drained} HP!", { name: a.name, drained }), 450);
                   }
-                  if (!t.alive) await say(foeName(t) + " is defeated!", 450);
+                  if (!t.alive) await say(phrase("{foeName} is defeated!", { foeName: foeName(t) }), 450);
                   if (!skill || skill.type === "phys") await states.afterBlow(a, t, Math.min(had, dmg));
                 }
                 if (landed) {
@@ -1815,7 +1796,7 @@ export const Battle: any = {
               const helpsNobody = c.skill.scope === "ally"
                 ? !c.target
                 : c.skill.revive && !party.some((m: any) => m.hp <= 0 && !m.coopGone);
-              if (helpsNobody) return attackInstead(c, "Nobody needs " + c.skill.name + ".");
+              if (helpsNobody) return attackInstead(c, phrase("Nobody needs {name}.", { name: c.skill.name }));
               if (!payFor(c)) return attackInstead(c, cantPay(c));
               // Revive skills reach the fallen: a mass revive raises every
               // downed member; ordinary group heals still touch the living
@@ -1850,16 +1831,9 @@ export const Battle: any = {
                     color: c.skill.color,
                     count: 14,
                   });
-                  floatText(actorElement(t), "+" + amount + " MP", "heal");
+                  floatText(actorElement(t), "+" + amount + " " + phrase("MP"), "heal");
                   await say(
-                    a.name +
-                      verb(c.skill) +
-                      c.skill.name +
-                      " — " +
-                      t.name +
-                      " recovers " +
-                      amount +
-                      " MP!",
+                    phrase("{act} — {name} recovers {amount} MP!", { act: uses(a.name, c.skill), name: t.name, amount }),
                     550,
                   );
                   await applySkillState(c.skill, t, a);
@@ -1878,16 +1852,9 @@ export const Battle: any = {
                 });
                 // A spell that only helps (Levitate) has no number to show.
                 if (amount) floatText(actorElement(t), "+" + amount, "heal");
-                if (!amount) await say(a.name + verb(c.skill) + c.skill.name + " on " + t.name + "!", 550);
+                if (!amount) await say(phrase("{act} on {name}!", { act: uses(a.name, c.skill), name: t.name }), 550);
                 else await say(
-                  a.name +
-                    verb(c.skill) +
-                    c.skill.name +
-                    " — " +
-                    t.name +
-                    (wasFallen
-                      ? " is revived with " + amount + " HP!"
-                      : " recovers " + amount + " HP!"),
+                  (wasFallen ? phrase("{act} — {name} is revived with {amount} HP!", { act: uses(a.name, c.skill), name: t.name, amount }) : phrase("{act} — {name} recovers {amount} HP!", { act: uses(a.name, c.skill), name: t.name, amount })),
                   550,
                 );
                 await applySkillState(c.skill, t, a);
@@ -1942,7 +1909,7 @@ export const Battle: any = {
         ctbStrip.appendChild(
           el(
             "span",
-            "ctb-chip" + (b.enemy ? " foe" : "") + (n === 0 ? " now" : ""),
+            (b.enemy ? (n === 0 ? "ctb-chip foe now" : "ctb-chip foe") : (n === 0 ? "ctb-chip now" : "ctb-chip")),
             esc(b.enemy ? foeName(b.enemy) : b.actor.name),
           ),
         );
@@ -1990,7 +1957,7 @@ export const Battle: any = {
         // M3·C: escape effects / Abort Battle end the fight here.
         if (escapePending) {
           sysSe("escape");
-          await say("The party slips away!", 700);
+          await say(phrase("The party slips away!"), 700);
           return "escape";
         }
         if (abortPending) return "escape";
@@ -2158,7 +2125,7 @@ export const Battle: any = {
           en.hidden = false;
           refreshEnemies();
           burst(sprs[en.i], "status", { color: "#e8d078", count: 14, radius: 40 });
-          await say(foeName(en) + " appears!", 650);
+          await say(phrase("{foeName} appears!", { foeName: foeName(en) }), 650);
         }
       },
       async transform(index: number, enemyId: number) {
@@ -2179,7 +2146,7 @@ export const Battle: any = {
           placeFighters();
           refreshNames();
           foeTurns.wear(en);
-          await say(oldName + " transforms into " + foeName(en) + "!", 700);
+          await say(phrase("{oldName} transforms into {foeName}!", { oldName, foeName: foeName(en) }), 700);
         }
         refreshEnemies();
         refreshStates();
@@ -2248,8 +2215,8 @@ export const Battle: any = {
       await crossing.enter(win);
       await say(openingLine(enemies), 700);
       // M3·C: first-strike / surprise announcements (mzBattleFlow only).
-      if (preemptive) await say("You caught them off guard!", 700);
-      else if (surprise) await say("You were caught off guard!", 700);
+      if (preemptive) await say(phrase("You caught them off guard!"), 700);
+      else if (surprise) await say(phrase("You were caught off guard!"), 700);
       await checkTroopPages();
       if (battleSystem !== "turn") {
         result = await runTimedBattle();
@@ -2405,7 +2372,7 @@ export const Battle: any = {
           // M3·C: an escape effect or Abort Battle ends the fight here.
           if (escapePending) {
             sysSe("escape");
-            await say("The party slips away!", 700);
+            await say(phrase("The party slips away!"), 700);
             result = "escape";
             break battleLoop;
           }
@@ -2471,10 +2438,9 @@ export const Battle: any = {
         };
         const found: { kind: string; id: number }[] = [];
         await tell(
-          "Victory!  +" + exp + " EXP, +" + gold + " " + proj.system.currency +
-            currencyRewards
+          phrase("Victory!  +{exp} EXP, +{gold} {currency}{list}", { exp, gold, currency: proj.system.currency, list: currencyRewards
               .map((r: any) => ", +" + r.amount + " " + currencyName(r.currencyId))
-              .join(""),
+              .join("") }),
           900,
         );
         G.gold = clamp(G.gold + gold, 0, 9999999);
@@ -2496,7 +2462,7 @@ export const Battle: any = {
             const [id] = giveInv(loot.kind as any, loot.id, 1, loot.parts); // maybe a special one
             const rec = RA.byId(dbFor(loot.kind), id);
             found.push({ kind: loot.kind, id });
-            await tell("Found " + rec.name + "!", 700, "Found " + Assets.iconHtml(rec.icon, "msg-icon") + esc(rec.name) + "!");
+            await tell(phrase("Found {name}!", { name: rec.name }), 700, phrase("Found {iconHtml}{name}!", { iconHtml: Assets.iconHtml(rec.icon, "msg-icon"), name: esc(rec.name) }));
           }
         }
         // MP6·A (A-8): the co-op participants' reward draws — AFTER the
@@ -2511,7 +2477,7 @@ export const Battle: any = {
           report.items = tally(found).map((l) => ({
             rec: RA.byId(dbFor(l.kind), l.id), count: l.count, have: invCount(l.kind, l.id),
           }));
-          log.textContent = "Victory!";
+          log.textContent = phrase("Victory!");
           await pause(450); // the last blow lands first
           win.classList.add("over");
           await victoryScreen(report, coop ? 2500 : 0);
@@ -2522,7 +2488,7 @@ export const Battle: any = {
         // a native defeat sting here, so none configured plays nothing.
         const defeatJingle = jingleKey("defeat");
         if (defeatJingle) { Music.stop(); void playMe(defeatJingle); }
-        await say("The party has fallen...", 1100);
+        await say(phrase("The party has fallen..."), 1100);
         // MP6·A (A-7): co-op defeat never ends a friend's world — every
         // participant's battlers get back up with 1 HP, and the game-over
         // flow is suppressed at the callsites via Battle.lastShared. Solo

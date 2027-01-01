@@ -13,6 +13,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../shared/words.js";
 import { RA } from "../../shared/deps.js";
 import { el, esc, sysSe } from "../util.js";
 import { showList } from "../ui-stack.js";
@@ -75,7 +76,7 @@ function goodsPanel(goods: () => { kind: string; e: any }[]) {
       const rows = kind === "item" ? [] : G.party.map((a: any) => gearRow(a, kind as any, e));
       box.innerHTML = '<div class="mn-intro"><div class="mn-name">' + iconEntryHtml(e) + "</div>" +
         (e.desc ? "<p>" + esc(e.desc) + "</p>" : "") + (what && what !== e.desc ? '<p class="mn-small">' + esc(what) + "</p>" : "") + "</div>" +
-        (rows.length ? '<div class="mn-heading">Who can wear it</div>' + rows.map((r: { html: string; dim: boolean }) => '<div class="shop-hero' + (r.dim ? " dim" : "") + '">' + r.html + "</div>").join("") : "");
+        (rows.length ? '<div class="mn-heading">' + say("Who can wear it") + "</div>" + rows.map((r: { html: string; dim: boolean }) => '<div class="shop-hero' + (r.dim ? " dim" : "") + '">' + r.html + "</div>").join("") : "");
       placeFaces(box);
     },
   };
@@ -94,11 +95,11 @@ export const Shop: any = {
     const unit = wallet ? currencyName(cid) : ctx.proj.system.currency;
     const goldLine = () => wallet
       ? unit + ": " + currencyBalance(cid)
-      : "Gold: " + G.gold + " " + ctx.proj.system.currency;
+      : say("Gold: {gold} {currency}", { gold: G.gold, currency: ctx.proj.system.currency });
     while (true) {
       const i = await showList(
-        [{ label: "Buy" }, { label: "Sell" }, { label: "Leave" }],
-        { title: "Shop — " + goldLine(), className: "shopwin" },
+        [{ label: say("Buy") }, { label: say("Sell") }, { label: say("Leave") }],
+        { title: say("Shop — {goldLine}", { goldLine: goldLine() }), className: "shopwin" },
       );
       if (i < 0 || i === 2) return;
       let at = 0; // stay on the same line for the next one
@@ -107,7 +108,7 @@ export const Shop: any = {
           const standIn = (line: number) => here && here.goods.find((x) => x.line === line);
           const entries = [
             ...goods.map((gd: any, line: number) => { const own = standIn(line); return own ? { gd: { kind: own.k, id: own.id }, own } : { gd }; }),
-            ...(here ? here.goods.filter((x) => x.line == null) : []).map((own, i) => ({ gd: { kind: own.k, id: own.id }, own, group: i ? undefined : "Special pieces" })),
+            ...(here ? here.goods.filter((x) => x.line == null) : []).map((own, i) => ({ gd: { kind: own.k, id: own.id }, own, group: i ? undefined : say("Special pieces") })),
           ].map((x: any) => ({ ...x, e: RA.byId(dbFor(x.gd.kind), x.gd.id) })).filter((x: any) => x.e);
           const bi = await showList(
             entries.map(({ gd, e, group }: any) => ({
@@ -118,12 +119,12 @@ export const Shop: any = {
                 e.price +
                 " " +
                 unit +
-                " · own ×" +
+                " · " + say("own") + " ×" +
                 invCount(gd.kind, gd.id) +
                 "</span>",
               disabled: currencyBalance(cid) < e.price || invCount(gd.kind, gd.id) >= 99,
             })),
-            { title: "Buy — " + goldLine(), className: "shopwin shopgoods", start: at, ...goodsPanel(() => entries.map(({ gd, e }: any) => ({ kind: gd.kind, e }))) },
+            { title: say("Buy — {goldLine}", { goldLine: goldLine() }), className: "shopwin shopgoods", start: at, ...goodsPanel(() => entries.map(({ gd, e }: any) => ({ kind: gd.kind, e }))) },
           );
           if (bi < 0) break;
           at = bi;
@@ -146,7 +147,7 @@ export const Shop: any = {
             }
           }
           if (!owned.length) {
-            await ctx.showMessage("", "Nothing to sell.");
+            await ctx.showMessage("", say("Nothing to sell."));
             break;
           }
           const si = await showList(
@@ -161,7 +162,7 @@ export const Shop: any = {
                 unit +
                 "</span>",
             })),
-            { title: "Sell — " + goldLine(), className: "shopwin shopgoods", start: at, ...goodsPanel(() => owned) },
+            { title: say("Sell — {goldLine}", { goldLine: goldLine() }), className: "shopwin shopgoods", start: at, ...goodsPanel(() => owned) },
           );
           if (si < 0) break;
           at = si;

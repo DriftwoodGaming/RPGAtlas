@@ -13,6 +13,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../shared/words.js";
 import { Assets, RA, RPGAtlasJournalView } from "../../shared/deps.js";
 import { el, esc, clamp, rnd, rndf, sysSe } from "../util.js";
 import { getFormula, mzApplyVariance } from "../../shared/formula.js";
@@ -71,6 +72,7 @@ let journalView: any = null;
  *  runtime exists. */
 export function initJournalView(): void {
   journalView = RPGAtlasJournalView.create({
+    say,
     el,
     esc,
     pushUI,
@@ -100,13 +102,13 @@ async function menuFormation(): Promise<void> {
           html:
             '<span class="form-spot' + (back ? "" : " on") + '">' + (back ? "" : faceHtml(a)) + "</span>" +
             '<span class="form-spot' + (back ? " on" : "") + '">' + (back ? faceHtml(a) : "") + "</span>" +
-            '<span class="form-name"><b>' + esc(a.name) + "</b><br>" + (back ? "Back row" : "Front row") + "</span>",
+            '<span class="form-name"><b>' + esc(a.name) + "</b><br>" + say(back ? "Back row" : "Front row") + "</span>",
           help: back
-            ? "Back row: attacks hit 25% softer, but so do attacks on them, and enemies aim here less."
-            : "Front row: attacks hit at full strength, but enemies aim here more. Magic works the same in both rows.",
+            ? say("Back row: attacks hit 25% softer, but so do attacks on them, and enemies aim here less.")
+            : say("Front row: attacks hit at full strength, but enemies aim here more. Magic works the same in both rows."),
         };
       }),
-      { title: "Formation: choose someone to change their row", className: "formationwin", start: at },
+      { title: say("Formation: choose someone to change their row"), className: "formationwin", start: at },
     );
     placeFaces(ctx.uiLayer.querySelector(".formationwin"));
     const i = await list;
@@ -124,9 +126,9 @@ function heroCard(a: any, i: number): string {
   const stats = statsOf(a);
   return (
     '<div class="arow" data-hero="' + i + '">' + faceHtml(a) + '<div class="ainfo"><div class="mn-cardtop"><b>' + esc(a.name) + '</b><span class="lv">' +
-    classLine(a) + "</span>" + stateChips(a) + '<span class="browrow' + (a.row === "back" ? " back" : "") + '">' + (a.row === "back" ? "Back" : "Front") + "</span></div>" +
+    classLine(a) + "</span>" + stateChips(a) + '<span class="browrow' + (a.row === "back" ? " back" : "") + '">' + say(a.row === "back" ? "Back row" : "Front row") + "</span></div>" +
     '<div class="mn-cardbars">' + hpMp(a) + "</div>" +
-    '<div class="mn-cardexp" title="' + (atTop(a) ? "At the highest level" : left + " EXP to the next level") + '">' + expGauge(a) + "</div></div>" +
+    '<div class="mn-cardexp" title="' + (atTop(a) ? say("At the highest level") : say("{left} EXP to the next level", { left })) + '">' + expGauge(a) + "</div></div>" +
     '<div class="mn-cardstats">' + fightStats().map((s) => "<span>" + esc(statName(s)) + "<b>" + stats[s] + "</b></span>").join("") + "</div></div>"
   );
 }
@@ -169,9 +171,7 @@ export async function openMenu(): Promise<void> {
       .filter((c: any) => c.id > 1 && currencyBalance(c.id) > 0)
       .map((c: any) => currencyBalance(c.id) + " " + c.name);
     infoBox.innerHTML =
-      '<span class="menu-place">' + esc(ctx.map ? ctx.map.name : "") + "</span>" +
-      '<span title="Time played">Played ' + playTimeText(playTime()) + "</span>" +
-      '<span class="menu-gold">' + esc([G.gold + " " + ctx.proj.system.currency, ...extras].join(" · ")) + "</span>";
+      '<span class="menu-place">' + esc(ctx.map ? ctx.map.name : "") + '</span><span title="' + say("Time played") + '">' + say("Played {playTimeText}", { playTimeText: playTimeText(playTime()) }) + '</span><span class="menu-gold">' + esc([G.gold + " " + ctx.proj.system.currency, ...extras].join(" · ")) + "</span>";
   }
   /** Open a sub menu with the party panel out of the way. */
   async function open(scene: () => Promise<unknown>): Promise<unknown> {
@@ -194,18 +194,18 @@ export async function openMenu(): Promise<void> {
       const entries: any[] = [];
       const add = (act: string, icon: number, label: string, about: string, disabled = false) =>
         entries.push({ html: Assets.iconHtml(icon, "menu-icon") + label, act, about, disabled });
-      if (show("item")) add("items", 24, "Items", "Look in your bag and use what you carry.");
-      if (show("skill")) add("skills", 8, "Skills", "See what everyone can do, and heal the party.");
-      if (show("equip")) add("equip", 48, "Equip", "Change weapons and armor, and see what each one does.");
-      if (show("status")) add("status", (actorClass(G.party[0]) || {}).icon, "Status", "Get to know each hero. You can click a hero here too.");
-      if (usesActionCombat() && absHas("slots")) add("quick", 8, "Quick Slots", "Choose the skills and items at hand in a fight on the map.");
+      if (show("item")) add("items", 24, say("Items"), say("Look in your bag and use what you carry."));
+      if (show("skill")) add("skills", 8, say("Skills"), say("See what everyone can do, and heal the party."));
+      if (show("equip")) add("equip", 48, say("Equip"), say("Change weapons and armor, and see what each one does."));
+      if (show("status")) add("status", (actorClass(G.party[0]) || {}).icon, say("Status"), say("Get to know each hero. You can click a hero here too."));
+      if (usesActionCombat() && absHas("slots")) add("quick", 8, say("Quick Slots"), say("Choose the skills and items at hand in a fight on the map."));
       // Change Formation / Save Access (M2·C) grey these out when locked.
-      if (show("formation")) add("formation", 20, "Formation", "Choose who fights in front and who stays back.", !!G.formationDisabled);
-      add("journal", 16, "Journal", "Read about your quests.");
-      add("options", 46, "Options", "Sound, text and controls.");
-      if (show("save")) add("save", 44, "Save", "Keep your progress.", !!G.saveDisabled || !!(ctx.map && ctx.map.noSaving));
-      add("load", 45, "Load", "Go back to an earlier point.");
-      add("title", 47, "To Title", "Leave this game.");
+      if (show("formation")) add("formation", 20, say("Formation"), say("Choose who fights in front and who stays back."), !!G.formationDisabled);
+      add("journal", 16, say("Journal"), say("Read about your quests."));
+      add("options", 46, say("Options"), say("Sound, text and controls."));
+      if (show("save")) add("save", 44, say("Save"), say("Keep your progress."), !!G.saveDisabled || !!(ctx.map && ctx.map.noSaving));
+      add("load", 45, say("Load"), say("Go back to an earlier point."));
+      add("title", 47, say("To Title"), say("Leave this game."));
       const statusAt = entries.findIndex((e) => e.act === "status");
       let clicked = 0; // whose card was clicked
       const i = await showList(entries, {
@@ -247,7 +247,7 @@ export async function openMenu(): Promise<void> {
         if (await open(() => saveLoadMenu("load"))) break;
       } else if (act === "title") {
         const c = await showList(
-          [{ label: "Return to title" }, { label: "Cancel" }],
+          [{ label: say("Return to title") }, { label: say("Cancel") }],
           { className: "choicewin" },
         );
         if (c === 0) {
@@ -278,10 +278,10 @@ function volBar(v: any): string {
   const n = Math.max(0, Math.min(10, Math.round(v * 10)));
   return "▰".repeat(n) + "▱".repeat(10 - n);
 }
-const OPT_TEXT_SPEED: any[] = [["Slow", 1], ["Normal", 2], ["Fast", 4], ["Instant", 9999]];
-const OPT_DASH: any[] = [["Hold", "hold"], ["Toggle", "toggle"], ["Always On", "always"]];
-const OPT_BATTLE_SPEED: any[] = [["Normal", 1], ["Fast", 1.6], ["Fastest", 2.5]];
-const OPT_SHAKE: any[] = [["Off", 0], ["Reduced", 0.5], ["Full", 1]];
+const OPT_TEXT_SPEED = (): any[] => [[say("Slow"), 1], [say("Normal"), 2], [say("Fast"), 4], [say("Instant"), 9999]];
+const OPT_DASH = (): any[] => [[say("Hold"), "hold"], [say("Toggle"), "toggle"], [say("Always On"), "always"]];
+const OPT_BATTLE_SPEED = (): any[] => [[say("Normal"), 1], [say("Fast"), 1.6], [say("Fastest"), 2.5]];
+const OPT_SHAKE = (): any[] => [[say("Off"), 0], [say("Reduced"), 0.5], [say("Full"), 1]];
 // Registry-row builders: a slider (continuous 0..1) and a cycler (fixed [label,value] list).
 // sliderRow exposes bar()/pct() for the split display and seek(frac) for click-to-seek.
 function sliderRow(label: any, getVal: any, setVal: any): any {
@@ -323,10 +323,10 @@ function choiceRow(label: any, list: any, getVal: any, setVal: any): any {
   };
 }
 // Window colors a player can pick from. All are dark enough for light words.
-const WINDOW_COLORS: [string, string][] = [
-  ["Midnight", "#12182e"], ["Ocean", "#0c3148"], ["Teal", "#0b3b3a"], ["Forest", "#16381f"], ["Moss", "#33391a"],
-  ["Bronze", "#43341a"], ["Ember", "#4a2412"], ["Wine", "#451521"], ["Rose", "#4a1f3c"], ["Royal", "#2c1a4c"],
-  ["Slate", "#2b323e"], ["Charcoal", "#17181c"],
+const WINDOW_COLORS = (): [string, string][] => [
+  [say("Midnight"), "#12182e"], [say("Ocean"), "#0c3148"], [say("Teal"), "#0b3b3a"], [say("Forest"), "#16381f"], [say("Moss"), "#33391a"],
+  [say("Bronze"), "#43341a"], [say("Ember"), "#4a2412"], [say("Wine"), "#451521"], [say("Rose"), "#4a1f3c"], [say("Royal"), "#2c1a4c"],
+  [say("Slate"), "#2b323e"], [say("Charcoal"), "#17181c"],
 ];
 const BRIGHTEST = 160; // the end of a color slider: any brighter and the words get lost
 const channel = (i: number): number => parseInt(windowColor().slice(1 + i * 2, 3 + i * 2), 16);
@@ -338,14 +338,14 @@ function setLook(key: "windowColor" | "windowOpacity", value: any): void {
   applyWindowLook();
 }
 function windowColorRow(): any {
-  const list: [string, string | null][] = [["Game's Own", null], ...WINDOW_COLORS];
+  const list: [string, string | null][] = [[say("Game's Own"), null], ...WINDOW_COLORS()];
   const at = () => {
     const own = ctx.playerOptions.windowColor;
     return own ? list.findIndex((c) => c[1] === own) : 0;
   };
   return {
-    label: "Window Color", group: "Windows", column: true, live: true,
-    get: () => (at() < 0 ? "My Own" : list[at()][0]),
+    label: say("Window Color"), group: say("Windows"), column: true, live: true,
+    get: () => (at() < 0 ? say("My Own") : list[at()][0]),
     adjust(dir: any) { setLook("windowColor", list[(Math.max(at(), 0) + dir + list.length) % list.length][1]); },
   };
 }
@@ -359,7 +359,7 @@ const colorRow = (label: string, i: number): any => ({
 });
 /** Fully see-through would leave words on the bare map, so it stops before. */
 const seeThroughRow = (): any =>
-  sliderRow("Window Transparency", () => 1 - windowOpacity(), (v: any) => setLook("windowOpacity", 100 - Math.min(80, Math.round(v * 10) * 10)));
+  sliderRow(say("Window Transparency"), () => 1 - windowOpacity(), (v: any) => setLook("windowOpacity", 100 - Math.min(80, Math.round(v * 10) * 10)));
 
 export async function optionsMenu(): Promise<void> {
   let idx = 0;
@@ -374,53 +374,53 @@ export async function optionsMenu(): Promise<void> {
   };
   while (true) {
     const rows: any[] = [
-      ...grouped("Sound",
-        sliderRow("Master Volume", () => audioVol("master"), (v: any) => setOptAudio("master", v)),
-        sliderRow("Music Volume", () => audioVol("bgm"), (v: any) => setOptAudio("bgm", v)),
-        sliderRow("Ambience Volume", () => audioVol("bgs"), (v: any) => setOptAudio("bgs", v)),
-        sliderRow("SFX Volume", () => audioVol("se"), (v: any) => setOptAudio("se", v)),
-        ...(hasTextSounds(ctx.proj) ? [choiceRow("Text Sounds", [["Off", false], ["On", true]], () => ctx.playerOptions.textSound !== false, (v: any) => setOpt("textSound", v))] : [])),
-      ...grouped("Playing",
-        choiceRow("Text Speed", OPT_TEXT_SPEED, () => ctx.playerOptions.textSpeed || 2, (v: any) => setOptTextSpeed(v)),
-        choiceRow("Dash", OPT_DASH, () => ctx.playerOptions.dashMode || "hold", (v: any) => setOpt("dashMode", v))),
-      ...grouped("Combat",
-        choiceRow("Remember Last Choice", [["Off", false], ["On", true]], remembersChoices, (v: any) => setOpt("rememberChoice", v)),
-        choiceRow("Battle Speed", OPT_BATTLE_SPEED, () => ctx.playerOptions.battleSpeed || 1, (v: any) => setOpt("battleSpeed", v))),
+      ...grouped(say("Sound"),
+        sliderRow(say("Master Volume"), () => audioVol("master"), (v: any) => setOptAudio("master", v)),
+        sliderRow(say("Music Volume"), () => audioVol("bgm"), (v: any) => setOptAudio("bgm", v)),
+        sliderRow(say("Ambience Volume"), () => audioVol("bgs"), (v: any) => setOptAudio("bgs", v)),
+        sliderRow(say("SFX Volume"), () => audioVol("se"), (v: any) => setOptAudio("se", v)),
+        ...(hasTextSounds(ctx.proj) ? [choiceRow(say("Text Sounds"), [[say("Off"), false], [say("On"), true]], () => ctx.playerOptions.textSound !== false, (v: any) => setOpt("textSound", v))] : [])),
+      ...grouped(say("Playing"),
+        choiceRow(say("Text Speed"), OPT_TEXT_SPEED(), () => ctx.playerOptions.textSpeed || 2, (v: any) => setOptTextSpeed(v)),
+        choiceRow(say("Dash"), OPT_DASH(), () => ctx.playerOptions.dashMode || "hold", (v: any) => setOpt("dashMode", v))),
+      ...grouped(say("Combat"),
+        choiceRow(say("Remember Last Choice"), [[say("Off"), false], [say("On"), true]], remembersChoices, (v: any) => setOpt("rememberChoice", v)),
+        choiceRow(say("Battle Speed"), OPT_BATTLE_SPEED(), () => ctx.playerOptions.battleSpeed || 1, (v: any) => setOpt("battleSpeed", v))),
       // Accessibility (Phase 7 Stage B)
-      ...grouped("Easy to read and see",
-        choiceRow("Text Size", TEXT_SCALE_STEPS.map((s) => [s[0], s[1]]),
+      ...grouped(say("Easy to read and see"),
+        choiceRow(say("Text Size"), TEXT_SCALE_STEPS.map((s) => [say(s[0]), s[1]]),
           () => textScale(),
           (v: any) => { setOpt("textScale", v); applyTextScale(); arrange(); }),
-        choiceRow("Colorblind Assist", [["Off", false], ["On", true]],
+        choiceRow(say("Colorblind Assist"), [[say("Off"), false], [say("On"), true]],
           () => !!ctx.playerOptions.colorAssist,
           (v: any) => { setOpt("colorAssist", v); applyColorAssist(); }),
-        choiceRow("Reduced Motion", [["Auto", "auto"], ["On", "on"], ["Off", "off"]],
+        choiceRow(say("Reduced Motion"), [[say("Auto"), "auto"], [say("On"), "on"], [say("Off"), "off"]],
           () => ctx.playerOptions.reducedMotion || "auto",
           (v: any) => { setOpt("reducedMotion", v); applyMotionClass(); }),
-        choiceRow("Screen Shake", OPT_SHAKE, () => (ctx.playerOptions.shakeScale == null ? 1 : ctx.playerOptions.shakeScale), (v: any) => setOpt("shakeScale", v))),
-      ...grouped("Windows", windowColorRow(), colorRow("Red", 0), colorRow("Green", 1), colorRow("Blue", 2), seeThroughRow(),
-        { label: "Back to the Game's Own Look", nav: true, act: "look" }),
-      ...grouped("Screen",
-        choiceRow("Picture Size", [["Automatic", "auto"], ["Fill Screen", "fit"], ["Sharp Pixels", "whole"], ["Original", "original"]],
+        choiceRow(say("Screen Shake"), OPT_SHAKE(), () => (ctx.playerOptions.shakeScale == null ? 1 : ctx.playerOptions.shakeScale), (v: any) => setOpt("shakeScale", v))),
+      ...grouped(say("Windows"), windowColorRow(), colorRow(say("Red"), 0), colorRow(say("Green"), 1), colorRow(say("Blue"), 2), seeThroughRow(),
+        { label: say("Back to the Game's Own Look"), nav: true, act: "look" }),
+      ...grouped(say("Screen"),
+        choiceRow(say("Picture Size"), [[say("Automatic"), "auto"], [say("Fill Screen"), "fit"], [say("Sharp Pixels"), "whole"], [say("Original"), "original"]],
           () => ctx.playerOptions.pictureSize || "auto",
           (v: any) => { setOpt("pictureSize", v); fitStage(); }),
-        ...(canFullscreen() ? [choiceRow("Fullscreen", [["Off", false], ["On", true]], isFullscreen, setFullscreen)] : []),
-        choiceRow("3D Detail", [["Automatic", "auto"], ["High", "high"], ["Low", "low"]],
+        ...(canFullscreen() ? [choiceRow(say("Fullscreen"), [[say("Off"), false], [say("On"), true]], isFullscreen, setFullscreen)] : []),
+        choiceRow(say("3D Detail"), [[say("Automatic"), "auto"], [say("High"), "high"], [say("Low"), "low"]],
           () => ctx.playerOptions.pictureDetail || "auto",
           (v: any) => setOpt("pictureDetail", v)),
-        choiceRow("Touch Buttons", [["Auto", "auto"], ["On", "on"], ["Off", "off"]],
+        choiceRow(say("Touch Buttons"), [[say("Auto"), "auto"], [say("On"), "on"], [say("Off"), "off"]],
           () => ctx.playerOptions.touchControls || "auto",
           (v: any) => { setOpt("touchControls", v); refreshTouchControls(); })),
-      { label: "Controls", nav: true, end: true },
-      { label: "Back", nav: true, end: true },
+      { label: say("Controls"), nav: true, end: true, act: "controls" },
+      { label: say("Back"), nav: true, end: true },
     ];
-    const i = await showList(rows, { title: "Options", className: "optionswin optionswin-wide", start: idx, bind: arrange });
+    const i = await showList(rows, { title: say("Options"), className: "optionswin optionswin-wide", start: idx, bind: arrange });
     if (i < 0 || i === rows.length - 1) return; // Back / cancel
     idx = i;
     if (rows[i].act === "look") {
       setLook("windowColor", null);
       setLook("windowOpacity", null);
-    } else if (rows[i].label === "Controls") await controlsMenu();
+    } else if (rows[i].act === "controls") await controlsMenu();
   }
 }
 // Controls submenu (Options ▸ Controls): per-device rebinders + reset to author defaults.
@@ -428,13 +428,13 @@ async function controlsMenu(): Promise<void> {
   let idx = 0;
   while (true) {
     const items = [
-      { label: "Keyboard", nav: true },
-      { label: "Gamepad", nav: true },
-      { label: "Reset to Defaults", nav: true },
-      { label: "Back", nav: true },
+      { label: say("Keyboard"), nav: true },
+      { label: say("Gamepad"), nav: true },
+      { label: say("Reset to Defaults"), nav: true },
+      { label: say("Back"), nav: true },
     ];
     const i = await showList(items, {
-      title: "Controls",
+      title: say("Controls"),
       start: idx,
     });
     if (i < 0 || i === items.length - 1) return;
@@ -443,8 +443,8 @@ async function controlsMenu(): Promise<void> {
     else if (i === 1) await controlsDevice("gamepad");
     else if (i === 2) {
       const c = await showList(
-        [{ label: "Yes", nav: true }, { label: "Cancel", nav: true }],
-        { title: "Reset controls to defaults?" },
+        [{ label: say("Yes"), nav: true }, { label: say("Cancel"), nav: true }],
+        { title: say("Reset controls to defaults?") },
       );
       if (c === 0) {
         delete ctx.playerOptions.input;
@@ -471,12 +471,12 @@ async function controlsDevice(device: any): Promise<void> {
     const actions = shownActions();
     const rows: any[] = actions.map((a: any) => ({
       html:
-        "<span>" + esc(a.label) + "</span>" +
+        "<span>" + esc(say(a.label)) + "</span>" +
         "<span class='bind'>" + bindGlyphsHtml(device, a.key) + "</span>",
     }));
-    rows.push({ label: "Back", nav: true });
+    rows.push({ label: say("Back"), nav: true });
     const i = await showList(rows, {
-      title: (device === "keyboard" ? "Keyboard" : "Gamepad") + " — pick an action",
+      title: (device === "keyboard" ? say("Keyboard — pick an action") : say("Gamepad — pick an action")),
       className: "optionswin",
       start: idx,
     });
@@ -497,8 +497,8 @@ async function actionBindings(device: any, action: any): Promise<void> {
         Assets.inputGlyphHtml(device, code, fam, "bind-icon") +
         "<span class='bind-name'>" + esc(ctx.Input.codeLabel(device, code)) + "</span>",
     }));
-    items.push({ label: "+ Add binding" });
-    items.push({ label: "Back", nav: true });
+    items.push({ label: say("+ Add binding") });
+    items.push({ label: say("Back"), nav: true });
     const i = await showList(items, {
       title: actionLabel(action),
       start: idx,
@@ -511,9 +511,9 @@ async function actionBindings(device: any, action: any): Promise<void> {
     } else {
       const c = await showList(
         [
-          { label: "Replace", nav: true },
-          { label: "Remove", nav: true },
-          { label: "Back", nav: true },
+          { label: say("Replace"), nav: true },
+          { label: say("Remove"), nav: true },
+          { label: say("Back"), nav: true },
         ],
         {
           titleHtml:
@@ -536,8 +536,7 @@ async function rebindCapture(device: any): Promise<any> {
   const prompt = el(
     "div",
     "win listwin cap-prompt",
-    "<div class='win-title'>Press any " + (device === "keyboard" ? "key" : "button") + "</div>" +
-      "<div class='win-help'>Esc or a right-click cancels</div>",
+    "<div class='win-title'>" + say(device === "keyboard" ? "Press any key" : "Press any button") + "</div><div class='win-help'>" + say("Esc or a right-click cancels") + "</div>",
   );
   ctx.uiLayer.appendChild(prompt);
   let cap;
@@ -558,12 +557,12 @@ async function applyCapturedCode(device: any, action: any, code: any, slot: any)
     // device) — otherwise unbinding Confirm/Cancel this way could lock the player out.
     if (RA.INPUT_CRITICAL.indexOf(clash) !== -1 && merged[device][clash].length <= 1) {
       sysSe("buzzer");
-      await ctx.showMessage("", actionLabel(clash) + " needs at least one binding — free it up first.");
+      await ctx.showMessage("", say("{actionLabel} needs at least one binding — free it up first.", { actionLabel: actionLabel(clash) }));
       return;
     }
     const c = await showList(
-      [{ label: "Replace" }, { label: "Cancel" }],
-      { title: ctx.Input.codeLabel(device, code) + " is bound to " + actionLabel(clash) },
+      [{ label: say("Replace") }, { label: say("Cancel") }],
+      { title: say("{codeLabel} is bound to {actionLabel}", { codeLabel: ctx.Input.codeLabel(device, code), actionLabel: actionLabel(clash) }) },
     );
     if (c !== 0) return;
     merged[device][clash] = merged[device][clash].filter((x: any) => x !== code);
@@ -581,7 +580,7 @@ async function removeBinding(device: any, action: any, slot: any): Promise<void>
   // menu, so emptying them could lock the player out (recoverable only via mouse/reload).
   if (RA.INPUT_CRITICAL.indexOf(action) !== -1 && merged[device][action].length <= 1) {
     sysSe("buzzer");
-    await ctx.showMessage("", actionLabel(action) + " needs at least one binding.");
+    await ctx.showMessage("", say("{actionLabel} needs at least one binding.", { actionLabel: actionLabel(action) }));
     return;
   }
   const arr = merged[device][action].slice();

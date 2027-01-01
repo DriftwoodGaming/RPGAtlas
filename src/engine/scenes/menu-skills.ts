@@ -6,6 +6,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say as phrase } from "../../shared/words.js";
 import { Assets } from "../../shared/deps.js";
 import { el, esc, sysSe } from "../util.js";
 import { G, param, skillElement, skillMpCost } from "../state/game-state.js";
@@ -18,30 +19,30 @@ import {
 } from "./party-info.js";
 import { elementName, skillTypeName, stateEffectText, statName } from "./trait-text.js";
 
-const AIMS_AT: Record<string, string> = {
-  enemy: "One enemy", enemies: "All enemies", ally: "One ally", allies: "The whole party", self: "The one who uses it",
-};
+const aimsAt = (): Record<string, string> => ({
+  enemy: phrase("One enemy"), enemies: phrase("All enemies"), ally: phrase("One ally"), allies: phrase("The whole party"), self: phrase("The one who uses it"),
+});
 
 function facts(s: any): string {
-  const rows: [string, string][] = [["Kind", esc(skillTypeName(s.type))]];
-  const element = s.attackElement ? "Same as the weapon" : elementName(skillElement(s));
-  if (s.type !== "heal" && element !== rows[0][1]) rows.push(["Element", esc(element)]);
-  rows.push(["Aims at", AIMS_AT[s.scope] || AIMS_AT.enemy]);
-  if (Number(s.hits) > 1) rows.push(["Hits", "×" + Number(s.hits)]);
+  const rows: [string, string][] = [[phrase("Kind"), esc(skillTypeName(s.type))]];
+  const element = s.attackElement ? phrase("Same as the weapon") : elementName(skillElement(s));
+  if (s.type !== "heal" && element !== rows[0][1]) rows.push([phrase("Element"), esc(element)]);
+  rows.push([phrase("Aims at"), aimsAt()[s.scope] || aimsAt().enemy]);
+  if (Number(s.hits) > 1) rows.push([phrase("Hits"), "×" + Number(s.hits)]);
   const state = stateEffectText(s);
-  if (state && state[0] === "Gives") {
+  if (state && state[0] === phrase("Gives")) {
     const chance = s.stateChance == null ? 100 : s.stateChance;
-    rows.push([s.type === "heal" ? "Gives" : "Can cause", esc(state[1]) + (chance < 100 ? " (" + chance + "%)" : "")]);
+    rows.push([s.type === "heal" ? phrase("Gives") : phrase("Can cause"), esc(state[1]) + (chance < 100 ? " (" + chance + "%)" : "")]);
   } else if (state) rows.push([state[0], esc(state[1])]);
   for (const b of s.buffs || [])
-    if (b.op === "buff" || b.op === "debuff") rows.push([b.op === "buff" ? "Raises" : "Lowers", statName(b.stat)]);
-  if (s.revive) rows.push(["Revives", "Yes"]);
-  rows.push(["Works", worksInMenu(s) ? "In the menu and in battle" : "In battle"]);
+    if (b.op === "buff" || b.op === "debuff") rows.push([b.op === "buff" ? phrase("Raises") : phrase("Lowers"), statName(b.stat)]);
+  if (s.revive) rows.push([phrase("Revives"), phrase("Yes")]);
+  rows.push([phrase("Works"), worksInMenu(s) ? phrase("In the menu and in battle") : phrase("In battle")]);
   return '<dl class="mn-facts">' + rows.map(([k, v]) => "<dt>" + k + "</dt><dd>" + v + "</dd>").join("") + "</dl>";
 }
 
 export async function skillsScene(): Promise<void> {
-  const frame = openFrame("Skills", 8, "skillscene");
+  const frame = openFrame(phrase("Skills"), 8, "skillscene");
   let filter = 0; // 0 = the whole party, then one hero each
   let known: KnownSkill[] = [];
   let focus: "skills" | "owners" | "targets" = "skills";
@@ -62,7 +63,7 @@ export async function skillsScene(): Promise<void> {
   });
   side.append(intro, heading, people.el);
   const left = el("div", "mn-panel");
-  const empty = el("div", "mn-empty", "Nobody here knows a skill yet.");
+  const empty = el("div", "mn-empty", phrase("Nobody here knows a skill yet."));
   left.append(list.el, empty);
   frame.body.append(left, side);
 
@@ -76,9 +77,9 @@ export async function skillsScene(): Promise<void> {
       const ready = who.some((a) => !castProblem(a, s));
       return {
         html: Assets.iconHtml(s.icon, "menu-icon") +
-          '<span class="mn-main"><b>' + esc(s.name) + "</b><span>" + esc(skillTypeName(s.type)) + " · " + (AIMS_AT[s.scope] || AIMS_AT.enemy) + "</span></span>" +
+          '<span class="mn-main"><b>' + esc(s.name) + "</b><span>" + esc(skillTypeName(s.type)) + " · " + (aimsAt()[s.scope] || aimsAt().enemy) + "</span></span>" +
           '<span class="mn-owners">' + who.map(faceHtml).join("") + "</span>" +
-          '<span class="mn-cost">' + Math.min(...costs) + " MP</span>",
+          '<span class="mn-cost">' + Math.min(...costs) + " " + phrase("MP") + "</span>",
         dim: !ready,
       };
     });
@@ -89,14 +90,14 @@ export async function skillsScene(): Promise<void> {
     const strength = skillStrength(a, s);
     const best = Math.max(...owners().map((o) => skillStrength(o, s) || 0));
     const heals = s.type === "heal" && worksInMenu(s) ? spellEffect(a, s, a) : null;
-    const power = heals ? (heals.hp ? "Heals about " + heals.hp : heals.mp ? "Restores about " + heals.mp + " MP" : "")
-      : strength ? "Strength " + strength : "";
+    const power = heals ? (heals.hp ? phrase("Heals about {hp}", { hp: heals.hp }) : heals.mp ? phrase("Restores about {mp} MP", { mp: heals.mp }) : "")
+      : strength ? phrase("Strength {strength}", { strength }) : "";
     const top = strength === best && owners().length > 1 && owners().some((o) => (skillStrength(o, s) || 0) < best);
-    const tp = usesTp() && s.tpCost ? " · " + s.tpCost + " TP" : "";
+    const tp = usesTp() && s.tpCost ? " · " + s.tpCost + " " + phrase("TP") : "";
     return {
-      html: faceHtml(a) + '<span class="mn-main"><b>' + esc(a.name) + (top ? ' <span class="mn-tag">Strongest</span>' : "") + "</b>" +
+      html: faceHtml(a) + '<span class="mn-main"><b>' + esc(a.name) + (top ? ' <span class="mn-tag">' + phrase("Strongest") + "</span>" : "") + "</b>" +
         gauge("mp", a.mp, param(a, "mmp")) +
-        "<span>Costs " + skillMpCost(a, s) + " MP" + tp + (power ? " · " + power : "") + "</span></span>",
+        "<span>" + phrase("Costs {n} MP", { n: skillMpCost(a, s) }) + tp + (power ? " · " + power : "") + "</span></span>",
       dim: !!castProblem(a, s),
     };
   }
@@ -110,7 +111,7 @@ export async function skillsScene(): Promise<void> {
     };
   }
   function ownerNote(): string {
-    return castProblem(owners()[people.at], skill()) || (worksInMenu(skill()) ? "" : "This skill only works in battle.");
+    return castProblem(owners()[people.at], skill()) || (worksInMenu(skill()) ? "" : phrase("This skill only works in battle."));
   }
 
   function drawSide(at = 0): void {
@@ -120,17 +121,17 @@ export async function skillsScene(): Promise<void> {
     intro.innerHTML = '<div class="mn-name">' + Assets.iconHtml(s.icon, "mn-bigicon") + "<b>" + esc(s.name) + "</b></div>" +
       (s.desc ? "<p>" + esc(s.desc) + "</p>" : "") + (focus === "targets" ? "" : facts(s));
     if (focus === "targets") {
-      heading.innerHTML = toAll() ? esc(caster.name) + " casts it on everyone" : esc(caster.name) + " casts it on…";
+      heading.innerHTML = toAll() ? phrase("{name} casts it on everyone", { name: esc(caster.name) }) : phrase("{name} casts it on…", { name: esc(caster.name) });
       people.el.classList.toggle("whole", toAll());
       people.fill(G.party.map(targetRow), at);
     } else {
-      heading.textContent = focus === "owners" ? "Who uses it?" : owners().length > 1 ? "Known by " + owners().length : "Known by";
+      heading.textContent = focus === "owners" ? phrase("Who uses it?") : owners().length > 1 ? phrase("Known by {n}", { n: owners().length }) : phrase("Known by");
       people.el.classList.remove("whole");
       people.fill(owners().map(ownerRow), at);
     }
   }
   function drawTabs(): void {
-    fillTabs(frame, ['<span class="mn-tabtext"><b>All</b><span>' + G.party.length + (G.party.length === 1 ? " hero" : " heroes") + "</span></span>",
+    fillTabs(frame, ['<span class="mn-tabtext"><b>' + phrase("All") + "</b><span>" + (G.party.length === 1 ? phrase("1 hero") : phrase("{n} heroes", { n: G.party.length })) + "</span></span>",
       ...G.party.map((a: any) => heroTab(a, mpBar(a)))], filter, showFilter);
   }
   function draw(at = list.at): void {
@@ -142,7 +143,7 @@ export async function skillsScene(): Promise<void> {
       known = known.map((k) => all.find((x) => x.skill === k.skill) || k);
     }
     empty.style.display = known.length ? "none" : "";
-    empty.textContent = filter ? G.party[filter - 1].name + " knows no skills yet." : "Nobody here knows a skill yet.";
+    empty.textContent = filter ? phrase("{name} knows no skills yet.", { name: G.party[filter - 1].name }) : phrase("Nobody here knows a skill yet.");
     list.fill(rows(), at);
     drawSide();
     setFocus("skills");
@@ -157,8 +158,8 @@ export async function skillsScene(): Promise<void> {
     list.focus(focus === "skills");
     people.focus(focus !== "skills");
     frame.setHints(focus === "skills"
-      ? [{ keys: ["ok"], label: "Choose" }, { keys: ["pagePrev", "pageNext"], label: "Change hero" }, { keys: ["cancel"], label: "Back" }]
-      : [{ keys: ["ok"], label: focus === "targets" ? "Cast" : "Choose" }, { keys: ["cancel"], label: "Back" }]);
+      ? [{ keys: ["ok"], label: phrase("Choose") }, { keys: ["pagePrev", "pageNext"], label: phrase("Change hero") }, { keys: ["cancel"], label: phrase("Back") }]
+      : [{ keys: ["ok"], label: focus === "targets" ? phrase("Cast") : phrase("Choose") }, { keys: ["cancel"], label: phrase("Back") }]);
   }
   /** Return to the skill list, whatever was open beside it. */
   function back(): void {
@@ -184,7 +185,7 @@ export async function skillsScene(): Promise<void> {
   }
   function startCast(a: any): void {
     const s = skill();
-    const problem = !worksInMenu(s) ? "This skill only works in battle." : castProblem(a, s);
+    const problem = !worksInMenu(s) ? phrase("This skill only works in battle.") : castProblem(a, s);
     if (problem) {
       sysSe("buzzer");
       frame.say(problem);
@@ -213,7 +214,7 @@ export async function skillsScene(): Promise<void> {
     const targets = toAll() ? G.party.filter((_t: any, i: number) => !reasons[i]) : reasons[at] ? [] : [G.party[at]];
     if (!targets.length) {
       sysSe("buzzer");
-      frame.say(toAll() ? "Nobody needs this right now." : reasons[at]);
+      frame.say(toAll() ? phrase("Nobody needs this right now.") : reasons[at]);
       return;
     }
     const first = targets[0], hp = first.hp;
@@ -225,7 +226,7 @@ export async function skillsScene(): Promise<void> {
     else drawSide(at);
     drawTabs();
     fillFaces();
-    frame.say((targets.length > 1 ? "The party feels better." : first.name + (first.hp > hp ? " recovers " + (first.hp - hp) + " HP." : " feels better.")) +
+    frame.say((targets.length > 1 ? phrase("The party feels better.") : first.hp > hp ? phrase("{name} recovers {amt} HP.", { name: first.name, amt: first.hp - hp }) : phrase("{name} feels better.", { name: first.name })) +
       (problem ? " " + problem : ""));
   }
   const fillFaces = () => placeFaces(frame.win);

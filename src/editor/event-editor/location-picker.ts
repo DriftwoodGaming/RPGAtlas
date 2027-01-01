@@ -5,6 +5,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { RA, TILE, editorState as S } from "../editor-state";
 import { h, sel, field, dbOpts } from "../dom";
 import { modal } from "../modals";
@@ -56,7 +57,7 @@ import { paintFlatEvent, paintFlatMap } from "../map-editor/flat-map";
         ctx.strokeStyle = "#ffd86a"; ctx.lineWidth = 3 * TILE / PS;
         ctx.strokeRect(pick.x * TILE + 1, pick.y * TILE + 1, TILE - 2, TILE - 2);
       }
-      info.textContent = m.name + " (" + m.width + "×" + m.height + ")  ·  destination " + pick.x + ", " + pick.y;
+      info.textContent = t("{name} ({width}×{height})  ·  destination {x}, {y}", { name: m.name, width: m.width, height: m.height, x: pick.x, y: pick.y });
     }
     canvas.addEventListener("mousedown", (e: any) => {
       const r = canvas.getBoundingClientRect();
@@ -72,7 +73,7 @@ import { paintFlatEvent, paintFlatMap } from "../map-editor/flat-map";
     });
     const content = h("div", null,
       h("div", { class: "frow", style: "align-items:center" }, field("Map", mapSel), info),
-      h("div", { class: "dim", style: "margin:4px 0" }, "Click a tile to set the transfer destination."),
+      h("div", { class: "dim", style: "margin:4px 0" }, t("Click a tile to set the transfer destination.")),
       scroll,
     );
     draw();

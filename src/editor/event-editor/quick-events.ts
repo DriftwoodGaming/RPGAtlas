@@ -13,6 +13,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { Assets, DataDefaults, RA, editorState as S, curMap } from "../editor-state";
 import { characterSel } from "../art-picker";
 import { h, sel, tIn, nIn, chk, field, row, tick, ticks, dbOpts, DIR_OPTS } from "../dom";
@@ -42,7 +43,7 @@ import { NEW_TEXT } from "../../shared/show-text";
   }
   /** `same` = part of the event placed just before: one undo takes both away. */
   export function placeQuickEvent(cell: any, name: any, pages: any, same = false) {
-    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return null; }
+    if (eventAt(cell.x, cell.y)) { flashStatus(t("That cell already has an event")); return null; }
     if (!same) pushUndo("Quick event");
     const ev = DataDefaults.newEvent(RA.nextId(curMap().events), cell.x, cell.y, name);
     ev.pages = pages;
@@ -52,20 +53,20 @@ import { NEW_TEXT } from "../../shared/show-text";
     return ev;
   }
   export function quickSign(cell: any) {
-    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
+    if (eventAt(cell.x, cell.y)) { flashStatus(t("That cell already has an event")); return; }
     // Like Transfer/Chest: collect the content in a small dialog (here, the Show Text editor),
     // then build & place the event — no detour through the full event editor.
     const c = { ...NEW_TEXT, name: "", face: "", text: "" };
     // editCommand(cmd, onOK, skipSnapshot, snapFn, onCancel): skip the editor's own undo snapshot
     // (placeQuickEvent pushes one) and, on Cancel, do nothing so no empty event is left behind.
     editCommand(c, () => {
-      placeQuickEvent(cell, "Sign", [
+      placeQuickEvent(cell, t("Sign"), [
         mkPage({ charset: "sign", trigger: "action" }, [c]),
       ]);
     }, true, null, () => {});
   }
   export function quickTransfer(cell: any) {
-    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
+    if (eventAt(cell.x, cell.y)) { flashStatus(t("That cell already has an event")); return; }
     const w = { mapId: S.proj.maps[0] ? S.proj.maps[0].id : 0, x: 0, y: 0, dir: 0 };
     // Keep refs to the Map/X/Y inputs so the visual picker can write back into them
     // (mirrors the full Transfer Player command form's "Pick destination" button).
@@ -80,7 +81,7 @@ import { NEW_TEXT } from "../../shared/show-text";
           w.mapId = res.mapId; w.x = res.x; w.y = res.y;
           mapSel.value = String(res.mapId); xIn.value = res.x; yIn.value = res.y;
         });
-      } }, "📍 Pick destination on map…"));
+      } }, t("📍 Pick destination on map…")));
     modal({
       title: "New Transfer Event",
       class: "roomy cmd-modal",
@@ -88,7 +89,7 @@ import { NEW_TEXT } from "../../shared/show-text";
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
           close();
-          placeQuickEvent(cell, "Transfer", [
+          placeQuickEvent(cell, t("Transfer"), [
             mkPage({ charset: "", trigger: "touch", priority: "below", through: true },
               [{ t: "transfer", mapId: w.mapId, x: w.x, y: w.y, dir: w.dir }]),
           ]);
@@ -102,7 +103,7 @@ import { NEW_TEXT } from "../../shared/show-text";
   const prizeCode = (w: { kind: string; id: number; val: number }): string =>
     w.kind === "gold" ? "\\gold[" + w.val + "]" : "\\" + w.kind + "[" + w.id + "]" + (w.val > 1 ? " ×" + w.val : "");
   export function quickChest(cell: any) {
-    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
+    if (eventAt(cell.x, cell.y)) { flashStatus(t("That cell already has an event")); return; }
     const w = { kind: "item", id: S.proj.items[0] ? S.proj.items[0].id : 0, val: 1 };
     const entryWrap = h("span");
     function redrawEntry() {
@@ -117,7 +118,7 @@ import { NEW_TEXT } from "../../shared/show-text";
     function redrawParts() { parts.redraw(); partsRow.hidden = parts.el.hidden; }
     const content = h("div", null,
       row(field("Kind", sel(w, "kind",
-          [{ v: "item", l: "Item" }, { v: "weapon", l: "Weapon" }, { v: "armor", l: "Armor" }, { v: "gold", l: "Gold" }],
+          [{ v: "item", l: t("Item") }, { v: "weapon", l: t("Weapon") }, { v: "armor", l: t("Armor") }, { v: "gold", l: t("Gold") }],
           redrawEntry)),
         field("Entry", entryWrap),
         field("Amount", nIn(w, "val", 1, 9999))), partsRow);
@@ -134,11 +135,11 @@ import { NEW_TEXT } from "../../shared/show-text";
             : { t: "item", kind: w.kind, id: w.id, op: "add", val: w.val, ...(own.parts ? { parts: own.parts } : {}) };
           const db = w.kind === "weapon" ? S.proj.weapons : w.kind === "armor" ? S.proj.armors : S.proj.items;
           const label = w.kind === "gold" || RA.byId(db, w.id) ? prizeCode(w) : "nothing";
-          placeQuickEvent(cell, "Chest", [
+          placeQuickEvent(cell, t("Chest"), [
             mkPage({ charset: "chest", trigger: "action" }, [
               { t: "se", name: "chest" },
               give,
-              { ...NEW_TEXT, name: "", text: "Found " + label + "!" },
+              { ...NEW_TEXT, name: "", text: t("Found {label}!", { label }) },
               { t: "selfsw", key: "A", val: true },
             ]),
             mkPage({ cond: { selfSw: "A" }, charset: "chest_open", trigger: "action" }, []),
@@ -164,11 +165,11 @@ import { NEW_TEXT } from "../../shared/show-text";
     return row(field(label, s), preview);
   }
   export function quickVillager(cell: any) {
-    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
-    const w = { charset: "villager_m", name: "", text: "Nice weather today, isn't it?", wander: true };
+    if (eventAt(cell.x, cell.y)) { flashStatus(t("That cell already has an event")); return; }
+    const w = { charset: "villager_m", name: "", text: t("Nice weather today, isn't it?"), wander: true };
     const ta = h("textarea", { rows: 3, oninput(e: any) { w.text = e.target.value; } }, w.text);
     const content = h("div", null,
-      charsetField(w, "charset", "Looks like"),
+      charsetField(w, "charset", t("Looks like")),
       field("Name shown over the text (optional)", tIn(w, "name")),
       field("What they say", ta),
       ticks(tick("Wanders around", chk(w, "wander"), "Walks about at random instead of standing still.")));
@@ -179,7 +180,7 @@ import { NEW_TEXT } from "../../shared/show-text";
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
           close();
-          placeQuickEvent(cell, "Villager", [
+          placeQuickEvent(cell, t("Villager"), [
             mkPage({ charset: w.charset, trigger: "action", moveType: w.wander ? "random" : "fixed" },
               [{ ...NEW_TEXT, name: w.name, face: w.charset, text: w.text }]),
           ]);
@@ -190,8 +191,8 @@ import { NEW_TEXT } from "../../shared/show-text";
     });
   }
   export function quickShopkeeper(cell: any) {
-    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
-    const w = { charset: "merchant", greeting: "Welcome! Take a look." };
+    if (eventAt(cell.x, cell.y)) { flashStatus(t("That cell already has an event")); return; }
+    const w = { charset: "merchant", greeting: t("Welcome! Take a look.") };
     const goods: any[] = [];
     // Same goods list the Open Shop command form uses: rows with a ✕, plus a
     // kind/entry picker and "+ add" at the bottom.
@@ -202,8 +203,8 @@ import { NEW_TEXT } from "../../shared/show-text";
         const arr = gd.kind === "weapon" ? S.proj.weapons : gd.kind === "armor" ? S.proj.armors : S.proj.items;
         const e = RA.byId(arr, gd.id);
         list.appendChild(h("div", { class: "minirow" },
-          h("span", null, (({ weapon: "Weapon", armor: "Armor" } as any)[gd.kind] || "Item") + ": " + (e ? e.name : "?")),
-          partChoice(gd, () => gd, "Plain").el,
+          h("span", null, (({ weapon: t("Weapon"), armor: t("Armor") } as any)[gd.kind] || t("Item")) + ": " + (e ? e.name : "?")),
+          partChoice(gd, () => gd, t("Plain")).el,
           h("button", { class: "mini", onclick() { goods.splice(i, 1); redrawGoods(); } }, "✕")));
       });
       const pick = { kind: "item", id: S.proj.items.length ? S.proj.items[0].id : 0 };
@@ -216,16 +217,16 @@ import { NEW_TEXT } from "../../shared/show-text";
       }
       redrawEntry();
       list.appendChild(h("div", { class: "minirow" },
-        sel(pick, "kind", [{ v: "item", l: "Item" }, { v: "weapon", l: "Weapon" }, { v: "armor", l: "Armor" }], redrawEntry),
+        sel(pick, "kind", [{ v: "item", l: t("Item") }, { v: "weapon", l: t("Weapon") }, { v: "armor", l: t("Armor") }], redrawEntry),
         entry,
-        h("button", { class: "mini", onclick() { if (pick.id) { goods.push({ kind: pick.kind, id: pick.id }); redrawGoods(); } } }, "+ add")));
+        h("button", { class: "mini", onclick() { if (pick.id) { goods.push({ kind: pick.kind, id: pick.id }); redrawGoods(); } } }, t("+ add"))));
     }
     redrawGoods();
     const extra = shopSpecials(null);
     const content = h("div", null,
-      charsetField(w, "charset", "Looks like"),
+      charsetField(w, "charset", t("Looks like")),
       field("Greeting", tIn(w, "greeting")),
-      h("div", { class: "fld" }, h("span", null, "Goods for sale"), list), extra.el);
+      h("div", { class: "fld" }, h("span", null, t("Goods for sale")), list), extra.el);
     modal({
       title: "New Shopkeeper",
       class: "roomy cmd-modal",
@@ -238,7 +239,7 @@ import { NEW_TEXT } from "../../shared/show-text";
           const shop: any = { t: "shop", goods };
           extra.commit(shop);
           cmds.push(shop);
-          placeQuickEvent(cell, "Shopkeeper", [
+          placeQuickEvent(cell, t("Shopkeeper"), [
             mkPage({ charset: w.charset, trigger: "action" }, cmds),
           ]);
         } },
@@ -248,11 +249,11 @@ import { NEW_TEXT } from "../../shared/show-text";
     });
   }
   export function quickInnkeeper(cell: any) {
-    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
+    if (eventAt(cell.x, cell.y)) { flashStatus(t("That cell already has an event")); return; }
     const w = { charset: "villager_f", price: 20 };
     const content = h("div", null,
-      charsetField(w, "charset", "Looks like"),
-      row(field("Price per night (" + S.proj.system.currency + ")", nIn(w, "price", 0, 99999))));
+      charsetField(w, "charset", t("Looks like")),
+      row(field(t("Price per night ({currency})", { currency: S.proj.system.currency }), nIn(w, "price", 0, 99999))));
     modal({
       title: "New Innkeeper",
       class: "roomy cmd-modal",
@@ -261,11 +262,11 @@ import { NEW_TEXT } from "../../shared/show-text";
         { label: "Create", primary: true, onClick(close: any) {
           close();
           const cur = S.proj.system.currency;
-          placeQuickEvent(cell, "Innkeeper", [
+          placeQuickEvent(cell, t("Innkeeper"), [
             mkPage({ charset: w.charset, trigger: "action" }, [
               { ...NEW_TEXT, name: "", face: w.charset,
-                text: "Welcome, traveler! A cozy bed is " + w.price + " " + cur + " a night. Care to rest?" },
-              { t: "choices", options: ["Rest (" + w.price + " " + cur + ")", "Not now"], branches: [
+                text: t("Welcome, traveler! A cozy bed is {price} {cur} a night. Care to rest?", { price: w.price, cur }) },
+              { t: "choices", options: [t("Rest ({price} {cur})", { price: w.price, cur }), t("Not now")], branches: [
                 [
                   { t: "if", cond: { kind: "gold", cmp: ">=", val: w.price }, then: [
                     { t: "gold", op: "sub", val: w.price },
@@ -274,14 +275,14 @@ import { NEW_TEXT } from "../../shared/show-text";
                     { t: "heal", full: true },
                     { t: "se", name: "heal" },
                     { ...NEW_TEXT, name: "", face: w.charset,
-                      text: "Rise and shine! You feel completely refreshed." },
+                      text: t("Rise and shine! You feel completely refreshed.") },
                   ], else: [
                     { ...NEW_TEXT, name: "", face: w.charset,
-                      text: "Oh dear — you're a little short on " + cur + ". Come back when you have " + w.price + "." },
+                      text: t("Oh dear — you're a little short on {cur}. Come back when you have {price}.", { cur, price: w.price }) },
                   ] },
                 ],
                 [
-                  { ...NEW_TEXT, name: "", face: w.charset, text: "Safe travels! Come back anytime." },
+                  { ...NEW_TEXT, name: "", face: w.charset, text: t("Safe travels! Come back anytime.") },
                 ],
               ] },
             ]),
@@ -304,7 +305,7 @@ import { NEW_TEXT } from "../../shared/show-text";
   ];
   const doorLook = (w: any): any => field("Picture", characterSel(w, "charset"));
   export function quickDoor(cell: any) {
-    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
+    if (eventAt(cell.x, cell.y)) { flashStatus(t("That cell already has an event")); return; }
     const w = { charset: "", mapId: S.proj.maps[0] ? S.proj.maps[0].id : 0, x: 0, y: 0, dir: 0 };
     const mapSel = sel(w, "mapId", dbOpts(S.proj.maps));
     const xIn = nIn(w, "x", 0);
@@ -317,9 +318,9 @@ import { NEW_TEXT } from "../../shared/show-text";
           w.mapId = res.mapId; w.x = res.x; w.y = res.y;
           mapSel.value = String(res.mapId); xIn.value = res.x; yIn.value = res.y;
         });
-      } }, "📍 Pick destination on map…"),
+      } }, t("📍 Pick destination on map…")),
       h("div", { class: "dim" },
-        "Place it on the doorway tile. The player presses it to open: it plays the door sound, then takes them across. Choose a picture (such as Door) if the map has no door painted there; it opens once and shuts again behind the player."));
+        t("Place it on the doorway tile. The player presses it to open: it plays the door sound, then takes them across. Choose a picture (such as Door) if the map has no door painted there; it opens once and shuts again behind the player.")));
     modal({
       title: "New Door",
       class: "roomy cmd-modal",
@@ -327,7 +328,7 @@ import { NEW_TEXT } from "../../shared/show-text";
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
           close();
-          placeQuickEvent(cell, "Door", [
+          placeQuickEvent(cell, t("Door"), [
             mkPage({ charset: w.charset, trigger: "action" }, throughDoor(w)),
           ]);
         } },
@@ -337,12 +338,12 @@ import { NEW_TEXT } from "../../shared/show-text";
     });
   }
   export function quickSavePoint(cell: any) {
-    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
+    if (eventAt(cell.x, cell.y)) { flashStatus(t("That cell already has an event")); return; }
     const w = { heal: true };
     const content = h("div", null,
       ticks(tick("Also fully heal the party", chk(w, "heal"))),
       h("div", { class: "dim" },
-        "A glowing save point. The player presses it to open the Save screen — and, if you like, wakes up fully restored first."));
+        t("A glowing save point. The player presses it to open the Save screen — and, if you like, wakes up fully restored first.")));
     modal({
       title: "New Save Point",
       class: "roomy cmd-modal",
@@ -353,7 +354,7 @@ import { NEW_TEXT } from "../../shared/show-text";
           const cmds: any[] = [{ t: "se", name: "save" }];
           if (w.heal) cmds.push({ t: "heal", full: true });
           cmds.push({ t: "save" });
-          placeQuickEvent(cell, "Save Point", [
+          placeQuickEvent(cell, t("Save Point"), [
             mkPage({ charset: "savepoint", trigger: "action" }, cmds),
           ]);
         } },
@@ -363,13 +364,13 @@ import { NEW_TEXT } from "../../shared/show-text";
     });
   }
   export function quickHealingCrystal(cell: any) {
-    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
-    const w = { text: "The crystal's warm light washes over you. You feel completely restored!" };
+    if (eventAt(cell.x, cell.y)) { flashStatus(t("That cell already has an event")); return; }
+    const w = { text: t("The crystal's warm light washes over you. You feel completely restored!") };
     const ta = h("textarea", { rows: 3, oninput(e: any) { w.text = e.target.value; } }, w.text);
     const content = h("div", null,
       field("Message when touched", ta),
       h("div", { class: "dim" },
-        "A glowing crystal that fully restores the party's HP and MP every time it's touched."));
+        t("A glowing crystal that fully restores the party's HP and MP every time it's touched.")));
     modal({
       title: "New Healing Crystal",
       class: "roomy cmd-modal",
@@ -377,7 +378,7 @@ import { NEW_TEXT } from "../../shared/show-text";
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
           close();
-          placeQuickEvent(cell, "Healing Crystal", [
+          placeQuickEvent(cell, t("Healing Crystal"), [
             mkPage({ charset: "crystal", trigger: "action" }, [
               { t: "se", name: "heal" },
               { t: "heal", full: true },
@@ -392,7 +393,7 @@ import { NEW_TEXT } from "../../shared/show-text";
   }
   /** A monster to meet on the map, or (`boss`) one that guards something. */
   export function quickMonster(cell: any, boss = false) {
-    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
+    if (eventAt(cell.x, cell.y)) { flashStatus(t("That cell already has an event")); return; }
     const troops = S.proj.troops, w = monsterDefaults((boss && troops.find(isBossTroop)) || troops[0]);
     modal({
       title: boss ? "New Boss" : "New Monster",
@@ -401,7 +402,7 @@ import { NEW_TEXT } from "../../shared/show-text";
       buttons: [
         { label: "Create", primary: true, onClick(close: any) {
           close();
-          placeQuickEvent(cell, boss ? "Boss" : "Monster", monsterPages(w, mkPage));
+          placeQuickEvent(cell, boss ? t("Boss") : t("Monster"), monsterPages(w, mkPage));
         } },
         { label: "Cancel" },
       ],
@@ -411,11 +412,11 @@ import { NEW_TEXT } from "../../shared/show-text";
   export const quickBoss = (cell: any) => quickMonster(cell, true);
   /** An enemy that is fought right on the map (Action Combat). */
   export function quickMapEnemy(cell: any) {
-    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
+    if (eventAt(cell.x, cell.y)) { flashStatus(t("That cell already has an event")); return; }
     pickEnemy(0, (enemy) => {
       const page = mkPage({}, []), body = h("div", { class: "foe-quick" });
       becomeEnemy(page, enemy);
-      const draw = () => body.replaceChildren(...enemyFields(page, draw, true), h("div", { class: "dim" }, "Double-click the finished event to change anything, or to add commands for when it is beaten."));
+      const draw = () => body.replaceChildren(...enemyFields(page, draw, true), h("div", { class: "dim" }, t("Double-click the finished event to change anything, or to add commands for when it is beaten.")));
       draw();
       modal({
         title: "New Map Enemy",
@@ -434,10 +435,10 @@ import { NEW_TEXT } from "../../shared/show-text";
     });
   }
   export function quickGift(cell: any) {
-    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
+    if (eventAt(cell.x, cell.y)) { flashStatus(t("That cell already has an event")); return; }
     const w: any = { charset: "villager_m", kind: "item",
       id: S.proj.items[0] ? S.proj.items[0].id : 0, val: 1,
-      text: "Here, take this — you've earned it!", after: "Take care out there!" };
+      text: t("Here, take this — you've earned it!"), after: t("Take care out there!") };
     const entryWrap = h("span");
     function redrawEntry() {
       const isGold = w.kind === "gold";
@@ -447,16 +448,16 @@ import { NEW_TEXT } from "../../shared/show-text";
       entryWrap.appendChild(isGold ? h("span", null, "—") : sel(w, "id", dbOpts(arr)));
     }
     const content = h("div", null,
-      charsetField(w, "charset", "Looks like"),
+      charsetField(w, "charset", t("Looks like")),
       row(field("Kind", sel(w, "kind",
-          [{ v: "item", l: "Item" }, { v: "weapon", l: "Weapon" }, { v: "armor", l: "Armor" }, { v: "gold", l: "Gold" }],
+          [{ v: "item", l: t("Item") }, { v: "weapon", l: t("Weapon") }, { v: "armor", l: t("Armor") }, { v: "gold", l: t("Gold") }],
           redrawEntry)),
         field("Gift", entryWrap),
         field("Amount", nIn(w, "val", 1, 9999))),
       field("What they say when giving it", tIn(w, "text")),
       field("What they say afterward", tIn(w, "after")),
       h("div", { class: "dim" },
-        "Gives the gift once, then only repeats the afterward line (self-switch A)."));
+        t("Gives the gift once, then only repeats the afterward line (self-switch A).")));
     redrawEntry();
     modal({
       title: "New Gift NPC",
@@ -468,12 +469,12 @@ import { NEW_TEXT } from "../../shared/show-text";
           const give = w.kind === "gold"
             ? { t: "gold", op: "add", val: w.val }
             : { t: "item", kind: w.kind, id: w.id, op: "add", val: w.val };
-          placeQuickEvent(cell, "Gift NPC", [
+          placeQuickEvent(cell, t("Gift NPC"), [
             mkPage({ charset: w.charset, trigger: "action" }, [
               { ...NEW_TEXT, name: w.name || "", face: w.charset, text: w.text },
               { t: "se", name: "item" },
               give,
-              ...(w.kind === "gold" || w.id ? [{ ...NEW_TEXT, name: "", text: "You got " + prizeCode(w) + "!" }] : []),
+              ...(w.kind === "gold" || w.id ? [{ ...NEW_TEXT, name: "", text: t("You got {prizeCode}!", { prizeCode: prizeCode(w) }) }] : []),
               { t: "selfsw", key: "A", val: true },
             ]),
             mkPage({ cond: { selfSw: "A" }, charset: w.charset, trigger: "action" },
@@ -486,21 +487,21 @@ import { NEW_TEXT } from "../../shared/show-text";
     });
   }
   export function quickQuestGiver(cell: any) {
-    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
+    if (eventAt(cell.x, cell.y)) { flashStatus(t("That cell already has an event")); return; }
     const quests = S.proj.quests || [];
     const w: any = { charset: "elder",
       questId: quests[0] ? quests[0].id : 0,
-      text: "Please, I need your help. Will you take on this task?",
-      after: "Thank you — I'm counting on you!",
-      done: "You did it! Thank you so much!" };
+      text: t("Please, I need your help. Will you take on this task?"),
+      after: t("Thank you — I'm counting on you!"),
+      done: t("You did it! Thank you so much!") };
     const content = h("div", null,
-      charsetField(w, "charset", "Looks like"),
+      charsetField(w, "charset", t("Looks like")),
       field("Quest to start", sel(w, "questId", dbOpts(quests, "(none)"))),
       field("What they say when giving the quest", tIn(w, "text")),
       field("What they say while it isn't done yet", tIn(w, "after")),
       field("What they say when it's done", tIn(w, "done")),
       h("div", { class: "dim" },
-        "Starts the quest. When the player comes back with every objective done, the quest is completed and its rewards are handed over. Add quests in Database ▸ Quests first."));
+        t("Starts the quest. When the player comes back with every objective done, the quest is completed and its rewards are handed over. Add quests in Database ▸ Quests first.")));
     modal({
       title: "New Quest Giver",
       class: "roomy cmd-modal",
@@ -519,7 +520,7 @@ import { NEW_TEXT } from "../../shared/show-text";
             { t: "if", cond: { kind: "quest", questId: w.questId, status: "completed" },
               then: [{ ...NEW_TEXT, name: "", face: w.charset, text: w.done }], else: [waiting] },
           ] : [waiting];
-          placeQuickEvent(cell, "Quest Giver", [
+          placeQuickEvent(cell, t("Quest Giver"), [
             mkPage({ charset: w.charset, trigger: "action" }, cmds),
             mkPage({ cond: { selfSw: "A" }, charset: w.charset, trigger: "action" },
               back),
@@ -531,7 +532,7 @@ import { NEW_TEXT } from "../../shared/show-text";
     });
   }
   export function quickLockedDoor(cell: any) {
-    if (eventAt(cell.x, cell.y)) { flashStatus("That cell already has an event"); return; }
+    if (eventAt(cell.x, cell.y)) { flashStatus(t("That cell already has an event")); return; }
     const w = { charset: "", keyId: S.proj.items[0] ? S.proj.items[0].id : 0, consume: false,
       mapId: S.proj.maps[0] ? S.proj.maps[0].id : 0, x: 0, y: 0, dir: 0 };
     const mapSel = sel(w, "mapId", dbOpts(S.proj.maps));
@@ -547,9 +548,9 @@ import { NEW_TEXT } from "../../shared/show-text";
           w.mapId = res.mapId; w.x = res.x; w.y = res.y;
           mapSel.value = String(res.mapId); xIn.value = res.x; yIn.value = res.y;
         });
-      } }, "📍 Pick destination on map…"),
+      } }, t("📍 Pick destination on map…")),
       h("div", { class: "dim" },
-        "Place it on the doorway tile: it blocks the way and says it's locked until the player has the key — after that it works like a normal door."));
+        t("Place it on the doorway tile: it blocks the way and says it's locked until the player has the key — after that it works like a normal door.")));
     modal({
       title: "New Locked Door",
       class: "roomy cmd-modal",
@@ -561,14 +562,14 @@ import { NEW_TEXT } from "../../shared/show-text";
           const keyName = key ? key.name : "key";
           const unlock: any[] = [{ t: "se", name: "door" }];
           if (w.consume) unlock.push({ t: "item", kind: "item", id: w.keyId, op: "sub", val: 1 });
-          unlock.push({ ...NEW_TEXT, name: "", text: "You unlock the door with the " + keyName + "!" });
+          unlock.push({ ...NEW_TEXT, name: "", text: t("You unlock the door with the {keyName}!", { keyName }) });
           unlock.push({ t: "selfsw", key: "A", val: true });
-          placeQuickEvent(cell, "Locked Door", [
+          placeQuickEvent(cell, t("Locked Door"), [
             // Page 1 blocks (default priority "same") until the key turns.
             mkPage({ charset: w.charset, trigger: "action" }, [
               { t: "if", cond: { kind: "item", itemKind: "item", id: w.keyId }, then: unlock, else: [
                 { t: "se", name: "buzzer" },
-                { ...NEW_TEXT, name: "", text: "It's locked. You need the " + keyName + "." },
+                { ...NEW_TEXT, name: "", text: t("It's locked. You need the {keyName}.", { keyName }) },
               ] },
             ]),
             // Page 2 (after self-switch A): an ordinary walk-through door.

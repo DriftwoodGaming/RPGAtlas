@@ -4,6 +4,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import { Assets, RA, editorState as S } from "../editor-state";
 import { h } from "../dom";
 import { modal } from "../modals";
@@ -36,58 +37,57 @@ export function openResourceManager(start?: "mine") {
     return h("div", { class: "res-cell" },
       h("div", { class: "res-pic" }, canvas),
       h("span", { class: "res-name", title: name }, name),
-      h("button", { type: "button", class: "mini", title: "Save this picture as a PNG file", onclick() { downloadCanvas(dlCanvas || canvas, dlName); } }, "PNG"));
+      h("button", { type: "button", class: "mini", title: tr("Save this picture as a PNG file"), onclick() { downloadCanvas(dlCanvas || canvas, dlName); } }, tr("PNG")));
   }
   const tabs = [
-    { label: "Your Art", build: buildMyArt },
-    { label: "Art Packs", build: buildArtPacks },
-    { label: "Tiles", build() {
+    { label: tr("Your Art"), build: buildMyArt },
+    { label: tr("Art Packs"), build: buildArtPacks },
+    { label: tr("Tiles"), build() {
       const grid = h("div", { class: "res-grid" });
       Assets.tiles.forEach((t: any, i: any) => {
         if (i === 0 || !t) return;
-        grid.appendChild(resCell(copyCanvas(Assets.tileCanvas(i), 2), t.name + (t.pass ? " ○" : " ✕"), "tile-" + t.key, Assets.tileCanvas(i)));
+        grid.appendChild(resCell(copyCanvas(Assets.tileCanvas(i), 2), t.name + (t.pass ? " ○" : " ✕"), `tile-${t.key}`, Assets.tileCanvas(i)));
       });
       return h("div", null,
         h("div", { class: "res-top" },
-          h("button", { type: "button", onclick() { downloadCanvas(Assets.tilesetCanvas(), "rpgatlas-tileset"); } }, "Export full tileset PNG"),
-          h("span", { class: "dim" }, "○ = passable, ✕ = blocked (override per map in Passability mode)")),
+          h("button", { type: "button", onclick() { downloadCanvas(Assets.tilesetCanvas(), "rpgatlas-tileset"); } }, tr("Export full tileset PNG")),
+          h("span", { class: "dim" }, tr("○ = passable, ✕ = blocked (override per map in Passability mode)"))),
         grid);
     } },
-    { label: "Characters", build() {
+    { label: tr("Characters"), build() {
       const grid = h("div", { class: "res-grid" });
       Assets.charsets.forEach((cs: any, i: any) => {
         grid.appendChild(resCell(fitPicture(Assets.charFrameCanvas(i, 0, 1), 104, 104, { most: 2 }),
-          cs.name + (cs.custom ? " ★" : ""), "char-" + cs.key, Assets.charSheetCanvas(i)));
+          cs.name + (cs.custom ? " ★" : ""), `char-${cs.key}`, Assets.charSheetCanvas(i)));
       });
       return h("div", null,
-        h("div", { class: "dim", style: "margin-bottom:8px" }, "PNG exports the full walking sheet: 3 × 8 for generated eight-direction characters, otherwise 3 × 4. ★ = made in the Character Generator."),
+        h("div", { class: "dim", style: "margin-bottom:8px" }, tr("PNG exports the full walking sheet: 3 × 8 for generated eight-direction characters, otherwise 3 × 4. ★ = made in the Character Generator.")),
         grid);
     } },
-    { label: "Enemies", build() {
+    { label: tr("Enemies"), build() {
       const grid = h("div", { class: "res-grid" });
       for (const e of S.proj.enemies) {
         grid.appendChild(resCell(copyCanvas(Assets.enemyCanvas(e.sprite, e.color, 96)),
-          e.name, "enemy-" + e.name.toLowerCase().replace(/\W+/g, "-"), Assets.enemyCanvas(e.sprite, e.color, 264)));
+          e.name, `enemy-${e.name.toLowerCase().replace(/\W+/g, "-")}`, Assets.enemyCanvas(e.sprite, e.color, 264)));
       }
       return h("div", null,
-        h("div", { class: "dim", style: "margin-bottom:8px" }, "Battlers from this project's Enemies database (edit them in the Database)."),
+        h("div", { class: "dim", style: "margin-bottom:8px" }, tr("Battlers from this project's Enemies database (edit them in the Database).")),
         grid);
     } },
-    { label: "Icons", build() {
+    { label: tr("Icons"), build() {
       const grid = h("div", { class: "res-grid" });
       const groups = iconGroups(RA, Assets.iconIds(), Assets.BASE_ICON_COUNT);
       for (const g of groups) {
         grid.appendChild(h("div", { class: "res-head" }, g.label));
         for (const { id, name } of g.icons) {
           grid.appendChild(resCell(lazyPicture("res-lazy", () => copyCanvas(Assets.iconCanvas(id), 2)),
-            name, "icon-" + String(id).padStart(2, "0"), Assets.iconCanvas(id)));
+            name, `icon-${String(id).padStart(2, "0")}`, Assets.iconCanvas(id)));
         }
       }
       const added = Assets.ICON_COUNT - Assets.BASE_ICON_COUNT;
       return h("div", null,
         h("div", { class: "dim", style: "margin-bottom:8px" },
-          (groups.reduce((n, g) => n + g.icons.length, 0) - added) + " built-in icons" + (added ? " plus " + added + " added to this project" : "") +
-          ". Assign them anywhere the Database shows Choose Icon."),
+          (added ? tr("{n} built-in icons plus {added} added to this project. Assign them anywhere the Database shows Choose Icon.", { n: groups.reduce((n, g) => n + g.icons.length, 0) - added, added }) : tr("{n} built-in icons. Assign them anywhere the Database shows Choose Icon.", { n: groups.reduce((n, g) => n + g.icons.length, 0) - added }))),
         grid);
     } },
   ];

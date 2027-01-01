@@ -15,6 +15,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import { $, h } from "../dom";
 import { editorI18n } from "../editor-state";
 import {
@@ -175,7 +176,7 @@ function buildRegion(node: TabsNode, grow: number): HTMLElement {
       h("span", { class: "dock-tab-label" }, panelTitle(id)));
     if (isClosable(id)) {
       tab.appendChild(h("span", {
-        class: "dock-tab-x", title: "Close panel",
+        class: "dock-tab-x", title: tr("Close panel"),
         onmousedown(e: MouseEvent) { e.stopPropagation(); e.preventDefault(); closePanelById(id); },
       }, "✕"));
     }
@@ -232,7 +233,7 @@ function buildFloat(win: FloatWin): HTMLElement {
   for (const id of win.panels) {
     const tab = h("div", { class: "dock-tab" + (id === win.active ? " sel" : "") },
       h("span", { class: "dock-tab-label" }, panelTitle(id)),
-      h("span", { class: "dock-tab-x", title: "Close panel",
+      h("span", { class: "dock-tab-x", title: tr("Close panel"),
         onmousedown(e: MouseEvent) { e.stopPropagation(); e.preventDefault(); closePanelById(id); } }, "✕"));
     tab.addEventListener("mousedown", (e: MouseEvent) => onTabDown(e, id, null, win));
     bar.appendChild(tab);
@@ -251,7 +252,7 @@ function buildFloat(win: FloatWin): HTMLElement {
   });
   el.appendChild(bar);
   el.appendChild(h("div", { class: "dock-body" }));
-  const grip = h("div", { class: "dock-float-resize", title: "Resize" });
+  const grip = h("div", { class: "dock-float-resize", title: tr("Resize") });
   grip.addEventListener("mousedown", (e: MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
     const sx = e.clientX, sy = e.clientY, w0 = win.w, h0 = win.h;

@@ -7,6 +7,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "./words.js";
 import { RA } from "./deps.js";
 import type { GearKind } from "./equip-slots.js";
 import type { Unleash } from "./schema.js";
@@ -82,17 +83,21 @@ export function aimedSkill(u: Unleash, skill: any): any {
 export function unleashWords(proj: any, kind: GearKind, u: Unleash): string {
   const skill = RA.byId(proj.skills || [], num(u.skillId));
   if (!skill || num(u.chance) <= 0) return "";
-  const element = kind === "armor" && u.element ? elementName(proj, u.element) + " " : "", when = u.when || "";
+  const element = kind === "armor" && u.element ? elementName(proj, u.element) : "", when = u.when || "";
   const moment = kind === "weapon"
-    ? ({ after: "after an attack", defeat: "after defeating an enemy" } as Record<string, string>)[when] || "in place of an attack"
-    : ({
-        phys: "when hit by a " + element + "physical attack", magic: "when hit by " + element + "magic", guard: "when hit " + (element ? "by " + element.trim() + " " : "") + "while guarding",
-        dodge: "after dodging" + (element ? " " + element.trim() : ""), fall: "after falling" + (element ? " to " + element.trim() : ""),
-      } as Record<string, string>)[when] || (element ? "when hit by " + element.trim() : "when hit");
+    ? when === "after" ? say("after an attack") : when === "defeat" ? say("after defeating an enemy") : say("in place of an attack")
+    : when === "phys" ? (element ? say("when hit by a {element} physical attack", { element }) : say("when hit by a physical attack"))
+    : when === "magic" ? (element ? say("when hit by {element} magic", { element }) : say("when hit by magic"))
+    : when === "guard" ? (element ? say("when hit by {element} while guarding", { element }) : say("when hit while guarding"))
+    : when === "dodge" ? (element ? say("after dodging {element}", { element }) : say("after dodging"))
+    : when === "fall" ? (element ? say("after falling to {element}", { element }) : say("after falling"))
+    : element ? say("when hit by {element}", { element }) : say("when hit");
   const own = ["ally", "allies", "self"].includes(skill.scope);
-  const on = u.aim === "all" ? (own ? " on the whole party" : " on all enemies") : u.aim === "self" && own ? " on the wearer" : "";
-  const limits = [num(u.lowHp) ? "below " + num(u.lowHp) + "% HP" : "", num(u.times) ? (num(u.times) === 1 ? "once" : num(u.times) + " times") + " a battle" : ""].filter(Boolean);
-  return "Unleashes " + skill.name + on + " " + moment + " (" + [Math.min(100, num(u.chance)) + "%", ...limits].join(", ") + ")";
+  const on = u.aim === "all" ? (own ? say("on the whole party") : say("on all enemies")) : u.aim === "self" && own ? say("on the wearer") : "";
+  const times = num(u.times);
+  const limits = [num(u.lowHp) ? say("below {n}% HP", { n: num(u.lowHp) }) : "", times ? (times === 1 ? say("once a battle") : say("{n} times a battle", { n: times })) : ""].filter(Boolean);
+  const facts = [Math.min(100, num(u.chance)) + "%", ...limits].join(", ");
+  return say("Unleashes {skill} {moment}", { skill: on ? skill.name + " " + on : skill.name, moment }) + " (" + facts + ")";
 }
 export const pieceUnleashes = (proj: any, kind: GearKind, piece: any): string[] =>
   unleashesOf(piece).map((u) => unleashWords(proj, kind, u)).filter(Boolean);

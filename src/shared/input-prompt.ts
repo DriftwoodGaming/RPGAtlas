@@ -5,10 +5,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Assets, RA } from "./deps.js";
+import { say } from "./words.js";
 
 export function actionLabel(key: any): string {
   const a = RA.INPUT_ACTIONS.find((x: any) => x.key === key);
-  return a ? a.label : key;
+  return a ? say(a.label) : key;
 }
 
 /** The action a name stands for, whatever its capitals, or "". */

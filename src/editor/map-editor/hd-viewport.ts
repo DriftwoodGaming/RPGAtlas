@@ -25,6 +25,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { TILE, curMap } from "../editor-state";
 import { h } from "../dom";
 import { modalOpen } from "../modals";
@@ -242,7 +243,7 @@ function bindCameraControls() {
     if (!Array.isArray(m.lights)) m.lights = [];
     m.lights.push({ rx: Math.round(rx * 2) / 2, ry: Math.round(ry * 2) / 2, color: "#ffcc88", radius: 180 });
     selLight = m.lights.length - 1;
-    if (m.hd2d && m.hd2d.lights === false) flashStatus("Light added — enable “Point lights” in Map Properties to see it");
+    if (m.hd2d && m.hd2d.lights === false) flashStatus(t("Light added — enable “Point lights” in Map Properties to see it"));
     touch(); updateHud();
   });
 }
@@ -279,7 +280,7 @@ function rebuildHandles(m: any, arr: any[]) {
   if (selLight >= arr.length) selLight = -1;
   arr.forEach((_L, i) => {
     const del = h("span", {
-      class: "hd-light-x", title: "Remove light",
+      class: "hd-light-x", title: t("Remove light"),
       onmousedown(e: MouseEvent) {
         e.stopPropagation(); e.preventDefault();
         const cur = curMap();
@@ -338,8 +339,8 @@ function updateHud() {
   hud.innerHTML = "";
   const m = curMap();
   hud.appendChild(h("div", { class: "hd-hud-row" },
-    h("span", { class: "hd-hud-cam" }, "Tilt " + Math.round(clampTilt(vpTilt)) + "°  ·  Zoom " + Math.round(clampZoom(vpZoom) * 100) + "%"),
-    h("button", { class: "mini", title: "Reset the viewport camera", onclick: resetView }, "Reset view")));
+    h("span", { class: "hd-hud-cam" }, t("Tilt {clampTilt}°  ·  Zoom {n}%", { clampTilt: Math.round(clampTilt(vpTilt)), n: Math.round(clampZoom(vpZoom) * 100) })),
+    h("button", { class: "mini", title: t("Reset the viewport camera"), onclick: resetView }, t("Reset view"))));
 
   if (m && selLight >= 0 && Array.isArray(m.lights) && m.lights[selLight]) {
     const L = m.lights[selLight];
@@ -350,15 +351,15 @@ function updateHud() {
       oninput(e: any) { L.radius = Number(e.target.value); touch(); updateHud(); },
     });
     hud.appendChild(h("div", { class: "hd-hud-row hd-light-edit" },
-      h("span", null, "Light " + (selLight + 1)),
+      h("span", null, t("Light {n}", { n: selLight + 1 })),
       colorIn,
       radIn,
       h("span", { class: "hd-hud-rad" }, String(L.radius || 180)),
-      h("button", { class: "mini danger", title: "Remove this light",
-        onclick() { if (m.lights) { m.lights.splice(selLight, 1); selLight = -1; touch(); updateHud(); } } }, "Delete")));
+      h("button", { class: "mini danger", title: t("Remove this light"),
+        onclick() { if (m.lights) { m.lights.splice(selLight, 1); selLight = -1; touch(); updateHud(); } } }, t("Delete"))));
   } else {
     hud.appendChild(h("div", { class: "hd-hud-row hd-hud-hint" },
-      "Drag to pan · wheel to zoom · Shift/right-drag to tilt · double-click to add a light"));
+      t("Drag to pan · wheel to zoom · Shift/right-drag to tilt · double-click to add a light")));
   }
 }
 
@@ -368,7 +369,7 @@ export function mountViewport(): HTMLElement {
   overlay = h("div", { class: "hd-viewport-overlay" });
   hud = h("div", { class: "hd-viewport-hud" });
   msg = h("div", { class: "hd-viewport-msg", style: "display:none" },
-    "The live HD-2D viewport needs WebGL2, which is unavailable on this computer.");
+    t("The live HD-2D viewport needs WebGL2, which is unavailable on this computer."));
   root = h("div", { class: "hd-viewport dock-panel-content" }, overlay, hud, msg) as HTMLElement;
   canvas = claimCanvas(root);
   updateHud();

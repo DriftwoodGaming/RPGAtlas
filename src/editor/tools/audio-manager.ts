@@ -4,6 +4,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { Assets, Music, Sfx } from "../editor-state";
 import { h } from "../dom";
 import { modal } from "../modals";
@@ -67,32 +68,32 @@ export function openAudioManager() {
     wide: true,
     class: "roomy audio-modal",
     content: subTabs("audiomanager", [
-      { label: "Music", build: page(() => [
-        note("Click to play, click again to stop. Pick a map's song in Map Properties, and the title and battle songs in Database ▸ System ▸ Audio."),
-        head("Soundtrack"), grid(...Sfx.RECORDINGS.map((s: any) => songButton(s.key, s.label))),
-        head("Songs"), grid(...Sfx.THEME_LIST.map((s: any) => songButton(s.key, s.label))),
-        head("Jingles"), grid(...Sfx.JINGLES.map((s: any) => shotButton(s.key, s.label))),
+      { label: t("Music"), build: page(() => [
+        note(t("Click to play, click again to stop. Pick a map's song in Map Properties, and the title and battle songs in Database ▸ System ▸ Audio.")),
+        head(t("Soundtrack")), grid(...Sfx.RECORDINGS.map((s: any) => songButton(s.key, s.label))),
+        head(t("Songs")), grid(...Sfx.THEME_LIST.map((s: any) => songButton(s.key, s.label))),
+        head(t("Jingles")), grid(...Sfx.JINGLES.map((s: any) => shotButton(s.key, s.label))),
       ]) },
-      { label: "Sound effects", build: page(() => {
+      { label: t("Sound effects"), build: page(() => {
         const groups = new Map<string, any[]>();
         for (const s of Sfx.SOUNDS) groups.set(s.group, (groups.get(s.group) || []).concat(shotButton(s.key, s.label)));
-        return [note("Play these with the Play Sound event command, a battle animation, or as system sounds."),
+        return [note(t("Play these with the Play Sound event command, a battle animation, or as system sounds.")),
           ...[...groups].flatMap(([name, buttons]) => [head(name), grid(...buttons)])];
       }) },
-      { label: "Background sounds", build: page(() => [
-        note("These loop under the music. Turn on several to hear them together, then add them to a map in Map Properties."),
+      { label: t("Background sounds"), build: page(() => [
+        note(t("These loop under the music. Turn on several to hear them together, then add them to a map in Map Properties.")),
         grid(...Sfx.AMBIENCE.map((s: any) => aroundButton(s.key, s.label))),
       ]) },
-      { label: "Your own audio", build: page(() => [
-        note(own.length ? "Audio you added to this project." : "Nothing here yet. Choose Tools ▸ Open import-assets Folder… and paste OGG, MP3 or WAV files into music, ambience or sounds."),
+      { label: t("Your own audio"), build: page(() => [
+        note(own.length ? t("Audio you added to this project.") : t("Nothing here yet. Choose Tools ▸ Open import-assets Folder… and paste OGG, MP3 or WAV files into music, ambience or sounds.")),
         grid(...own.map(ownButton)),
       ]) },
     ]),
     // Down here so it is in reach however far the list is scrolled.
     footer: h("div", { class: "modal-btns audio-foot" },
-      h("button", { type: "button", onclick: stopAll }, "■ Stop everything"),
-      note("The soundtrack, songs and sounds that come with RPGAtlas are free to use in any game you make or sell."),
-      h("button", { type: "button", onclick: () => win.close() }, "Close")),
+      h("button", { type: "button", onclick: stopAll }, t("■ Stop everything")),
+      note(t("The soundtrack, songs and sounds that come with RPGAtlas are free to use in any game you make or sell.")),
+      h("button", { type: "button", onclick: () => win.close() }, t("Close"))),
     onClose: stopAll,
   });
 }

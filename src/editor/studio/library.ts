@@ -132,8 +132,8 @@ function lazyThumb(key: string, pieces: MapPiece[]): HTMLElement {
 function drawBlocks() {
   const all = shelf().filter((i) => (group === "all" || i.group === group) && matches(i.name));
   const wrap = h("div", { class: "lib-cards" });
-  for (const i of all) wrap.appendChild(card("shelf:" + i.id, t(i.name), () => lazyThumb("shelf:" + i.id, i.pieces), isArmed("shelf:" + i.id), () => pickPieces("shelf:" + i.id, t(i.name), i.pieces)));
-  if (!all.length) wrap.appendChild(empty("Nothing matches your search."));
+  for (const i of all) wrap.appendChild(card(`shelf:${i.id}`, t(i.name), () => lazyThumb(`shelf:${i.id}`, i.pieces), isArmed(`shelf:${i.id}`), () => pickPieces(`shelf:${i.id}`, t(i.name), i.pieces)));
+  if (!all.length) wrap.appendChild(empty(t("Nothing matches your search.")));
   body.appendChild(wrap);
   redraw = () => { for (const b of Array.from(wrap.children) as HTMLElement[]) b.classList.toggle("sel", isArmed(b.dataset.item || "")); };
 }
@@ -141,19 +141,19 @@ function drawMine() {
   const wrap = h("div", { class: "lib-cards" });
   const mine: PiecePreset[] = ((S.proj as any).piecePresets || []).filter((p: PiecePreset) => matches(p.name));
   for (const p of mine) {
-    const key = "mine:" + p.id;
+    const key = `mine:${p.id}`;
     wrap.appendChild(card(key, p.name, () => pieceThumb(p.pieces, 72), isArmed(key), () => pickPieces(key, p.name, p.pieces),
-      (e) => showPopupMenu(e.clientX, e.clientY, [{ label: "Delete", onClick: () => confirmBox('Delete "' + p.name + '" from My Pieces? Pieces already on maps stay.', () => deleteMine(p.id)) }])));
+      (e) => showPopupMenu(e.clientX, e.clientY, [{ label: t("Delete"), onClick: () => confirmBox(t("Delete \"{name}\" from My Pieces? Pieces already on maps stay.", { name: p.name }), () => deleteMine(p.id)) }])));
   }
   for (const s of stamps().filter((s) => matches(s.name))) {
-    wrap.appendChild(card("stamp:" + s.id, s.name, () => stampThumb(s), advState.placingStamp === s, () => {
+    wrap.appendChild(card(`stamp:${s.id}`, s.name, () => stampThumb(s), advState.placingStamp === s, () => {
       if (S.mode !== "map") setMode("map");
       advState.placingStamp = advState.placingStamp === s ? null : s;
       studioChanged();
-    }, (e) => showPopupMenu(e.clientX, e.clientY, [{ label: "Delete", onClick: () => confirmBox('Delete stamp "' + s.name + '"?', () => { deleteStamp(s.id); studioChanged(); }) }])));
+    }, (e) => showPopupMenu(e.clientX, e.clientY, [{ label: t("Delete"), onClick: () => confirmBox(t("Delete stamp \"{name}\"?", { name: s.name }), () => { deleteStamp(s.id); studioChanged(); }) }])));
   }
-  if (!wrap.children.length) wrap.appendChild(empty(query ? "Nothing matches your search."
-    : "Your own pieces live here. In Build, select something and choose Save to My Pieces. In Ground, Shift+drag over tiles and choose Save Selection as Stamp."));
+  if (!wrap.children.length) wrap.appendChild(empty(query ? t("Nothing matches your search.")
+    : t("Your own pieces live here. In Build, select something and choose Save to My Pieces. In Ground, Shift+drag over tiles and choose Save Selection as Stamp.")));
   body.appendChild(wrap);
 }
 function drawTerrains() {
@@ -161,8 +161,8 @@ function drawTerrains() {
   const list = ensureAutotiles(S.proj).filter((a: any) => matches(a.name));
   const on = isAutotileId(S.selectedTile) ? groupIdOf(S.selectedTile) : -1;
   for (const a of list) {
-    wrap.appendChild(card("auto:" + a.id, a.name, (): HTMLElement => autotileSwatch(a.id, 72) || (h("span", { class: "piece-thumb" }) as HTMLElement), a.id === on, () => pickTile(tileIdOf(a.id)),
-      (e) => showPopupMenu(e.clientX, e.clientY, [{ label: "Delete", onClick: () => confirmBox('Delete autotile "' + a.name + '"? Painted cells will render blank.', () => {
+    wrap.appendChild(card(`auto:${a.id}`, a.name, (): HTMLElement => autotileSwatch(a.id, 72) || (h("span", { class: "piece-thumb" }) as HTMLElement), a.id === on, () => pickTile(tileIdOf(a.id)),
+      (e) => showPopupMenu(e.clientX, e.clientY, [{ label: t("Delete"), onClick: () => confirmBox(t("Delete autotile \"{name}\"? Painted cells will render blank.", { name: a.name }), () => {
         pushUndo("Delete autotile");
         if (on === a.id) S.selectedTile = 1;
         deleteAutotile(S.proj, a.id);
@@ -197,7 +197,7 @@ function tileIds(): number[] {
 const empty = (text: string) => h("p", { class: "lib-empty dim" }, t(text));
 
 // ============================ the panel ============================
-const TABS: [LibraryTab, string][] = [["tiles", "Tiles"], ["blocks", "Blocks"], ["props", "Props"], ["mine", "Mine"]];
+const TABS: [LibraryTab, string][] = [["tiles", t("Tiles")], ["blocks", t("Blocks")], ["props", t("Props")], ["mine", t("Mine")]];
 function chip(label: string, on: boolean, run: () => void) {
   return h("button", { class: "chip" + (on ? " sel" : ""), "aria-pressed": String(on), onclick: run }, t(label));
 }
@@ -227,7 +227,7 @@ function draw() {
   if (ST.libTab === "tiles") {
     chipsEl.append(chip(CATEGORY_LABEL_KEY.all, kind === "all", () => { kind = "all"; draw(); }));
     for (const c of CATEGORY_ORDER) chipsEl.append(chip(CATEGORY_LABEL_KEY[c], kind === c, () => { kind = c; draw(); }));
-    chipsEl.append(chip("Autotiles", kind === "auto", () => { kind = "auto"; draw(); }), chip("My Tiles", kind === "mine", () => { kind = "mine"; draw(); }));
+    chipsEl.append(chip(t("Autotiles"), kind === "auto", () => { kind = "auto"; draw(); }), chip(t("My Tiles"), kind === "mine", () => { kind = "mine"; draw(); }));
     if (kind === "auto") drawTerrains();
     else {
       let found = filterTileIds(ids, (id) => Assets.tiles[id], kind === "mine" ? "all" : kind, query);
@@ -238,22 +238,22 @@ function draw() {
       else body.appendChild(noTiles());
     }
   } else if (ST.libTab === "props") {
-    chipsEl.append(chip("All", theme === "all", () => { theme = "all"; draw(); }));
+    chipsEl.append(chip(t("All"), theme === "all", () => { theme = "all"; draw(); }));
     for (const g of PROP_THEMES) chipsEl.append(chip(g.name, theme === g.id, () => { theme = g.id; draw(); }));
-    chipsEl.append(chip("My Tiles", theme === "mine", () => { theme = "mine"; draw(); }));
+    chipsEl.append(chip(t("My Tiles"), theme === "mine", () => { theme = "mine"; draw(); }));
     const onShelf = (d: any) => theme === "all" || (theme === "mine" ? !!d.external : !!d.prop && d.prop.theme === theme);
     const cells = cellsOf(filterTileIds(ids, (id) => Assets.tiles[id], "all", query).filter((id) => standsUp(Assets.tiles[id]) && onShelf(Assets.tiles[id])));
-    if (cells.length) redraw = pictureGrid(body, t("Props"), cells, (c) => isArmed("prop:" + c.id), (c) => pickPieces("prop:" + c.id, c.name, [propFromTile(c.id, Assets.tiles[c.id].key, c.name, Assets.tiles[c.id].prop)]));
-    else body.appendChild(theme === "mine" && !query ? noImports() : empty("Nothing matches your search."));
+    if (cells.length) redraw = pictureGrid(body, t("Props"), cells, (c) => isArmed(`prop:${c.id}`), (c) => pickPieces(`prop:${c.id}`, c.name, [propFromTile(c.id, Assets.tiles[c.id].key, c.name, Assets.tiles[c.id].prop)]));
+    else body.appendChild(theme === "mine" && !query ? noImports() : empty(t("Nothing matches your search.")));
   } else if (ST.libTab === "blocks") {
-    chipsEl.append(chip("All", group === "all", () => { group = "all"; draw(); }));
+    chipsEl.append(chip(t("All"), group === "all", () => { group = "all"; draw(); }));
     for (const g of SHELF_GROUPS) chipsEl.append(chip(g.name, group === g.id, () => { group = g.id; draw(); }));
     drawBlocks();
   } else drawMine();
   body.scrollTop = keep;
 }
 function noTiles() {
-  return kind !== "mine" || query ? empty("No tiles match your search.") : noImports();
+  return kind !== "mine" || query ? empty(t("No tiles match your search.")) : noImports();
 }
 function noImports() {
   return h("div", { class: "lib-empty" }, h("p", { class: "dim" }, t("Pictures you import show up here.")), importFolderAvailable() ? h("button", { onclick() { void revealImportAssets().catch((e: any) => alert(String((e && e.message) || e))); } }, t("Open import-assets Folder…")) : null);

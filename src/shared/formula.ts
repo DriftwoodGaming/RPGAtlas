@@ -18,6 +18,8 @@
    with sp-params (pdr/mdr/rec/grd) fixed at 1 until M3·B. Pure module: no
    engine imports, no DOM, no ambient RNG. Copyright (C) 2026 RPGAtlas
    contributors — GPL-3.0-or-later (see LICENSE). */
+import { say } from "./words.js";
+
 
 // ---------------------------------------------------------------------------
 // Grammar surface (decision D1 — do not widen without a new gate decision)
@@ -61,17 +63,17 @@ function matchDice(src: string, i: number): { count: number; sides: number; keep
   // tokenizing a stray identifier next to it.
   const after = src[i + m[0].length];
   if (after && /[A-Za-z0-9_$]/.test(after))
-    return `"${m[0]}${after}" isn't a dice roll — write it like 2d6, d20 or 4d6kh3`;
+    return say("\"{dice}{after}\" isn't a dice roll — write it like 2d6, d20 or 4d6kh3", { dice: m[0], after });
   const count = m[1] == null ? 1 : parseInt(m[1], 10);
   const sides = parseInt(m[2], 10);
   const keepHigh = !m[3] || m[3].toLowerCase() === "h";
   const keep = m[4] == null ? 0 : parseInt(m[4], 10);
   if (count < 1 || count > DICE_MAX_COUNT)
-    return `"${m[0]}" rolls too many dice (1–${DICE_MAX_COUNT} please)`;
+    return say('"{dice}" rolls too many dice (1–{max} please)', { dice: m[0], max: DICE_MAX_COUNT });
   if (sides < 1 || sides > DICE_MAX_SIDES)
-    return `"${m[0]}" uses a die with too many sides (1–${DICE_MAX_SIDES} please)`;
+    return say('"{dice}" uses a die with too many sides (1–{max} please)', { dice: m[0], max: DICE_MAX_SIDES });
   if (m[4] != null && (keep < 1 || keep > count))
-    return `"${m[0]}" can only keep 1–${count} of the ${count} dice it rolls`;
+    return say('"{dice}" can only keep 1–{n} of the {n} dice it rolls', { dice: m[0], n: count });
   return { count, sides, keep, keepHigh, len: m[0].length };
 }
 
@@ -176,7 +178,7 @@ function tokenize(src: string): Tok[] | string {
     }
     if (c >= "0" && c <= "9" || (c === "." && src[i + 1] >= "0" && src[i + 1] <= "9")) {
       const m = /^\d*\.?\d+(?:[eE][+-]?\d+)?/.exec(src.slice(i));
-      if (!m) return "that number doesn't look right";
+      if (!m) return say("that number doesn't look right");
       out.push({ t: "num", v: parseFloat(m[0]) });
       i += m[0].length;
       continue;
@@ -188,7 +190,7 @@ function tokenize(src: string): Tok[] | string {
       continue;
     }
     const p = PUNCT.find((s) => src.startsWith(s, i));
-    if (!p) return `the character "${c}" isn't part of a damage formula`;
+    if (!p) return say("the character \"{what}\" isn't part of a damage formula", { what: c });
     out.push({ t: p });
     i += p.length;
   }
@@ -202,9 +204,9 @@ function tokenize(src: string): Tok[] | string {
 // ---------------------------------------------------------------------------
 
 function parse(src: string): Node | string {
-  if (typeof src !== "string" || !src.trim()) return "the formula is empty";
+  if (typeof src !== "string" || !src.trim()) return say("the formula is empty");
   if (src.length > FORMULA_MAX_LENGTH)
-    return `the formula is too long (over ${FORMULA_MAX_LENGTH} characters)`;
+    return say("the formula is too long (over {n} characters)", { n: FORMULA_MAX_LENGTH });
   const toks = tokenize(src);
   if (typeof toks === "string") return toks;
   let pos = 0;
@@ -212,7 +214,7 @@ function parse(src: string): Node | string {
   const peek = () => toks[pos];
   const next = () => toks[pos++];
   const expect = (t: string): string | null =>
-    next().t === t ? null : `expected "${t}" in the formula`;
+    next().t === t ? null : say('expected "{what}" in the formula', { what: t });
   /** How a token reads in an error message (a dice token has no literal text). */
   const label = (tok: Tok): string =>
     tok.t === "dice"
@@ -223,7 +225,7 @@ function parse(src: string): Node | string {
 
   function enter(): string | null {
     if (++depth > FORMULA_MAX_DEPTH)
-      return `the formula nests too deep (over ${FORMULA_MAX_DEPTH} levels)`;
+      return say("the formula nests too deep (over {n} levels)", { n: FORMULA_MAX_DEPTH });
     return null;
   }
   const leave = () => void depth--;
@@ -302,25 +304,25 @@ function parse(src: string): Node | string {
       }
       if (tok.t !== "id")
         return tok.t === "end"
-          ? "the formula ends too soon"
-          : `unexpected "${label(tok)}" in the formula`;
+          ? say("the formula ends too soon")
+          : say('unexpected "{what}" in the formula', { what: label(tok) });
       const name = tok.v as string;
       if (name === "a" || name === "b") {
         const e = expect(".");
-        if (e) return `"${name}" needs a stat after it, like ${name}.atk`;
+        if (e) return say('"{name}" needs a stat after it, like {name}.atk', { name });
         const prop = next();
         if (prop.t === "id" && prop.v === "custom") {
           const open = next(), id = next(), close = next();
-          if (open.t !== "[" || id.t !== "num" || close.t !== "]") return `"${name}.custom" needs the number of a Custom Value, like ${name}.custom[1]`;
+          if (open.t !== "[" || id.t !== "num" || close.t !== "]") return say('"{name}.custom" needs the number of a Custom Value, like {name}.custom[1]', { name });
           return { k: "custom", who: name, id: id.v as number };
         }
         if (prop.t !== "id" || !(FORMULA_STATS as readonly string[]).includes(prop.v as string))
-          return `"${name}.${prop.t === "id" ? prop.v : "?"}" isn't a stat a formula can read (try ${FORMULA_STATS.join("/")})`;
+          return say("\"{name}.{prop}\" isn't a stat a formula can read (try {list})", { name, prop: prop.t === "id" ? prop.v : "?", list: FORMULA_STATS.join("/") });
         return { k: "stat", who: name, stat: prop.v as string };
       }
       if (name === "v") {
         const e = expect("[");
-        if (e) return '"v" needs a variable number, like v[3]';
+        if (e) return say('"v" needs a variable number, like v[3]');
         const idx = ternary();
         if (typeof idx === "string") return idx;
         const e2 = expect("]");
@@ -333,11 +335,11 @@ function parse(src: string): Node | string {
       // variable stays under 100.
       if (name === "roll") {
         const e = expect("(");
-        if (e) return 'roll needs two values, like roll(3, 6) for "three six-sided dice"';
+        if (e) return say('roll needs two values, like roll(3, 6) for "three six-sided dice"');
         const count = ternary();
         if (typeof count === "string") return count;
         const e2 = expect(",");
-        if (e2) return 'roll needs the number of dice AND their sides, like roll(3, 6)';
+        if (e2) return say('roll needs the number of dice AND their sides, like roll(3, 6)');
         const sides = ternary();
         if (typeof sides === "string") return sides;
         const e3 = expect(")");
@@ -349,9 +351,9 @@ function parse(src: string): Node | string {
         if (e) return '"Math" needs a function after it, like Math.floor(…)';
         const fn = next();
         if (fn.t !== "id" || !MATH_FNS[fn.v as string])
-          return `"Math.${fn.t === "id" ? fn.v : "?"}" isn't one of the allowed Math functions (${Object.keys(MATH_FNS).join("/")})`;
+          return say("\"Math.{name}\" isn't one of the allowed Math functions ({list})", { name: fn.t === "id" ? fn.v : "?", list: Object.keys(MATH_FNS).join("/") });
         const e2 = expect("(");
-        if (e2) return `Math.${fn.v} needs parentheses, like Math.${fn.v}(…)`;
+        if (e2) return say("Math.{name} needs parentheses, like Math.{name}(…)", { name: fn.v });
         const args: Node[] = [];
         if (peek().t !== ")") {
           for (;;) {
@@ -366,16 +368,16 @@ function parse(src: string): Node | string {
         if (e3) return e3;
         const [lo, hi] = MATH_FNS[fn.v as string];
         if (args.length < lo || args.length > hi)
-          return `Math.${fn.v} takes ${lo === hi ? lo : lo + "–" + hi} value${hi > 1 ? "s" : ""}`;
+          return say("Math.{name} needs this many values: {n}", { name: fn.v, n: lo === hi ? lo : lo + "–" + hi });
         return { k: "math", fn: fn.v as string, args };
       }
-      return `"${name}" isn't something a damage formula can use (only a, b, v, Math, roll and dice like 2d6)`;
+      return say("\"{name}\" isn't something a damage formula can use (only a, b, v, Math, roll and dice like 2d6)", { name });
     } finally { leave(); }
   }
 
   const root = ternary();
   if (typeof root === "string") return root;
-  if (peek().t !== "end") return `the formula has extra "${label(peek())}" at the end`;
+  if (peek().t !== "end") return say('the formula has extra "{what}" at the end', { what: label(peek()) });
   return root;
 }
 

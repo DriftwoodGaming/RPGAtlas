@@ -6,6 +6,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { RA, editorState as S } from "../editor-state";
 import { h, sel } from "../dom";
 import { modal } from "../modals";
@@ -49,7 +50,7 @@ export function openAnimationGallery(o: GalleryOptions): void {
   let chosen: any = entries.find((e) => e.own && e.anim.id === o.current) || null;
 
   // ---- the cards ----
-  const grid = h("div", { class: "anim-cards", role: "listbox", "aria-label": "Animations" });
+  const grid = h("div", { class: "anim-cards", role: "listbox", "aria-label": t("Animations") });
   const cards = new Map<any, any>();
   const waiting = new Set<any>();
   let drawing = 0;
@@ -96,7 +97,7 @@ export function openAnimationGallery(o: GalleryOptions): void {
       eye.observe(card);
     }
     const mark = card.lastElementChild, there = has(entry);
-    mark.textContent = library ? (there ? "✓ in this game" : "") : there ? "" : "built-in";
+    mark.textContent = library ? (there ? t("✓ in this game") : "") : there ? "" : "built-in";
     card.classList.toggle("sel", entry === chosen);
     card.setAttribute("aria-selected", String(entry === chosen));
     return card;
@@ -106,24 +107,24 @@ export function openAnimationGallery(o: GalleryOptions): void {
     const shown = entries.filter((e) => (!look.group || groupOf(e.anim) === look.group) && (!q || e.anim.name.toLowerCase().includes(q) || groupOf(e.anim).toLowerCase().includes(q)));
     const rows: any[] = [];
     for (const g of groupOrder(shown.map((e) => groupOf(e.anim)))) {
-      rows.push(h("div", { class: "anim-cards-head" }, g));
+      rows.push(h("div", { class: "anim-cards-head" }, t(g)));
       for (const e of shown) if (groupOf(e.anim) === g) rows.push(cardOf(e));
     }
-    if (!shown.length) rows.push(h("div", { class: "dim" }, "Nothing here is called that."));
+    if (!shown.length) rows.push(h("div", { class: "dim" }, t("Nothing here is called that.")));
     grid.replaceChildren(...rows);
   }
 
   // ---- the stage ----
   const stage = animStage();
   const title = h("strong", { class: "anim-chosen" }), about = h("div", { class: "dim" });
-  const again = h("button", { type: "button", onclick: () => { if (chosen) void stage.play(chosen.anim); } }, "▶ Play again");
+  const again = h("button", { type: "button", onclick: () => { if (chosen) void stage.play(chosen.anim); } }, t("▶ Play again"));
   function describe() {
-    title.textContent = chosen ? chosen.anim.name : "Choose an animation";
-    about.textContent = chosen ? groupOf(chosen.anim) : "Click one to see and hear it here.";
+    title.textContent = chosen ? chosen.anim.name : t("Choose an animation");
+    about.textContent = chosen ? t(groupOf(chosen.anim)) : t("Click one to see and hear it here.");
     again.disabled = !chosen;
     if (!use) return;
     use.disabled = !chosen;
-    if (library) use.textContent = chosen && has(chosen) ? "Add another copy" : "Add to my game";
+    if (library) use.textContent = chosen && has(chosen) ? t("Add another copy") : t("Add to my game");
   }
   function choose(entry: any) {
     const was = chosen;
@@ -139,23 +140,23 @@ export function openAnimationGallery(o: GalleryOptions): void {
     if (!entry.own) { id = addBuiltIn(S.proj, entry.anim); touch(); }
     if (!library) win.close();
     o.onPick(id);
-    if (library) { flashStatus("Added " + entry.anim.name); cardOf(entry); describe(); all.hidden = !missingBuiltIns(S.proj, stock).length; }
+    if (library) { flashStatus(t("Added {name}", { name: entry.anim.name })); cardOf(entry); describe(); all.hidden = !missingBuiltIns(S.proj, stock).length; }
   }
 
-  const groups: any = [{ v: "", l: "Every kind (" + entries.length + ")" }].concat(groupOrder(entries.map((e) => groupOf(e.anim))).map((g) => ({ v: g, l: g })));
+  const groups: any = [{ v: "", l: t("Every kind ({n})", { n: entries.length }) }].concat(groupOrder(entries.map((e) => groupOf(e.anim))).map((g) => ({ v: g, l: t(g) })));
   groups.stringValues = true;
   // `look` is not part of the project, so choosing a kind must not mark it changed.
   const kind = h("div", { "data-draft": "" }, sel(look, "group", groups, () => { redraw(); grid.scrollTop = 0; }));
-  const find = h("input", { type: "search", placeholder: "Search…", spellcheck: "false", "aria-label": "Search animations", oninput(e: any) { look.find = e.target.value; redraw(); grid.scrollTop = 0; } });
-  const all = h("button", { type: "button", hidden: library && missingBuiltIns(S.proj, stock).length ? null : "", title: "Add every built-in animation this game does not have yet",
+  const find = h("input", { type: "search", placeholder: t("Search…"), spellcheck: "false", "aria-label": t("Search animations"), oninput(e: any) { look.find = e.target.value; redraw(); grid.scrollTop = 0; } });
+  const all = h("button", { type: "button", hidden: library && missingBuiltIns(S.proj, stock).length ? null : "", title: t("Add every built-in animation this game does not have yet"),
     onclick() {
       const fresh = missingBuiltIns(S.proj, stock);
       let id = 0;
       for (const a of fresh) id = addBuiltIn(S.proj, a);
       if (!id) return;
       touch(); o.onPick(id); all.hidden = true; redraw(); describe();
-      flashStatus("Added " + fresh.length + " animations");
-    } }, "Add all that are missing");
+      flashStatus(t("Added {n} animations", { n: fresh.length }));
+    } }, t("Add all that are missing"));
   let use: any = null;
   const win = modal({
     title: library ? "Built-in animations" : "Choose an animation",
@@ -178,7 +179,7 @@ export function openAnimationGallery(o: GalleryOptions): void {
 /** Options for an animation list, under their headings. */
 export function animationOpts(none: string): any[] {
   const list: any[] = S.proj.animations || [];
-  const opts: any[] = [{ v: 0, l: none }];
+  const opts: any[] = [{ v: 0, l: t(none) }];
   for (const g of groupOrder(list.map(groupOf))) for (const a of list) if (groupOf(a) === g) opts.push({ v: a.id, l: a.id + ": " + a.name, group: g });
   return opts;
 }
@@ -187,7 +188,7 @@ export function animationPicker(obj: any, key: string, none: string): any {
   const box = h("span", { class: "anim-pick" });
   const fill = () => {
     const list = sel(obj, key, animationOpts(none));
-    box.replaceChildren(list, h("button", { type: "button", title: "See the animations and choose one", onclick(ev: any) {
+    box.replaceChildren(list, h("button", { type: "button", title: t("See the animations and choose one"), onclick(ev: any) {
       ev.preventDefault();
       openAnimationGallery({ mode: "pick", current: Number(obj[key]) || 0, onPick(id) {
         obj[key] = id;
@@ -195,7 +196,7 @@ export function animationPicker(obj: any, key: string, none: string): any {
         // Tells whoever listens to the list that it changed, as a click in it would.
         box.firstElementChild.dispatchEvent(new Event("change", { bubbles: true }));
       } });
-    } }, "Browse…"));
+    } }, t("Browse…")));
   };
   fill();
   return box;

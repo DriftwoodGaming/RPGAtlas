@@ -5,6 +5,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import type { GearKind } from "../../shared/equip-slots";
 import { rarityColor } from "../../shared/rarity";
 import { unleashesOf } from "../../shared/unleash";
@@ -31,7 +32,7 @@ export function openGearGallery(kind: GearKind, onAdd: (id: number) => void): vo
   const look = { group: "", find: "" };
   let chosen: Entry | null = null;
 
-  const grid = h("div", { class: "anim-cards state-cards", role: "listbox", "aria-label": "Ready-made " + what });
+  const grid = h("div", { class: "anim-cards state-cards", role: "listbox", "aria-label": t("Ready-made {what}", { what }) });
   const cards = new Map<Entry, any>();
   function cardOf(entry: Entry): any {
     let card = cards.get(entry);
@@ -39,10 +40,10 @@ export function openGearGallery(kind: GearKind, onAdd: (id: number) => void): vo
       const color = rarityColor(stock, entry.piece);
       card = h("button", { type: "button", class: "anim-card state-card", role: "option", onclick: () => choose(entry), ondblclick: () => add([entry]) },
         Assets.iconSpan(entry.piece.icon), h("span", { class: "anim-card-name", style: color ? "color:" + color : null }, entry.piece.name),
-        h("span", { class: "state-card-fact" }, gearStats(entry.piece) + (entry.special ? " · Unleash" : "")), h("span", { class: "anim-card-mark" }));
+        h("span", { class: "state-card-fact" }, (entry.special ? t("{gearStats} · Unleash", { gearStats: gearStats(entry.piece) }) : gearStats(entry.piece))), h("span", { class: "anim-card-mark" }));
       cards.set(entry, card);
     }
-    card.lastElementChild.textContent = has(entry) ? "✓ in this game" : "";
+    card.lastElementChild.textContent = has(entry) ? t("✓ in this game") : "";
     card.classList.toggle("sel", entry === chosen);
     card.setAttribute("aria-selected", String(entry === chosen));
     return card;
@@ -54,24 +55,24 @@ export function openGearGallery(kind: GearKind, onAdd: (id: number) => void): vo
   function redraw() {
     const shown = shownNow(), rows: any[] = [];
     for (const g of sortGearHeadings(stock, kind, shown.map((e) => e.heading))) {
-      rows.push(h("div", { class: "anim-cards-head" }, g));
+      rows.push(h("div", { class: "anim-cards-head" }, t(g)));
       for (const e of shown) if (e.heading === g) rows.push(cardOf(e));
     }
-    if (!shown.length) rows.push(h("div", { class: "dim" }, "Nothing here is called that, or does that."));
+    if (!shown.length) rows.push(h("div", { class: "dim" }, t("Nothing here is called that, or does that.")));
     grid.replaceChildren(...rows);
     const fresh = shown.filter((e) => !has(e)).length;
     all.hidden = !fresh;
-    all.textContent = "Add these " + fresh;
+    all.textContent = t("Add these {fresh}", { fresh });
   }
 
   const stage = animStage(), title = h("strong", { class: "anim-chosen" }), about = h("div", { class: "state-about" });
   function describe() {
-    title.textContent = chosen ? chosen.piece.name : "Choose " + (kind === "weapon" ? "a weapon" : "a piece of armor");
+    title.textContent = chosen ? chosen.piece.name : (kind === "weapon" ? t("Choose a weapon") : t("Choose a piece of armor"));
     about.replaceChildren(...(chosen
-      ? [h("div", { class: "dim" }, chosen.piece.desc || ""), h("ul", null, ...chosen.facts.map((f) => h("li", null, f))), h("div", { class: "dim" }, "Costs " + chosen.piece.price + " in a shop.")]
-      : [h("div", { class: "dim" }, "Click one to see what it does. A skill it unleashes is shown here.")]));
+      ? [h("div", { class: "dim" }, chosen.piece.desc || ""), h("ul", null, ...chosen.facts.map((f) => h("li", null, f))), h("div", { class: "dim" }, t("Costs {price} in a shop.", { price: chosen.piece.price }))]
+      : [h("div", { class: "dim" }, t("Click one to see what it does. A skill it unleashes is shown here."))]));
     use.disabled = !chosen || has(chosen);
-    use.textContent = chosen && has(chosen) ? "Already in your game" : "Add to my game";
+    use.textContent = chosen && has(chosen) ? t("Already in your game") : t("Add to my game");
   }
   function choose(entry: Entry) {
     const was = chosen;
@@ -89,18 +90,18 @@ export function openGearGallery(kind: GearKind, onAdd: (id: number) => void): vo
     if (!fresh.length) return;
     const ids = addBuiltInGear(S.proj, kind, fresh.map((e) => e.piece), stock);
     touch(); count(); onAdd(ids[0]); redraw(); describe();
-    flashStatus("Added " + (fresh.length > 1 ? fresh.length + " pieces" : fresh[0].piece.name));
+    flashStatus((fresh.length > 1 ? t("Added {n} pieces", { n: fresh.length }) : t("Added {name}", { name: fresh[0].piece.name })));
   }
 
-  const groups: any = [{ v: "", l: "Everything (" + entries.length + ")" }, { v: "*", l: "Unleashes a skill (" + entries.filter((e) => e.special).length + ")" }]
-    .concat(sortGearHeadings(stock, kind, entries.map((e) => e.heading)).map((g) => ({ v: g, l: g })));
+  const groups: any = [{ v: "", l: t("Everything ({n})", { n: entries.length }) }, { v: "*", l: t("Unleashes a skill ({n})", { n: entries.filter((e) => e.special).length }) }]
+    .concat(sortGearHeadings(stock, kind, entries.map((e) => e.heading)).map((g) => ({ v: g, l: t(g) })));
   groups.stringValues = true;
   // `look` is not part of the project, so choosing a kind must not mark it changed.
   const kinds = h("div", { "data-draft": "" }, sel(look, "group", groups, () => { redraw(); grid.scrollTop = 0; }));
-  const find = h("input", { type: "search", placeholder: "Search by name, or by what it does…", spellcheck: "false", "aria-label": "Search " + what, oninput(e: any) { look.find = e.target.value; redraw(); grid.scrollTop = 0; } });
-  const all = h("button", { type: "button", hidden: "", title: "Add every piece shown here that this game does not have yet", onclick: () => add(shownNow()) });
+  const find = h("input", { type: "search", placeholder: t("Search by name, or by what it does…"), spellcheck: "false", "aria-label": t("Search {what}", { what }), oninput(e: any) { look.find = e.target.value; redraw(); grid.scrollTop = 0; } });
+  const all = h("button", { type: "button", hidden: "", title: t("Add every piece shown here that this game does not have yet"), onclick: () => add(shownNow()) });
   const win = modal({
-    title: "Built-in " + what,
+    title: t("Built-in {what}", { what }),
     class: "anim-gallery", dialogKeys: true,
     content: h("div", { class: "anim-gallery-body" },
       h("div", { class: "anim-gallery-list" }, h("div", { class: "anim-gallery-bar" }, kinds, find, all), grid),

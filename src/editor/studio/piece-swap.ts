@@ -22,7 +22,7 @@ export function chooseReplacement(done: (by: MapPiece) => void): void {
   let redraw = () => {};
   const take = (by: MapPiece) => { m.close(); done(by); };
   const list = () => {
-    tabs.replaceChildren(...([["props", "Props"], ["blocks", "Blocks"]] as const).map(([id, label]) => h("button", {
+    tabs.replaceChildren(...([["props", t("Props")], ["blocks", t("Blocks")]] as const).map(([id, label]) => h("button", {
       class: "lib-tab" + (tab === id ? " sel" : ""), onclick() { tab = id; list(); } }, t(label))));
     body.innerHTML = "";
     body.scrollTop = 0;
@@ -36,7 +36,7 @@ export function chooseReplacement(done: (by: MapPiece) => void): void {
       const words = query.trim().toLowerCase().split(/\s+/);
       const found = shelf().filter((i) => i.pieces.length === 1 && i.pieces[0].kind !== "light" && words.every((w) => (i.name + " " + t(i.name)).toLowerCase().includes(w)));
       const box = h("div", { class: "lib-cards" });
-      for (const i of found) box.appendChild(h("button", { class: "lib-card", title: t(i.name), "data-item": "shelf:" + i.id, onclick: () => take(i.pieces[0]) }, pieceThumb(i.pieces, 72), h("span", null, t(i.name))));
+      for (const i of found) box.appendChild(h("button", { class: "lib-card", title: t(i.name), "data-item": `shelf:${i.id}`, onclick: () => take(i.pieces[0]) }, pieceThumb(i.pieces, 72), h("span", null, t(i.name))));
       if (found.length) body.appendChild(box);
     }
     if (!body.children.length) body.appendChild(h("p", { class: "lib-empty dim" }, t("Nothing matches your search.")));

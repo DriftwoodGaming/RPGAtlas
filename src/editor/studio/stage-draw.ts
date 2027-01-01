@@ -9,6 +9,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { Assets, TILE, curMap, editorState as S } from "../editor-state";
 import { drawRanges, foeOfEvent } from "../foe-picture";
 import { effectivePass, normRect, regionColor, zoneColor } from "../map-editor/map-render";
@@ -213,7 +214,7 @@ function drawTileMarks(g: any, P: Projector, m: any, w: number, h: number) {
       }
       if (on) {
         const s = P.to(ev.x + 0.5, ev.y + 1, cellCorners(m, ev.x, ev.y)[2]);
-        if (s) label(g, s[0] - 20, s[1] + 18, ev.name || "Event " + ev.id);
+        if (s) label(g, s[0] - 20, s[1] + 18, ev.name || t("Event {id}", { id: ev.id }));
       }
     }
   }

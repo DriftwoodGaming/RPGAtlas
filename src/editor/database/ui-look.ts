@@ -5,6 +5,7 @@
    shadow root, as the Show Text preview does. GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { Assets, RA, editorState as S } from "../editor-state";
 import { pictureSel } from "../art-picker";
 import { esc, field, h, nIn, rangeIn, row, sel } from "../dom";
@@ -36,7 +37,7 @@ function sample(): { el: HTMLElement; refresh(): void } {
     "%;background-color:var(--" + kind + '-bar)"></i></span><span class="mn-num">' + now + "/" + most + "</span></span>";
   const win = h("div", { class: "win look-win" });
   win.innerHTML = '<div class="look-top"><span class="aface"></span><div class="mn-cardbars"><div class="mn-cardtop"><b>' + esc(hero.name) + '</b><span class="lv">Lv 7</span></div>' +
-    gauge("hp", "HP", 172, 210) + gauge("mp", "MP", 48, 80) + gauge("tp", "TP", 35, 100) + gauge("exp", "EXP", 310, 480) + "</div></div>" +
+    gauge("hp", "HP", 172, 210) + gauge("mp", "MP", 48, 80) + gauge("tp", t("TP"), 35, 100) + gauge("exp", t("EXP"), 310, 480) + "</div></div>" +
     '<div class="msg-text">These are the words of a message.</div>';
   const face = Assets.charsetIndex(hero.charset);
   if (face >= 0) win.querySelector(".aface")!.appendChild(Assets.faceCanvas(face));
@@ -72,10 +73,10 @@ export function uiLookSettings(): any {
     return box;
   };
   const colors = h("div", { class: "look-colors" },
-    h("span"), h("span", { class: "dim" }, "Words"), h("span", { class: "dim" }, "Bar"),
+    h("span"), h("span", { class: "dim" }, t("Words")), h("span", { class: "dim" }, t("Bar")),
     ...VITALS.flatMap((v) => [
       h("span", null, h("b", null, v.name), h("span", { class: "dim" }, " " + v.about)),
-      colorBox(`${v.key}Text`, v.name + " words"), colorBox(`${v.key}Bar`, v.name + " bar"),
+      colorBox(`${v.key}Text`, t("{name} words", { name: v.name })), colorBox(`${v.key}Bar`, t("{name} bar", { name: v.name })),
     ]));
 
   const styles: any = BAR_STYLES.map((b) => ({ v: b.key, l: b.name }));
@@ -91,19 +92,19 @@ export function uiLookSettings(): any {
     oninput(e: any) { s.windowColor = RA.normalizeWindowColor(e.target.value); changed(); },
   });
   const left = h("div", null,
-    h("div", { class: "subhead", style: "margin-top:0" }, "Words and windows"),
+    h("div", { class: "subhead", style: "margin-top:0" }, t("Words and windows")),
     row(field("Message font", sel(s, "fontText", fonts)), field("Menu font", sel(s, "fontMenu", fonts))),
     row(field("Font size (px)", nIn(s, "fontSize", 8, 48)), field("Window opacity", rangeIn(s, "windowOpacity", 0, 100, "%")), field("Window color", windowColor)),
-    h("div", { class: "dim" }, "Players can choose their own window color and transparency in the game's Options."),
-    h("div", { class: "subhead" }, "Colors of HP, MP, TP and EXP"),
+    h("div", { class: "dim" }, t("Players can choose their own window color and transparency in the game's Options.")),
+    h("div", { class: "subhead" }, t("Colors of HP, MP, TP and EXP")),
     colors,
-    h("button", { class: "mini", onclick() { for (const [key, box] of boxes) { box.value = DEFAULT_UI_COLORS[key]; setColor(key, null); } } }, "Back to the built-in colors"),
-    h("div", { class: "subhead" }, "Bars"),
+    h("button", { class: "mini", onclick() { for (const [key, box] of boxes) { box.value = DEFAULT_UI_COLORS[key]; setColor(key, null); } } }, t("Back to the built-in colors")),
+    h("div", { class: "subhead" }, t("Bars")),
     row(field("Picture on the bars", sel(bars, "style", styles)),
       field("My own picture (optional)", pictureSel(bars, "picture", "(none)", {}, () => preview.refresh()))),
-    h("div", { class: "dim" }, "Your own picture is repeated along the bar, as tall as the bar, and takes on the bar's color. Light grey pictures work best."));
+    h("div", { class: "dim" }, t("Your own picture is repeated along the bar, as tall as the bar, and takes on the bar's color. Light grey pictures work best.")));
   // Fonts, sizes and lists save themselves; the sample follows them.
   left.addEventListener("input", () => preview.refresh());
   left.addEventListener("change", () => preview.refresh());
-  return h("div", { class: "look-set" }, left, h("div", { class: "look-side" }, h("div", { class: "subhead", style: "margin-top:0" }, "In the game"), preview.el));
+  return h("div", { class: "look-set" }, left, h("div", { class: "look-side" }, h("div", { class: "subhead", style: "margin-top:0" }, t("In the game")), preview.el));
 }

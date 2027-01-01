@@ -5,6 +5,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { Assets, RA, editorState as S } from "../editor-state";
 import { chk, field, h, nIn, sel, switchOpts, tick } from "../dom";
 import { fitPicture } from "../picture-fit";
@@ -35,8 +36,8 @@ export function pickEnemy(current: number, onPick: (enemy: any) => void): void {
 }
 
 const AFTER: any = strings([
-  { v: "", l: "Gone until the next visit" }, { v: "ever", l: "Gone for good" }, { v: "back", l: "Comes back after a while" },
-  { v: "A", l: "Self-Switch A goes ON" }, { v: "B", l: "Self-Switch B goes ON" }, { v: "C", l: "Self-Switch C goes ON" }, { v: "D", l: "Self-Switch D goes ON" },
+  { v: "", l: t("Gone until the next visit") }, { v: "ever", l: t("Gone for good") }, { v: "back", l: t("Comes back after a while") },
+  { v: "A", l: t("Self-Switch A goes ON") }, { v: "B", l: t("Self-Switch B goes ON") }, { v: "C", l: t("Self-Switch C goes ON") }, { v: "D", l: t("Self-Switch D goes ON") },
 ]);
 /** What is left of the settings once an enemy is chosen. `redraw` runs when the picture or
  *  the rows change. */
@@ -60,16 +61,16 @@ export function enemyFields(page: any, redraw: () => void, wide = false): any[] 
   return [
     h("div", { class: "foe-card" },
       h("span", { class: "char-preview" }, ...(Assets.charsetIndex(page.charset) >= 0 ? [fitPicture(Assets.charFrameCanvas(Assets.charsetIndex(page.charset), 0, 1), 72, 72, { most: 2 })] : [])),
-      h("div", null, h("b", null, enemy ? enemy.name : "Nobody yet"),
-        h("button", { type: "button", class: "mini", onclick(e: any) { e.preventDefault(); pickEnemy(c.enemyId, (x) => { becomeEnemy(page, x); redraw(); }); } }, enemy ? "Another enemy…" : "Choose an enemy…"))),
+      h("div", null, h("b", null, enemy ? enemy.name : t("Nobody yet")),
+        h("button", { type: "button", class: "mini", onclick(e: any) { e.preventDefault(); pickEnemy(c.enemyId, (x) => { becomeEnemy(page, x); redraw(); }); } }, enemy ? t("Another enemy…") : t("Choose an enemy…")))),
     ...(enemy ? [
-      line("Character", sel(kind, "v", strings(FOE_KINDS.map((k) => ({ v: k.id, l: k.name }))), redraw)),
+      line(t("Character"), sel(kind, "v", strings(FOE_KINDS.map((k) => ({ v: k.id, l: k.name }))), redraw)),
       h("div", { class: "dim" }, foeKind(foe!.kind).hint),
       says, hard,
-      h("button", { type: "button", class: "mini wide", onclick(e: any) { e.preventDefault(); openFoeDialog(enemy, page, redraw); } }, "Change what it does…"),
-      line("When beaten", sel(after, "v", AFTER, redraw)),
-      c.gone === "back" ? line("Back after (seconds)", nIn({ get v() { return c.back || 30; }, set v(v: number) { c.back = v; } }, "v", 1, 9999)) : null,
-      line("Also turns ON", sel({ get v() { return c.defeatSwitch || 0; }, set v(v: number) { if (Number(v)) c.defeatSwitch = Number(v); else delete c.defeatSwitch; } }, "v", switchOpts())),
+      h("button", { type: "button", class: "mini wide", onclick(e: any) { e.preventDefault(); openFoeDialog(enemy, page, redraw); } }, t("Change what it does…")),
+      line(t("When beaten"), sel(after, "v", AFTER, redraw)),
+      c.gone === "back" ? line(t("Back after (seconds)"), nIn({ get v() { return c.back || 30; }, set v(v: number) { c.back = v; } }, "v", 1, 9999)) : null,
+      line(t("Also turns ON"), sel({ get v() { return c.defeatSwitch || 0; }, set v(v: number) { if (Number(v)) c.defeatSwitch = Number(v); else delete c.defeatSwitch; } }, "v", switchOpts())),
       tick("Pays EXP, gold and drops", chk(c, "rewards"), "Just as after a won battle."),
       tick("The commands of this page run when it is beaten", chk(c, "runs"), "Open a gate, say something, give a key. Without the tick they start as the Trigger says."),
     ] : []),
@@ -78,9 +79,9 @@ export function enemyFields(page: any, redraw: () => void, wide = false): any[] 
 /** The body of the section. */
 export function mapEnemyBody(page: any, redraw: () => void): any[] {
   if (!page.combat.enabled) return [
-    h("button", { type: "button", class: "foe-make", onclick(e: any) { e.preventDefault(); pickEnemy(0, (x) => { becomeEnemy(page, x); redraw(); }); } }, "Make this an enemy…"),
-    h("div", { class: "dim" }, "The player fights it right here on the map, with sword strokes, arrows, guarding and dodging."),
+    h("button", { type: "button", class: "foe-make", onclick(e: any) { e.preventDefault(); pickEnemy(0, (x) => { becomeEnemy(page, x); redraw(); }); } }, t("Make this an enemy…")),
+    h("div", { class: "dim" }, t("The player fights it right here on the map, with sword strokes, arrows, guarding and dodging.")),
   ];
   return [...enemyFields(page, redraw),
-    h("button", { type: "button", class: "mini", onclick(e: any) { e.preventDefault(); page.combat.enabled = false; redraw(); } }, "Not an enemy any more")];
+    h("button", { type: "button", class: "mini", onclick(e: any) { e.preventDefault(); page.combat.enabled = false; redraw(); } }, t("Not an enemy any more"))];
 }

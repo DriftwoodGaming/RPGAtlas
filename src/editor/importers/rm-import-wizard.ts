@@ -12,6 +12,7 @@
    GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import { h } from "../dom";
 import { modal } from "../modals";
 import { Assets, DataDefaults, RA, editorState as S, editorHooks } from "../editor-state";
@@ -98,10 +99,10 @@ function showError(e: any): void {
   modal({
     title: "Import didn't work",
     content: h("div", { class: "helpbox" },
-      h("p", null, "We couldn't bring that project in — but nothing on your computer was changed."),
+      h("p", null, tr("We couldn't bring that project in — but nothing on your computer was changed.")),
       h("p", { class: "dim" }, msg),
-      h("p", null, "Make sure you picked the game's project folder (the one with a ",
-        h("b", null, "data"), " folder inside), or a .zip of it.")),
+      h("p", null, tr("Make sure you picked the game's project folder (the one with a "),
+        h("b", null, "data"), tr(" folder inside), or a .zip of it."))),
     buttons: [{ label: "OK", primary: true }],
   });
 }
@@ -115,7 +116,7 @@ function showError(e: any): void {
 async function importFromSource(getSource: () => Promise<MzFileSource>): Promise<void> {
   const prevReport = (S.proj as any).importReport as ImportReportDoc | undefined;
 
-  const label = h("p", null, "Getting started…");
+  const label = h("p", null, tr("Getting started…"));
   const barFill = h("div", {
     style: "height:100%;width:0%;border-radius:6px;background:rgba(120,216,144,.85);transition:width .18s ease",
   });
@@ -128,7 +129,7 @@ async function importFromSource(getSource: () => Promise<MzFileSource>): Promise
     buttons: [],
     content: h("div", { class: "helpbox" },
       label, bar,
-      h("p", { class: "dim" }, "This can take a moment for a big game.")),
+      h("p", { class: "dim" }, tr("This can take a moment for a big game."))),
   });
 
   const onProgress: ImportProgressFn = async (p) => {
@@ -187,22 +188,21 @@ const PLUGIN_BADGE: Record<ImportReportPlugin["verdict"], { icon: string; word: 
  *  kid-friendly advice. Nothing renders when the game had no plugins. */
 function renderPluginsSection(box: HTMLElement, plugins: ImportReportPlugin[] | undefined): void {
   if (!plugins || !plugins.length) return;
-  box.appendChild(h("h4", null, "🔌 Add-ons (plugins)"));
+  box.appendChild(h("h4", null, tr("🔌 Add-ons (plugins)")));
   const anyConverted = plugins.some((p) => p.converted);
   box.appendChild(h("p", { class: "dim" },
-    "Your game used " + plugins.length + " add-on" + (plugins.length === 1 ? "" : "s") +
-    ". RPG Maker add-on code talks to RPG Maker's insides, so it can't run here — but " +
+    tr("Add-ons your game used: {n}.", { n: plugins.length }) + " " +
+    tr("RPG Maker add-on code talks to RPG Maker's insides, so it can't run here.") + " " +
     (anyConverted
-      ? "Atlas converted each one into an Atlas add-on in Tools ▸ Plugin Manager, keeping its name, " +
-        "its author's credit, and every setting. Here's what each one did and what Atlas gives you instead."
-      : "here's what each one did and what Atlas gives you instead — your settings were saved either way.")));
+      ? tr("Atlas converted each one into an Atlas add-on in Tools ▸ Plugin Manager, keeping its name, its author's credit, and every setting. Here's what each one did and what Atlas gives you instead.")
+      : tr("Here's what each one did and what Atlas gives you instead. Your settings were saved either way."))));
   const list = h("div", { style: "margin:4px 0" });
   for (const pl of plugins) {
     const b = PLUGIN_BADGE[pl.verdict] || PLUGIN_BADGE.unknown;
     const meta: string[] = [];
-    if (!pl.on) meta.push("was turned off");
-    if (pl.paramCount > 0) meta.push("kept its " + pl.paramCount + " setting" + (pl.paramCount === 1 ? "" : "s"));
-    if (pl.converted) meta.push("now in your Plugin Manager");
+    if (!pl.on) meta.push(tr("was turned off"));
+    if (pl.paramCount > 0) meta.push((pl.paramCount === 1 ? tr("kept its {paramCount} setting", { paramCount: pl.paramCount }) : tr("kept its {paramCount} settings", { paramCount: pl.paramCount })));
+    if (pl.converted) meta.push(tr("now in your Plugin Manager"));
     const card = h("div", {
       style:
         "margin:8px 0;padding:10px 14px;border-radius:8px;border:1px solid rgba(" + b.tint + ",.45);" +
@@ -210,11 +210,11 @@ function renderPluginsSection(box: HTMLElement, plugins: ImportReportPlugin[] | 
     },
       h("div", null,
         h("b", null, b.icon + " " + pl.name),
-        pl.author ? h("span", { class: "dim" }, " by " + pl.author) : null,
-        h("span", { class: "dim" }, "  " + b.word),
+        pl.author ? h("span", { class: "dim" }, tr(" by {author}", { author: pl.author })) : null,
+        h("span", { class: "dim" }, "  " + tr(b.word)),
         meta.length ? h("span", { class: "dim" }, " · " + meta.join(", ")) : null),
       h("div", { style: "margin-top:4px" },
-        pl.advice + (pl.pointer ? " Look in " + pl.pointer + "." : "")));
+        (pl.pointer ? tr("{advice} Look in {pointer}.", { advice: pl.advice, pointer: pl.pointer }) : pl.advice)));
     list.appendChild(card);
   }
   box.appendChild(list);
@@ -223,7 +223,7 @@ function renderPluginsSection(box: HTMLElement, plugins: ImportReportPlugin[] | 
 /** A filesystem-friendly name for the saved-as-text report. */
 function reportFileName(doc: ImportReportDoc): string {
   const base = (doc.gameTitle || "rpg-maker").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-  return (base || "import") + "-import-report.txt";
+  return tr("{n}-import-report.txt", { n: base || "import" });
 }
 
 /** Download the report as a plain-text file (M6·A) — the pure `reportDocToText`
@@ -239,7 +239,7 @@ function copyReportText(doc: ImportReportDoc, btn: HTMLElement): void {
   if (!nav.clipboard || !nav.clipboard.writeText) return;
   nav.clipboard.writeText(reportDocToText(doc)).then(() => {
     const was = btn.textContent;
-    btn.textContent = "Copied!";
+    btn.textContent = tr("Copied!");
     setTimeout(() => { btn.textContent = was; }, 1400);
   }).catch(() => {});
 }
@@ -251,9 +251,9 @@ function copyReportText(doc: ImportReportDoc, btn: HTMLElement): void {
  *  `primaryLabel` differs post-import ("Start Editing") vs a reopen ("Close"). */
 function reportFooter(doc: ImportReportDoc, primaryLabel: string): { footer: HTMLElement; setClose: (c: () => void) => void } {
   let close = (): void => {};
-  const copyBtn = h("button", { onclick() { copyReportText(doc, copyBtn); } }, "📋 Copy");
+  const copyBtn = h("button", { onclick() { copyReportText(doc, copyBtn); } }, tr("📋 Copy"));
   const footer = h("div", { class: "modal-btns" },
-    h("button", { onclick() { saveReportText(doc); } }, "💾 Save as Text…"),
+    h("button", { onclick() { saveReportText(doc); } }, tr("💾 Save as Text…")),
     copyBtn,
     h("button", { class: "primary", onclick() { close(); } }, primaryLabel));
   return { footer, setClose: (c) => { close = c; } };
@@ -288,9 +288,9 @@ export function renderReportDoc(doc: ImportReportDoc, prev?: ImportReportDoc): H
 
   const box = h("div", { class: "helpbox" },
     banner,
-    h("h3", null, `🎉 Your ${srcName} game is in RPGAtlas!`),
+    h("h3", null, tr("🎉 Your {srcName} game is in RPGAtlas!", { srcName })),
     doc.gameTitle ? h("p", null, h("b", null, doc.gameTitle)) : null,
-    h("p", null, "Here's everything that came along:"),
+    h("p", null, tr("Here's everything that came along:")),
     chips);
 
   const byKind = (k: ImportReportLine["kind"]) => doc.lines.filter((l) => l.kind === k);
@@ -298,7 +298,7 @@ export function renderReportDoc(doc: ImportReportDoc, prev?: ImportReportDoc): H
     if (!lines.length) return;
     const ul = h("ul");
     for (const l of lines) {
-      const suffix = l.count && l.count > 1 ? ` (seen ${l.count} times)` : "";
+      const suffix = l.count && l.count > 1 ? tr(" (seen {n} times)", { n: l.count }) : "";
       ul.appendChild(h("li", null,
         h("b", null, l.what),
         h("span", null, (l.detail ? " — " + l.detail : "") + suffix)));
@@ -309,28 +309,27 @@ export function renderReportDoc(doc: ImportReportDoc, prev?: ImportReportDoc): H
 
   const partial = byKind("partial"), todo = byKind("todo"), skipped = byKind("skipped"), notes = byKind("converted");
   if (!partial.length && !todo.length && !skipped.length) {
-    box.appendChild(h("p", null, "Everything came across cleanly — nothing was left behind. 🎉"));
+    box.appendChild(h("p", null, tr("Everything came across cleanly — nothing was left behind. 🎉")));
   } else {
-    box.appendChild(h("p", { class: "dim" }, "A few things need a note — nothing was thrown away:"));
+    box.appendChild(h("p", { class: "dim" }, tr("A few things need a note — nothing was thrown away:")));
   }
-  section("✏️ Came in a little differently", partial);
-  section("⏳ Saved for a later update", todo);
-  section("📦 Left out on purpose", skipped);
-  section("ℹ️ Notes", notes);
+  section(tr("✏️ Came in a little differently"), partial);
+  section(tr("⏳ Saved for a later update"), todo);
+  section(tr("📦 Left out on purpose"), skipped);
+  section(tr("ℹ️ Notes"), notes);
 
   renderPluginsSection(box, doc.plugins);
 
-  box.appendChild(h("h4", null, "What next?"));
+  box.appendChild(h("h4", null, tr("What next?")));
   box.appendChild(h("ul", null,
-    h("li", null, "Press ▶ Playtest (F5) to try your game right away."),
-    h("li", null, "Your maps look flat, the way you made them. Press “Play it in 3D” under a map " +
-      "to give it depth and light."),
-    h("li", null, "You can reopen this report any time from File ▸ Import Report.")));
+    h("li", null, tr("Press ▶ Playtest (F5) to try your game right away.")),
+    h("li", null, tr("Your maps look flat, the way you made them. Press “Play it in 3D” under a map to give it depth and light.")),
+    h("li", null, tr("You can reopen this report any time from File ▸ Import Report."))));
   return box;
 }
 
 function showReport(doc: ImportReportDoc, prev?: ImportReportDoc): void {
-  const { footer, setClose } = reportFooter(doc, "Start Editing");
+  const { footer, setClose } = reportFooter(doc, tr("Start Editing"));
   const m = modal({
     title: "Import Report",
     wide: true,
@@ -355,7 +354,7 @@ async function importPickedFolder(): Promise<boolean> {
   await importFromSource(async () => {
     let paths: string[];
     try { paths = await scan(folder); }
-    catch { throw new Error("That folder isn't an RPG Maker MV or MZ project."); }
+    catch { throw new Error(tr("That folder isn't an RPG Maker MV or MZ project.")); }
     return fsSource(folder, {
       listFiles: async () => paths,
       readBytes: (path) => read(folder, path),
@@ -377,17 +376,13 @@ export function openRmImportWizard(): void {
   modal({
     title: "Import from RPG Maker MZ / MV",
     content: h("div", { class: "helpbox" },
-      h("p", null, "Bring your own RPG Maker MV or MZ game into RPGAtlas. Pick the game's project " +
-        "folder (the one with a ", h("b", null, "data"), " folder inside), or a ", h("b", null, ".zip"), " of it."),
+      h("p", null, tr("Bring your own RPG Maker MV or MZ game into RPGAtlas. Pick the game's project folder (the one with a "), h("b", null, "data"), tr(" folder inside), or a "), h("b", null, ".zip"), tr(" of it.")),
       // Re-import nudge (M6·A): a project that already came from an import can be
       // re-run to pick up anything Atlas has newly learned to convert.
       alreadyImported
-        ? h("p", null, "🔁 ", h("b", null, "Re-importing?"), " Pick the same folder again — RPGAtlas keeps " +
-          "learning to convert more, and a fresh import picks up whatever's newly supported. The report " +
-          "will tell you what's new.")
+        ? h("p", null, "🔁 ", h("b", null, tr("Re-importing?")), tr(" Pick the same folder again — RPGAtlas keeps learning to convert more, and a fresh import picks up whatever's newly supported. The report will tell you what's new."))
         : null,
-      h("p", { class: "dim" }, "Only your own project works — encrypted artwork is unlocked with the " +
-        "project's own key. Your current project will be replaced, so use File ▸ Export first if you want to keep it.")),
+      h("p", { class: "dim" }, tr("Only your own project works — encrypted artwork is unlocked with the project's own key. Your current project will be replaced, so use File ▸ Export first if you want to keep it."))),
     buttons: [
       { label: "Choose Folder…", primary: true, onClick(close: any) { close(); void importPickedFolder().then((done) => { if (!done) pick("rm-import-folder"); }); } },
       { label: "Choose .zip File…", onClick(close: any) { close(); pick("rm-import-zip"); } },
@@ -400,7 +395,7 @@ export function openRmImportWizard(): void {
 export function openSavedImportReport(): void {
   const doc = (S.proj as any).importReport as ImportReportDoc | undefined;
   if (!doc) return; // the action is disabled when there's no report
-  const { footer, setClose } = reportFooter(doc, "Close");
+  const { footer, setClose } = reportFooter(doc, tr("Close"));
   const m = modal({
     title: "Import Report",
     wide: true,

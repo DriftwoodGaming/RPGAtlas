@@ -191,7 +191,7 @@ In `js/engine.js`:
 Already extracted and promising:
 - `js/editor/project-io.js`
 - `js/editor/host.js`
-- `js/editor/i18n.js`
+- `js/editor/i18n.js` (reads the tables in `src/words/`)
 - `js/runtime/messages.js`
 - `js/quests.js`
 - `js/journal-view.js`

@@ -6,6 +6,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { sizeButton } from "../char-size";
 import { Assets, RA, editorState as S } from "../editor-state";
 import { characterSel } from "../art-picker";
@@ -42,10 +43,10 @@ export const actorsTab = () => listFormTab({
     const drawTabs = () => {
       tabs.innerHTML = "";
       tabs.appendChild(subTabs("actors", [
-        { label: "Looks & story", build: buildLooks },
-        { label: "Equipment", build: () => gearEditor(e, "actor") },
-        { label: "Traits", build: () => traitsEditor(e, "No traits of their own. This hero only has those of their class and gear.",
-          { about: "These belong to the hero and stay with them in any class. They add to the class's traits: matching rates multiply.", levels: true }) },
+        { label: t("Looks & story"), build: buildLooks },
+        { label: t("Equipment"), build: () => gearEditor(e, "actor") },
+        { label: t("Traits"), build: () => traitsEditor(e, t("No traits of their own. This hero only has those of their class and gear."),
+          { about: t("These belong to the hero and stay with them in any class. They add to the class's traits: matching rates multiply."), levels: true }) },
       ]));
     };
     box.appendChild(row(field("Name", nameRefresher(e, redrawList)), field("Class", sel(e, "classId", dbOpts(S.proj.classes), drawTabs)),
@@ -70,7 +71,7 @@ export const actorsTab = () => listFormTab({
 // Battle row options (Phase 5): back row deals/takes 25% less physical
 // damage and is targeted less. Absent = front, so old actors are unchanged.
 function rowOpts() {
-  const o: any = [{ v: "front", l: "Front row" }, { v: "back", l: "Back row" }];
+  const o: any = [{ v: "front", l: t("Front row") }, { v: "back", l: t("Back row") }];
   o.stringValues = true;
   return o;
 }
@@ -78,8 +79,8 @@ function rowOpts() {
 export const classesTab = () => listFormTab({
   kind: "classes",
   list: () => S.proj.classes,
-  extra: (show: any, current: any) => [h("button", { class: "mini", title: "See the ready-made classes, with skills from level 1 to 99, and use them in this game",
-    onclick: () => openClassGallery(current(), show) }, "Ready-made…")],
+  extra: (show: any, current: any) => [h("button", { class: "mini", title: t("See the ready-made classes, with skills from level 1 to 99, and use them in this game"),
+    onclick: () => openClassGallery(current(), show) }, t("Ready-made…"))],
   blank: () => ({ id: 0, name: "Class", icon: 0, base: { mhp: 40, mmp: 12, atk: 10, def: 9, mat: 8, mdf: 8, agi: 8 },
     growth: { mhp: 7, mmp: 2, atk: 2, def: 1.8, mat: 1.8, mdf: 1.8, agi: 1.5 }, traits: [], learnings: [] }),
   form(e: any, box: any, redrawList: any) {
@@ -87,20 +88,20 @@ export const classesTab = () => listFormTab({
     box.appendChild(row(field("Name", nameRefresher(e, redrawList)), iconPickerField(e, redrawList)));
     e.traits = Array.isArray(e.traits) ? e.traits : [];
     box.appendChild(subTabs("classes", [
-      { label: "Stats & curve", build: buildStats },
-      { label: "Traits", build: buildTraits },
-      { label: "Equipment", build: () => gearEditor(e, "class") },
-      { label: "Skills learned", build: buildLearnings },
+      { label: t("Stats & curve"), build: buildStats },
+      { label: t("Traits"), build: buildTraits },
+      { label: t("Equipment"), build: () => gearEditor(e, "class") },
+      { label: t("Skills learned"), build: buildLearnings },
     ]));
 
     function buildStats() {
       const p = h("div");
       const bRow = h("div", { class: "frow" }), gRow = h("div", { class: "frow" });
       for (const k of STAT_KEYS) bRow.appendChild(field(k.toUpperCase(), nIn(e.base, k, 0, 9999)));
-      for (const k of STAT_KEYS) gRow.appendChild(field("+" + k.toUpperCase() + "/lv", nIn(e.growth, k, 0, 999, 0.1)));
-      p.appendChild(h("div", { class: "subhead", style: "margin-top:0" }, "Base stats (level 1)"));
+      for (const k of STAT_KEYS) gRow.appendChild(field(t("+{toUpperCase}/lv", { toUpperCase: k.toUpperCase() }), nIn(e.growth, k, 0, 999, 0.1)));
+      p.appendChild(h("div", { class: "subhead", style: "margin-top:0" }, t("Base stats (level 1)")));
       p.appendChild(bRow);
-      p.appendChild(h("div", { class: "subhead" }, "Growth per level"));
+      p.appendChild(h("div", { class: "subhead" }, t("Growth per level")));
       p.appendChild(gRow);
       // Stat-curve preview (Stage E "formula fields"): the engine derives each
       // battle param as floor(base + growth·(level−1)); this shows that curve live
@@ -110,7 +111,7 @@ export const classesTab = () => listFormTab({
       const LEVELS = [1, 25, 50, 99];
       function recomputeCurve() {
         curveBox.innerHTML = "";
-        const head = h("div", { class: "sc-row sc-head" }, h("span", { class: "sc-key" }, "Lv"));
+        const head = h("div", { class: "sc-row sc-head" }, h("span", { class: "sc-key" }, t("Lv")));
         for (const L of LEVELS) head.appendChild(h("span", { class: "sc-cell" }, String(L)));
         curveBox.appendChild(head);
         for (const k of STAT_KEYS) {
@@ -121,8 +122,8 @@ export const classesTab = () => listFormTab({
         }
       }
       recomputeCurve();
-      p.appendChild(h("div", { class: "subhead" }, "Stat curve preview"));
-      p.appendChild(h("div", { class: "dim" }, "floor(base + growth × (level − 1)), matching the engine. Equipment and traits are not applied here."));
+      p.appendChild(h("div", { class: "subhead" }, t("Stat curve preview")));
+      p.appendChild(h("div", { class: "dim" }, t("floor(base + growth × (level − 1)), matching the engine. Equipment and traits are not applied here.")));
       p.appendChild(curveBox);
       p.addEventListener("input", recomputeCurve); // reflect base/growth edits live
       return p;
@@ -130,7 +131,7 @@ export const classesTab = () => listFormTab({
 
     function buildTraits() {
       // The shared M3·B traits editor (also on Enemies and States).
-      return traitsEditor(e, "No traits. This class uses the engine's normal rules.", { levels: true });
+      return traitsEditor(e, t("No traits. This class uses the engine's normal rules."), { levels: true });
     }
 
     function buildLearnings() {
@@ -143,8 +144,8 @@ export const classesTab = () => listFormTab({
           const drawIcon = () => { const s = RA.byId(S.proj.skills, l.skillId); icon.replaceChildren(Assets.iconSpan(s ? s.icon : 0)); };
           drawIcon();
           lbox.appendChild(h("div", { class: "minirow" },
-            h("span", null, "Lv"), nIn(l, "level", 1, 99), icon, sel(l, "skillId", dbOpts(S.proj.skills), drawIcon),
-            h("button", { class: "mini", title: "See the skills and choose one", onclick: () => openSkillGallery({ mode: "pick", current: l.skillId, onPick(id) { l.skillId = id; touch(); redrawL(); } }) }, "Browse…"),
+            h("span", null, t("Lv")), nIn(l, "level", 1, 99), icon, sel(l, "skillId", dbOpts(S.proj.skills), drawIcon),
+            h("button", { class: "mini", title: t("See the skills and choose one"), onclick: () => openSkillGallery({ mode: "pick", current: l.skillId, onPick(id) { l.skillId = id; touch(); redrawL(); } }) }, t("Browse…")),
             h("button", { class: "mini", onclick() { e.learnings.splice(i, 1); touch(); redrawL(); } }, "✕")));
         });
         lbox.appendChild(h("div", { class: "minirow" },
@@ -152,10 +153,10 @@ export const classesTab = () => listFormTab({
             e.learnings = e.learnings || [];
             e.learnings.push({ level: 1, skillId: S.proj.skills[0] ? S.proj.skills[0].id : 1 });
             touch(); redrawL();
-          } }, "+ add skill"),
-          (e.learnings || []).length > 1 ? h("button", { class: "mini", title: "Put the skills in the order they are learned", onclick() {
+          } }, t("+ add skill")),
+          (e.learnings || []).length > 1 ? h("button", { class: "mini", title: t("Put the skills in the order they are learned"), onclick() {
             e.learnings.sort((a: any, b: any) => a.level - b.level); touch(); redrawL();
-          } }, "Sort by level") : null));
+          } }, t("Sort by level")) : null));
       }
       redrawL();
       p.appendChild(lbox);
@@ -168,7 +169,7 @@ export const classesTab = () => listFormTab({
 function cooldownField(e: any): any {
   const wait = { get v() { return e.mapCooldown || 0; }, set v(v: number) { if (Number(v) > 0) e.mapCooldown = Number(v); else delete e.mapCooldown; } };
   const f = field("Ready again on the map after (seconds)", nIn(wait, "v", 0, 600, 0.5));
-  f.title = "Only for fights right on the map (Action Combat). 0 = automatic: the more MP it costs, the longer it takes.";
+  f.title = t("Only for fights right on the map (Action Combat). 0 = automatic: the more MP it costs, the longer it takes.");
   return f;
 }
 
@@ -176,8 +177,8 @@ export const skillsTab = () => listFormTab({
   kind: "skills",
   list: () => S.proj.skills,
   groupOf: skillHeadingOf, groupOrder: sortSkillHeadings,
-  extra: (show: any) => [h("button", { class: "mini", title: "See the built-in skills and add them to this game",
-    onclick: () => openSkillGallery({ mode: "library", onPick: (id) => show(S.proj.skills.find((s: any) => s.id === id)) }) }, "Built-in…")],
+  extra: (show: any) => [h("button", { class: "mini", title: t("See the built-in skills and add them to this game"),
+    onclick: () => openSkillGallery({ mode: "library", onPick: (id) => show(S.proj.skills.find((s: any) => s.id === id)) }) }, t("Built-in…"))],
   blank: () => ({ id: 0, name: "Skill", icon: 8, type: "magic", power: 20, mp: 5, scope: "enemy", color: "#f07030", stateId: 0, stateOp: "add", stateChance: 100 }),
   form(e: any, box: any, redrawList: any) {
     // Post-1.0 UX: General fields on one sub-tab, the optional state effect
@@ -185,8 +186,8 @@ export const skillsTab = () => listFormTab({
     // preview in sync with Power/Type edits made on the General panel.
     if (!e.element) e.element = RA.elementOfSkill(e);
     box.appendChild(subTabs("skills", [
-      { label: "General", build: buildGeneral },
-      { label: "Effects & preview", build: buildEffects },
+      { label: t("General"), build: buildGeneral },
+      { label: t("Effects & preview"), build: buildEffects },
     ]));
 
     function buildGeneral() {
@@ -200,13 +201,13 @@ export const skillsTab = () => listFormTab({
         field("TP cost", nIn(e, "tpCost", 0, 100)),
         field("TP gained", nIn(e, "gainTp", 0, 100))));
       p.appendChild(row(field("Scope", sel(e, "scope", [
-        { v: "enemy", l: "One enemy" }, { v: "enemies", l: "All enemies" },
-        { v: "ally", l: "One ally" }, { v: "allies", l: "All allies" }, { v: "self", l: "Only the user" }])),
+        { v: "enemy", l: t("One enemy") }, { v: "enemies", l: t("All enemies") },
+        { v: "ally", l: t("One ally") }, { v: "allies", l: t("All allies") }, { v: "self", l: t("Only the user") }])),
         tick("Revives fallen ally", chk(e, "revive")),
         // M3·C: the MZ escape effect — a "Smoke Bomb" style skill.
         tick("Escapes the battle", chk(e, "escapeBattle"))));
       p.appendChild(row(field("Description (shown when players choose it)", tIn(e, "desc"))));
-      p.appendChild(h("div", { class: "dim" }, "Revive: a heal-type ally/allies skill that targets fallen (0 HP) party members and brings them back to life with its healed amount. Ordinary heals never touch the fallen."));
+      p.appendChild(h("div", { class: "dim" }, t("Revive: a heal-type ally/allies skill that targets fallen (0 HP) party members and brings them back to life with its healed amount. Ordinary heals never touch the fallen.")));
       // Battle animation + multi-hit + action-sequence hook (Phase 5).
       // Animation "(automatic)" picks a painted effect by element or name;
       // the common event runs after the skill resolves in battle.
@@ -226,14 +227,14 @@ export const skillsTab = () => listFormTab({
       if (e.stateId == null) e.stateId = 0;
       if (!e.stateOp) e.stateOp = "add";
       if (e.stateChance == null) e.stateChance = 100;
-      p.appendChild(h("div", { class: "subhead", style: "margin-top:0" }, "State effect (optional)"));
+      p.appendChild(h("div", { class: "subhead", style: "margin-top:0" }, t("State effect (optional)")));
       const stateField = field("State", statePicker(e, "stateId", "(none)"));
       const whichState = () => { stateField.hidden = e.stateOp === "cure" || e.stateOp === "dispel"; };
       whichState();
-      p.appendChild(row(field("Effect", sel(e, "stateOp", stateOps("Add state", "Remove state"), () => whichState())),
+      p.appendChild(row(field("Effect", sel(e, "stateOp", stateOps(t("Add state"), t("Remove state")), () => whichState())),
         stateField,
         field("Chance %", nIn(e, "stateChance", 0, 100))));
-      p.appendChild(h("div", { class: "dim" }, "Damage: physical = power + 2·ATK − 1.2·DEF · magical = power + 2·MAT − 1.5·MDF · heal = power + 1.2·MAT. The state effect rolls per target hit (see the States tab)."));
+      p.appendChild(h("div", { class: "dim" }, t("Damage: physical = power + 2·ATK − 1.2·DEF · magical = power + 2·MAT − 1.5·MDF · heal = power + 1.2·MAT. The state effect rolls per target hit (see the States tab).")));
       // Damage preview (Stage E "formula fields"): plug in a reference attacker
       // stat and target defense to see the base hit for this skill, using the
       // exact engine formula (pre-variance). Updates live as Power/Type change.
@@ -248,36 +249,36 @@ export const skillsTab = () => listFormTab({
         else if (phys) d = power + ref.atk * 2 - ref.def * 1.2;
         else d = power + ref.atk * 2 - ref.def * 1.5;
         d = Math.max(heal ? 0 : 1, Math.round(d));
-        out.textContent = (heal ? "Heals ≈ " : "Deals ≈ ") + d + " HP";
+        out.textContent = (heal ? t("Heals ≈ {d} HP", { d }) : t("Deals ≈ {d} HP", { d }));
       }
       const previewNum = (obj: any, key: any) => h("input", {
         type: "number", value: String(obj[key]), style: "width:64px",
         oninput(ev: any) { obj[key] = Number(ev.target.value) || 0; recomputeDmg(); },
       });
       const atkLbl = h("span", null, "");
-      const defWrap = h("label", { class: "dmg-fld dmg-def" }, h("span", null, "Target DEF/MDF"), previewNum(ref, "def"));
+      const defWrap = h("label", { class: "dmg-fld dmg-def" }, h("span", null, t("Target DEF/MDF")), previewNum(ref, "def"));
       function relabel() {
-        atkLbl.textContent = e.type === "phys" ? "Attacker ATK" : "Attacker MAT";
+        atkLbl.textContent = e.type === "phys" ? t("Attacker ATK") : t("Attacker MAT");
         defWrap.style.display = e.type === "heal" ? "none" : "";
       }
       relabel();
       recomputeDmg();
-      p.appendChild(h("div", { class: "subhead" }, "Damage preview"));
+      p.appendChild(h("div", { class: "subhead" }, t("Damage preview")));
       p.appendChild(h("div", { class: "dmg-preview" },
         h("label", { class: "dmg-fld" }, atkLbl, previewNum(ref, "atk")),
         defWrap, out));
       p.addEventListener("input", () => { relabel(); recomputeDmg(); });
       p.appendChild(damageFormulaEditor(e, {
         ref,
-        title: "Advanced damage (optional)",
-        noneText: "No formula — this skill uses Power above (the classic way).",
-        okText: "✓ The formula replaces Power (a = user, b = target, v[n] = game variables, 2d6 = dice).",
-        badTail: "The skill uses Power until it's fixed.",
+        title: t("Advanced damage (optional)"),
+        noneText: t("No formula — this skill uses Power above (the classic way)."),
+        okText: t("✓ The formula replaces Power (a = user, b = target, v[n] = game variables, 2d6 = dice)."),
+        badTail: t("The skill uses Power until it's fixed."),
         critical: true,
         start: () => powerAsFormula(e),
       }));
       // M3·B: buffs/debuffs, permanent growth, and taught skills.
-      p.appendChild(h("div", { class: "subhead" }, "Extra effects (optional)"));
+      p.appendChild(h("div", { class: "subhead" }, t("Extra effects (optional)")));
       p.appendChild(extraEffectsEditor(e));
       return p;
     }
@@ -327,13 +328,13 @@ export function damageFormulaEditor(
     const res = parseFormula(src);
     verdict.textContent = res.ok
       ? opts.okText
-      : "This formula can't run yet — " + res.error + ". " + opts.badTail;
+      : t("This formula can't run yet — {error}. {badTail}", { error: res.error, badTail: opts.badTail });
   }
   const fIn = h("input", {
     type: "text",
     style: "width:min(520px, 52vw)", // most formulas are longer than an ordinary field
     value: e.formula == null ? "" : e.formula,
-    placeholder: "a.atk * 4 - b.def * 2   ·   or dice: 2d6 + a.atk",
+    placeholder: t("a.atk * 4 - b.def * 2   ·   or dice: 2d6 + a.atk"),
     oninput(ev: any) {
       const v = String(ev.target.value);
       if (v.trim()) e.formula = v;
@@ -356,9 +357,9 @@ export function damageFormulaEditor(
     if (!old && base && !Number(e.variance)) vIn.value = String((e.variance = 15)); // as much luck as Power has
     setFormula(base ? base + " + " + src : src);
   };
-  const mineRow = mine.length ? h("div", { class: "minirow", style: "flex-wrap:wrap" }, h("span", { class: "dim" }, "Your own values:"),
+  const mineRow = mine.length ? h("div", { class: "minirow", style: "flex-wrap:wrap" }, h("span", { class: "dim" }, t("Your own values:")),
     ...mine.flatMap((v) => (opts.critical ? [["a", "user"], ["b", "target"]] : [["a", "target"]]).map(([who, word]) =>
-      h("button", { type: "button", class: "mini", title: "Adds " + who + ".custom[" + v.id + "] to the formula", onclick: () => addTo(who + ".custom[" + v.id + "]") }, "+ " + v.name + " (" + word + ")")))) : null;
+      h("button", { type: "button", class: "mini", title: t("Adds {who}.custom[{id}] to the formula", { who, id: v.id }), onclick: () => addTo(who + ".custom[" + v.id + "]") }, "+ " + v.name + " (" + word + ")")))) : null;
   checkFormula();
   if (e.variance == null) e.variance = 0;
   const vIn = nIn(e, "variance", 0, 100);
@@ -372,23 +373,23 @@ export function damageFormulaEditor(
   p.appendChild(verdict);
   if (mineRow) p.appendChild(mineRow);
   const DICE_PRESETS: [string, string][] = [
-    ["1d6", "a small die"],
-    ["2d6 + a.atk", "two dice plus Attack"],
-    ["1d8 + Math.floor(a.level / 2)", "a die that grows with level"],
-    ["2d20kh1", "advantage — roll twice, keep the best"],
-    ["2d20kl1", "disadvantage — roll twice, keep the worst"],
-    ["4d6kh3", "roll four, drop the lowest"],
+    ["1d6", t("a small die")],
+    [t("2d6 + a.atk"), t("two dice plus Attack")],
+    [t("1d8 + Math.floor(a.level / 2)"), t("a die that grows with level")],
+    ["2d20kh1", t("advantage — roll twice, keep the best")],
+    ["2d20kl1", t("disadvantage — roll twice, keep the worst")],
+    ["4d6kh3", t("roll four, drop the lowest")],
   ];
   p.appendChild(h("div", { class: "minirow" },
-    h("span", { class: "dim" }, "Dice:"),
+    h("span", { class: "dim" }, t("Dice:")),
     ...DICE_PRESETS.map(([src, why]) =>
       h("button", { class: "mini", title: why, onclick() { setFormula(src); } }, src)),
     h("button", {
       class: "mini",
-      title: "Evaluate the formula five times with sample stats",
+      title: t("Evaluate the formula five times with sample stats"),
       onclick() {
         const f = getFormula(e.formula);
-        if (!f) { rollOut.textContent = "Nothing to roll — fix the formula first."; return; }
+        if (!f) { rollOut.textContent = t("Nothing to roll — fix the formula first."); return; }
         const facade = (atk: number, def: number) => ({
           atk, def, mat: atk, mdf: def, agi: 10, mhp: 100, mmp: 20,
           hp: 100, mp: 20, level: 1, luk: 10,
@@ -403,15 +404,12 @@ export function damageFormulaEditor(
           })));
         }
         rollOut.textContent =
-          "Five rolls with sample stats: " + rolls.join(", ") +
-          "  (lowest " + Math.min(...rolls) + ", highest " + Math.max(...rolls) + ")";
+          t("Five rolls with sample stats: {list}  (lowest {n}, highest {n2})", { list: rolls.join(", "), n: Math.min(...rolls), n2: Math.max(...rolls) });
       },
-    }, "🎲 Roll it five times")));
+    }, t("🎲 Roll it five times"))));
   p.appendChild(rollOut);
   p.appendChild(h("div", { class: "dim" },
-    "Dice work like a tabletop game: 2d6 rolls two six-sided dice and adds them, d20 rolls one twenty-sided die. " +
-    "Add kh1 to keep the highest (advantage) or kl1 the lowest (disadvantage) — 4d6kh3 rolls four and drops the worst. " +
-    "roll(a.level, 6) rolls one die per level."));
+    t("Dice work like a tabletop game: 2d6 rolls two six-sided dice and adds them, d20 rolls one twenty-sided die. Add kh1 to keep the highest (advantage) or kl1 the lowest (disadvantage) — 4d6kh3 rolls four and drops the worst. roll(a.level, 6) rolls one die per level.")));
   return p;
 }
 
@@ -427,8 +425,8 @@ export function extraEffectsEditor(e: any) {
   };
   const opOpts = () => {
     const o: any = [
-      { v: "buff", l: "Raise (buff)" }, { v: "debuff", l: "Lower (debuff)" },
-      { v: "removeBuff", l: "Remove raise" }, { v: "removeDebuff", l: "Remove lower" },
+      { v: "buff", l: t("Raise (buff)") }, { v: "debuff", l: t("Lower (debuff)") },
+      { v: "removeBuff", l: t("Remove raise") }, { v: "removeDebuff", l: t("Remove lower") },
     ];
     o.stringValues = true;
     return o;
@@ -437,7 +435,7 @@ export function extraEffectsEditor(e: any) {
     wrap.innerHTML = "";
     (e.buffs || []).forEach((b: any, i: number) => {
       const turnsCtl = b.op === "buff" || b.op === "debuff"
-        ? [h("span", null, "for"), nIn(b, "turns", 1, 99), h("span", null, "rounds")]
+        ? [h("span", null, t("for")), nIn(b, "turns", 1, 99), h("span", null, t("rounds"))]
         : [];
       wrap.appendChild(h("div", { class: "minirow" },
         sel(b, "op", opOpts(), () => { touch(); redraw(); }),
@@ -447,14 +445,14 @@ export function extraEffectsEditor(e: any) {
     });
     (e.grow || []).forEach((g: any, i: number) => {
       wrap.appendChild(h("div", { class: "minirow" },
-        h("span", null, "Grow"), sel(g, "stat", statOpts()),
-        h("span", null, "by"), nIn(g, "amount", 1, 999), h("span", null, "forever"),
+        h("span", null, t("Grow")), sel(g, "stat", statOpts()),
+        h("span", null, t("by")), nIn(g, "amount", 1, 999), h("span", null, t("forever")),
         h("button", { class: "mini", onclick() { e.grow.splice(i, 1); if (!e.grow.length) delete e.grow; touch(); redraw(); } }, "✕")));
     });
     (e.learn || []).forEach((_id: any, i: number) => {
       const holder = { v: e.learn[i] };
       wrap.appendChild(h("div", { class: "minirow" },
-        h("span", null, "Teach skill"),
+        h("span", null, t("Teach skill")),
         sel(holder, "v", dbOpts(S.proj.skills), (v: any) => { e.learn[i] = Number(v); touch(); }),
         h("button", { class: "mini", onclick() { e.learn.splice(i, 1); if (!e.learn.length) delete e.learn; touch(); redraw(); } }, "✕")));
     });
@@ -462,15 +460,15 @@ export function extraEffectsEditor(e: any) {
       h("button", { class: "mini", onclick() {
         (e.buffs || (e.buffs = [])).push({ stat: "atk", op: "buff", turns: 3 });
         touch(); redraw();
-      } }, "+ buff/debuff"),
+      } }, t("+ buff/debuff")),
       h("button", { class: "mini", onclick() {
         (e.grow || (e.grow = [])).push({ stat: "atk", amount: 1 });
         touch(); redraw();
-      } }, "+ permanent growth"),
+      } }, t("+ permanent growth")),
       h("button", { class: "mini", onclick() {
         (e.learn || (e.learn = [])).push(S.proj.skills[0] ? S.proj.skills[0].id : 1);
         touch(); redraw();
-      } }, "+ teach a skill"),
+      } }, t("+ teach a skill")),
     ));
   }
   redraw();

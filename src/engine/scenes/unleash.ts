@@ -10,6 +10,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say as phrase } from "../../shared/words.js";
 import { RA } from "../../shared/deps.js";
 import type { GearKind } from "../../shared/equip-slots.js";
 import type { Unleash } from "../../shared/schema.js";
@@ -101,7 +102,7 @@ export function createUnleashes(host: UnleashHost) {
     if (host.flare) host.flare(hero, piece);
     const words = u.say
       ? String(u.say).split("{name}").join(hero.name).split("{gear}").join(piece.name).split("{skill}").join(skill.name)
-      : hero.name + "'s " + piece.name + " unleashes " + skill.name + "!";
+      : phrase("{name}'s {name2} unleashes {name3}!", { name: hero.name, name2: piece.name, name3: skill.name });
     await host.say(words, 700);
     now = { hero, add: unleashBonus(piece, u), power: unleashPower(u) * rate(hero, "unleashPower") };
     try {

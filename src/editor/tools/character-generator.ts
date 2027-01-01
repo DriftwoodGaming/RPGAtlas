@@ -4,6 +4,7 @@
    Copyright (C) 2026 RPGAtlas contributors - GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { Assets, RA, TILE, editorState as S } from "../editor-state";
 import { h, field, row, group } from "../dom";
 import { modal, confirmBox } from "../modals";
@@ -16,10 +17,10 @@ const DIRECTIONS = [
   { id: 1, short: "W", name: "Left", area: "west" },
   { id: 2, short: "E", name: "Right", area: "east" },
   { id: 3, short: "N", name: "Up", area: "north" },
-  { id: 4, short: "SW", name: "Down-left", area: "southwest" },
-  { id: 5, short: "SE", name: "Down-right", area: "southeast" },
-  { id: 6, short: "NW", name: "Up-left", area: "northwest" },
-  { id: 7, short: "NE", name: "Up-right", area: "northeast" },
+  { id: 4, short: t("SW"), name: "Down-left", area: "southwest" },
+  { id: 5, short: t("SE"), name: "Down-right", area: "southeast" },
+  { id: 6, short: t("NW"), name: "Up-left", area: "northwest" },
+  { id: 7, short: t("NE"), name: "Up-right", area: "northeast" },
 ];
 
 function downloadCanvas(canvas: HTMLCanvasElement, name: string): void {
@@ -46,7 +47,7 @@ export function openCharGenerator() {
   ];
   const EYE_COLORS = ["#2d3348", "#315d78", "#3f6b42", "#724f2d", "#6a3c73"];
   const ART_STYLES = Assets.CHARACTER_ART_STYLES || [
-    { id: "classic", name: "Classic Pixel", description: "The original RPGAtlas style." },
+    { id: "classic", name: "Classic Pixel", description: t("The original RPGAtlas style.") },
   ];
   const BODY_TYPES = Assets.CHARACTER_BODY_TYPES || ["balanced"];
   const OUTFITS = Assets.CHARACTER_OUTFITS || ["tunic"];
@@ -89,7 +90,7 @@ export function openCharGenerator() {
   const stageCanvas = document.createElement("canvas");
   stageCanvas.width = TILE; stageCanvas.height = TILE;
 
-  const faceBox = h("div", { class: "cg-face", title: "The face shown in messages and menus" });
+  const faceBox = h("div", { class: "cg-face", title: t("The face shown in messages and menus") });
 
   function paramsOf(value: any) {
     return {
@@ -166,7 +167,7 @@ export function openCharGenerator() {
     return h("button", {
       type: "button",
       class: "cg-direction-mode" + (work.directions === count ? " sel" : ""),
-      "aria-label": count + " directions",
+      "aria-label": t("{n} directions", { n: count }),
       "aria-pressed": work.directions === count ? "true" : "false",
       onclick() {
         work.directions = count;
@@ -185,7 +186,7 @@ export function openCharGenerator() {
         class: "cg-direction-cell" + (selectedDir === direction.id ? " sel" : "") +
           (diagonal && work.directions !== 8 ? " disabled-preview" : ""),
         style: "grid-area:" + direction.area,
-        title: direction.name + (diagonal && work.directions !== 8 ? " - select 8 directions to save this facing" : ""),
+        title: (diagonal && work.directions !== 8 ? t("{name} - select 8 directions to save this facing", { name: direction.name }) : direction.name),
         onclick() {
           selectedDir = direction.id;
           if (diagonal && work.directions !== 8) work.directions = 8;
@@ -194,14 +195,14 @@ export function openCharGenerator() {
       }, directionCanvases[direction.id], h("span", null, direction.short)));
     }
     grid.appendChild(h("div", { class: "cg-direction-center", style: "grid-area:center" },
-      h("strong", null, work.directions + " ways"), h("span", null, "3 frames each")));
+      h("strong", null, t("{directions} ways", { directions: work.directions })), h("span", null, t("3 frames each"))));
     return grid;
   }
 
   function exportSheet(directions: 4 | 8) {
     const idx = Assets.registerHuman(PV_KEY, "preview", paramsOf(work));
     downloadCanvas(Assets.charSheetCanvas(idx, directions), fileSafeName(work.name) + "-" + directions + "dir");
-    flashStatus("Exported " + directions + "-direction sprite sheet (3 x " + directions + " frames)");
+    flashStatus(t("Exported {directions}-direction sprite sheet (3 x {directions} frames)", { directions }));
   }
 
   function redrawForm() {
@@ -211,13 +212,13 @@ export function openCharGenerator() {
       work.skin = e.target.value; redrawPreview(); redrawStyleThumbnails();
     } }, ...SKINS.map((skin, i) => h("option", {
       value: skin, ...(skin === work.skin ? { selected: "" } : {}),
-    }, "Skin " + (i + 1))));
+    }, t("Skin {n}", { n: i + 1 }))));
 
     const controls = h("div", { class: "cg-controls" });
     controls.appendChild(row(field("Character name", nameIn), field("Skin tone", skinSel)));
     controls.appendChild(group("Sprite directions", h("div", { class: "cg-direction-modes" },
-      directionModeCard(4, "4 directions", "Down, left, right and up"),
-      directionModeCard(8, "8 directions", "Also walks diagonally"),
+      directionModeCard(4, t("4 directions"), t("Down, left, right and up")),
+      directionModeCard(8, t("8 directions"), t("Also walks diagonally")),
     )));
     controls.appendChild(group("Sprite art style", h("div", { class: "cg-style-grid" },
       ...ART_STYLES.map(styleCard),
@@ -232,16 +233,16 @@ export function openCharGenerator() {
     const selected = DIRECTIONS[selectedDir];
     const previewPanel = h("div", { class: "cg-preview-panel" },
       h("div", { class: "cg-preview-heading" },
-        h("div", null, h("strong", null, selected.name), h("span", null, "Animated walking preview")),
-        h("span", { class: "cg-sheet-size" }, "144 x " + (work.directions * TILE) + " PNG")),
+        h("div", null, h("strong", null, selected.name), h("span", null, t("Animated walking preview"))),
+        h("span", { class: "cg-sheet-size" }, t("144 x {n} PNG", { n: work.directions * TILE }))),
       h("div", { class: "cg-preview-stage" }, stageCanvas, faceBox),
       directionGrid(),
       h("div", { class: "cg-export-box" },
-        h("div", null, h("strong", null, "Export sprite sheet"),
-          h("span", null, "A picture of every step, for other programs")),
+        h("div", null, h("strong", null, t("Export sprite sheet")),
+          h("span", null, t("A picture of every step, for other programs"))),
         h("div", { class: "cg-export-actions" },
-          h("button", { type: "button", onclick() { exportSheet(4); } }, "Export 4-dir PNG"),
-          h("button", { type: "button", class: "primary", onclick() { exportSheet(8); } }, "Export 8-dir PNG"))),
+          h("button", { type: "button", onclick() { exportSheet(4); } }, t("Export 4-dir PNG")),
+          h("button", { type: "button", class: "primary", onclick() { exportSheet(8); } }, t("Export 8-dir PNG")))),
     );
 
     formBox.appendChild(h("div", { class: "cg-studio" }, controls, previewPanel));
@@ -250,15 +251,15 @@ export function openCharGenerator() {
         const name = work.name, directions = work.directions;
         work = randomWork(work.artStyle); work.name = name; work.directions = directions;
         redrawForm(); redrawPreview();
-      } }, "Randomize look"),
+      } }, t("Randomize look")),
       h("button", { onclick() {
         const name = work.name, directions = work.directions;
         work = randomWork(); work.name = name; work.directions = directions;
         redrawForm(); redrawPreview();
-      } }, "Surprise me"),
+      } }, t("Surprise me")),
       h("span", { class: "cg-action-spacer" }),
-      h("button", { class: "primary", onclick: save }, editing ? "Update " + editing.name : "Save as new character"),
-      editing ? h("button", { onclick() { editing = null; work = randomWork(); redrawForm(); redrawPreview(); } }, "Cancel edit") : null,
+      h("button", { class: "primary", onclick: save }, editing ? t("Update {name}", { name: editing.name }) : t("Save as new character")),
+      editing ? h("button", { onclick() { editing = null; work = randomWork(); redrawForm(); redrawPreview(); } }, t("Cancel edit")) : null,
     ));
   }
 
@@ -276,7 +277,7 @@ export function openCharGenerator() {
       editing = entry;
     }
     touch(); redrawList(); redrawForm(); redrawPreview();
-    flashStatus(work.directions + "-direction character saved - available in every sprite picker");
+    flashStatus(t("{directions}-direction character saved - available in every sprite picker", { directions: work.directions }));
   }
 
   function redrawList() {
@@ -291,24 +292,24 @@ export function openCharGenerator() {
           selectedDir = 0;
           redrawForm(); redrawPreview();
         },
-      }, h("span", null, character.name), h("small", null, directions + " ways")));
+      }, h("span", null, character.name), h("small", null, t("{directions} ways", { directions }))));
     }
-    if (!S.proj.customChars.length) listEl.appendChild(h("li", { class: "dim" }, "(none yet)"));
+    if (!S.proj.customChars.length) listEl.appendChild(h("li", { class: "dim" }, t("(none yet)")));
   }
 
   const side = h("div", { class: "cg-side" },
-    h("div", { class: "subhead", style: "margin:0" }, "Saved characters"),
+    h("div", { class: "subhead", style: "margin:0" }, t("Saved characters")),
     listEl,
     h("button", { onclick() {
       if (!editing) return;
-      confirmBox('Delete "' + editing.name + '"? Actors/events using it will show no sprite.', () => {
+      confirmBox(t("Delete \"{name}\"? Actors/events using it will show no sprite.", { name: editing.name }), () => {
         Assets.removeCharset(editing.key);
         S.proj.customChars.splice(S.proj.customChars.indexOf(editing), 1);
         editing = null; work = randomWork();
         touch(); redrawList(); redrawForm(); redrawPreview(); renderMap();
       });
-    } }, "Delete selected"),
-    h("div", { class: "dim" }, "Saved characters appear in every sprite picker and are marked with a star in the Resource Manager."),
+    } }, t("Delete selected")),
+    h("div", { class: "dim" }, t("Saved characters appear in every sprite picker and are marked with a star in the Resource Manager.")),
   );
 
   redrawList(); redrawForm(); redrawPreview();

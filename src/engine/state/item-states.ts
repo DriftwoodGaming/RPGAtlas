@@ -4,6 +4,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../shared/words.js";
 import { RA } from "../../shared/deps.js";
 import { endsState, putState, stateLine, takeStates, takesStates } from "../../shared/state-rules.js";
 import { ctx } from "./engine-context.js";
@@ -26,11 +27,11 @@ export function useItemStates(it: any, target: any, rnd: (n: number) => number):
   if (takesStates(it)) {
     const names = takeStates(states, endsState(it, defOf))
       .map((st: any) => defOf(st && st.id != null ? st.id : st))
-      .map((d: any) => (d ? d.name : "the ailment"));
+      .map((d: any) => (d ? d.name : say("the ailment")));
     if (!names.length) return {};
     fit();
     const all = names.join(", ");
-    return { stateRemoved: all, said: target.name + (it.stateOp === "dispel" ? " loses " + all + "." : " is cured of " + all + ".") };
+    return { stateRemoved: all, said: (it.stateOp === "dispel" ? say("{name} loses {all}.", { name: target.name, all }) : say("{name} is cured of {all}.", { name: target.name, all })) };
   }
   const id = Number(it.stateId) || 0, d = id && defOf(id);
   if (!d || it.stateOp === "remove" || target.hp <= 0) return {};

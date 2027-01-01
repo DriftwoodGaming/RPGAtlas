@@ -7,7 +7,7 @@
 <p align="center"><i>Chart your world. Tell your story.</i></p>
 
 <p align="center">
-  <img alt="Version 2.14.0" src="https://img.shields.io/badge/version-2.14.0-ffd86a.svg">
+  <img alt="Version 2.15.0" src="https://img.shields.io/badge/version-2.15.0-ffd86a.svg">
   <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/License-GPLv3-blue.svg"></a>
   <img alt="Zero-install runtime" src="https://img.shields.io/badge/runtime-zero--install-brightgreen.svg">
   <img alt="Self-contained exports" src="https://img.shields.io/badge/exports-self--contained-brightgreen.svg">
@@ -44,6 +44,10 @@ hundreds. See [Making Your Game Multiplayer](wiki/Making-Your-Game-Multiplayer.m
 [Migration Guide](wiki/Migration-Guide.md). Make a new game from the *Atlas Quest* sample to
 play a complete short adventure in 3D, or from the *Thornwood* sample for an action game that is fought
 right on the map, then open the maps to see how they were made.
+
+🌍 **Your language.** The editor and the menus of your games speak English, Spanish, French, German,
+Japanese, Traditional and Simplified Chinese, Portuguese, Korean, Italian and Russian: **Help ▸ Interface
+Language…** for the editor, **Database ▸ System** for a game.
 
 🎮 **Coming from RPG Maker MV / MZ?** **File ▸ Import from RPG Maker…** brings your own MV or MZ
 project in — maps, database, events, switches/variables, and common events — with a plain-language

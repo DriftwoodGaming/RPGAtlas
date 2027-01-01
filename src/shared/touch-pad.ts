@@ -4,18 +4,20 @@
    should be on screen. No DOM, so it is unit-tested.
    GPL-3.0-or-later (see LICENSE). */
 
+import { say } from "./words.js";
+
 export type PadDirection = "up" | "down" | "left" | "right";
 export type TouchSetting = "auto" | "on" | "off";
 
 /** Words on the buttons, also used by "\input[ok]" in messages. */
-const LABELS: Record<string, string> = {
+const PAD_WORDS: Record<string, string> = {
   up: "Up", down: "Down", left: "Left", right: "Right",
   ok: "OK", cancel: "Back", dash: "Run", attack: "Attack",
   guard: "Guard", dodge: "Dodge", switchHero: "Swap",
   pagePrev: "◀", pageNext: "▶",
 };
 export function touchLabel(action: string): string {
-  return LABELS[action] || action;
+  return PAD_WORDS[action] ? say(PAD_WORDS[action]) : action;
 }
 
 /** A thumb this close to the middle (share of the pad's radius) asks for nothing. */

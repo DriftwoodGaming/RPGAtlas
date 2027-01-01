@@ -25,6 +25,7 @@ import {
 import { nameDialog } from "./adv-dialogs";
 
 const BLEND_MODES: BlendMode[] = ["normal", "add", "multiply", "screen"];
+const BLEND_NAMES: Record<BlendMode, string> = { normal: t("Normal"), add: t("Add"), multiply: t("Multiply"), screen: t("Lighten") };
 
 /** The stack to display: the stored generalized stack, or the synthesized
  *  classic four cores when the map is still classic (display must NOT promote
@@ -183,7 +184,7 @@ export function renderLayerProps(propsEl: HTMLElement) {
   const blend = h("select", {
     class: "adv-prop-select",
     onchange: (e: any) => commit("Layer blend", () => patchLayer(m, l.id, { blend: e.target.value })),
-  }, ...BLEND_MODES.map((b) => h("option", { value: b, selected: (l.blend || "normal") === b ? "selected" : null }, b))) as HTMLSelectElement;
+  }, ...BLEND_MODES.map((b) => h("option", { value: b, selected: (l.blend || "normal") === b ? "selected" : null }, BLEND_NAMES[b]))) as HTMLSelectElement;
 
   const tint = h("input", {
     type: "color", value: l.tint || "#ffffff", class: "adv-prop-color",

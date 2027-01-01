@@ -6,6 +6,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "./i18n";
 import { RA, editorState as S } from "./editor-state";
 import { chk, dbOpts, field, group, h, MUSIC_OPTS, nIn, row, sel, tick, ticks, tIn } from "./dom";
 import { modal } from "./modals";
@@ -62,13 +63,13 @@ function heroAt(level: number): any {
 /** "A fair fight from about level 6: falls after about 4 hits, …" */
 export function strengthWords(enemy: any, foe: Foe): string {
   const first = dangerOf(enemy, foe, heroAt(1));
-  if (first.word === "Harmless") return "Harmless. It " + first.text + ".";
+  if (first.word === "Harmless") return t("Harmless. It {text}.", { text: first.text });
   const fair = ["Harmless", "Very easy", "Easy", "Fair"];
   let level = 1;
   while (level < 99 && !fair.includes(dangerOf(enemy, foe, heroAt(level)).word)) level++;
   const d = dangerOf(enemy, foe, heroAt(level));
-  if (!fair.includes(d.word)) return "Too strong for any hero of this game.";
-  return (level === 1 ? d.word + " from the start: " : "A fair fight from about level " + level + ": ") + d.text + ".";
+  if (!fair.includes(d.word)) return t("Too strong for any hero of this game.");
+  return (level === 1 ? t("{word} from the start: {text}.", { word: t(d.word), text: d.text }) : t("A fair fight from about level {level}: {text}.", { level, text: d.text }));
 }
 
 // ---- the form ----
@@ -104,17 +105,17 @@ export function foeForm(store: FoeStore, changed: () => void = () => {}): any {
     side.replaceChildren(
       rangePicture(foe, store.charset(), 300),
       h("div", { class: "foe-legend" },
-        fights ? mark(RANGE_COLORS.sight, "Sees the hero") : null,
-        fights && attacksOf(foe).some((a) => a.shape) ? mark(RANGE_COLORS.attack, "Strikes") : null,
-        foe.idle !== "stand" && foe.idle !== "hide" ? mark(RANGE_COLORS.way, "Walks") : null,
-        fights && foe.leash > 0 && foe.fight !== "stay" ? mark(RANGE_COLORS.leash, "Turns back") : null),
+        fights ? mark(RANGE_COLORS.sight, t("Sees the hero")) : null,
+        fights && attacksOf(foe).some((a) => a.shape) ? mark(RANGE_COLORS.attack, t("Strikes")) : null,
+        foe.idle !== "stand" && foe.idle !== "hide" ? mark(RANGE_COLORS.way, t("Walks")) : null,
+        fights && foe.leash > 0 && foe.fight !== "stay" ? mark(RANGE_COLORS.leash, t("Turns back")) : null),
       h("p", { class: "foe-says" }, foeSentence(store.enemy.name, foe)),
       h("p", { class: "foe-hard" }, strengthWords(store.enemy, foe)));
   }
 
   function draw(): void {
     const foe = store.now();
-    const kinds = h("div", { class: "foe-kinds", role: "listbox", "aria-label": "Character" }, ...FOE_KINDS.map((k) => h("button", {
+    const kinds = h("div", { class: "foe-kinds", role: "listbox", "aria-label": t("Character") }, ...FOE_KINDS.map((k) => h("button", {
       type: "button", class: k.id === foe.kind ? "sel" : "", role: "option", "aria-selected": String(k.id === foe.kind), "data-kind": k.id,
       onclick(e: any) {
         e.preventDefault();
@@ -126,7 +127,7 @@ export function foeForm(store: FoeStore, changed: () => void = () => {}): any {
       },
     }, h("b", null, k.name), h("span", null, k.hint))));
     const own = store.own(), differs = Object.keys(own).some((key) => key !== "kind");
-    const roam = field("How far (tiles)", nIn(at("roam"), "v", 0, 20)), leash = num("Turns back after (tiles)", "leash", 99, "So many tiles from its place it gives up and walks home. 0 = it never gives up.");
+    const roam = field("How far (tiles)", nIn(at("roam"), "v", 0, 20)), leash = num(t("Turns back after (tiles)"), "leash", 99, t("So many tiles from its place it gives up and walks home. 0 = it never gives up."));
     const show = () => {
       const f = store.now();
       roam.hidden = f.idle === "stand" || f.idle === "hide";
@@ -135,25 +136,25 @@ export function foeForm(store: FoeStore, changed: () => void = () => {}): any {
     };
     const fighting = h("div", null,
       row(field("Speed", sel(at("speed", true), "v", list(SPEEDS))), leash,
-        num("Runs away below (% HP)", "fleeAt", 99, "0 = it fights to the end."),
-        num("Calls friends within (tiles)", "call", 20, "Other enemies this near join the fight when it sees the hero. 0 = it fights alone.")),
+        num(t("Runs away below (% HP)"), "fleeAt", 99, t("0 = it fights to the end.")),
+        num(t("Calls friends within (tiles)"), "call", 20, t("Other enemies this near join the fight when it sees the hero. 0 = it fights alone."))),
       group("Its attacks", attackTicks(() => store.now().attacks, (v) => set("attacks", v)),
         row(field("How quick", sel(at("pace", true), "v", list(PACES))),
-          num("Damage (%)", "power", 1000, "100 = what its stats do in a battle, 50 = half of it."),
-          num("Or always exactly", "damage", 9999, "0 = its stats decide. Any other number: every blow takes exactly this much."))));
+          num(t("Damage (%)"), "power", 1000, t("100 = what its stats do in a battle, 50 = half of it.")),
+          num(t("Or always exactly"), "damage", 9999, t("0 = its stats decide. Any other number: every blow takes exactly this much.")))));
     form.replaceChildren(
-      group("Its character", kinds, differs ? h("button", { type: "button", class: "mini", onclick(e: any) { e.preventDefault(); store.write({ kind: store.now().kind }); touch(); told(); draw(); } }, "Undo my changes to this character") : null),
+      group("Its character", kinds, differs ? h("button", { type: "button", class: "mini", onclick(e: any) { e.preventDefault(); store.write({ kind: store.now().kind }); touch(); told(); draw(); } }, t("Undo my changes to this character")) : null),
       group("Before it notices the hero",
         row(field("It", sel(words("idle"), "v", list(IDLE), show)), roam,
-          num("Sees this far (tiles)", "sight", 30, "Hiding ones jump out at this distance.")),
+          num(t("Sees this far (tiles)"), "sight", 30, t("Hiding ones jump out at this distance."))),
         ticks(tick("Walls are in the way of its eyes", chk(at("walls"), "v")), tick("Touching it hurts", chk(at("touch"), "v")))),
       group("When it has seen the hero", row(field("It", sel(words("fight"), "v", list(FIGHT), show))), fighting),
       group("How much it takes",
-        row(num("HP", "hp", 999999, "0 = as in Database. A Boss has " + BOSS_HP + " times that on the map, because blows come fast there."),
-          num("Pushed back (tiles)", "push", 6, "By blows that push. 0 = it stands like a rock."),
-          num("Safe after a hit (ticks)", "solid", 180, "60 ticks are one second. 0 = every blow counts, so that quick weapons can shine.")),
+        row(num("HP", "hp", 999999, t("0 = as in Database. A Boss has {BOSS_HP} times that on the map, because blows come fast there.", { BOSS_HP })),
+          num(t("Pushed back (tiles)"), "push", 6, t("By blows that push. 0 = it stands like a rock.")),
+          num(t("Safe after a hit (ticks)"), "solid", 180, t("60 ticks are one second. 0 = every blow counts, so that quick weapons can shine."))),
         ticks(tick("Blows don't interrupt it", chk(at("steady"), "v"), "It finishes what it has begun, whatever hits it."))),
-      phases(), group("Music", field("While it fights", sel(words("music"), "v", [{ v: "", l: "(the music goes on)" }, ...MUSIC_OPTS().filter((o: any) => o.v)]))));
+      phases(), group("Music", field("While it fights", sel(words("music"), "v", [{ v: "", l: t("(the music goes on)") }, ...MUSIC_OPTS().filter((o: any) => o.v)]))));
     show();
   }
   function attackTicks(get: () => string[], write: (v: string[]) => void): any {
@@ -174,22 +175,22 @@ export function foeForm(store: FoeStore, changed: () => void = () => {}): any {
         set("phases", next);
       },
     });
-    const same: any = (o: any) => list([{ v: "", l: "(as before)" }, ...o]);
+    const same: any = (o: any) => list([{ v: "", l: t("(as before)") }, ...o]);
     function fill(): void {
       const all = store.now().phases;
       box.replaceChildren(...all.map((p, i) => {
-        const some = h("details", null, h("summary", null, "Other attacks from then on"), attackTicks(() => p.attacks && p.attacks.length ? p.attacks : phaseNow(store.now(), Number(p.below) + 0.01).foe.attacks, (v) => { p.attacks = v; edit(i, "attacks", null).v = v.length ? v : ""; }));
+        const some = h("details", null, h("summary", null, t("Other attacks from then on")), attackTicks(() => p.attacks && p.attacks.length ? p.attacks : phaseNow(store.now(), Number(p.below) + 0.01).foe.attacks, (v) => { p.attacks = v; edit(i, "attacks", null).v = v.length ? v : ""; }));
         if (p.attacks && p.attacks.length) some.setAttribute("open", "");
         const below = { get v() { return store.now().phases[i].below; }, set v(v: any) { const next: any[] = RA.clone(store.now().phases); next[i].below = Number(v) || 0; set("phases", next); } };
         const text = tIn(edit(i, "say", ""), "v");
-        text.placeholder = "Nothing special";
+        text.placeholder = t("Nothing special");
         const pick = (key: string, o: any) => { const e = edit(i, key, ""); return sel({ get v() { return String(e.v); }, set v(v: any) { e.v = v; } }, "v", same(o)); };
         return h("div", { class: "foe-phase" },
-          h("div", { class: "minirow" }, h("b", null, "With"), nIn(below, "v", 1, 99), h("b", null, "% HP or less"),
-            h("button", { type: "button", class: "mini danger", title: "Delete this change", "aria-label": "Delete this change", onclick(e: any) { e.preventDefault(); write(store.now().phases.filter((_p, k) => k !== i)); } }, "✕")),
+          h("div", { class: "minirow" }, h("b", null, t("With")), nIn(below, "v", 1, 99), h("b", null, t("% HP or less")),
+            h("button", { type: "button", class: "mini danger", title: t("Delete this change"), "aria-label": t("Delete this change"), onclick(e: any) { e.preventDefault(); write(store.now().phases.filter((_p, k) => k !== i)); } }, "✕")),
           row(field("It says", text), field("Attacks", pick("pace", PACES)), field("Speed", pick("speed", SPEEDS))),
           row(field("Calls for help", sel(edit(i, "helper", 0), "v", dbOpts(S.proj.enemies, "(nobody)"))), field("How many", nIn(edit(i, "count", 1), "v", 1, 4))), some);
-      }), h("button", { type: "button", class: "mini", onclick(e: any) { e.preventDefault(); write([...RA.clone(store.now().phases), { ...newPhase(), below: Math.max(10, (all.length ? all[all.length - 1].below : 75) - 25) }]); } }, "+ change when it gets weaker"));
+      }), h("button", { type: "button", class: "mini", onclick(e: any) { e.preventDefault(); write([...RA.clone(store.now().phases), { ...newPhase(), below: Math.max(10, (all.length ? all[all.length - 1].below : 75) - 25) }]); } }, t("+ change when it gets weaker")));
     }
     fill();
     return group("When it gets weaker", box);
@@ -203,7 +204,7 @@ export function foeForm(store: FoeStore, changed: () => void = () => {}): any {
 export function openFoeDialog(enemy: any, page: any, done: () => void): void {
   const before = RA.clone(page.combat.own || null);
   modal({
-    title: "How this " + enemy.name + " behaves", class: "roomy foe-modal", draft: true, content: foeForm(eventStore(enemy, page)),
+    title: t("How this {name} behaves", { name: enemy.name }), class: "roomy foe-modal", draft: true, content: foeForm(eventStore(enemy, page)),
     buttons: [
       { label: "OK", primary: true, onClick(close: any) { close(); done(); } },
       { label: "Cancel", onClick(close: any) { if (before) page.combat.own = before; else delete page.combat.own; close(); done(); } },
