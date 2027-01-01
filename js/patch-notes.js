@@ -5,6 +5,21 @@
 export const PATCH_NOTES = [
   {
     date: "January 1, 2027",
+    version: "2.16.0",
+    title: "RPGAtlas 2.16.0: edit all the text of your game in one window",
+    summary:
+      "Tools > Edit Game Text shows every word of your game in one list that you can read, search and change.",
+    items: [
+      "It has dialogue, choices, quests, names, descriptions and battle messages, sorted by map and in the order they are said. Click in a box and type; changes are saved as you go.",
+      "Words inside Script commands and your own plugins are listed too, and you never see the code around them.",
+      "Find words anywhere in the game, and use Replace All to change them everywhere. Same capitals and Whole words make the search stricter.",
+      "People who talk changes a name over every line that person says.",
+      "When the same line is said in several places, one tick changes them all together.",
+      "Put back returns one text to how it was, and Undo takes back your last change. Open event takes you to where a line is said.",
+    ],
+  },
+  {
+    date: "January 1, 2027",
     version: "2.15.0",
     title: "RPGAtlas 2.15.0: the whole editor, and your games, in eleven languages",
     summary:

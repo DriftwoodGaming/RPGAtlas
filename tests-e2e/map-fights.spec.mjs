@@ -67,7 +67,10 @@ test("a hunter comes for the hero, who guards, uses a skill and wins", async ({ 
     await page.keyboard.press("f", { delay: 60 });
     expect(await exp()).toBe(before + 7);
   }).toPass({ timeout: 15_000 });
-  // Its gold, and the gold from the commands that run when it is beaten.
+  // Its gold, and the gold from the commands that run when it is beaten: a moment
+  // later, and a menu opened in between would show what there was before.
+  await expect.poll(() => page.evaluate(() => window.Atlas.game.state().gold)).toBe(1239);
+  await page.waitForTimeout(300);
   await page.keyboard.press("Escape", { delay: 80 });
   await expect(page.locator(".uilayer")).toContainText("1239");
   expect(errors).toEqual([]);

@@ -21,7 +21,7 @@ import { rebuildMapList } from "./map-list";
 import { flashStatus } from "./status";
 import { refreshToolbar } from "../workspace";
 import { commitEdit, withEditsSuppressed, resyncEditBaseline } from "../edit-scope";
-import { type ScopeSpec, cloneScoped, restoreScoped } from "../scoped-restore";
+import { type ScopeSpec, cloneCovered, restoreScoped } from "../scoped-restore";
 
 const STACK_MAX = 60;
 
@@ -84,7 +84,7 @@ const STACK_MAX = 60;
   // ---- the unified stack ----
   function captureOf(e: any) {
     return e.kind === "scope"
-      ? { kind: "scope", label: e.label, scope: e.scope, data: cloneScoped(e.scope) }
+      ? { kind: "scope", label: e.label, scope: e.scope, data: cloneCovered(e.scope, e.data) }
       : snapshotOf(e.mapId, e.label, !!e.look);
   }
   function applyEntry(e: any) {
