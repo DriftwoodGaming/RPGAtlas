@@ -5,6 +5,18 @@
 export const PATCH_NOTES = [
   {
     date: "January 1, 2027",
+    version: "2.16.2",
+    title: "RPGAtlas 2.16.2: pictures in My pieces and stamps are safe",
+    summary:
+      "An imported tile picture that was only in a saved piece or a saved stamp counted as not used. Now it counts as used.",
+    items: [
+      "Your Art: Remove Not Used leaves pictures alone that are in your saved pieces (Library > Mine) or in a saved stamp. To take such a picture out, delete the saved piece or stamp first.",
+      "Saved project files carry these pictures along, so your saved pieces look right on another computer too.",
+      "Exported games stay as small as before: they only carry the pictures your maps use.",
+    ],
+  },
+  {
+    date: "January 1, 2027",
     version: "2.16.1",
     title: "RPGAtlas 2.16.1: exported games keep the pictures on walls and furniture",
     summary:

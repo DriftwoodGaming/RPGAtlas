@@ -240,6 +240,14 @@ describe("the used-asset audit", () => {
     const tiles = Array.from(usedAssetKeys(proj)).filter((key) => key.startsWith("asset:tilesets/"));
     expect(tiles.sort()).toEqual(["asset:tilesets/moss", "asset:tilesets/mud", "asset:tilesets/reeds"]);
   });
+  it("counts tiles that are only in a saved piece or a saved stamp", () => {
+    const proj = fixtureProject();
+    proj.assets.tiles = Object.fromEntries(["wall", "door", "path", "fence", "unused"].map((name, i) => ["asset:tilesets/" + name, 60 + i]));
+    proj.piecePresets = [{ id: 1, name: "My shed", pieces: [{ id: 1, kind: "block", front: 60, paint: { "s:0,0": 61 | TILE_FLAG_H } }] }];
+    proj.stamps = [{ id: 1, name: "Path", w: 2, h: 1, layers: { ground: [0, 62], over: [63 | TILE_FLAG_R, 0] }, shadows: [64, 64] }];
+    const tiles = Array.from(usedAssetKeys(proj)).filter((key) => key.startsWith("asset:tilesets/"));
+    expect(tiles.sort()).toEqual(["door", "fence", "path", "wall"].map((name) => "asset:tilesets/" + name));
+  });
   it("pairs a used character with its same-named faceset via the catalog", () => {
     const used = usedAssetKeys(fixtureProject(), [
       { key: "asset:characters/hero", type: "characters", name: "hero" },

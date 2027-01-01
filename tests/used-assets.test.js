@@ -31,6 +31,14 @@ test("an exported game carries the tiles painted on its maps, and no others", as
   assert.deepEqual(await exported(), ["extra", "floor"]);
 });
 
+test("an exported game leaves out the tiles of saved pieces and stamps, which only the editor shows", async () => {
+  const { project, id, exported } = await withTiles(["floor", "shed", "path"]);
+  project.maps.push({ layers: { ground: [id("floor")] } });
+  project.piecePresets = [{ id: 1, name: "My shed", pieces: [{ id: 1, kind: "block", top: id("shed") }] }];
+  project.stamps = [{ id: 1, name: "Path", w: 1, h: 1, layers: { ground: [id("path")] } }];
+  assert.deepEqual(await exported(), ["floor"]);
+});
+
 test("an exported game carries the tiles that are only on 3D pieces", async () => {
   const { project, id, exported } = await withTiles(["roof", "wall", "gable", "door", "window", "unused"]);
   project.maps.push({
