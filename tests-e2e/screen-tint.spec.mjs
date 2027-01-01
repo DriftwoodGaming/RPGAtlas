@@ -9,6 +9,8 @@ import { test, expect } from "@playwright/test";
 import { gotoWithAtlasQuest } from "./fixtures/atlas-quest.mjs";
 
 test.use({ viewport: { width: 816, height: 624 } }); // the game's own size: one pixel is one pixel
+// Five to seven full 3D pictures drawn without a graphics card: 25 seconds on a good day, more on a busy machine.
+test.describe.configure({ timeout: 90_000 });
 
 const DARK = [-52, -40, 6, 30]; // the tone that turned a 3D map into flat pale blue
 const TIMER = { x: 364, y: 6, w: 88, h: 34 }; // the clock at the top, on a box the map shines through
