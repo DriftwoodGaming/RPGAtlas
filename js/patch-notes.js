@@ -5,7 +5,8 @@
 export const PATCH_NOTES = [
   {
     date: "January 1, 2027",
-    title: "Edit all the text of your game in one window",
+    version: "2.16.0",
+    title: "RPGAtlas 2.16.0: edit all the text of your game in one window",
     summary:
       "Tools > Edit Game Text shows every word of your game in one list that you can read, search and change.",
     items: [
