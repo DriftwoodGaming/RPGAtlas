@@ -40,6 +40,7 @@
 // FIRST import — stands up window.RPGAtlasDeps before deps.ts (pulled in below
 // via game-state → interp) evaluates. ESM guarantees this side-effect module
 // runs before the engine imports that read the shim.
+import { speakLanguageOf } from "../game-words.js";
 import "./headless-env.js";
 
 import { defaultWorld } from "../state/default-world.js";
@@ -649,6 +650,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
       world.proj = world.proj || rtx.world.proj;
       world.g.mapId = mapId;
       const proj = world.proj as any;
+      speakLanguageOf(proj);
       const map = proj && proj.maps ? proj.maps.find((m: any) => Number(m.id) === mapId) : null;
       world.map = map || null;
       // Maps can pin the day/night clock on entry (map-runtime.loadMap).

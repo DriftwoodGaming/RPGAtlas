@@ -12,11 +12,11 @@ import { STUDIO_ICONS } from "./studio-icons";
 import { onStudio, taskOf, type StudioTask } from "./studio-state";
 
 const TASKS: [StudioTask, string, string][] = [
-  ["ground", "Ground", "Paint the ground, water, paths and hills"],
-  ["build", "Build", "Place blocks, slopes, roofs, fences and props"],
-  ["events", "Events", "Place people, doors, chests and signs"],
-  ["light", "Light", "Moods, time of day, fog and lamps"],
-  ["rules", "Rules", "Where heroes can walk, regions and zones"],
+  ["ground", t("Ground"), t("Paint the ground, water, paths and hills")],
+  ["build", t("Build"), t("Place blocks, slopes, roofs, fences and props")],
+  ["events", t("Events"), t("Place people, doors, chests and signs")],
+  ["light", t("Light"), t("Moods, time of day, fog and lamps")],
+  ["rules", t("Rules"), t("Where heroes can walk, regions and zones")],
 ];
 /** The mode each task was last in, so coming back continues where you were. */
 const last: Record<StudioTask, string> = { ground: "map", build: "build", events: "event", light: "light", rules: "pass" };
@@ -47,11 +47,11 @@ export function buildStudioBar(bar: HTMLElement) {
   };
   bar.append(
     h("div", { class: "task-tabs", role: "group", "aria-label": t("Tasks") }, ...tabs),
-    h("div", { class: "bar-group" }, act("undo"), act("redo"), act("save", "Save", "save")),
+    h("div", { class: "bar-group" }, act("undo"), act("redo"), act("save", t("Save"), "save")),
     h("span", { class: "spacer" }),
     h("div", { class: "bar-group" },
-      act("import-assets", "Import", "wide-only"), act("resources", "Resources", "wide-only"), act("plugins", "Plugins", "wide-only"),
-      act("db", "Database"), act("live-playtest", "Live", "live"), act("play", "Play", "play-big")),
+      act("import-assets", t("Import"), "wide-only"), act("resources", t("Resources"), "wide-only"), act("plugins", t("Plugins"), "wide-only"),
+      act("db", t("Database")), act("live-playtest", t("Live"), "live"), act("play", t("Play"), "play-big")),
   );
   mark();
   fit(bar);

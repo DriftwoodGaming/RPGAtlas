@@ -9,6 +9,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "./words.js";
 import { RA } from "./deps.js";
 import { statName } from "./trait-words.js";
 
@@ -169,23 +170,24 @@ export function buildPiece(proj: any, rules: PartRules, kind: PartKind, base: an
 
 /** What a line changes: "Attack", "HP restored" or the name of a Custom Value. */
 export function rowName(proj: any, stat: string): string {
-  if (stat === "hp" || stat === "mp") return stat.toUpperCase() + " restored";
+  if (stat === "hp" || stat === "mp") return say("{stat} restored", { stat: stat.toUpperCase() });
   if (!stat.startsWith("value:")) return statName(stat);
   const v = ((proj && proj.customValues) || []).find((x: any) => x && x.id === Number(stat.slice(6)));
-  return v ? v.name : "(a value that was deleted)";
+  return v ? v.name : say("(a value that was deleted)");
 }
 const signed = (n: number): string => (n < 0 ? "−" : "+") + Math.abs(n);
 /** "Attack +1 to +4" */
 export function rowWords(proj: any, r: PartRow): string {
   const a = Number(r.from) || 0, b = Number(r.to) || 0, pct = r.pct ? "%" : "";
-  return rowName(proj, String(r.stat)) + " " + signed(Math.min(a, b)) + pct + (a === b ? "" : " to " + signed(Math.max(a, b)) + pct);
+  const stat = rowName(proj, String(r.stat)), low = signed(Math.min(a, b)) + pct;
+  return a === b ? stat + " " + low : say("{stat} {from} to {to}", { stat, from: low, to: signed(Math.max(a, b)) + pct });
 }
 /** How a chest, a drop or a shop line reads in the editor; "" for the usual. */
 export function choiceWords(proj: any, choice: PartChoice | undefined): string {
   const rules = partRules(proj);
   if (!rules || !choice) return "";
-  if (choice === "plain") return "plain";
-  if (choice === "always") return "always special";
+  if (choice === "plain") return say("plain");
+  if (choice === "always") return say("always special");
   const name = (id: any) => (partById(rules, id) || { name: "" }).name;
-  return [name(choice.before), name(choice.after)].filter(Boolean).join(" … ") || "plain";
+  return [name(choice.before), name(choice.after)].filter(Boolean).join(" … ") || say("plain");
 }

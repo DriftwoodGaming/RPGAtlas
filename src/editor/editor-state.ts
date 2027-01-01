@@ -21,27 +21,22 @@
    GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "./i18n";
 import type { Project } from "../shared/schema";
-import { createEditorI18n } from "../../js/editor/i18n.js";
 
 // ---- classic-script deps (window.RPGAtlasDeps is populated by the classic
 // <script> tags in index.html before the module graph evaluates) ----
 export const { Assets, AtlasBuiltins, DataDefaults, Music, RA, Sfx } =
   (window as any).RPGAtlasDeps;
 
-// ---- i18n (single shared instance; editor.js used to create this) ----
-export const editorI18n = createEditorI18n({
-  storage: window.localStorage,
-  document,
-  browserLocale: navigator.language,
-});
-export const t = editorI18n.t;
+// ---- i18n (one shared instance, in i18n.ts) ----
+export { editorI18n, t } from "./i18n";
 
 // ---- shared constants (verbatim from the top of the old closure) ----
 export const TILE = Assets.TILE;
 export const LAYER_ORDER = ["ground", "decor", "decor2", "over"];
-export const LAYER_LABELS: Record<string, string> = { auto: "Auto layer", ground: "Layer 1 (Ground)", decor: "Layer 2 (Decor)", decor2: "Layer 3 (Decor 2)", over: "Layer 4 (Overhead)" };
-export const TOOL_LABELS: Record<string, string> = { pen: "Pen", erase: "Eraser", rect: "Rectangle", circle: "Circle", fill: "Fill", shadow: "Shadow Pen" };
+export const LAYER_LABELS: Record<string, string> = { auto: t("Auto layer"), ground: t("Layer 1 (Ground)"), decor: t("Layer 2 (Decor)"), decor2: t("Layer 3 (Decor 2)"), over: t("Layer 4 (Overhead)") };
+export const TOOL_LABELS: Record<string, string> = { pen: t("Pen"), erase: t("Eraser"), rect: t("Rectangle"), circle: t("Circle"), fill: t("Fill"), shadow: t("Shadow Pen") };
 export const ZOOMS = [0.25, 1 / 3, 0.5, 2 / 3, 0.75, 1, 1.5, 2];
 
 // ---- the shared mutable editor state (one field per old closure var,

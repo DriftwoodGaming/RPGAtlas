@@ -167,7 +167,7 @@ function placeGhost() {
   const set = ST.ghost;
   const m = curMap();
   if (!set || !set.some((p) => touchesMap(m, p))) return;
-  pushUndo("Place " + (ST.armed ? ST.armed.name : "piece"), !m.build);
+  pushUndo((ST.armed ? t("Place {name}", { name: ST.armed.name }) : t("Place piece")), !m.build);
   ST.sel = new Set(adopt(ensurePieces(m), set.filter((p) => touchesMap(m, p))).map((p) => p.id));
   ST.lamp = -1;
   ST.ghost = null;

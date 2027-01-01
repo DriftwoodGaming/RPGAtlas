@@ -6,6 +6,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../shared/words.js";
 import { Assets, RA } from "../shared/deps.js";
 import { el, esc } from "./util.js";
 import { ctx } from "./state/engine-context.js";
@@ -44,7 +45,7 @@ function drawLead(): void {
   const a = G.party[0], hp = param(a, "mhp"), mp = param(a, "mmp"), sig = a.actorId + "|" + a.charset + "|" + a.name + "|" + a.level;
   if (sig !== leadSig) {
     leadSig = sig;
-    lead.innerHTML = faceHtml(a) + '<span class="fh-vitals"><b>' + esc(a.name) + "<small>Lv " + a.level + "</small></b>" + line("hp") + line("mp") + "</span>";
+    lead.innerHTML = faceHtml(a) + '<span class="fh-vitals"><b>' + esc(a.name) + "<small>" + say("Lv {level}", { level: a.level }) + "</small></b>" + line("hp") + line("mp") + "</span>";
     placeFaces(lead);
   }
   const [h, m] = lead.querySelectorAll(".mn-gauge");
@@ -87,8 +88,8 @@ function drawSlots(): void {
     slotSig = sig;
     slots.innerHTML = "";
     list.forEach((s, i) => {
-      const entry = slotEntry(s), key = "quick" + (i + 1);
-      const b = el("button", "fh-slot" + (entry ? "" : " empty"),
+      const entry = slotEntry(s), key = "quick" + i + 1;
+      const b = el("button", (entry ? "fh-slot" : "fh-slot empty"),
         (entry ? Assets.iconHtml(entry.icon) : "") + '<i class="fh-cool"></i><span class="fh-cost"></span>' +
         '<span class="fh-key">' + (pad ? "" : device === "touch" ? "" : inputPromptGlyph(key)) + "</span>");
       b.setAttribute("type", "button");
@@ -103,7 +104,7 @@ function drawSlots(): void {
       b.addEventListener("click", (e: any) => e.stopPropagation());
       slots.appendChild(b);
     });
-    if (pad && list.length) slots.appendChild(el("span", "fh-padkeys", inputPromptGlyph("pagePrev") + " choose " + inputPromptGlyph("pageNext") + " use"));
+    if (pad && list.length) slots.appendChild(el("span", "fh-padkeys", say("{what} choose {what2} use", { what: inputPromptGlyph("pagePrev"), what2: inputPromptGlyph("pageNext") })));
   }
   if (!slots.firstChild) return;
   list.forEach((s, i) => {
@@ -126,11 +127,11 @@ function drawSlots(): void {
 /** The keys of the moves, each until it has been used a few times. */
 function drawTips(): void {
   const known = G.fightKnown || {}, moves: [string, string, boolean][] = [
-    ["attack", "Attack", true],
-    ["charge", "Hold: strong attack", absHas("charge") && (known.attack || 0) >= KNOWN_AFTER],
-    ["guard", "Guard", absHas("guard")],
-    ["dodge", "Dodge", absHas("dodge")],
-    ["switchHero", "Change hero", absHas("switch") && G.party.length > 1],
+    ["attack", say("Attack"), true],
+    ["charge", say("Hold: strong attack"), absHas("charge") && (known.attack || 0) >= KNOWN_AFTER],
+    ["guard", say("Guard"), absHas("guard")],
+    ["dodge", say("Dodge"), absHas("dodge")],
+    ["switchHero", say("Change hero"), absHas("switch") && G.party.length > 1],
   ];
   const device = ctx.Input.activeDevice(), open = device === "touch" ? [] : moves.filter(([k, , on]) => on && (known[k] || 0) < KNOWN_AFTER);
   const sig = device + open.map((m) => m[0]).join();

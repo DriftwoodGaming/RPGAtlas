@@ -7,6 +7,7 @@
    Every field is optional and does nothing when it is missing, so states made before
    a field existed behave as they always did (and roll no extra dice).
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
+import { say } from "./words.js";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 /** The headings of the built-in states, in the order lists show them. */
@@ -158,10 +159,10 @@ export function stateLine(d: any, when: "add" | "held" | "end", who: string): st
   const own = String((d && (when === "add" ? d.msgAdd : when === "held" ? d.msgHeld : d.msgEnd)) || "").trim();
   if (own) return own.split("{name}").join(who);
   const name = String((d && d.name) || "");
-  if (when === "end") return who + "'s " + name + " wore off.";
-  if (when === "held") return holdOf(d) === "act" || !d ? who + " can't move!" : who + " acts without thinking!";
-  if (d.motion === "float") return who + " floats off the ground!";
-  return d.good === true ? who + " gains " + name + "!" : who + " is afflicted by " + name + "!";
+  if (when === "end") return say("{who}'s {state} wore off.", { who, state: name });
+  if (when === "held") return holdOf(d) === "act" || !d ? say("{who} can't move!", { who }) : say("{who} acts without thinking!", { who });
+  if (d.motion === "float") return say("{who} floats off the ground!", { who });
+  return d.good === true ? say("{who} gains {state}!", { who, state: name }) : say("{who} is afflicted by {state}!", { who, state: name });
 }
 
 /** How a fighter looks while the state is on them (looks only). */
@@ -177,31 +178,32 @@ export interface StateNames { state: (id: number) => string; element: (key: stri
 /** What a state does, one short sentence each, for the editor and the Status menu. */
 export function stateFacts(d: any, names: StateNames): string[] {
   const out: string[] = [], hp = Number(d.hpTurn) || 0, kind = holdOf(d);
-  if (hp) out.push((hp < 0 ? "Loses " : "Recovers ") + Math.abs(hp) + "% HP each turn");
+  const some = (n: unknown): number => Math.abs(Number(n) || 0);
+  if (hp) out.push(hp < 0 ? say("Loses {n}% HP each turn", { n: some(hp) }) : say("Recovers {n}% HP each turn", { n: some(hp) }));
   if (kind) {
-    const often = holdChance(d), what = { act: "Can't act", foe: "Attacks enemies on its own", any: "Attacks anyone, friend or foe", ally: "Attacks its own side" }[kind];
-    if (often > 0) out.push(what + (often < 100 ? " (" + often + "% of turns)" : ""));
+    const often = holdChance(d), what = { act: say("Can't act"), foe: say("Attacks enemies on its own"), any: say("Attacks anyone, friend or foe"), ally: say("Attacks its own side") }[kind];
+    if (often > 0) out.push(what + (often < 100 ? " " + say("({n}% of turns)", { n: often }) : ""));
   }
-  if (Number(d.absorb) > 0) out.push("Soaks up damage worth " + d.absorb + "% of max HP");
-  if (Number(d.lastStand) > 0) out.push(d.lastStand <= 1 ? "Survives a deadly blow with 1 HP, once" : "Gets back up with " + d.lastStand + "% HP, once");
+  if (Number(d.absorb) > 0) out.push(say("Soaks up damage worth {n}% of max HP", { n: d.absorb }));
+  if (Number(d.lastStand) > 0) out.push(d.lastStand <= 1 ? say("Survives a deadly blow with 1 HP, once") : say("Gets back up with {n}% HP, once", { n: d.lastStand }));
   for (const t of d.traits || []) {
     const s = names.trait(t);
     if (s) out.push(s);
   }
-  if (Number(d.spread) > 0) out.push("Can spread to friends (" + d.spread + "% each turn)");
+  if (Number(d.spread) > 0) out.push(say("Can spread to friends ({n}% each turn)", { n: d.spread }));
   const end = Number(d.endHp) || 0;
-  if (end) out.push(end <= -100 ? "Falls when the time is up" : (end < 0 ? "Loses " : "Recovers ") + Math.abs(end) + "% HP when the time is up");
-  if (Number(d.becomes) > 0) out.push("Turns into " + names.state(Number(d.becomes)));
+  if (end) out.push(end <= -100 ? say("Falls when the time is up") : end < 0 ? say("Loses {n}% HP when the time is up", { n: some(end) }) : say("Recovers {n}% HP when the time is up", { n: some(end) }));
+  if (Number(d.becomes) > 0) out.push(say("Turns into {state}", { state: names.state(Number(d.becomes)) }));
   const melts = (d.endedBy || []).map(names.element);
-  if (melts.length) out.push("Ended by " + melts.join(" or ") + " damage");
-  if (Number(d.removeByDamage) >= 100) out.push("Ends when hit");
-  else if (Number(d.removeByDamage) > 0) out.push("May end when hit");
+  if (melts.length) out.push(say("Ended by {what} damage", { what: melts.join(" " + say("or") + " ") }));
+  if (Number(d.removeByDamage) >= 100) out.push(say("Ends when hit"));
+  else if (Number(d.removeByDamage) > 0) out.push(say("May end when hit"));
   return out;
 }
 /** "Lasts 2 to 4 turns". */
 export function stateLength(d: any): string {
-  const steps = Number(d.stepsToRemove) > 0 ? d.stepsToRemove + " steps" : "";
-  if (d.forever) return steps ? "Lasts " + steps : d.removeAtEnd ? "Lasts the whole battle" : "Lasts until cured";
+  const steps = Number(d.stepsToRemove) > 0 ? Number(d.stepsToRemove) : 0;
+  if (d.forever) return steps ? say("Lasts {n} steps", { n: steps }) : d.removeAtEnd ? say("Lasts the whole battle") : say("Lasts until cured");
   const a = Math.max(1, Number(d.minTurns) || 1), b = Math.max(a, Number(d.maxTurns) || a);
-  return "Lasts " + (a === b ? a : a + " to " + b) + (b === 1 ? " turn" : " turns") + (steps ? ", or " + steps : "");
+  return (b === 1 ? say("Lasts 1 turn") : say("Lasts {n} turns", { n: a === b ? a : say("{a} to {b}", { a, b }) })) + (steps ? say(", or {n} steps", { n: steps }) : "");
 }

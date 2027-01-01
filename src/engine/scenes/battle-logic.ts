@@ -5,6 +5,7 @@
    so the whole module runs under plain node in vitest and the battle scene
    stays the only place with side effects. GPL-3.0-or-later (see LICENSE). */
 
+import { say } from "../../shared/words.js";
 import type { PartChoice } from "../../shared/gear-parts.js";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -106,7 +107,7 @@ export function foeName(en: any): string {
 /** The first words of a battle. A boss is named. */
 export function openingLine(foes: any[]): string {
   const boss = foes.find((en) => en.d.boss && !en.hidden);
-  return boss ? foeName(boss) + " stands in your way!" : "Enemies appear!";
+  return boss ? say("{foeName} stands in your way!", { foeName: foeName(boss) }) : say("Enemies appear!");
 }
 
 /** What to call out when a hit is much stronger or weaker than usual because of

@@ -10,6 +10,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say as phrase } from "../../shared/words.js";
 import { MAP_BLOW } from "../../shared/map-foe.js";
 import { rnd, rndf } from "../util.js";
 import { ctx } from "../state/engine-context.js";
@@ -40,7 +41,7 @@ export interface FightView {
 }
 
 /** A plain attack with Magic instead of Attack, for staffs and wands. */
-const MAGIC_BLOW = { type: "magic", name: "Magic", power: 0, scope: "enemy", attackElement: true, attackStates: true };
+const MAGIC_BLOW = { type: "magic", get name() { return phrase("Magic"); }, power: 0, scope: "enemy", attackElement: true, attackStates: true };
 
 export interface HeroBlow {
   /** Times an ordinary attack. */
@@ -133,9 +134,9 @@ export function createFightRules(view: FightView) {
     proj, rndf, math, states, tpActive, hurtFoe, afterHpDamage, skillExtras,
     say: () => {},
     show: {
-      miss: (t) => view.note(t, "MISS"),
+      miss: (t) => view.note(t, phrase("MISS")),
       blow: (t, dmg, critical) => view.hit(t, dmg, { critical }),
-      mp: (t, amount) => (amount < 0 ? view.note(t, amount + " MP") : view.heal(t, amount, "MP")),
+      mp: (t, amount) => (amount < 0 ? view.note(t, amount + " " + phrase("MP")) : view.heal(t, amount, "MP")),
       heal: (t, amount) => view.heal(t, amount, "HP"),
     },
   });
@@ -177,14 +178,14 @@ export function createFightRules(view: FightView) {
     },
     commonEvent: view.commonEvent,
     say: quiet,
-    verb: () => " uses ",
+    uses: (who, skill) => phrase("{name} uses {name2}", { name: who, name2: skill.name }),
     show: {
       announce(en, skill) { if (skill) view.note(en, skill.name, skill.color); },
       step() {}, burst() {}, miss() {}, flash() {}, readying() {}, refresh() {},
       float(b, text, kind) {
         // Numbers over a hero come from landed(), with their colors; these are the rest.
         if (kind === "heal") view.note(b, text, "#8af0a0");
-        else if (text !== "GUARD") view.note(b, text);
+        else if (text !== phrase("GUARD")) view.note(b, text);
       },
       animation: async (en, on, skill) => { view.cast(en, on, skill); return true; },
       hasAnimation: () => false,

@@ -8,6 +8,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { editorState as S } from "../editor-state";
 import { h } from "../dom";
 import { confirmBox } from "../modals";
@@ -38,18 +39,18 @@ export function renderAutotileBar() {
   const list = ensureAutotiles(S.proj);
   if (!list.length) {
     strip.appendChild(h("div", { class: "dim autotile-empty" },
-      "No autotiles yet — Import an RPG-Maker A2 sheet to add terrain brushes."));
+      t("No autotiles yet — Import an RPG-Maker A2 sheet to add terrain brushes.")));
     return;
   }
   const selId = isAutotileId(S.selectedTile) ? groupIdOf(S.selectedTile) : -1;
   for (const g of list) {
     const cell = h("div", {
       class: "autotile-swatch" + (g.id === selId ? " sel" : ""),
-      title: g.name + " — click to paint, right-click to delete",
+      title: t("{name} — click to paint, right-click to delete", { name: g.name }),
       onclick: () => selectGroup(g.id),
       oncontextmenu(e: any) {
         e.preventDefault();
-        confirmBox(`Delete autotile "${g.name}"? Painted cells will render blank.`, () => {
+        confirmBox(t("Delete autotile \"{name}\"? Painted cells will render blank.", { name: g.name }), () => {
           pushUndo("Delete autotile");
           if (isAutotileId(S.selectedTile) && groupIdOf(S.selectedTile) === g.id) S.selectedTile = 1;
           deleteAutotile(S.proj, g.id);
@@ -84,7 +85,7 @@ export function importAutotile() {
 function onFileChosen(file: File) {
   const reader = new FileReader();
   reader.onload = () => {
-    const base = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim() || "Autotile";
+    const base = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim() || t("Autotile");
     importAutotileSheet(S.proj, String(reader.result), base).then((added) => {
       touch();
       if (added.length) selectGroup(added[0].id);

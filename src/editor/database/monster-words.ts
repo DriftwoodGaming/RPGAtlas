@@ -4,6 +4,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import { Assets, RA } from "../editor-state";
 import { fitPicture } from "../picture-fit";
 import { stateName, traitWords } from "../../shared/trait-words";
@@ -11,45 +12,46 @@ import { stateName, traitWords } from "../../shared/trait-words";
 const nameOf = (list: any[], id: any, none: string): string => { const x = RA.byId(list || [], Number(id)); return x ? x.name : none; };
 
 export function actionName(proj: any, a: any): string {
-  if (a.act === "guard") return "Guards";
-  if (a.act === "wait") return "Waits";
-  if (a.act === "flee") return "Runs away";
-  if (a.act === "call") return "Calls " + nameOf(proj.enemies, a.enemyId, "nobody") + " for help";
-  return a.skillId ? nameOf(proj.skills, a.skillId, "Skill " + a.skillId) : "Attacks";
+  if (a.act === "guard") return tr("Guards");
+  if (a.act === "wait") return tr("Waits");
+  if (a.act === "flee") return tr("Runs away");
+  if (a.act === "call") return tr("Calls {nameOf} for help", { nameOf: nameOf(proj.enemies, a.enemyId, "nobody") });
+  return a.skillId ? nameOf(proj.skills, a.skillId, tr("Skill {skillId}", { skillId: a.skillId })) : tr("Attacks");
 }
 /** When a row can be used, or "" for always. */
 export function whenWords(proj: any, c: any): string {
   if (!c || c.kind === "always") return "";
   const pct = (Number(c.pct) || 0) + "%";
   switch (c.kind) {
-    case "turn": return Number(c.b) ? "on turn " + (Number(c.a) || 0) + " and every " + c.b + " turns" : "on turn " + (Number(c.a) || 0);
-    case "hpBelow": return "with " + pct + " HP or less";
-    case "hpAbove": return "with " + pct + " HP or more";
-    case "mpBelow": return "with " + pct + " MP or less";
-    case "random": return pct + " of the time";
-    case "stateSelf": return "while it has " + stateName(proj, c.stateId);
-    case "partyLevel": return "from party level " + (Number(c.a) || 1);
-    case "switch": return "while switch " + c.switchId + " is ON";
-    case "friendHurt": return "when a friend has " + pct + " HP or less";
-    case "heroHurt": return "when a hero has " + pct + " HP or less";
-    case "alone": return "when it is alone";
-    case "notAlone": return "while it has company";
+    case "turn": return Number(c.b) ? tr("on turn {n} and every {b} turns", { n: Number(c.a) || 0, b: c.b }) : tr("on turn {n}", { n: Number(c.a) || 0 });
+    case "hpBelow": return tr("with {pct} HP or less", { pct });
+    case "hpAbove": return tr("with {pct} HP or more", { pct });
+    case "mpBelow": return tr("with {pct} MP or less", { pct });
+    case "random": return tr("{pct} of the time", { pct });
+    case "stateSelf": return tr("while it has {stateName}", { stateName: stateName(proj, c.stateId) });
+    case "partyLevel": return tr("from party level {n}", { n: Number(c.a) || 1 });
+    case "switch": return tr("while switch {switchId} is ON", { switchId: c.switchId });
+    case "friendHurt": return tr("when a friend has {pct} HP or less", { pct });
+    case "heroHurt": return tr("when a hero has {pct} HP or less", { pct });
+    case "alone": return tr("when it is alone");
+    case "notAlone": return tr("while it has company");
   }
   return "";
 }
-const AIM: Record<string, string> = { weak: "at the weakest hero", strong: "at the healthiest hero", magic: "at the best magic user", fresh: "at someone it hasn't worked on yet" };
+const AIM: Record<string, string> = { weak: tr("at the weakest hero"), strong: tr("at the healthiest hero"), magic: tr("at the best magic user"), fresh: tr("at someone it hasn't worked on yet") };
 /** One row of its actions: "Bite with 30% HP or less, at most twice". */
 function rowWords(proj: any, a: any): string {
   const when = whenWords(proj, a.cond), times = Number(a.times) || 0;
   const name = actionName(proj, a), plain = a.act || !a.skillId;
-  return (plain ? name.charAt(0).toLowerCase() + name.slice(1) : name) +
-    (a.aim && AIM[a.aim] ? " " + AIM[a.aim] : "") + (when ? " " + when : "") +
-    (a.ready ? ", after getting ready" : "") + (times ? ", at most " + (times === 1 ? "once" : times === 2 ? "twice" : times + " times") : "");
+  return [[plain ? name.charAt(0).toLowerCase() + name.slice(1) : name, a.aim && AIM[a.aim], when].filter(Boolean).join(" "),
+    a.ready ? tr("after getting ready") : "",
+    times === 1 ? tr("at most once") : times === 2 ? tr("at most twice") : times ? tr("at most {n} times", { n: times }) : "",
+  ].filter(Boolean).join(", ");
 }
 /** Its actions, most frequent first, and its traits: a sentence each. */
 export function enemyFacts(proj: any, e: any): string[] {
   const rows = (e.actions || []).slice().sort((a: any, b: any) => (Number(b.weight) || 1) - (Number(a.weight) || 1));
-  return (rows.length ? ["In battle: " + rows.map((a: any) => rowWords(proj, a)).join("; ") + "."] : [])
+  return (rows.length ? [tr("In battle: {list}.", { list: rows.map((a: any) => rowWords(proj, a)).join("; ") })] : [])
     .concat((e.traits || []).map((t: any) => traitWords(proj, t)).filter(Boolean));
 }
 

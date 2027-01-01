@@ -7,6 +7,7 @@
    pattern as help.ts ↔ workspace.ts — safe).
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 
+import { keyCaps } from "./i18n";
 import { t } from "./editor-state";
 import { h } from "./dom";
 import { modalRoot } from "./modals";
@@ -67,7 +68,7 @@ export function openCommandPalette() {
       },
         h("span", { class: "cmdpal-cat" }, e.category + " ▸ "),
         h("span", { class: "cmdpal-label" }, e.label),
-        e.key ? h("span", { class: "mi-key" }, e.key) : null);
+        e.key ? h("span", { class: "mi-key" }, keyCaps(e.key)) : null);
       list.appendChild(row);
       if (i === sel) row.scrollIntoView({ block: "nearest" });
     });

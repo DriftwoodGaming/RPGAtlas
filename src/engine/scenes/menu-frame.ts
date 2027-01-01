@@ -7,6 +7,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say as phrase } from "../../shared/words.js";
 import { Assets, RA } from "../../shared/deps.js";
 import { clamp, el, esc, sysSe } from "../util.js";
 import { pushUI, removeUI } from "../ui-stack.js";
@@ -65,7 +66,7 @@ export function gauge(kind: Vital, cur: number, max: number, after = cur): strin
   const pct = (n: number) => (max > 0 ? clamp((n / max) * 100, 0, 100) : 0);
   const low = Math.min(cur, after), high = Math.max(cur, after), color = vitalColor(kind);
   const hurt = kind === "hp" && cur * 4 <= max ? " v-low" : "";
-  return '<span class="mn-gauge v-' + kind + hurt + '"><span class="mn-dim">' + VITAL_NAMES[kind] + '</span><span class="mn-track">' +
+  return '<span class="mn-gauge v-' + kind + hurt + '"><span class="mn-dim">' + phrase(VITAL_NAMES[kind]) + '</span><span class="mn-track">' +
     '<i style="width:' + pct(low) + "%;background-color:" + color + '"></i>' +
     (high > low ? '<i class="ghost" style="left:' + pct(low) + "%;width:" + (pct(high) - pct(low)) + "%;background-color:" + color + '"></i>' : "") +
     '</span><span class="mn-num">' + (after !== cur ? cur + " → <b>" + after + "</b>" : cur) + "/" + max + "</span></span>";
@@ -80,7 +81,7 @@ export function expGauge(a: any): string {
 /** Just the MP bar, for a tab too narrow for numbers. */
 export function mpBar(a: any): string {
   const max = param(a, "mmp"), pct = max > 0 ? clamp((a.mp / max) * 100, 0, 100) : 0;
-  return '<i class="mn-track" title="' + a.mp + "/" + max + ' MP"><i style="width:' + pct + "%;background-color:" + vitalColor("mp") + '"></i></i>';
+  return '<i class="mn-track" title="' + a.mp + "/" + max + ' ' + phrase("MP") + '"><i style="width:' + pct + "%;background-color:" + vitalColor("mp") + '"></i></i>';
 }
 /** Is this hero as strong as they can get? */
 export function atTop(a: any): boolean {
@@ -95,11 +96,11 @@ export function expProgress(a: any): { have: number; need: number; left: number 
 }
 export function classLine(a: any): string {
   const c = actorClass(a);
-  return (c ? esc(c.name) + " · " : "") + "Lv " + a.level;
+  return (c ? phrase("{name} · Lv {level}", { name: esc(c.name), level: a.level }) : phrase("Lv {level}", { level: a.level }));
 }
 export function stateChips(a: any): string {
   const states = statesOn(a).map((s) => s.d);
-  if (a.hp <= 0) return '<span class="state-tag" style="color:#ff8f7a">Fallen</span>';
+  if (a.hp <= 0) return '<span class="state-tag" style="color:#ff8f7a">' + phrase("Fallen") + "</span>";
   return states.map((d: any) => '<span class="state-tag" style="color:' + esc(d.color || "#fff") + '" title="' + esc(stateText(d)).replace(/"/g, "&quot;") + '">' + esc(d.name) + "</span>").join("");
 }
 /** The states a hero has, with their database entries. */
@@ -119,7 +120,7 @@ export function statLine(piece: any): string {
   return Object.entries((piece && piece.params) || {})
     .filter(([, v]) => Number(v))
     .map(([k, v]) => statName(k) + " " + (Number(v) > 0 ? "+" : "−") + Math.abs(Number(v)))
-    .join(" · ") || (((piece && piece.traits) || []).length || unleashesOf(piece).length ? "Special effects" : "No stats");
+    .join(" · ") || (((piece && piece.traits) || []).length || unleashesOf(piece).length ? phrase("Special effects") : phrase("No stats"));
 }
 /** What wearing it does besides its stats, in words. */
 export function pieceTraits(piece: any, kind: GearKind): string[] {
@@ -128,7 +129,7 @@ export function pieceTraits(piece: any, kind: GearKind): string[] {
 /** Stats and effects together, for a line of its own. */
 export function pieceLine(piece: any, kind: GearKind): string {
   const effects = pieceTraits(piece, kind);
-  return [...(effects.length && statLine(piece) === "Special effects" ? [] : [statLine(piece)]), ...effects].join(" · ");
+  return [...(effects.length && statLine(piece) === phrase("Special effects") ? [] : [statLine(piece)]), ...effects].join(" · ");
 }
 
 /** Every stat on its own line: its name, a bar, its number, and the difference.
@@ -230,20 +231,20 @@ export function fillTabs(frame: Frame, items: string[], at: number, pick: (i: nu
   };
   const several = items.length > 1;
   const wrap = (i: number) => (i + items.length) % items.length;
-  if (several) add("mn-turn mn-prev", "◀" + inputPromptGlyph("pagePrev"), wrap(at - 1)).title = "Previous";
+  if (several) add("mn-turn mn-prev", "◀" + inputPromptGlyph("pagePrev"), wrap(at - 1)).title = phrase("Previous");
   const strip = el("div", "mn-strip");
   items.forEach((html, i) => {
-    const b = add("mn-tab" + (i === at ? " sel" : ""), html, i);
+    const b = add((i === at ? "mn-tab sel" : "mn-tab"), html, i);
     strip.appendChild(b);
   });
   frame.tabs.appendChild(strip);
-  if (several) add("mn-turn mn-next", inputPromptGlyph("pageNext") + "▶", wrap(at + 1)).title = "Next";
+  if (several) add("mn-turn mn-next", inputPromptGlyph("pageNext") + "▶", wrap(at + 1)).title = phrase("Next");
   placeFaces(frame.tabs);
   const on = strip.children[at] as HTMLElement;
   if (on) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
 }
 /** A narrow tab leaves the class out rather than cutting it short. */
-export function heroTab(a: any, about = classLine(a).replace(/^.* · (?=Lv \d+$)/, '<span class="mn-class">$&</span>')): string {
+export function heroTab(a: any, about = classLine(a).replace(/^.* · (?=[^·]*\d+$)/, '<span class="mn-class">$&</span>')): string {
   return faceHtml(a) + '<span class="mn-tabtext"><b>' + esc(a.name) + "</b><span>" + about + "</span></span>";
 }
 
@@ -281,7 +282,7 @@ export function pickList(
       const top = ul.scrollTop;
       ul.innerHTML = "";
       rows.forEach((row, i) => {
-        const li = el("li", (row.className || "") + (row.dim ? " dim" : ""), row.html);
+        const li = el("li", (row.dim ? (row.className || "") + " dim" : row.className || "" + ""), row.html);
         // Only a mouse that really moved: a list drawn or scrolled under a
         // resting pointer must not change what the keys have chosen.
         li.addEventListener("mousemove", (e: any) => {

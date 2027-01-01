@@ -9,6 +9,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import { importAssets, libraryAvailable, slugName, type AssetType, type ImportItem } from "../../shared/asset-library";
 import type { ImportReportDoc } from "../../shared/schema";
 import { Assets } from "../editor-state";
@@ -31,7 +32,7 @@ const canvasOf = (w: number, h: number): HTMLCanvasElement => {
   return c;
 };
 const pngOf = (c: HTMLCanvasElement): Promise<Blob> =>
-  new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("could not make a picture"))), "image/png"));
+  new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error(tr("could not make a picture")))), "image/png"));
 
 /** Finds, unlocks and decodes the project's files. */
 class ArtFiles {
@@ -66,7 +67,7 @@ class ArtFiles {
       bytes = decryptAsset(bytes, this.lock);
     }
     const ext = (/\.([^.]+)$/.exec(restoredPath(path))?.[1] || "").toLowerCase();
-    const mime = ext === "png" ? "image/png" : ext === "m4a" ? "audio/mp4" : ext === "mp3" ? "audio/mpeg" : "audio/" + ext;
+    const mime = ext === "png" ? "image/png" : ext === "m4a" ? "audio/mp4" : ext === "mp3" ? "audio/mpeg" : `audio/${ext}`;
     return new Blob([bytes as any], { type: mime });
   }
   /** A decoded sheet, or null when the file is missing or broken. */
@@ -139,7 +140,7 @@ export async function bringInArt(
   const store = async (label: string, items: ImportItem[]): Promise<string[]> => {
     const keys: string[] = [];
     for (let i = 0; i < items.length; i += 60) {
-      await progress(`${label} (${Math.min(i + 60, items.length)} of ${items.length})…`);
+      await progress(tr("{label} ({n} of {n2})…", { label, n: Math.min(i + 60, items.length), n2: items.length }));
       keys.push(...(await importAssets(items.slice(i, i + 60))).map((m) => m.key));
     }
     return keys;
@@ -151,26 +152,26 @@ export async function bringInArt(
   };
 
   // ---- the map's tiles ----
-  await progress("Cutting out your map tiles…");
+  await progress(tr("Cutting out your map tiles…"));
   const sheetOf = (names: string[] | undefined, family: RmTileFamily): Promise<Sheet | null> =>
     files.sheet(files.find("img/tilesets", (names || [])[SHEET_SLOT[family] ?? -1] || ""));
   const tilesets = (conv.raw.tilesets || []).filter(Boolean) as any[];
   const tileItems: ImportItem[] = [], tileKeys: string[] = [];
   for (const key of Object.keys(conv.assetTiles)) {
     const m = /^asset:tilesets\/(.+)_(a5|b|c|d|e)-t(\d+)(?:\.\w+)?$/.exec(key);
-    const set = m && tilesets.find((t) => slugName(t.name || "tileset-" + t.id) === m[1]);
+    const set = m && tilesets.find((t) => slugName(t.name || `tileset-${t.id}`) === m[1]);
     const family = (m ? m[2].toUpperCase() : "B") as RmTileFamily;
     const sheet = set ? await sheetOf(set.tilesetNames, family) : null;
-    if (!m || !sheet) { lost.push("map tiles"); continue; }
+    if (!m || !sheet) { lost.push(tr("map tiles")); continue; }
     const size = sheet.naturalWidth / SHEET_COLS[family]!;
     const { col, row } = plainTileCell(family, Number(m[3]));
-    if (size < 4 || (row + 1) * size > sheet.naturalHeight) { lost.push("map tiles"); continue; }
+    if (size < 4 || (row + 1) * size > sheet.naturalHeight) { lost.push(tr("map tiles")); continue; }
     tileItems.push(await cut("tilesets", key.slice("asset:tilesets/".length), sheet, col * size, row * size, size, size));
     tileKeys.push(key);
   }
   const owner = new Map<string, number>();
   const tileIds = project.assets.tiles;
-  (await store("Bringing in your map tiles", tileItems)).forEach((now, i) => {
+  (await store(tr("Bringing in your map tiles"), tileItems)).forEach((now, i) => {
     const was = tileKeys[i], id = tileIds[was];
     if (owner.has(now)) {
       // Two tiles with the same picture share one entry; the cells keep their own passability.
@@ -197,7 +198,7 @@ export async function bringInArt(
     const set = tilesets.find((t) => t.id === from.tilesetId);
     const sheet = set ? await sheetOf(set.tilesetNames, from.family) : null;
     const size = sheet ? sheet.naturalWidth / 16 : 0;
-    if (!sheet || size < 4) { lost.push("map tiles"); continue; }
+    if (!sheet || size < 4) { lost.push(tr("map tiles")); continue; }
     const { frames, copies } = terrainCut(from.kind);
     const half = size / 2, c = canvasOf(Math.round(size * 2 * frames), Math.round(size * 3)), g = c.getContext("2d")!;
     for (const q of copies) g.drawImage(sheet, q.sx * half, q.sy * half, half, half, q.dx * half, q.dy * half, half, half);
@@ -208,7 +209,7 @@ export async function bringInArt(
   }
 
   // ---- characters, their faces, and monsters ----
-  await progress("Cutting out your characters…");
+  await progress(tr("Cutting out your characters…"));
   const wanted = new Set<string>(), monsters = new Set<string>(), pictures = new Set<string>(), sounds = new Set<string>();
   eachText(game, (text, field) => {
     if (field === "charset" || field === "face") wanted.add(text);
@@ -231,7 +232,7 @@ export async function bringInArt(
     }
   }
   const newPeople = new Map<string, string>();
-  (await store("Bringing in your characters", people)).forEach((now, i) => newPeople.set(peopleKeys[i], now));
+  (await store(tr("Bringing in your characters"), people)).forEach((now, i) => newPeople.set(peopleKeys[i], now));
   brought.pictures += people.length;
 
   // Atlas finds a face by its character's name. A hero may pair any face with any
@@ -256,7 +257,7 @@ export async function bringInArt(
       if (wanted.has(key) && !faceFor.has(key)) await addFace(baseName(path), i, nameOf(key));
     }
   }
-  await store("Bringing in your characters' faces", faceItems);
+  await store(tr("Bringing in your characters' faces"), faceItems);
   brought.pictures += faceItems.length;
 
   const sideView = !!(conv.raw.system as any).optSideView;
@@ -272,7 +273,7 @@ export async function bringInArt(
     }
   }
   const newBeasts = new Map<string, string>();
-  (await store("Bringing in your monsters", beasts)).forEach((now, i) => newBeasts.set(beastKeys[i], now));
+  (await store(tr("Bringing in your monsters"), beasts)).forEach((now, i) => newBeasts.set(beastKeys[i], now));
   brought.pictures += beasts.length;
 
   // ---- whole pictures: Show Picture, backgrounds, animations, the title ----
@@ -291,7 +292,7 @@ export async function bringInArt(
     }
   }
   const renamed = new Map<string, string>();
-  (await store("Bringing in your pictures", whole)).forEach((now, i) => renamed.set(wholeKeys[i], now));
+  (await store(tr("Bringing in your pictures"), whole)).forEach((now, i) => renamed.set(wholeKeys[i], now));
   brought.pictures += whole.length;
   if (titleKey && renamed.has(titleKey)) project.system.titlePicture = renamed.get(titleKey);
 
@@ -308,7 +309,7 @@ export async function bringInArt(
       tuneKeys.push(key);
     }
   }
-  (await store("Bringing in your music and sounds", tunes)).forEach((now, i) => renamed.set(tuneKeys[i], now));
+  (await store(tr("Bringing in your music and sounds"), tunes)).forEach((now, i) => renamed.set(tuneKeys[i], now));
   brought.sounds = tunes.length;
 
   // ---- point the game at all of it ----
@@ -329,7 +330,7 @@ export async function bringInArt(
       return newBeasts.get(text) ?? text;
     }
     if (pictures.has(text) && !renamed.has(text)) lost.push("pictures");
-    if (sounds.has(text) && !renamed.has(text)) lost.push("music and sounds");
+    if (sounds.has(text) && !renamed.has(text)) lost.push(tr("music and sounds"));
     return renamed.get(text) ?? text;
   });
   await bringInIcons(files, conv, project, game);
@@ -349,8 +350,8 @@ export async function bringInArt(
   report.lines = report.lines.filter((l) => !(l.what in settled && settled[l.what]()));
   for (const what of new Set(lost)) {
     report.lines.push({
-      area: "Art and sound", kind: "partial", what: "some " + what, count: lost.filter((x) => x === what).length,
-      detail: "their files weren't in the project folder (or couldn't be read), so paste them into your game's import-assets folder",
+      area: "Art and sound", kind: "partial", what: tr("some {what}", { what }), count: lost.filter((x) => x === what).length,
+      detail: tr("their files weren't in the project folder (or couldn't be read), so paste them into your game's import-assets folder"),
     });
   }
   Object.assign(report.summary, brought);

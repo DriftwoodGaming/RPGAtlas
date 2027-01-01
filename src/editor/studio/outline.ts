@@ -43,14 +43,14 @@ function icon(name: string, title: string, on: boolean, run: () => void) {
 }
 function eye(keys: string[]) {
   const off = keys.every((k) => ST.hidden.has(k));
-  return icon(off ? "eyeoff" : "eye", off ? "Show in the editor" : "Hide in the editor", off, () => {
+  return icon(off ? "eyeoff" : "eye", off ? t("Show in the editor") : t("Hide in the editor"), off, () => {
     for (const k of keys) if (off) ST.hidden.delete(k); else ST.hidden.add(k);
     renderMap(); wake(); studioChanged();
   });
 }
 function padlock(set: MapPiece[]) {
   const on = set.every((p) => p.locked);
-  return icon(on ? "lock" : "unlock", on ? "Unlock" : "Lock", on, () => editPieces(on ? "Unlock pieces" : "Lock pieces", () => {
+  return icon(on ? "lock" : "unlock", on ? t("Unlock") : t("Lock"), on, () => editPieces(on ? "Unlock pieces" : "Lock pieces", () => {
     const ids = new Set(set.map((p) => p.id));
     for (const p of pieces()) if (ids.has(p.id)) { if (on) delete p.locked; else p.locked = true; }
   }));
@@ -73,7 +73,7 @@ function section(id: string, title: string, count: number, fill: (box: HTMLEleme
   list.appendChild(box);
 }
 
-export const nameOf = (p: MapPiece) => p.name || t(({ block: "Block", slope: "Slope", stairs: "Stairs", roof: "Roof", column: "Pillar", fence: "Fence", ladder: "Ladder", prop: "Prop", light: "Lamp" } as Record<PieceKind, string>)[p.kind]);
+export const nameOf = (p: MapPiece) => p.name || ({ block: t("Block"), slope: t("Slope"), stairs: t("Stairs"), roof: t("Roof"), column: t("Pillar"), fence: t("Fence"), ladder: t("Ladder"), prop: t("Prop"), light: t("Lamp") } as Record<PieceKind, string>)[p.kind];
 function pieceRow(p: MapPiece, depth: number) {
   return rowOf({
     key: "p" + p.id, name: nameOf(p), pic: ICON[p.kind], sel: ST.sel.has(p.id), depth,
@@ -137,18 +137,18 @@ function draw() {
   shownFor = key;
   const keep = list.scrollTop;
   list.innerHTML = "";
-  if (taskOf(S.mode) === "ground" && !query) section("layers", "Layers", layerView(m).length, (box) => {
+  if (taskOf(S.mode) === "ground" && !query) section("layers", t("Layers"), layerView(m).length, (box) => {
     const auto = rowOf({ key: "auto", name: t("Auto layer"), pic: "star", sel: S.layer === "auto", run() { S.layer = "auto"; studioChanged(); } });
     auto.title = t("Picks the right layer by itself: ground below, things on top");
     const rows = h("div", { class: "adv-layers" + (S.layer === "auto" ? " auto" : "") });
     renderLayersList(rows);
     box.append(buildLayersToolbar(), auto, rows);
   });
-  section("pieces", "Pieces", all.length, (box) => {
+  section("pieces", t("Pieces"), all.length, (box) => {
     if (!all.length) box.appendChild(h("div", { class: "out-more dim" }, t("Nothing built yet. Open Build and choose something from the Library.")));
     fillPieces(box, all);
   });
-  section("events", "Events", m.events.length, (box) => {
+  section("events", t("Events"), m.events.length, (box) => {
     for (const ev of m.events.filter((e: any) => hit(e.name || "")).slice(0, MAX_ROWS)) {
       box.appendChild(rowOf({
         key: "e" + ev.id, name: ev.name || "#" + ev.id, pic: "events", sel: !!S.selectedEvent && S.selectedEvent.id === ev.id,
@@ -172,7 +172,7 @@ function draw() {
       }));
     }
   });
-  if (lamps.length) section("lamps", "Map lamps", lamps.length, (box) => {
+  if (lamps.length) section("lamps", t("Map lamps"), lamps.length, (box) => {
     lamps.forEach((L: any, i: number) => {
       if (!hit(t("Lamp"))) return;
       const go = (then?: () => void) => {
@@ -242,7 +242,7 @@ function syncLayer() {
   ensureActiveLayer(m);
   const e = layerView(m).find((x) => x.id === advState.activeLayerId);
   if (!e || !studioOn()) return;
-  S.layer = e.role || "adv:" + e.id;
+  S.layer = e.role || `adv:${e.id}`;
 
 }
 /** The other way round: a layer chosen by key or in the strip lights its row. */

@@ -36,7 +36,7 @@ function miniature(colors: ThemeColors) {
     h("span", { class: "tm-side" }, h("i", { class: "mark" }), h("i"), h("i")));
 }
 
-const OWN: [keyof ThemeColors, string][] = [["base", "Background"], ["text", "Text"], ["accent", "Buttons"], ["mark", "Highlights"]];
+const OWN: [keyof ThemeColors, string][] = [["base", t("Background")], ["text", t("Text")], ["accent", t("Buttons")], ["mark", t("Highlights")]];
 
 export function openThemePicker() {
   const before = now;
@@ -52,7 +52,7 @@ export function openThemePicker() {
   const card = (id: string, name: string, hint: string, colors: ThemeColors) =>
     h("button", { class: "theme-card", "data-theme-id": id, onclick: () => choose(id) },
       miniature(colors), h("b", null, name), h("span", { class: "dim" }, hint));
-  const ownCard = () => card(CUSTOM_THEME, t("My Theme"), "Pick your own colors", mine());
+  const ownCard = () => card(CUSTOM_THEME, t("My Theme"), t("Pick your own colors"), mine());
   for (const q of EDITOR_THEMES) cards.append(card(q.id, q.name, q.hint, q));
   cards.append(ownCard());
 
@@ -71,14 +71,14 @@ export function openThemePicker() {
           cards.lastElementChild!.replaceWith(ownCard());
           mark();
         } }))),
-      h("p", { class: "dim" }, "All other shades follow from these. Text that would be hard to read is made clearer by itself. A bright background makes a light theme."),
+      h("p", { class: "dim" }, t("All other shades follow from these. Text that would be hard to read is made clearer by itself. A bright background makes a light theme.")),
     ] : []));
     if (show) own.scrollIntoView({ block: "nearest" });
   }
   mark();
   modal({
     title: "Theme", wide: true, class: "theme-modal", dialogKeys: true,
-    content: h("div", null, h("p", null, "Click a theme to try it on. It changes only the editor, never your game."), cards, own),
+    content: h("div", null, h("p", null, t("Click a theme to try it on. It changes only the editor, never your game.")), cards, own),
     buttons: [
       { label: "OK", primary: true },
       { label: "Cancel", onClick(close: () => void) { applyTheme(before); close(); } },

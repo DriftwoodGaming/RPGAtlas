@@ -25,8 +25,8 @@ const PLAYTEST_START_KEY = "rpgatlas_playtest_start";
 
 // kind → a short human label + the drawing hint shown under the picker.
 const KIND_LABEL: Record<ZoneKind, string> = {
-  encounter: "Encounter", transfer: "Transfer", sound: "Sound", weather: "Weather",
-  spawn: "Spawn Point", collision: "Collision", nav: "Navigation", custom: "Custom",
+  encounter: t("Encounter"), transfer: t("Transfer"), sound: "Sound", weather: t("Weather"),
+  spawn: t("Spawn Point"), collision: t("Collision"), nav: t("Navigation"), custom: t("Custom"),
 };
 
 function commit(label: string, fn: () => void) {
@@ -101,7 +101,7 @@ function nameField(m: any, z: MapZone): HTMLElement {
     class: "adv-prop-input", spellcheck: "false",
     onchange(e: any) { commit("Rename zone", () => patchZone(m, z.id, { name: e.target.value.trim() || undefined })); },
   }) as HTMLInputElement;
-  return labeled("Name", inp);
+  return labeled(t("Name"), inp);
 }
 
 function troopChecklist(m: any, z: MapZone): HTMLElement {
@@ -138,7 +138,7 @@ function encounterInspector(m: any, z: MapZone): HTMLElement[] {
   }, "▶ " + t("Test Encounter in This Area")) as HTMLElement;
   return [
     h("div", { class: "adv-prop-note dim" }, t("While the player stands inside, this pool replaces the map's encounters for the roll.")) as HTMLElement,
-    labeled("Encounter rate", rate),
+    labeled(t("Encounter rate"), rate),
     h("div", { class: "adv-prop-head" }, t("Troops")) as HTMLElement,
     troopChecklist(m, z),
     test,
@@ -169,8 +169,8 @@ function transferInspector(m: any, z: MapZone): HTMLElement[] {
   ) as HTMLSelectElement;
   return [
     h("div", { class: "adv-prop-note dim" }, t("Fires once when the player enters, like a transfer event.")) as HTMLElement,
-    labeled("Destination", [info, pick]),
-    labeled("Facing", dirSel),
+    labeled(t("Destination"), [info, pick]),
+    labeled(t("Facing"), dirSel),
   ];
 }
 
@@ -192,10 +192,10 @@ function soundInspector(m: any, z: MapZone): HTMLElement[] {
   ) as HTMLSelectElement;
   return [
     h("div", { class: "adv-prop-note dim" }, t("Loops a background sound while the player is inside.")) as HTMLElement,
-    labeled("Audio key", key),
+    labeled(t("Audio key"), key),
     h("datalist", { id: "adv-zone-sounds" }, ...BGS_OPTS().map((o: any) => h("option", { value: o.v }, o.l))) as HTMLElement,
-    labeled("Volume", vol),
-    labeled("Falloff", falloff),
+    labeled(t("Volume"), vol),
+    labeled(t("Falloff"), falloff),
   ];
 }
 
@@ -212,8 +212,8 @@ function weatherInspector(m: any, z: MapZone): HTMLElement[] {
   }) as HTMLInputElement;
   return [
     h("div", { class: "adv-prop-note dim" }, t("Applies while inside; the map's weather is restored on exit.")) as HTMLElement,
-    labeled("Weather", kind),
-    labeled("Power", power),
+    labeled(t("Weather"), kind),
+    labeled(t("Power"), power),
   ];
 }
 
@@ -261,7 +261,7 @@ function inspector(m: any, z: MapZone): HTMLElement {
 
   const rows: HTMLElement[] = [
     h("div", { class: "adv-prop-head" }, zoneLabel(z)) as HTMLElement,
-    labeled("Kind", kindSel),
+    labeled(t("Kind"), kindSel),
     nameField(m, z),
   ];
   let body: HTMLElement[] = [];

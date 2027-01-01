@@ -9,6 +9,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "./i18n";
 import {
   Assets, DataDefaults, RA, editorI18n, editorState as S, editorHooks,
 } from "./editor-state";
@@ -301,16 +302,16 @@ export async function bootWithProject(project: any) {
   showLegacyMigrationNotice(migratedAssetCount);
   if (newAnimations && folderRoot) {
     toast({
-      title: newAnimations + " new battle animations",
-      lines: ["They are now in this game, ready for your skills, weapons and events. Find them in Database, under Animations."],
-      action: { label: "Show me", run: () => openDatabase("Animations") },
+      title: t("{newAnimations} new battle animations", { newAnimations }),
+      lines: [t("They are now in this game, ready for your skills, weapons and events. Find them in Database, under Animations.")],
+      action: { label: t("Show me"), run: () => openDatabase("Animations") },
     });
   }
   if (newStates && folderRoot) {
     toast({
-      title: newStates + " new states",
-      lines: ["Freeze, confuse, shield or bless your fighters. Find them in Database, under States."],
-      action: { label: "Show me", run: () => openDatabase("States") },
+      title: t("{newStates} new states", { newStates }),
+      lines: [t("Freeze, confuse, shield or bless your fighters. Find them in Database, under States.")],
+      action: { label: t("Show me"), run: () => openDatabase("States") },
     });
   }
   // Project Harbor H4·B: discover anything already sitting in assets/ (files copied in
@@ -378,7 +379,7 @@ function showBootFailure(e: any): void {
     };
   } catch (overlayErr) {
     console.error("Boot-failure overlay failed:", overlayErr);
-    alert("The editor couldn't start. Reload; if that fails, clear this site's data to reset the project.");
+    alert(t("The editor couldn't start. Reload; if that fails, clear this site's data to reset the project."));
   }
 }
 

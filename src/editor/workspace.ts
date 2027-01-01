@@ -10,6 +10,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { keyCaps, t as tr } from "./i18n";
 import * as host from "../../js/editor/host.js";
 import {
   Assets, DataDefaults,
@@ -59,7 +60,7 @@ const t = editorI18n.t;
 // The dialogue workspace's dense authoring body is English-first like the
 // Database forms; keep its command label together with the tool until that
 // workspace receives a full chrome-localization pass.
-const DIALOGUE_WORKSPACE_LABEL = "Dialogue & Cutscenes…";
+const DIALOGUE_WORKSPACE_LABEL = tr("Dialogue & Cutscenes…");
 
 function playtestUrl() { return "play.html?playtest=" + Date.now(); }
 
@@ -69,7 +70,7 @@ function playtestUrl() { return "play.html?playtest=" + Date.now(); }
 // pure browser build never pulls it in; a friendly confirm guards the switch.
 function goToManager(view: "new" | "open"): void {
   confirmBox(
-    "Go back to the Project Manager? Your game is saved — you can open it again anytime.",
+    tr("Go back to the Project Manager? Your game is saved — you can open it again anytime."),
     () => { void import("./project-manager/manager").then((m) => m.returnToManager(view)); },
   );
 }
@@ -111,7 +112,7 @@ export function runAct(id: any) {
 
 act("new", { label: "New Project…", icon: "new", tip: "New project (resets to the bundled sample game)", run() {
   if (managerActive()) { goToManager("new"); return; }
-  confirmBox("Start a fresh project (the bundled sample game)? Your current project will be replaced — Export first if you want to keep it.", () => {
+  confirmBox(tr("Start a fresh project (the bundled sample game)? Your current project will be replaced — Export first if you want to keep it."), () => {
     S.proj = DataDefaults.newProject();
     Assets.registerCustomChars(S.proj.customChars);
     void Assets.loadIconSet(S.proj.assets.icons);
@@ -154,7 +155,7 @@ act("play", { label: "Playtest", icon: "play", key: "F5", tip: "Save and run the
   liveStart(); // from here on, map edits follow into the running game
   if (host.isTauri) {
     const sys = S.proj.system, size = (v: any, usual: number) => Math.max(0, Math.floor(Number(v))) || usual;
-    host.openPlaytest(size(sys.screenWidth, 816), size(sys.screenHeight, 624)).catch((e: any) => alert("Could not open play-test window: " + ((e && e.message) || e)));
+    host.openPlaytest(size(sys.screenWidth, 816), size(sys.screenHeight, 624)).catch((e: any) => alert(tr("Could not open play-test window: {n}", { n: (e && e.message) || e })));
   } else {
     window.open(playtestUrl(), "rpgatlas_play");
   }
@@ -166,11 +167,11 @@ act("worldview", { label: "World View", icon: "map", key: "F3", tip: "Show the W
 
 // Unified undo (Stage F): the menu/palette rows and toolbar tooltips name what
 // the next step applies ("Undo — Database edit"), read from the tagged stack.
-const withTop = (base: string, top: string) => t(base) + (top ? " — " + top : "");
+const withTop = (base: string, top: string) => t(base) + (top ? " — " + t(top) : "");
 act("undo", { label: "Undo", icon: "undo", key: "Ctrl+Z", enabled: () => S.undoStack.length > 0,
-  menuLabel: () => withTop("Undo", undoTopLabel()), run: undo });
+  menuLabel: () => withTop(tr("Undo"), undoTopLabel()), run: undo });
 act("redo", { label: "Redo", icon: "redo", key: "Ctrl+Y", enabled: () => S.redoStack.length > 0,
-  menuLabel: () => withTop("Redo", redoTopLabel()), run: redo });
+  menuLabel: () => withTop(tr("Redo"), redoTopLabel()), run: redo });
 act("cut", { label: "Cut", icon: "cut", key: "Ctrl+X", tip: "Cut the selected area / event", enabled: canCopy, run: () => copySelection(true) });
 act("copy", { label: "Copy", icon: "copy", key: "Ctrl+C", tip: "Copy the selected area / event (Shift+drag selects tiles)", enabled: canCopy, run: () => copySelection(false) });
 act("paste", { label: "Paste", icon: "paste", key: "Ctrl+V", tip: "Paste — then click the map to place", enabled: () => !!(S.clipTiles || S.clipEvent), run: startPaste });
@@ -187,7 +188,7 @@ act("mode-region", { label: "Region Mode", icon: "pass", key: "Tab ⇆",
   active: () => S.mode === "region", run: () => setMode("region") });
 act("mode-start", { label: "Set Start Position…", active: () => S.mode === "start", run() {
   setMode("start");
-  flashStatus("Click the map to set the player start position");
+  flashStatus(tr("Click the map to set the player start position"));
 } });
 
 [["auto", "`"], ["ground", "1"], ["decor", "2"], ["decor2", "3"], ["over", "4"]].forEach(([ln, key]) => {
@@ -216,7 +217,7 @@ act("projectcheck", { label: "Check My Project…", tip: "Check My Project — f
 act("resources", { label: "Resource Manager…", icon: "resources", tip: "Resource Manager — your own art, art packs, and everything built in", run: () => openResourceManager() });
 act("import-assets", { label: "Open import-assets Folder…", icon: "import", tip: "Open the folder where you paste your own art and sounds",
   enabled: importFolderAvailable,
-  run() { revealImportAssets().catch((e: any) => flashStatus("Couldn't open the folder: " + ((e && e.message) || e))); } });
+  run() { revealImportAssets().catch((e: any) => flashStatus(tr("Couldn't open the folder: {n}", { n: (e && e.message) || e }))); } });
 act("chargen", { label: "Character Generator…", icon: "chargen", tip: "Character Generator — build original walking sprites", run: openCharGenerator });
 act("generators", { label: "Generator Hub…", tip: "Generator Hub — create names and story hooks for your world", run: () => openGeneratorHub() });
 for (const generatorId of QUICK_GENERATOR_IDS) {
@@ -260,7 +261,7 @@ export function buildToolbar() {
       const a = ACT[id];
       const btn = h("button", {
         class: "tbtn" + (id === "play" ? " play-btn" : ""),
-        title: actionTip(a) + (a.key ? "  (" + a.key + ")" : ""),
+        title: actionTip(a) + (a.key ? "  (" + keyCaps(a.key) + ")" : ""),
         onclick: () => runAct(id),
       });
       btn.innerHTML = (a.icon && ICONS[a.icon]) || "";
@@ -276,7 +277,7 @@ export function refreshToolbar() {
     if (!a.btn) continue;
     a.btn.classList.toggle("sel", !!(a.active && a.active()));
     a.btn.disabled = !!(a.enabled && !a.enabled());
-    if (a.menuLabel) a.btn.title = a.menuLabel() + (a.key ? "  (" + a.key + ")" : "");
+    if (a.menuLabel) a.btn.title = a.menuLabel() + (a.key ? "  (" + keyCaps(a.key) + ")" : "");
   }
   studioChanged(); // Atlas Studio's panels follow the same state
 }
@@ -363,7 +364,7 @@ function openMenuFor(menu: any, lab: any) {
     },
       h("span", { class: "mi-check" }, a.active && a.active() ? "✓" : ""),
       h("span", { class: "mi-label" }, a.menuLabel ? a.menuLabel() : actionLabel(a)),
-      a.key ? h("span", { class: "mi-key" }, a.key) : null));
+      a.key ? h("span", { class: "mi-key" }, keyCaps(a.key)) : null));
   }
   const r = lab.getBoundingClientRect();
   drop.style.left = r.left + "px";

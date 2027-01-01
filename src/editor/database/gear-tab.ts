@@ -5,6 +5,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import {
   gearId, pieceAllowed, setGear, slotBlocked, slotDefs, tidyGear, typeOfPiece, type GearLimits, type SlotDef,
 } from "../../shared/equip-slots";
@@ -47,7 +48,7 @@ export function gearEditor(e: any, who: "actor" | "class") {
 }
 /** Set the ticks the way one of the ready-made classes has them. */
 function likeReadyMade(e: any, redraw: () => void) {
-  const stock = monsterStock(), box = h("select", { "aria-label": "Same as a ready-made class",
+  const stock = monsterStock(), box = h("select", { "aria-label": tr("Same as a ready-made class"),
     onchange() {
       const theirs = stock.classes.find((c: any) => c.id === Number(box.value));
       if (!theirs) return;
@@ -56,7 +57,7 @@ function likeReadyMade(e: any, redraw: () => void) {
       touch();
       redraw();
     } },
-    h("option", { value: "" }, "Choose a class…"), ...stock.classes.map((c: any) => h("option", { value: c.id }, c.name)));
+    h("option", { value: "" }, tr("Choose a class…")), ...stock.classes.map((c: any) => h("option", { value: c.id }, c.name)));
   return row(field("Tick what a ready-made class can use", box));
 }
 function gearSections(e: any, who: "actor" | "class", redraw: () => void): any[] {
@@ -69,10 +70,10 @@ function gearSections(e: any, who: "actor" | "class", redraw: () => void): any[]
     const pieces: any[] = (slot.kind === "weapon" ? S.proj.weapons : S.proj.armors) as any[];
     const holder = { id: gearId(e, slot.key) };
     const suits = (piece: any) => typeOfPiece(S.proj, slot.kind, piece) === slot.typeId && pieceAllowed(S.proj, limits, slot.kind, piece);
-    const options: any[] = [{ v: 0, l: "(nothing)" }];
+    const options: any[] = [{ v: 0, l: tr("(nothing)") }];
     for (const piece of pieces) {
       if (suits(piece)) options.push({ v: piece.id, l: piece.id + ": " + piece.name });
-      else if (piece.id === holder.id) options.push({ v: piece.id, l: piece.name + " (can't be worn here)" });
+      else if (piece.id === holder.id) options.push({ v: piece.id, l: tr("{name} (can't be worn here)", { name: piece.name }) });
     }
     return field(slot.label, sel(holder, "id", options, () => setGear(e, slot.key, Number(holder.id) || 0)));
   }

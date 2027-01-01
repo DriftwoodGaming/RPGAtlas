@@ -4,7 +4,7 @@
    under the node environment, like sample-map-data.ts. Each guide is written
    for newer developers: small numbered steps, checkpoints, plain words.
    Body text is English-only by design (like Quick Help and the wiki); the
-   menu label is chrome and localized in js/editor/i18n.js.
+   menu label is chrome and localized in src/words.
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 
 export interface Tutorial {

@@ -7,6 +7,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import { Assets, Sfx, editorState as S } from "../editor-state";
 import { h, nIn, tIn, sel, chk, field, row, tick, SE_OPTS, stringSelOpts } from "../dom";
 import { touch } from "../persistence";
@@ -20,13 +21,13 @@ import { artOptions } from "../../shared/effect-art";
 import { libraryMetas } from "../../shared/asset-library";
 
 const ITEM_TYPES = [
-  { v: "effect", l: "Painted effect" },
-  { v: "particles", l: "Particles" },
-  { v: "flash", l: "Flash" },
-  { v: "shake", l: "Shake" },
-  { v: "sound", l: "Sound" },
-  { v: "projectile", l: "Projectile" },
-  { v: "flipbook", l: "Flipbook" },
+  { v: "effect", l: tr("Painted effect") },
+  { v: "particles", l: tr("Particles") },
+  { v: "flash", l: tr("Flash") },
+  { v: "shake", l: tr("Shake") },
+  { v: "sound", l: tr("Sound") },
+  { v: "projectile", l: tr("Projectile") },
+  { v: "flipbook", l: tr("Flipbook") },
 ];
 const TYPE_COLORS: any = {
   effect: "#ff9a70",
@@ -35,9 +36,9 @@ const TYPE_COLORS: any = {
 };
 const KIND_OPTS = ["", "hit", "crit", "fire", "ice", "thunder", "heal", "poison", "status", "death", "item", "dust"];
 const ANCHOR_OPTS = [
-  { v: "target", l: "Target" },
-  { v: "source", l: "Source" },
-  { v: "screen", l: "Screen" },
+  { v: "target", l: tr("Target") },
+  { v: "source", l: tr("Source") },
+  { v: "screen", l: tr("Lighten") },
 ];
 
 function defaultItem(type: string): any {
@@ -55,12 +56,12 @@ function defaultItem(type: string): any {
 function itemLabel(item: any): string {
   switch (item.type) {
     case "effect": return (EFFECTS[item.effect] || { name: "Effect" }).name;
-    case "particles": return "Particles" + (item.kind ? " · " + item.kind : "") + (item.shape && item.shape !== "burst" ? " · " + item.shape : "");
-    case "flash": return "Flash" + ((item.anchor || "") === "screen" ? " · screen" : "");
-    case "shake": return "Shake " + (item.power || 5);
-    case "sound": return "Sound · " + (item.se || "?");
-    case "projectile": return "Projectile";
-    case "flipbook": return "Flipbook " + (item.from || 0) + "–" + (item.to || 0);
+    case "particles": return [tr("Particles"), item.kind, item.shape !== "burst" && item.shape].filter(Boolean).join(" · ");
+    case "flash": return ((item.anchor || "") === "screen" ? tr("Flash · screen") : tr("Flash"));
+    case "shake": return tr("Shake {n}", { n: item.power || 5 });
+    case "sound": return tr("Sound · {n}", { n: item.se || "?" });
+    case "projectile": return tr("Projectile");
+    case "flipbook": return tr("Flipbook {n}–{n2}", { n: item.from || 0, n2: item.to || 0 });
     default: return item.type;
   }
 }
@@ -69,7 +70,7 @@ function itemLabel(item: any): string {
 function headingField(e: any, redrawList: any): any {
   const input = tIn(e, "group"), names = groupOrder(EFFECT_GROUPS.concat((S.proj.animations || []).map((a: any) => String(a.group || "")).filter(Boolean)));
   input.setAttribute("list", "anim-headings");
-  input.setAttribute("placeholder", "None");
+  input.setAttribute("placeholder", tr("None"));
   input.addEventListener("change", redrawList);
   return field("Heading", h("span", null, input, h("datalist", { id: "anim-headings" }, ...names.map((v) => h("option", { value: v })))));
 }
@@ -85,8 +86,8 @@ export const animationsTab = () => listFormTab({
   list: () => (S.proj.animations = S.proj.animations || []),
   allowEmpty: true,
   groupOf, groupOrder,
-  extra: (show: any) => [h("button", { class: "mini", title: "See the built-in animations and add them to this game",
-    onclick: () => openAnimationGallery({ mode: "library", onPick: (id) => show(S.proj.animations.find((a: any) => a.id === id)) }) }, "Built-in…")],
+  extra: (show: any) => [h("button", { class: "mini", title: tr("See the built-in animations and add them to this game"),
+    onclick: () => openAnimationGallery({ mode: "library", onPick: (id) => show(S.proj.animations.find((a: any) => a.id === id)) }) }, tr("Built-in…"))],
   blank: () => ({ id: 0, name: "Animation", target: "target", items: [defaultItem("effect")] }),
   form(e: any, box: any, redrawList: any) {
     if (!Array.isArray(e.items)) e.items = [];
@@ -112,7 +113,7 @@ export const animationsTab = () => listFormTab({
         strip.appendChild(mark);
       }
       e.items.forEach((item: any, i: number) => {
-        const chip = h("div", { class: "anim-chip" + (item === selected ? " sel" : ""), title: itemLabel(item) + " @ tick " + (item.at || 0) },
+        const chip = h("div", { class: "anim-chip" + (item === selected ? " sel" : ""), title: tr("{itemLabel} @ tick {n}", { itemLabel: itemLabel(item), n: item.at || 0 }) },
           itemLabel(item));
         chip.style.left = ((Number(item.at) || 0) / total) * 100 + "%";
         chip.style.top = 18 + (i % 4) * 22 + "px";
@@ -151,7 +152,7 @@ export const animationsTab = () => listFormTab({
     function redrawTable() {
       table.innerHTML = "";
       if (!e.items.length) {
-        table.appendChild(h("div", { class: "dim", style: "padding:6px" }, "No items — add one below."));
+        table.appendChild(h("div", { class: "dim", style: "padding:6px" }, tr("No items — add one below.")));
       }
       e.items.forEach((item: any) => {
         const rowEl = h("div", { class: "anim-item-row" + (item === selected ? " sel" : ""),
@@ -159,12 +160,12 @@ export const animationsTab = () => listFormTab({
           h("span", { class: "anim-item-dot" }),
           h("span", { class: "anim-item-at" }, "@" + (item.at || 0)),
           h("span", null, itemLabel(item)),
-          h("button", { class: "mini", title: "Duplicate", onclick(ev: any) {
+          h("button", { class: "mini", title: tr("Duplicate"), onclick(ev: any) {
             ev.stopPropagation();
             const copy = JSON.parse(JSON.stringify(item));
             e.items.push(copy); sortItems(); selected = copy; touch(); redrawAll();
           } }, "⧉"),
-          h("button", { class: "mini danger", title: "Delete", onclick(ev: any) {
+          h("button", { class: "mini danger", title: tr("Delete"), onclick(ev: any) {
             ev.stopPropagation();
             e.items.splice(e.items.indexOf(item), 1);
             if (selected === item) selected = e.items[0] || null;
@@ -173,7 +174,7 @@ export const animationsTab = () => listFormTab({
         (rowEl.querySelector(".anim-item-dot") as any).style.background = TYPE_COLORS[item.type] || "#999";
         table.appendChild(rowEl);
       });
-      const addRow = h("div", { class: "anim-add-row" }, h("span", { class: "dim" }, "Add:"));
+      const addRow = h("div", { class: "anim-add-row" }, h("span", { class: "dim" }, tr("Add:")));
       for (const tdef of ITEM_TYPES) {
         addRow.appendChild(h("button", { class: "mini", onclick() {
           const item = defaultItem(tdef.v);
@@ -207,7 +208,7 @@ export const animationsTab = () => listFormTab({
             if (item.effect === "pictures") Object.assign(item, { of: "star", motion: "fall", count: 10 });
             redrawAll();
           })),
-          flying ? field("Made of", pictureSel(item, MADE_OF.map(([v, l]) => ({ v, l, group: "Magic and elements" })))) : field("Anchor", sel(item, "anchor", withDefaultAnchor())),
+          flying ? field("Made of", pictureSel(item, MADE_OF.map(([v, l]) => ({ v, l, group: tr("Magic and elements") })))) : field("Anchor", sel(item, "anchor", withDefaultAnchor())),
           keep("color", own.color)(colorField(shown))));
         if (item.effect === "pictures") {
           const ways: any = MOTIONS.map(([v, l]) => ({ v, l }));
@@ -220,7 +221,7 @@ export const animationsTab = () => listFormTab({
         params.appendChild(row(
           field("Size (1 = normal)", keep("scale", 1)(nIn(shown, "scale", 0.3, 3, 0.1))),
           field("Duration (ms)", keep("duration", own.ms)(nIn(shown, "duration", 100, 6000)))));
-        params.appendChild(h("div", { class: "dim" }, flying ? "Flies from the source battler to each target." : "Damage numbers appear when the effect lands."));
+        params.appendChild(h("div", { class: "dim" }, flying ? tr("Flies from the source battler to each target.") : tr("Damage numbers appear when the effect lands.")));
       } else if (item.type === "particles") {
         params.appendChild(row(
           field("Anchor", sel(item, "anchor", withDefaultAnchor())),
@@ -246,14 +247,14 @@ export const animationsTab = () => listFormTab({
       } else if (item.type === "sound") {
         const w = sel(item, "se", SE_OPTS());
         params.appendChild(row(field("Sound", w),
-          h("button", { class: "mini", onclick() { Sfx.play(item.se); } }, "▶ test")));
+          h("button", { class: "mini", onclick() { Sfx.play(item.se); } }, tr("▶ test"))));
       } else if (item.type === "projectile") {
         params.appendChild(row(
           colorField(item),
           field("Size (px)", nIn(item, "size", 2, 60)),
           field("Duration (ms)", nIn(item, "duration", 50, 4000)),
           tick("Glow trail", chk(item, "trail"))));
-        params.appendChild(h("div", { class: "dim" }, "Travels from the source battler to each target."));
+        params.appendChild(h("div", { class: "dim" }, tr("Travels from the source battler to each target.")));
       } else if (item.type === "flipbook") {
         // Sheet picker (Phase 6): icons · imported library sheets (asset keys,
         // with frame-tag ranges from the importer) · custom URL passthrough.
@@ -277,9 +278,9 @@ export const animationsTab = () => listFormTab({
           }
           touch(); redrawParams(); redrawStrip();
         } });
-        picker.appendChild(h("option", { value: "icons" }, "icons (built-in)"));
+        picker.appendChild(h("option", { value: "icons" }, tr("icons (built-in)")));
         for (const m of sheetAssets) picker.appendChild(h("option", { value: m.key }, "★ " + Assets.assetLabel(m.key)));
-        picker.appendChild(h("option", { value: "__url" }, "(custom URL…)"));
+        picker.appendChild(h("option", { value: "__url" }, tr("(custom URL…)")));
         picker.value = isUrl ? "__url" : cur;
         const fields: any[] = [
           field("Anchor", sel(item, "anchor", withDefaultAnchor())),
@@ -302,7 +303,7 @@ export const animationsTab = () => listFormTab({
             } else delete item.tag;
             touch(); redrawParams(); redrawStrip();
           } });
-          tagSel.appendChild(h("option", { value: "" }, "(manual range)"));
+          tagSel.appendChild(h("option", { value: "" }, tr("(manual range)")));
           for (const f of frames) tagSel.appendChild(h("option", { value: f.name }, f.name + " (" + f.from + "–" + f.to + ")"));
           tagSel.value = item.tag && frames.some((f: any) => f.name === item.tag) ? item.tag : "";
           fields.push(field("Frame tag", tagSel));
@@ -318,18 +319,18 @@ export const animationsTab = () => listFormTab({
       /** The painted pictures, or any icon of the game. */
       function pictureSel(it: any, first: any[]) {
         const icon = String(it.of || "").startsWith("icon:"), pick = { v: icon ? "icon" : it.of || "magic" };
-        const o: any = first.concat(artOptions(), [{ v: "icon", l: "One of this game's icons…", group: "Icons" }]);
+        const o: any = first.concat(artOptions(), [{ v: "icon", l: tr("One of this game's icons…"), group: tr("Icons") }]);
         o.stringValues = true;
         const list = sel(pick, "v", o, () => { it.of = pick.v === "icon" ? "icon:8" : pick.v; redrawAll(); });
-        return icon ? h("span", { class: "anim-pick" }, list, iconPickerFor(Number(it.of.slice(5)) || 0, (n: number) => { it.of = "icon:" + n; touch(); redrawAll(); })) : list;
+        return icon ? h("span", { class: "anim-pick" }, list, iconPickerFor(Number(it.of.slice(5)) || 0, (n: number) => { it.of = `icon:${n}`; touch(); redrawAll(); })) : list;
       }
       function withDefaultAnchor() {
-        const o: any = [{ v: "", l: "(animation default)" }].concat(ANCHOR_OPTS as any);
+        const o: any = [{ v: "", l: tr("(animation default)") }].concat(ANCHOR_OPTS as any);
         o.stringValues = true;
         return o;
       }
       function kindOpts() {
-        const o: any = KIND_OPTS.map((k) => ({ v: k, l: k || "(color only)" }));
+        const o: any = KIND_OPTS.map((k) => ({ v: k, l: k || tr("(color only)") }));
         o.stringValues = true;
         return o;
       }
@@ -353,15 +354,15 @@ export const animationsTab = () => listFormTab({
     const playBtn = h("button", { async onclick() {
       playBtn.disabled = true;
       try { await stage.play(e); } finally { playBtn.disabled = false; }
-    } }, "▶ Play");
-    const stopBtn = h("button", { onclick: () => stage.stop() }, "■ Stop");
+    } }, tr("▶ Play"));
+    const stopBtn = h("button", { onclick: () => stage.stop() }, tr("■ Stop"));
 
-    box.appendChild(h("div", { class: "subhead" }, "Timeline"));
+    box.appendChild(h("div", { class: "subhead" }, tr("Timeline")));
     box.appendChild(strip);
     box.appendChild(h("div", { class: "anim-editor" },
-      h("div", null, h("div", { class: "subhead" }, "Items"), table),
-      h("div", null, h("div", { class: "subhead" }, "Item settings"), params)));
-    box.appendChild(h("div", { class: "subhead" }, "Preview"));
+      h("div", null, h("div", { class: "subhead" }, tr("Timeline items")), table),
+      h("div", null, h("div", { class: "subhead" }, tr("Item settings")), params)));
+    box.appendChild(h("div", { class: "subhead" }, tr("Preview")));
     box.appendChild(h("div", { class: "anim-preview" }, stage.el, h("div", { class: "anim-controls" }, h("div", { class: "frow" }, playBtn, stopBtn), stage.options)));
     redrawAll();
   },

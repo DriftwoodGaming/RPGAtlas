@@ -5,6 +5,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "./i18n";
 import { Assets, TILE, editorHooks, editorState as S } from "./editor-state";
 import { h } from "./dom";
 import { modal } from "./modals";
@@ -29,8 +30,8 @@ export function openSizeDialog(key: string, after?: () => void): void {
   const was = percent(key), own = Math.min(MOST, Math.round(Assets.charOwnSize(key) * 100));
   let pc = was;
   const pic = h("canvas", { class: "size-pic", width: "520", height: "300", role: "img" }) as HTMLCanvasElement;
-  const slide = h("input", { type: "range", min: LEAST, max: MOST, step: 1, "aria-label": "Size", oninput(e: any) { choose(Number(e.target.value), slide); } }) as HTMLInputElement;
-  const box = h("input", { type: "number", min: LEAST, max: MOST, "aria-label": "Size in percent", oninput(e: any) { choose(Number(e.target.value), box); } }) as HTMLInputElement;
+  const slide = h("input", { type: "range", min: LEAST, max: MOST, step: 1, "aria-label": tr("Size"), oninput(e: any) { choose(Number(e.target.value), slide); } }) as HTMLInputElement;
+  const box = h("input", { type: "number", min: LEAST, max: MOST, "aria-label": tr("Size in percent"), oninput(e: any) { choose(Number(e.target.value), box); } }) as HTMLInputElement;
 
   function choose(v: number, from?: HTMLInputElement) {
     pc = Math.max(LEAST, Math.min(MOST, Math.round(v) || 100));
@@ -62,13 +63,13 @@ export function openSizeDialog(key: string, after?: () => void): void {
 
   const quick = (label: string, v: number) => h("button", { type: "button", class: "mini", onclick: () => choose(v) }, label + " (" + v + "%)");
   modal({
-    title: "Size of " + Assets.charsets[who].name,
+    title: tr("Size of {name}", { name: Assets.charsets[who].name }),
     class: "roomy char-size",
     content: h("div", null,
       pic,
       h("div", { class: "size-row" }, slide, box, "%"),
-      h("div", { class: "size-row" }, quick("One tile wide", 100), own > 100 ? quick("As big as the picture itself", own) : null),
-      h("div", { class: "dim" }, "Next to a standard hero. Everyone in your game who uses this picture gets this size. They still take up one tile, however big they look.")),
+      h("div", { class: "size-row" }, quick(tr("One tile wide"), 100), own > 100 ? quick(tr("As big as the picture itself"), own) : null),
+      h("div", { class: "dim" }, tr("Next to a standard hero. Everyone in your game who uses this picture gets this size. They still take up one tile, however big they look."))),
     buttons: [
       { label: "OK", primary: true, onClick(close: any) { close(); if (pc !== was) { setSize(key, pc); if (after) after(); } } },
       { label: "Cancel" },
@@ -81,7 +82,7 @@ export function openSizeDialog(key: string, after?: () => void): void {
 
 /** "Size: 100%…" beside a choice of character. `refresh` when that changes. */
 export function sizeButton(keyOf: () => string, after?: () => void): { control: HTMLElement; refresh: () => void } {
-  const button = h("button", { type: "button", class: "mini", title: "How big this character looks, everywhere in your game", onclick() {
+  const button = h("button", { type: "button", class: "mini", title: tr("How big this character looks, everywhere in your game"), onclick() {
     openSizeDialog(keyOf(), () => { refresh(); if (after) after(); });
   } }) as HTMLButtonElement;
   function refresh() {

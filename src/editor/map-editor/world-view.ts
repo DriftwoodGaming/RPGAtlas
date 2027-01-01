@@ -19,6 +19,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import { editorState as S, curMap } from "../editor-state";
 import { h } from "../dom";
 import { touch } from "../persistence";
@@ -87,10 +88,10 @@ function rebuild() {
   for (const n of graph.nodes) {
     const el = h("div", {
       class: "wv-node" + (n.id === selId ? " sel" : "") + (n.id === S.curMapId ? " current" : ""),
-      title: "Drag to arrange · click to select · double-click to open",
+      title: tr("Drag to arrange · click to select · double-click to open"),
     },
       h("div", { class: "wv-node-title" },
-        n.id === startId ? h("span", { class: "wv-start", title: "Starting map" }, "▶") : null,
+        n.id === startId ? h("span", { class: "wv-start", title: tr("Starting map") }, "▶") : null,
         h("span", { class: "wv-node-name" }, (n.id + ": " + (n.name || "—"))),
       ),
       h("div", { class: "wv-node-dims" }, n.width + "×" + n.height),
@@ -210,7 +211,7 @@ function openMap(id: number) {
   select(id);
   for (const [nid, el] of nodeEls) el.classList.toggle("current", nid === id);
   rebuildMapList(); renderMap(); setStatus();
-  flashStatus("Opened map " + id);
+  flashStatus(tr("Opened map {id}", { id }));
 }
 
 // ============================ edge re-link (drag) ============================
@@ -272,7 +273,7 @@ function applyRelink(from: number, oldTo: number, newTo: number) {
   if (n > 0) {
     touch(); rebuild();
     const fname = fromMap.name || from, tname = (S.proj.maps.find((m: any) => m.id === newTo) || {}).name || newTo;
-    flashStatus("Re-linked " + n + (n > 1 ? " transfers" : " transfer") + " on " + fname + " → " + tname);
+    flashStatus((n > 1 ? tr("Re-linked {n} transfers on {fname} → {tname}", { n, fname, tname }) : tr("Re-linked {n} transfer on {fname} → {tname}", { n, fname, tname })));
   }
 }
 
@@ -317,42 +318,41 @@ function updateHud() {
   if (!hud) return;
   hud.innerHTML = "";
   hud.appendChild(h("div", { class: "wv-hud-row" },
-    h("span", { class: "wv-hud-info" }, graph.nodes.length + " maps · " + graph.edges.length + " links"),
+    h("span", { class: "wv-hud-info" }, tr("{n} maps · {n2} links", { n: graph.nodes.length, n2: graph.edges.length })),
     h("span", { class: "wv-hud-spacer" }),
-    h("button", { class: "mini", title: "Zoom out", onclick: () => setZoom(zoom / 1.15) }, "−"),
+    h("button", { class: "mini", title: tr("Zoom out"), onclick: () => setZoom(zoom / 1.15) }, "−"),
     h("span", { class: "wv-hud-zoom" }, Math.round(zoom * 100) + "%"),
-    h("button", { class: "mini", title: "Zoom in", onclick: () => setZoom(zoom * 1.15) }, "+"),
-    h("button", { class: "mini", title: "Reset positions to auto-layout", onclick: resetPositions }, "Auto-arrange"),
+    h("button", { class: "mini", title: tr("Zoom in"), onclick: () => setZoom(zoom * 1.15) }, "+"),
+    h("button", { class: "mini", title: tr("Reset positions to auto-layout"), onclick: resetPositions }, tr("Auto-arrange")),
   ));
   if (graph.dangling.length) {
     hud.appendChild(h("div", { class: "wv-hud-warn" },
-      "⚠ " + graph.dangling.length + " transfer" + (graph.dangling.length > 1 ? "s" : "")
-      + " point to a deleted map"));
+      (graph.dangling.length > 1 ? tr("⚠ {n} transfers point to a deleted map", { n: graph.dangling.length }) : tr("⚠ {n} transfer point to a deleted map", { n: graph.dangling.length }))));
   }
   const m = selId >= 0 && S.proj.maps.find((mm: any) => mm.id === selId);
   if (m) {
     const notes = h("textarea", {
-      class: "wv-notes", rows: "3", placeholder: "Notes for this map (design reminders, TODOs)…",
+      class: "wv-notes", rows: "3", placeholder: tr("Notes for this map (design reminders, TODOs)…"),
       oninput(e: any) { m.notes = e.target.value; touch(); },
     }) as HTMLTextAreaElement;
     notes.value = m.notes || "";
     hud.appendChild(h("div", { class: "wv-inspect" },
       h("div", { class: "wv-inspect-head" },
-        h("span", null, "Map " + m.id + ": " + (m.name || "—")),
-        h("button", { class: "mini", onclick: () => openMap(m.id) }, "Open"),
-        h("button", { class: "mini", onclick: openMapProps }, "Properties…")),
-      h("label", { class: "wv-notes-label" }, "Notes"),
+        h("span", null, tr("Map {id}: {n}", { id: m.id, n: m.name || "—" })),
+        h("button", { class: "mini", onclick: () => openMap(m.id) }, tr("Open")),
+        h("button", { class: "mini", onclick: openMapProps }, tr("Properties…"))),
+      h("label", { class: "wv-notes-label" }, tr("Notes")),
       notes));
   } else {
     hud.appendChild(h("div", { class: "wv-inspect wv-inspect-empty dim" },
-      "Select a map to edit its notes. Drag the ↻ handle on an arrow onto another map to re-link its transfers."));
+      tr("Select a map to edit its notes. Drag the ↻ handle on an arrow onto another map to re-link its transfers.")));
   }
 }
 
 function resetPositions() {
   for (const m of S.proj.maps) delete m.worldPos;
   touch(); rebuild();
-  flashStatus("World map auto-arranged");
+  flashStatus(tr("World map auto-arranged"));
 }
 
 // ============================ mount / dock integration ============================

@@ -9,12 +9,13 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import { Assets, DataDefaults, RA, t, editorState as S } from "../editor-state";
 import { characterSel } from "../art-picker";
 import { ICONS } from "../icons";
 import {
   h, tIn, sel, chk, nIn, tick, esc,
-  dbOpts, switchOpts, varOpts, cmpOpts, DIR_OPTS, stringSelOpts,
+  dbOpts, switchOpts, varOpts, cmpOpts, DIR_OPTS, stringSelOpts, choiceWord,
 } from "../dom";
 import { modalRoot, modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
@@ -60,7 +61,7 @@ import { fitPicture } from "../picture-fit";
     }
     function cmdStep(from: any, to: any) {
       const hst = histFor(curPage());
-      if (!hst[from].length) { flashStatus(from === "undo" ? "Nothing to undo" : "Nothing to redo"); return false; }
+      if (!hst[from].length) { flashStatus(from === "undo" ? tr("Nothing to undo") : tr("Nothing to redo")); return false; }
       hst[to].push(pageShot());
       const shot = RA.clone(hst[from].pop());   // re-clone so the archived entry stays immutable
       curPage().commands = shot.commands;
@@ -116,11 +117,11 @@ import { fitPicture } from "../picture-fit";
         redrawTabs(); redrawPage();
       };
       const n = ev.pages[i].commands.length;   // confirm only if there are commands to lose (can't be undone)
-      if (n) confirmBox("This page has " + n + " command" + (n === 1 ? "" : "s") + " that will be permanently lost. Delete this page?", del);
+      if (n) confirmBox((n === 1 ? tr("This page has {n} command that will be permanently lost. Delete this page?", { n }) : tr("This page has {n} commands that will be permanently lost. Delete this page?", { n })), del);
       else del();
     }
     function addPageAt(i: any) { ev.pages.splice(i, 0, DataDefaults.newPage()); pageIdx = i; redrawTabs(); redrawPage(); }
-    function copyPage(i: any) { S.clipPage = RA.clone(ev.pages[i]); flashStatus("Copied page " + (i + 1)); }
+    function copyPage(i: any) { S.clipPage = RA.clone(ev.pages[i]); flashStatus(tr("Copied page {n}", { n: i + 1 })); }
     function pastePage(i: any) { if (!S.clipPage) return; ev.pages.splice(i + 1, 0, RA.clone(S.clipPage)); pageIdx = i + 1; redrawTabs(); redrawPage(); }
     function movePage(i: any, d: any) {
       const j = i + d;
@@ -152,14 +153,14 @@ import { fitPicture } from "../picture-fit";
         onclick() { if (!on) return; closePageMenu(); fn(); },
       }, h("span", { class: "mi-label" }, label)));
       const sep = () => menu.appendChild(h("div", { class: "menu-sep" }));
-      item("Add page", true, () => addPageAt(i + 1));   // to the right, like Paste
-      item("Rename", true, () => startRename(i));
-      item("Move left", i > 0, () => movePage(i, -1));
-      item("Move right", i < last, () => movePage(i, 1));
+      item(tr("Add page"), true, () => addPageAt(i + 1));   // to the right, like Paste
+      item(tr("Rename"), true, () => startRename(i));
+      item(tr("Move left"), i > 0, () => movePage(i, -1));
+      item(tr("Move right"), i < last, () => movePage(i, 1));
       sep();
-      item("Copy", true, () => copyPage(i));
-      item("Paste", !!S.clipPage, () => pastePage(i));
-      item("Delete", ev.pages.length > 1, () => deletePage(i));
+      item(tr("Copy"), true, () => copyPage(i));
+      item(tr("Paste"), !!S.clipPage, () => pastePage(i));
+      item(tr("Delete"), ev.pages.length > 1, () => deletePage(i));
       document.body.appendChild(menu);
       menu.style.left = Math.max(4, Math.min(x, window.innerWidth - menu.offsetWidth - 4)) + "px";
       menu.style.top = Math.max(4, Math.min(y, window.innerHeight - menu.offsetHeight - 4)) + "px";
@@ -170,7 +171,7 @@ import { fitPicture } from "../picture-fit";
     function clearTabDrops() { tabs.querySelectorAll(".drop-left, .drop-right").forEach((b: any) => b.classList.remove("drop-left", "drop-right")); }
     function redrawTabs() {
       tabs.innerHTML = "";
-      tabs.appendChild(h("button", { class: "mini tab-add", title: "Add a page", onclick() { ev.pages.push(DataDefaults.newPage()); pageIdx = ev.pages.length - 1; redrawTabs(); redrawPage(); } }, "+"));
+      tabs.appendChild(h("button", { class: "mini tab-add", title: tr("Add a page"), onclick() { ev.pages.push(DataDefaults.newPage()); pageIdx = ev.pages.length - 1; redrawTabs(); redrawPage(); } }, "+"));
       ev.pages.forEach((_: any, i: any) => {
         if (editingPage === i) {                  // inline rename: an input replaces the tab button
           const inp = h("input", { class: "tab-rename", value: ev.pages[i].name || "",
@@ -189,7 +190,7 @@ import { fitPicture } from "../picture-fit";
           onclick() { pageIdx = i; redrawTabs(); redrawPage(); },
           ondblclick() { startRename(i); },
           oncontextmenu(e: any) { openPageMenu(e, i); },
-        }, ev.pages[i].name || ("Page " + (i + 1)));
+        }, ev.pages[i].name || (tr("Page {n}", { n: i + 1 })));
         btn.draggable = true;
         btn.addEventListener("dragstart", (e: any) => { dragPageFrom = i; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "page"); btn.classList.add("dragging"); });
         btn.addEventListener("dragend", () => { btn.classList.remove("dragging"); clearTabDrops(); dragPageFrom = null; });
@@ -277,17 +278,17 @@ import { fitPicture } from "../picture-fit";
       function refreshConditions() {
         const n = (pg.cond.switchId ? 1 : 0) + (pg.cond.varId ? 1 : 0) + (pg.cond.selfSw ? 1 : 0)
           + (pg.cond.questId ? 1 : 0) + (pg.cond.objectiveQuestId ? 1 : 0) + (pg.cond.timeBand ? 1 : 0);
-        condBadge.textContent = n ? n + " active" : "";
+        condBadge.textContent = n ? tr("{n} active", { n }) : "";
         condBadge.style.display = n ? "" : "none";
       }
       // Day/night page gate (Phase 5): "(any)" = the pre-Phase-5 behavior.
       function timeBandOpts() {
         const o: any = [
-          { v: "", l: "(any time)" },
-          { v: "morning", l: "Morning (5–10)" },
-          { v: "day", l: "Day (10–17)" },
-          { v: "evening", l: "Evening (17–21)" },
-          { v: "night", l: "Night (21–5)" },
+          { v: "", l: tr("(any time)") },
+          { v: "morning", l: tr("Morning (5–10)") },
+          { v: "day", l: tr("Day (10–17)") },
+          { v: "evening", l: tr("Evening (17–21)") },
+          { v: "night", l: tr("Night (21–5)") },
         ];
         o.stringValues = true;
         return o;
@@ -297,29 +298,29 @@ import { fitPicture } from "../picture-fit";
       const objWrap = h("div", { class: "prop-ctrl" });
       function redrawObjectiveList() {
         const q = RA.byId(S.proj.quests, pg.cond.objectiveQuestId);
-        const opts = [{ v: 0, l: "(none)" }].concat(((q && q.objectives) || []).map((obj: any, i: any) => ({ v: i, l: (i + 1) + ": " + (obj.label || obj.kind || "Objective") })));
+        const opts = [{ v: 0, l: tr("(none)") }].concat(((q && q.objectives) || []).map((obj: any, i: any) => ({ v: i, l: (i + 1) + ": " + (obj.label || choiceWord(obj.kind || "event")) })));
         objWrap.innerHTML = "";
         objWrap.appendChild(sel(pg.cond, "objectiveIndex", opts));
       }
       redrawObjectiveList();
-      const condSection = section("Conditions", [
+      const condSection = section(tr("Conditions"), [
         h("div", { class: "prop-rows" },
-          propRow("Switch", sel(pg.cond, "switchId", switchOpts(), refreshConditions)),
-          propRow("Variable", h("div", { class: "cond-var" },
+          propRow(tr("Switch"), sel(pg.cond, "switchId", switchOpts(), refreshConditions)),
+          propRow(tr("Variable"), h("div", { class: "cond-var" },
             sel(pg.cond, "varId", varOpts(), refreshConditions),
             // A page that never chose a comparison uses ≥, so show that, not an empty box.
             sel({ get cmp() { return pg.cond.cmp || ">="; }, set cmp(v: any) { pg.cond.cmp = v; } }, "cmp", cmpOpts(), refreshConditions),
             nIn(pg.cond, "varVal"))),
-          propRow("Self-Switch", sel(pg.cond, "selfSw",
-            [{ v: "", l: "(none)" }, { v: "A", l: "A" }, { v: "B", l: "B" }, { v: "C", l: "C" }, { v: "D", l: "D" }],
+          propRow(tr("Self-Switch"), sel(pg.cond, "selfSw",
+            [{ v: "", l: tr("(none)") }, { v: "A", l: "A" }, { v: "B", l: "B" }, { v: "C", l: "C" }, { v: "D", l: "D" }],
             refreshConditions)),
-          propRow("Quest", sel(pg.cond, "questId", dbOpts(S.proj.quests, "(none)"), refreshConditions)),
-          propRow("Status", sel(pg.cond, "questStatus", stringSelOpts(["inactive", "active", "completed", "failed", "abandoned"]))),
-          propRow("Obj. quest", sel(pg.cond, "objectiveQuestId", dbOpts(S.proj.quests, "(none)"),
+          propRow(tr("Quest"), sel(pg.cond, "questId", dbOpts(S.proj.quests, "(none)"), refreshConditions)),
+          propRow(tr("Status"), sel(pg.cond, "questStatus", stringSelOpts(["inactive", "active", "completed", "failed", "abandoned"]))),
+          propRow(tr("Obj. quest"), sel(pg.cond, "objectiveQuestId", dbOpts(S.proj.quests, "(none)"),
             () => { refreshConditions(); redrawObjectiveList(); })),
           h("div", { class: "prop-row" }, h("span", { class: "prop-label" }, t("Objective")), objWrap),
-          propRow("Obj. is", sel(pg.cond, "objectiveStatus", stringSelOpts(["incomplete", "completed"]))),
-          propRow("Time of day", sel(pg.cond, "timeBand", timeBandOpts(), refreshConditions))),
+          propRow(tr("Obj. is"), sel(pg.cond, "objectiveStatus", stringSelOpts(["incomplete", "completed"]))),
+          propRow(tr("Time of day"), sel(pg.cond, "timeBand", timeBandOpts(), refreshConditions))),
       ], condBadge);
       refreshConditions();
 
@@ -336,51 +337,50 @@ import { fitPicture } from "../picture-fit";
       // A door opens once, a lever is pulled once: the moment the event turns to this page.
       const plays = { get way() { return pg.play || ""; }, set way(v: string) { if (v) pg.play = v; else { delete pg.play; delete pg.playTicks; } },
         get ticks() { return pg.playTicks || PLAY_TICKS; }, set ticks(n: number) { if (Number(n) === PLAY_TICKS) delete pg.playTicks; else pg.playTicks = Number(n); } };
-      const speeds = PLAY_SPEEDS.some((s) => s.v === plays.ticks) ? PLAY_SPEEDS.slice() : [...PLAY_SPEEDS, { v: plays.ticks, l: plays.ticks + " frames" }];
-      const playSpeed = propRow("Speed", sel(plays, "ticks", speeds));
-      const playRow = propRow("When it turns to this page", sel(plays, "way", [{ v: "", l: "The picture just changes" }, ...PLAY_WAYS.map((w) => ({ v: w.id, l: w.label }))], () => { playSpeed.hidden = !pg.play; redrawPreview(); }));
-      playRow.title = "Doors, levers and gates: the pictures play once, from the first to the last. A gate that disappears stops blocking the way when it is open.";
+      const speeds = PLAY_SPEEDS.some((s) => s.v === plays.ticks) ? PLAY_SPEEDS.slice() : [...PLAY_SPEEDS, { v: plays.ticks, l: tr("{ticks} frames", { ticks: plays.ticks }) }];
+      const playSpeed = propRow(tr("Speed"), sel(plays, "ticks", speeds));
+      const playRow = propRow(tr("When it turns to this page"), sel(plays, "way", [{ v: "", l: tr("The picture just changes") }, ...PLAY_WAYS.map((w) => ({ v: w.id, l: w.label }))], () => { playSpeed.hidden = !pg.play; redrawPreview(); }));
+      playRow.title = tr("Doors, levers and gates: the pictures play once, from the first to the last. A gate that disappears stops blocking the way when it is open.");
       playSpeed.hidden = !pg.play;
-      const appSection = section("Appearance", [
+      const appSection = section(tr("Appearance"), [
         h("div", { class: "appearance-row" },
           h("div", { class: "prop-rows appearance-fields" },
-            propRow("Graphic", characterSel(pg, "charset", () => { redrawPreview(); way.refresh(); size.refresh(); })),
-            propRow("Size", size.control),
-            propRow("Facing", sel(pg, "dir", DIR_OPTS, redrawPreview)),
-            propRow("Pose", sel(pg, "pose", [{ v: "", l: "Usual" }, { v: 0, l: "First picture" }, { v: 1, l: "Middle picture" }, { v: 2, l: "Last picture" }, { v: "move", l: "Keep moving" }], redrawPreview)),
+            propRow(tr("Graphic"), characterSel(pg, "charset", () => { redrawPreview(); way.refresh(); size.refresh(); })),
+            propRow(tr("Size"), size.control),
+            propRow(tr("Facing"), sel(pg, "dir", DIR_OPTS, redrawPreview)),
+            propRow(tr("Pose"), sel(pg, "pose", [{ v: "", l: tr("Usual") }, { v: 0, l: tr("First picture") }, { v: 1, l: tr("Middle picture") }, { v: 2, l: tr("Last picture") }, { v: "move", l: tr("Keep moving") }], redrawPreview)),
             playRow, playSpeed,
-            propRow("On 3D maps", way.control), way.about),
+            propRow(tr("On 3D maps"), way.control), way.about),
           preview),
       ]);
       // Only a chaser needs to know how far it sees; 5 tiles goes without saying.
       const range = { get v() { return pg.chaseRange || CHASE_RANGE; }, set v(n: number) { if (n > 0 && n !== CHASE_RANGE) pg.chaseRange = n; else delete pg.chaseRange; } };
-      const sees = propRow("Sees this far", nIn(range, "v", 1, 30));
-      sees.title = "How many tiles away it notices the player. Give it the Player touch trigger, and catching the player runs its commands.";
+      const sees = propRow(tr("Sees this far"), nIn(range, "v", 1, 30));
+      sees.title = tr("How many tiles away it notices the player. Give it the Player touch trigger, and catching the player runs its commands.");
       sees.hidden = pg.moveType !== "chase";
       // An enemy of Action Combat has its own way to move (see below).
       const movement = h("div", { class: "prop-rows" },
-        propRow("Movement", sel(pg, "moveType", [{ v: "fixed", l: "Fixed" }, { v: "random", l: "Random" }, { v: "chase", l: "Chase the player" }], () => { sees.hidden = pg.moveType !== "chase"; })),
+        propRow(tr("Movement"), sel(pg, "moveType", [{ v: "fixed", l: tr("Fixed") }, { v: "random", l: tr("Random") }, { v: "chase", l: tr("Chase the player") }], () => { sees.hidden = pg.moveType !== "chase"; })),
         sees,
         // Wander leash (post-2.0). 0 keeps the old "wander anywhere"
         // behaviour, so every existing page reads exactly as it did.
-        propRow("Max wander", nIn(pg, "maxDistance", 0, 99)),
+        propRow(tr("Max wander"), nIn(pg, "maxDistance", 0, 99)),
         h("div", { class: "dim" },
-          "Max wander: how many tiles this event may get from where you placed it. 0 means no limit. " +
-          "A wandering shopkeeper with 3 stays in their shop."));
-      const behSection = section("Behaviour", [
+          tr("Max wander: how many tiles this event may get from where you placed it. 0 means no limit. A wandering shopkeeper with 3 stays in their shop.")));
+      const behSection = section(tr("Behaviour"), [
         h("div", { class: "prop-rows" },
-          propRow("Trigger", sel(pg, "trigger", [
-            { v: "action", l: "Action button" }, { v: "touch", l: "Player touch" },
-            { v: "auto", l: "Autorun" }, { v: "parallel", l: "Parallel" }])),
+          propRow(tr("Trigger"), sel(pg, "trigger", [
+            { v: "action", l: tr("Action button") }, { v: "touch", l: tr("Player touch") },
+            { v: "auto", l: tr("Autorun") }, { v: "parallel", l: tr("Parallel") }])),
           movement,
-          propRow("Priority", sel(pg, "priority", [{ v: "below", l: "Below player" }, { v: "same", l: "Same as player" }, { v: "above", l: "Above player" }])),
+          propRow(tr("Priority"), sel(pg, "priority", [{ v: "below", l: tr("Below player") }, { v: "same", l: tr("Same as player") }, { v: "above", l: tr("Above player") }])),
           tick("Through", chk(pg, "through"), "Nothing blocks it, and it blocks nothing.")),
       ]);
       pg.combat = Object.assign(RA.defaultActionCombat(), pg.combat || {});
       const fights = !!pg.combat.enabled;
-      const enemySection = section("Enemy on the map", mapEnemyBody(pg, redrawPage), fights ? h("span", { class: "ev-badge" }, "Action Combat") : null);
+      const enemySection = section(tr("Enemy on the map"), mapEnemyBody(pg, redrawPage), fights ? h("span", { class: "ev-badge" }, tr("Action Combat")) : null);
       enemySection.classList.add("ev-enemy");
-      if (fights) movement.replaceWith(h("div", { class: "dim" }, "It walks and fights by itself, as chosen under Enemy on the map."));
+      if (fights) movement.replaceWith(h("div", { class: "dim" }, tr("It walks and fights by itself, as chosen under Enemy on the map.")));
 
       const left = h("div", { class: "event-ide-col event-ide-left" }, enemySection, condSection, appSection, behSection);
 
@@ -403,7 +403,7 @@ import { fitPicture } from "../picture-fit";
         const el = h("div", { class: "cmdlist-wrap" },
           h("div", { class: "cmdbtns" },
             h("div", { class: "cmdbanner-title" }, h("span", null, t("Commands")), h("span", { class: "ev-cmd-count" }, "(" + pg.commands.length + ")"),
-              pg.combat.enabled && pg.combat.runs ? h("span", { class: "dim" }, "run when it is beaten") : null),
+              pg.combat.enabled && pg.combat.runs ? h("span", { class: "dim" }, tr("run when it is beaten")) : null),
             h("div", { class: "ev-ro-note" }, t("Compiled from the graph — read-only"))),
           rowsBox);
         return { el, redraw() {} };
@@ -441,7 +441,7 @@ import { fitPicture } from "../picture-fit";
       cw = pg.graph && mode === "graph"
         ? graphEditorWidget(() => ev.pages[pageIdx], undoApi, onSelect)
         : pg.graph ? compiledPreview()
-        : cmdListWidget(() => ev.pages[pageIdx].commands, undoApi, onSelect, pg.combat.enabled && pg.combat.runs ? "run when it is beaten" : "");
+        : cmdListWidget(() => ev.pages[pageIdx].commands, undoApi, onSelect, pg.combat.enabled && pg.combat.runs ? tr("run when it is beaten") : "");
       // The host keeps the "center column has no intrinsic height" contract:
       // the widget absolute-fills it, the view bar sits above in normal flow.
       const center = h("div", { class: "event-ide-col event-ide-center" },
@@ -476,7 +476,7 @@ import { fitPicture } from "../picture-fit";
       h("div", { class: "ef-right" }, okBtn, cancelBtn));
 
     const evModal = modal({
-      title: "Event — " + esc(evOriginal.name),
+      title: tr("Event — {name}", { name: esc(evOriginal.name) }),
       content: head,
       wide: true,
       class: "roomy event-modal",

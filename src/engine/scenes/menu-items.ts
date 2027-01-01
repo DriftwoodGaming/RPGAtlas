@@ -6,6 +6,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say as phrase } from "../../shared/words.js";
 import { Assets } from "../../shared/deps.js";
 import { el, esc, sysSe } from "../util.js";
 import { ctx } from "../state/engine-context.js";
@@ -16,19 +17,20 @@ import { gearRow, whatItDoes } from "./item-info.js";
 import type { GearKind } from "../../shared/equip-slots.js";
 
 interface Tab { key: "item" | "weapon" | "armor" | "keyItem"; label: string; icon: number }
-const TABS: Tab[] = [
-  { key: "item", label: "Items", icon: 24 },
-  { key: "weapon", label: "Weapons", icon: 48 },
-  { key: "armor", label: "Armor", icon: 56 },
-  { key: "keyItem", label: "Key Items", icon: 16 },
+const allTabs = (): Tab[] => [
+  { key: "item", label: phrase("Items"), icon: 24 },
+  { key: "weapon", label: phrase("Weapons"), icon: 48 },
+  { key: "armor", label: phrase("Armor"), icon: 56 },
+  { key: "keyItem", label: phrase("Key Items"), icon: 16 },
 ];
 
 /** `use` applies one item to one hero and says whether it did anything. */
 export async function itemsScene(use: (it: any, target: any) => unknown): Promise<void> {
-  const frame = openFrame("Items", 24, "itemscene");
+  const frame = openFrame(phrase("Items"), 24, "itemscene");
   // Item categories (System tab): each tab can be hidden, and key items leave
   // the Items tab. Without them everything carried is in Items.
   const cats: any = ctx.proj.system.itemCategories;
+  const TABS = allTabs();
   let tabs = TABS.filter((t) => (cats ? cats[t.key] !== false : t.key !== "keyItem"));
   if (!tabs.length) tabs = TABS.slice(0, 1);
   let tab = 0, focus: "bag" | "party" = "bag", bag: any[] = [];
@@ -39,7 +41,7 @@ export async function itemsScene(use: (it: any, target: any) => unknown): Promis
     point() { toBag(); },
     pick() { toBag(); choose(); },
   });
-  const empty = el("div", "mn-empty", "Nothing here yet.");
+  const empty = el("div", "mn-empty", phrase("Nothing here yet."));
   left.append(list.el, empty);
   const side = el("div", "mn-panel mn-side");
   const intro = el("div", "mn-intro");
@@ -75,17 +77,17 @@ export async function itemsScene(use: (it: any, target: any) => unknown): Promis
     const what = whatItDoes(kind(), it);
     intro.innerHTML = '<div class="mn-name">' + Assets.iconHtml(it.icon, "mn-bigicon") + "<b>" + nameHtml(it) + '</b><span class="cnt">×' + invCount(kind(), it.id) + "</span></div>" +
       (it.desc ? "<p>" + esc(it.desc) + "</p>" : "") + (what && what !== it.desc ? '<p class="mn-small">' + esc(what) + "</p>" : "");
-    heading.textContent = kind() !== "item" ? "Who can wear it" : usable() ? (focus === "party" ? "Use it on…" : "What it would do") : "An important item. It can't be used up.";
+    heading.textContent = kind() !== "item" ? phrase("Who can wear it") : usable() ? (focus === "party" ? phrase("Use it on…") : phrase("What it would do")) : phrase("An important item. It can't be used up.");
     people.fill(G.party.map(partyRow), at);
   }
   function setFocus(next: typeof focus): void {
     focus = next;
     list.focus(focus === "bag");
     people.focus(focus === "party");
-    frame.setHints(focus === "party" ? [{ keys: ["ok"], label: "Use" }, { keys: ["cancel"], label: "Back" }] : [
-      ...(usable() && bag.length ? [{ keys: ["ok"], label: "Use" }] : []),
-      ...(tabs.length > 1 ? [{ keys: ["pagePrev", "pageNext"], label: "Change tab" }] : []),
-      { keys: ["cancel"], label: "Back" },
+    frame.setHints(focus === "party" ? [{ keys: ["ok"], label: phrase("Use") }, { keys: ["cancel"], label: phrase("Back") }] : [
+      ...(usable() && bag.length ? [{ keys: ["ok"], label: phrase("Use") }] : []),
+      ...(tabs.length > 1 ? [{ keys: ["pagePrev", "pageNext"], label: phrase("Change tab") }] : []),
+      { keys: ["cancel"], label: phrase("Back") },
     ]);
   }
   function toBag(): void {
@@ -111,7 +113,7 @@ export async function itemsScene(use: (it: any, target: any) => unknown): Promis
     if (!picked()) return;
     if (!usable()) {
       sysSe("buzzer");
-      frame.say(kind() === "item" ? "This is important. Keep it safe." : "Put it on from the Equip menu.");
+      frame.say(kind() === "item" ? phrase("This is important. Keep it safe.") : phrase("Put it on from the Equip menu."));
       return;
     }
     sysSe("ok");
@@ -132,7 +134,7 @@ export async function itemsScene(use: (it: any, target: any) => unknown): Promis
     fillBag(list.at);
     if (more) drawSide(at);
     else toBag();
-    frame.say(target.name + " used the " + it.name + "." + (more ? "" : " That was the last one."));
+    frame.say((more ? phrase("{name} used the {name2}.", { name: target.name, name2: it.name }) : phrase("{name} used the {name2}. That was the last one.", { name: target.name, name2: it.name })));
   }
 
   frame.onKey = (k, repeat) => {

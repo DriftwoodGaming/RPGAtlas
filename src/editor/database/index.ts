@@ -8,6 +8,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import { RA, editorState as S } from "../editor-state";
 import { h } from "../dom";
 import { modal } from "../modals";
@@ -31,27 +32,27 @@ import { valuesTab } from "./values-tab";
 
 function dbTabs() {
   return [
-    { label: "System", build: systemTab },
-    { label: "Controls", build: controlsTab },
-    { label: "Actors", build: actorsTab },
-    { label: "Classes", build: classesTab },
-    { label: "Skills", build: skillsTab },
-    { label: "Items", build: itemsTab },
-    { label: "Weapons", build: weaponsTab },
-    { label: "Armors", build: armorsTab },
-    { label: "Prefixes & Suffixes", build: partsTab },
-    { label: "Enemies", build: enemiesTab },
-    { label: "Troops", build: troopsTab },
-    { label: "Animations", build: animationsTab },
-    { label: "Common Events", build: commonEventsTab },
-    { label: "Quests", build: questsTab },
-    { label: "States", build: statesTab },
-    { label: "Tilesets", build: () => tilesetTab() },
-    { label: "Types", build: () => typesTab() },
-    { label: "Custom Values", build: valuesTab },
-    { label: "Multiplayer", build: multiplayerTab },
-    { label: "Switches", build: () => nameListTab("switches", "S", RA.MAX_SWITCHES) },
-    { label: "Variables", build: () => nameListTab("variables", "V", RA.MAX_VARIABLES) },
+    { label: tr("System"), build: systemTab },
+    { label: tr("Controls"), build: controlsTab },
+    { label: tr("Actors"), build: actorsTab },
+    { label: tr("Classes"), build: classesTab },
+    { label: tr("Skills"), build: skillsTab },
+    { label: tr("Items"), build: itemsTab },
+    { label: tr("Weapons"), build: weaponsTab },
+    { label: tr("Armors"), build: armorsTab },
+    { label: tr("Prefixes & Suffixes"), build: partsTab },
+    { label: tr("Enemies"), build: enemiesTab },
+    { label: tr("Troops"), build: troopsTab },
+    { label: tr("Animations"), build: animationsTab },
+    { label: tr("Common Events"), build: commonEventsTab },
+    { label: tr("Quests"), build: questsTab },
+    { label: tr("States"), build: statesTab },
+    { label: tr("Tilesets"), build: () => tilesetTab() },
+    { label: tr("Types"), build: () => typesTab() },
+    { label: tr("Custom Values"), build: valuesTab },
+    { label: tr("Multiplayer"), build: multiplayerTab },
+    { label: tr("Switches"), build: () => nameListTab("switches", "S", RA.MAX_SWITCHES) },
+    { label: tr("Variables"), build: () => nameListTab("variables", "V", RA.MAX_VARIABLES) },
   ];
 }
 
@@ -63,7 +64,7 @@ function dbTabs() {
 // refresh to whichever Database dialog is open now (or the map chrome if none).
 let liveDbRefresh: null | (() => void) = null;
 const dbScope: ScopeSpec = {
-  label: "Database edit",
+  label: tr("Database edit"),
   get: () => S.proj,
   skip: ["maps"],
   refresh() {
@@ -78,7 +79,7 @@ export function closeDatabase() {
   if (closeOpen) closeOpen();
 }
 
-/** Open the Database, optionally on a tab (by caption) and one of its entries. */
+/** Open the Database, optionally on a tab (by its English caption) and one of its entries. */
 export function openDatabase(tab?: string, entryId?: number) {
   const tabs = dbTabs();
   const tabBar = h("div", { class: "dbtabs-vert" });
@@ -100,6 +101,6 @@ export function openDatabase(tab?: string, entryId?: number) {
   liveDbRefresh = () => show(cur); // undo/redo while open rebuilds the current tab
   closeOpen = () => { dlg.close(); rebuildMapList(); renderMap(); };
   if (entryId != null) selectEntryOnOpen(entryId);
-  show(Math.max(0, tabs.findIndex((x) => x.label === tab)));
+  show(Math.max(0, tabs.findIndex((x) => x.label === tab || x.label === tr(tab))));
   beginEdit(dbScope);
 }

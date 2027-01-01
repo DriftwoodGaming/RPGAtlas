@@ -6,6 +6,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import { Assets, RA, editorState as S } from "../editor-state";
 import { h, tIn, sel, nIn, field, dbOpts, elementSelOpts } from "../dom";
 import { traitLevel } from "../../shared/level-traits";
@@ -24,16 +25,16 @@ import { entryExtras } from "./values-tab";
 
 export const STAT_KEYS = ["mhp", "mmp", "atk", "def", "mat", "mdf", "agi", "luk"];
 export const TRAIT_SKILL_TYPES = [
-  { v: "phys", l: "Physical skills" },
-  { v: "magic", l: "Magical skills" },
-  { v: "heal", l: "Healing skills" },
+  { v: "phys", l: tr("Physical skills") },
+  { v: "magic", l: tr("Magical skills") },
+  { v: "heal", l: tr("Healing skills") },
 ];
 
 export function skillTypeTraitOpts() {
   const st = RA.typeList(S.proj, "skillTypes");
   const o: any = TRAIT_SKILL_TYPES.map((d) => {
     const f = st.find((s: any) => s.key === d.v);
-    return { v: d.v, l: f ? f.name + " skills" : d.l };
+    return { v: d.v, l: f ? tr("{name} skills", { name: f.name }) : d.l };
   });
   o.stringValues = true;
   return o;
@@ -72,44 +73,44 @@ function traitLevelField(t: any): any {
   const fld = field("From level", nIn(now, "level", 1, 99));
   fld.classList.add("trait-level");
   fld.classList.toggle("later", now.level > 1);
-  fld.title = "The level at which this trait starts to count. 1 = from the beginning.";
+  fld.title = tr("The level at which this trait starts to count. 1 = from the beginning.");
   return fld;
 }
 
 function traitKeyOptions(t: any, gear = false) {
   if (t.type === "param") {
     const opts: any = STAT_KEYS.map((k) => ({ v: k, l: k.toUpperCase() }));
-    for (const k of STAT_KEYS) opts.push({ v: "debuff:" + k, l: "Debuff chance: " + k.toUpperCase() });
+    for (const k of STAT_KEYS) opts.push({ v: "debuff:" + k, l: tr("Debuff chance: {toUpperCase}", { toUpperCase: k.toUpperCase() }) });
     opts.stringValues = true;
     return opts;
   }
   if (t.type === "element") {
     const opts: any = elementSelOpts();
     const base = opts.slice();
-    for (const e of base) opts.push({ v: "attack:" + e.v, l: "Attack element: " + e.l });
-    for (const e of base) opts.push({ v: "absorb:" + e.v, l: "Healed by: " + e.l });
+    for (const e of base) opts.push({ v: "attack:" + e.v, l: tr("Attack element: {l}", { l: e.l }) });
+    for (const e of base) opts.push({ v: "absorb:" + e.v, l: tr("Healed by: {l}", { l: e.l }) });
     opts.stringValues = true;
     return opts;
   }
   if (t.type === "state") {
     const base = dbOpts(S.proj.states);
-    const opts: any = base.map((s: any) => ({ ...s, group: "Chance to catch it" }));
-    for (const s of base) opts.push({ v: "resist:" + s.v, l: "Resist: " + s.l, group: "Never catches it" });
-    for (const s of base) opts.push({ v: "attack:" + s.v, l: "Inflict on attack: " + s.l, group: "Its attacks can cause it" });
-    for (const s of base) opts.push({ v: "touch:" + s.v, l: "Hitting it can cause: " + s.l, group: "Hitting it up close can cause it" });
-    for (const s of base) opts.push({ v: "start:" + s.v, l: "Starts battles with: " + s.l, group: "Has it in every battle" });
+    const opts: any = base.map((s: any) => ({ ...s, group: tr("Chance to catch it") }));
+    for (const s of base) opts.push({ v: "resist:" + s.v, l: tr("Resist: {l}", { l: s.l }), group: tr("Never catches it") });
+    for (const s of base) opts.push({ v: "attack:" + s.v, l: tr("Inflict on attack: {l}", { l: s.l }), group: tr("Its attacks can cause it") });
+    for (const s of base) opts.push({ v: "touch:" + s.v, l: tr("Hitting it can cause: {l}", { l: s.l }), group: tr("Hitting it up close can cause it") });
+    for (const s of base) opts.push({ v: "start:" + s.v, l: tr("Starts battles with: {l}", { l: s.l }), group: tr("Has it in every battle") });
     opts.stringValues = true;
     return opts;
   }
   if (t.type === "skill") {
     const opts: any = skillTypeTraitOpts();
     for (const st of RA.typeList(S.proj, "skillTypes")) {
-      opts.push({ v: "addType:" + st.key, l: "Grant type: " + st.name });
-      opts.push({ v: "sealType:" + st.key, l: "Seal type: " + st.name });
+      opts.push({ v: "addType:" + st.key, l: tr("Grant type: {name}", { name: st.name }) });
+      opts.push({ v: "sealType:" + st.key, l: tr("Seal type: {name}", { name: st.name }) });
     }
     for (const s of S.proj.skills) {
-      opts.push({ v: "add:" + s.id, l: "Grant skill: " + s.name });
-      opts.push({ v: "seal:" + s.id, l: "Seal skill: " + s.name });
+      opts.push({ v: "add:" + s.id, l: tr("Grant skill: {name}", { name: s.name }) });
+      opts.push({ v: "seal:" + s.id, l: tr("Seal skill: {name}", { name: s.name }) });
     }
     opts.stringValues = true;
     return opts;
@@ -117,15 +118,15 @@ function traitKeyOptions(t: any, gear = false) {
   if (t.type === "equip") {
     const slots = RA.typeList(S.proj, "equipTypes");
     const opts: any = gear ? [] : [
-      { v: "weapon", l: "Weapon", group: "Can only use these" }, { v: "armor", l: "Armor", group: "Can only use these" },
-      { v: "lock:weapon", l: "Lock every weapon slot", group: "Can't change what is worn" },
-      { v: "lock:armor", l: "Lock every armor slot", group: "Can't change what is worn" },
+      { v: "weapon", l: tr("Weapon"), group: tr("Can only use these") }, { v: "armor", l: tr("Armor"), group: tr("Can only use these") },
+      { v: "lock:weapon", l: tr("Lock every weapon slot"), group: tr("Can't change what is worn") },
+      { v: "lock:armor", l: tr("Lock every armor slot"), group: tr("Can't change what is worn") },
     ];
-    for (const s of slots) opts.push({ v: "lock:slot:" + s.id, l: (gear ? "Can't be changed: " : "Lock slot: ") + s.name, group: "Can't change what is worn" });
-    const empty = gear ? "Needs a slot empty" : "Can't use the slot at all";
-    for (const s of slots) opts.push({ v: "seal:slot:" + s.id, l: (gear ? "Keeps empty: " : "Seal slot: ") + s.name, group: empty });
-    opts.push({ v: "seal:weapon", l: gear ? "Keeps empty: every weapon slot" : "Seal every weapon slot", group: empty },
-      { v: "seal:armor", l: gear ? "Keeps empty: every armor slot" : "Seal every armor slot", group: empty });
+    for (const s of slots) opts.push({ v: "lock:slot:" + s.id, l: (gear ? tr("Can't be changed: {name}", { name: s.name }) : tr("Lock slot: {name}", { name: s.name })), group: tr("Can't change what is worn") });
+    const empty = gear ? tr("Needs a slot empty") : tr("Can't use the slot at all");
+    for (const s of slots) opts.push({ v: "seal:slot:" + s.id, l: (gear ? tr("Keeps empty: {name}", { name: s.name }) : tr("Seal slot: {name}", { name: s.name })), group: empty });
+    opts.push({ v: "seal:weapon", l: gear ? tr("Keeps empty: every weapon slot") : tr("Seal every weapon slot"), group: empty },
+      { v: "seal:armor", l: gear ? tr("Keeps empty: every armor slot") : tr("Seal every armor slot"), group: empty });
     opts.stringValues = true;
     return opts;
   }
@@ -137,21 +138,21 @@ function traitKeyOptions(t: any, gear = false) {
 
 function traitValueLabel(t: any) {
   const key = String(t.key || "");
-  if (t.type === "equip") return "(always on)";
-  if (t.type === "param") return key.startsWith("debuff:") ? "Debuff chance %" : "Stat rate %";
-  if (t.type === "element") return key.startsWith("attack:") ? "(always on)" : key.startsWith("absorb:") ? "% of the damage heals" : "Damage taken %";
+  if (t.type === "equip") return tr("(always on)");
+  if (t.type === "param") return key.startsWith("debuff:") ? tr("Debuff chance %") : tr("Stat rate %");
+  if (t.type === "element") return key.startsWith("attack:") ? tr("(always on)") : key.startsWith("absorb:") ? tr("% of the damage heals") : tr("Damage taken %");
   if (t.type === "state") {
-    if (key.startsWith("resist:")) return "(immune)";
-    if (key.startsWith("start:")) return "(always on)";
-    if (key.startsWith("touch:")) return "Chance %";
-    if (key.startsWith("attack:")) return "Inflict chance %";
-    return "Infliction chance %";
+    if (key.startsWith("resist:")) return tr("(immune)");
+    if (key.startsWith("start:")) return tr("(always on)");
+    if (key.startsWith("touch:")) return tr("Chance %");
+    if (key.startsWith("attack:")) return tr("Inflict chance %");
+    return tr("Infliction chance %");
   }
   if (t.type === "skill") {
-    if (/^(add|seal|addType|sealType):/.test(key)) return "(always on)";
-    return "Power rate %";
+    if (/^(add|seal|addType|sealType):/.test(key)) return tr("(always on)");
+    return tr("Power rate %");
   }
-  return "Value %";
+  return tr("Value %");
 }
 
 /** Build the trait-list editor for any record with a `traits` array (M3·B:
@@ -202,7 +203,7 @@ export function traitsEditor(e: any, emptyNote: string, more: TraitsOptions = {}
       }
       const controls = h("div", { class: "trait-actions" },
         h("button", {
-          class: "mini", title: "Move trait up", "aria-label": "Move trait up",
+          class: "mini", title: tr("Move trait up"), "aria-label": tr("Move trait up"),
           ...(i === 0 ? { disabled: "" } : {}),
           onclick() {
             if (i <= 0) return;
@@ -211,7 +212,7 @@ export function traitsEditor(e: any, emptyNote: string, more: TraitsOptions = {}
           },
         }, "↑"),
         h("button", {
-          class: "mini", title: "Move trait down", "aria-label": "Move trait down",
+          class: "mini", title: tr("Move trait down"), "aria-label": tr("Move trait down"),
           ...(i === e.traits.length - 1 ? { disabled: "" } : {}),
           onclick() {
             if (i >= e.traits.length - 1) return;
@@ -220,9 +221,9 @@ export function traitsEditor(e: any, emptyNote: string, more: TraitsOptions = {}
           },
         }, "↓"),
         h("button", {
-          class: "mini danger", title: "Delete trait", "aria-label": "Delete trait",
+          class: "mini danger", title: tr("Delete trait"), "aria-label": tr("Delete trait"),
           onclick() { e.traits.splice(i, 1); touch(); redrawTraits(); },
-        }, "Delete"),
+        }, tr("Delete")),
       );
       traitBox.appendChild(h("div", { class: "trait-row" + (more.levels ? " with-level" : "") },
         more.levels ? traitLevelField(t) : null,
@@ -235,17 +236,20 @@ export function traitsEditor(e: any, emptyNote: string, more: TraitsOptions = {}
       h("button", {
         class: "mini",
         onclick() { e.traits.push(traitDefault("param")); touch(); redrawTraits(); },
-      }, "+ Add trait"),
+      }, tr("+ Add trait")),
       more.levels && e.traits.some((t: any) => traitLevel(t) > 1) ? h("button", {
-        class: "mini", title: "Put the traits in the order they are gained",
+        class: "mini", title: tr("Put the traits in the order they are gained"),
         onclick() { e.traits.sort((a: any, b: any) => traitLevel(a) - traitLevel(b)); touch(); redrawTraits(); },
-      }, "Sort by level") : null));
+      }, tr("Sort by level")) : null));
   }
   redrawTraits();
   p.appendChild(h("div", { class: "dim" },
-    (more.about ? more.about + " " : "") + "Rates use 100% as normal, 50% as half, and 0% as immunity. Multiple matching rates multiply." +
-    (more.levels ? " “From level” is when a trait starts to count: at 10, a hero has it from level 10 on, and not at level 9." : "") +
-    (more.gear ? "" : " Naming a weapon or armor they can use leaves out all the others.")));
+    [
+      more.about ? tr(more.about) : "",
+      tr("Rates use 100% as normal, 50% as half, and 0% as immunity. Multiple matching rates multiply."),
+      more.levels ? tr("“From level” is when a trait starts to count: at 10, a hero has it from level 10 on, and not at level 9.") : "",
+      more.gear ? "" : tr("Naming a weapon or armor they can use leaves out all the others."),
+    ].filter(Boolean).join(" ")));
   p.appendChild(traitBox);
   return p;
 }
@@ -315,7 +319,7 @@ export function listFormTab(spec: any) {
     let r = rowOf.get(e);
     if (!r) {
       const box = h("input", { type: "checkbox", class: "db-entry-check",
-        title: "Select for bulk actions",
+        title: tr("Select for bulk actions"),
         onclick(ev: any) {
           ev.stopPropagation();
           if (ev.target.checked) checked.add(e); else checked.delete(e);
@@ -348,7 +352,7 @@ export function listFormTab(spec: any) {
     const rows = shown.map(rowFor);
     if (!shown.length) {
       rows.push(h("li", { class: "db-empty dim" },
-        filter ? "No entries match “" + filter + "”." : group ? "Nothing under this heading." : "No entries yet."));
+        filter ? tr("No entries match “{filter}”.", { filter }) : group ? tr("Nothing under this heading.") : tr("No entries yet.")));
     }
     if (rows.length !== current.length || rows.some((li: any, i: number) => li !== current[i])) {
       listEl.replaceChildren(...rows);
@@ -358,7 +362,7 @@ export function listFormTab(spec: any) {
     redrawBulk();
   }
   // The headings in use, as a "show only" list above the entries.
-  const groupBox = spec.groupOf ? h("select", { class: "db-group", title: "Show only one kind", "aria-label": "Show only one kind",
+  const groupBox = spec.groupOf ? h("select", { class: "db-group", title: tr("Show only one kind"), "aria-label": tr("Show only one kind"),
     onchange(e: any) { group = e.target.value; redrawList(); } }) : null;
   let groupsShown = "";
   function redrawGroups() {
@@ -369,7 +373,7 @@ export function listFormTab(spec: any) {
     if (id === groupsShown) return;
     groupsShown = id;
     if (group && !counts.has(group)) { group = ""; queueMicrotask(redrawList); }
-    groupBox.replaceChildren(h("option", { value: "" }, "All (" + spec.list().length + ")"), ...names.map((g: string) => h("option", { value: g }, g + " (" + counts.get(g) + ")")));
+    groupBox.replaceChildren(h("option", { value: "" }, tr("All ({n})", { n: spec.list().length })), ...names.map((g: string) => h("option", { value: g }, tr(g) + " (" + counts.get(g) + ")")));
     groupBox.value = group;
   }
   function redrawForm() {
@@ -385,17 +389,17 @@ export function listFormTab(spec: any) {
     bulkBar.innerHTML = "";
     bulkBar.style.display = n ? "" : "none";
     if (!n) return;
-    bulkBar.appendChild(h("span", { class: "dbbulk-count" }, n + " selected"));
-    bulkBar.appendChild(h("button", { class: "mini", title: "Adjust a shared numeric field on all selected",
-      onclick: () => openBulkEdit(sel) }, "Bulk Edit…"));
-    bulkBar.appendChild(h("button", { class: "mini", title: "Duplicate the selected entries",
-      onclick: () => duplicate(sel) }, "Duplicate"));
-    bulkBar.appendChild(h("button", { class: "mini", title: "Copy to the cross-project clipboard",
-      onclick: () => { writeDbClip(kind, sel); flashStatus("Copied " + n + " " + kind + " to clipboard"); } }, "Copy"));
-    bulkBar.appendChild(h("button", { class: "mini danger", title: "Delete the selected entries",
-      onclick: () => bulkDelete(sel) }, "Delete"));
-    bulkBar.appendChild(h("button", { class: "mini", title: "Clear selection",
-      onclick: () => { checked.clear(); redrawList(); } }, "Clear"));
+    bulkBar.appendChild(h("span", { class: "dbbulk-count" }, tr("{n} selected", { n })));
+    bulkBar.appendChild(h("button", { class: "mini", title: tr("Adjust a shared numeric field on all selected"),
+      onclick: () => openBulkEdit(sel) }, tr("Bulk Edit…")));
+    bulkBar.appendChild(h("button", { class: "mini", title: tr("Duplicate the selected entries"),
+      onclick: () => duplicate(sel) }, tr("Duplicate")));
+    bulkBar.appendChild(h("button", { class: "mini", title: tr("Copy to the cross-project clipboard"),
+      onclick: () => { writeDbClip(kind, sel); flashStatus(tr("Copied {n} {kind} to clipboard", { n, kind })); } }, tr("Copy")));
+    bulkBar.appendChild(h("button", { class: "mini danger", title: tr("Delete the selected entries"),
+      onclick: () => bulkDelete(sel) }, tr("Delete")));
+    bulkBar.appendChild(h("button", { class: "mini", title: tr("Clear selection"),
+      onclick: () => { checked.clear(); redrawList(); } }, tr("Clear")));
   }
 
   function duplicate(sel: any[]) {
@@ -403,13 +407,13 @@ export function listFormTab(spec: any) {
     const clones = cloneEntries(sel, spec.list());
     spec.list().push(...clones);
     checked.clear(); cur = clones[0]; touch(); redrawList(); redrawForm();
-    flashStatus("Duplicated " + clones.length + (clones.length > 1 ? " entries" : " entry"));
+    flashStatus((clones.length > 1 ? tr("Duplicated {n} entries", { n: clones.length }) : tr("Duplicated {n} entry", { n: clones.length })));
   }
   function bulkDelete(sel: any[]) {
     if (!sel.length) return;
     const arr = spec.list();
-    if (spec.allowEmpty !== true && arr.length - sel.length < 1) { alert("Keep at least one entry."); return; }
-    confirmBox("Delete " + sel.length + " selected " + (sel.length > 1 ? "entries" : "entry") + "?", () => {
+    if (spec.allowEmpty !== true && arr.length - sel.length < 1) { alert(tr("Keep at least one entry.")); return; }
+    confirmBox((sel.length > 1 ? tr("Delete {n} selected entries?", { n: sel.length }) : tr("Delete {n} selected entry?", { n: sel.length })), () => {
       spec.list().splice(0, arr.length, ...arr.filter((e: any) => !checked.has(e)));
       checked.clear();
       if (!spec.list().includes(cur)) cur = spec.list()[0] || null;
@@ -419,23 +423,23 @@ export function listFormTab(spec: any) {
   }
   function pasteClip() {
     const clip = readDbClip();
-    if (!clip) { flashStatus("Clipboard is empty — Copy some entries first"); return; }
-    if (clip.kind !== kind) { flashStatus("Clipboard holds " + clip.kind + ", not " + kind); return; }
+    if (!clip) { flashStatus(tr("Clipboard is empty — Copy some entries first")); return; }
+    if (clip.kind !== kind) { flashStatus(tr("Clipboard holds {kind}, not {kind2}", { kind: clip.kind, kind2: kind })); return; }
     const clones = cloneEntries(clip.entries, spec.list());
     spec.list().push(...clones);
     cur = clones[0]; touch(); redrawList(); redrawForm();
-    flashStatus("Pasted " + clones.length + " " + kind);
+    flashStatus(tr("Pasted {n} {kind}", { n: clones.length, kind }));
   }
 
   function openBulkEdit(sel: any[]) {
     const fields = sharedNumericFields(sel);
-    if (!fields.length) { alert("The selected entries share no numeric fields to edit."); return; }
+    if (!fields.length) { alert(tr("The selected entries share no numeric fields to edit.")); return; }
     const work: any = { field: fields[0], op: "set", value: 0 };
     const content = h("div", null,
-      h("p", { class: "dim", style: "margin:0 0 8px" }, "Apply to " + sel.length + " selected " + (sel.length > 1 ? "entries" : "entry") + "."),
+      h("p", { class: "dim", style: "margin:0 0 8px" }, (sel.length > 1 ? tr("Apply to {n} selected entries.", { n: sel.length }) : tr("Apply to {n} selected entry.", { n: sel.length }))),
       field("Field", sel2(work, "field", fields.map((f) => ({ v: f, l: f })))),
       row(field("Operation", sel2(work, "op", [
-        { v: "set", l: "Set to" }, { v: "add", l: "Add" }, { v: "mul", l: "Multiply by" }])),
+        { v: "set", l: tr("Set to") }, { v: "add", l: tr("Add") }, { v: "mul", l: tr("Multiply by") }])),
         field("Value", nIn(work, "value", -99999, 99999, 0.1))));
     modal({
       title: "Bulk Edit", content, dialogKeys: true,
@@ -443,14 +447,14 @@ export function listFormTab(spec: any) {
         { label: "Apply", primary: true, onClick(c: any) {
           const n = applyBulk(sel, work.field, work.op as BulkOp, Number(work.value) || 0);
           touch(); redrawList(); redrawForm(); c();
-          flashStatus("Updated " + work.field + " on " + n + (n > 1 ? " entries" : " entry"));
+          flashStatus((n > 1 ? tr("Updated {field} on {n} entries", { field: work.field, n }) : tr("Updated {field} on {n} entry", { field: work.field, n })));
         } },
         { label: "Cancel" },
       ],
     });
   }
 
-  const search = h("input", { type: "search", class: "dbsearch", placeholder: "Search…", spellcheck: "false",
+  const search = h("input", { type: "search", class: "dbsearch", placeholder: tr("Search…"), spellcheck: "false",
     oninput(e: any) { filter = e.target.value; redrawList(); },
     // Keyboard navigation (Stage F): ↑/↓ from the search box walk the filtered
     // list without leaving the field, so search → arrow → edit needs no mouse.
@@ -475,26 +479,26 @@ export function listFormTab(spec: any) {
       spec.list().push(e);
       cur = e; touch(); redrawList(); redrawForm();
       listEl.querySelector("li.sel")?.scrollIntoView({ block: "nearest" }); // new ones land at the far end
-    } }, "+ New"),
-    h("button", { class: "mini", title: "Paste entries from the cross-project clipboard", onclick: pasteClip }, "Paste"),
-    h("button", { title: "Delete the selected entry", onclick() {
+    } }, tr("+ New")),
+    h("button", { class: "mini", title: tr("Paste entries from the cross-project clipboard"), onclick: pasteClip }, tr("Paste")),
+    h("button", { title: tr("Delete the selected entry"), onclick() {
       if (!cur) return;
-      if (spec.allowEmpty !== true && spec.list().length <= 1) { alert("Keep at least one entry."); return; }
-      confirmBox("Delete \"" + cur.name + "\"?" + usedNote(refKind, cur.id), () => {
+      if (spec.allowEmpty !== true && spec.list().length <= 1) { alert(tr("Keep at least one entry.")); return; }
+      confirmBox(tr("Delete \"{name}\"?{usedNote}", { name: cur.name, usedNote: usedNote(refKind, cur.id) }), () => {
         const arr = spec.list();
         arr.splice(arr.indexOf(cur), 1);
         cur = arr[0] || null;
         if (spec.removed) spec.removed();
         touch(); redrawList(); redrawForm();
       });
-    } }, "Delete"),
+    } }, tr("Delete")),
     ...(spec.extra ? spec.extra((e: any) => { if (e) { cur = e; group = ""; if (groupBox) groupBox.value = ""; } redrawList(); redrawForm(); const li = listEl.querySelector("li.sel"); if (li) li.scrollIntoView({ block: "nearest" }); }, () => cur) : []),
-    ...(refKind ? [h("button", { class: "mini db-uses", title: "See everywhere the selected entry is used",
-      onclick() { if (cur) openEventSearcher(refKind, cur.id); } }, "Where used?")] : []),
+    ...(refKind ? [h("button", { class: "mini db-uses", title: tr("See everywhere the selected entry is used"),
+      onclick() { if (cur) openEventSearcher(refKind, cur.id); } }, tr("Where used?"))] : []),
     // Reorder buttons go last so on narrow toolbars they wrap onto their own
     // row as a pair instead of splitting the New/Paste/Delete group.
     ...(spec.reorderable ? [
-      h("button", { class: "mini dbmove", title: "Move earlier", onclick() {
+      h("button", { class: "mini dbmove", title: tr("Move earlier"), onclick() {
         if (!cur) return;
         const arr = spec.list();
         const i = arr.indexOf(cur);
@@ -502,8 +506,8 @@ export function listFormTab(spec: any) {
         const [moved] = arr.splice(i, 1);
         arr.splice(i - 1, 0, moved);
         touch(); redrawList(); redrawForm();
-      } }, "↑ Move up"),
-      h("button", { class: "mini dbmove", title: "Move later", onclick() {
+      } }, tr("↑ Move up")),
+      h("button", { class: "mini dbmove", title: tr("Move later"), onclick() {
         if (!cur) return;
         const arr = spec.list();
         const i = arr.indexOf(cur);
@@ -511,7 +515,7 @@ export function listFormTab(spec: any) {
         const [moved] = arr.splice(i, 1);
         arr.splice(i + 1, 0, moved);
         touch(); redrawList(); redrawForm();
-      } }, "↓ Move down"),
+      } }, tr("↓ Move down")),
     ] : []),
   );
   cur = spec.list().find((e: any) => e.id === openOnEntry) || spec.list()[0] || null;
@@ -547,13 +551,13 @@ export function iconPickerField(entry: any, redrawList: any) {
   const button = h("button", { class: "icon-pick-button", onclick(ev: any) {
     ev.preventDefault();
     openIconPicker(entry.icon, use, use);
-  } }, preview, h("span", null, "Choose Icon"));
-  return h("div", { class: "fld icon-field" }, h("span", null, "Icon"), button);
+  } }, preview, h("span", null, tr("Choose Icon")));
+  return h("div", { class: "fld icon-field" }, h("span", null, tr("Icon")), button);
 }
 
 /** A small button showing icon `current`; it opens the wall of icons. */
 export const iconPickerFor = (current: number, onPick: (index: number) => void) =>
-  h("button", { type: "button", class: "icon-pick-button", title: "Choose Icon", onclick(ev: any) { ev.preventDefault(); openIconPicker(current, onPick); } }, Assets.iconSpan(current, "icon-preview"));
+  h("button", { type: "button", class: "icon-pick-button", title: tr("Choose Icon"), onclick(ev: any) { ev.preventDefault(); openIconPicker(current, onPick); } }, Assets.iconSpan(current, "icon-preview"));
 
 /** The wall of icons under their headings, with a search box and a button to add your
  *  own. `onAdded` hears about the first of the new ones; the wall stays open so it can
@@ -561,9 +565,9 @@ export const iconPickerFor = (current: number, onPick: (index: number) => void) 
 export function openIconPicker(current: number, onPick: (index: number) => void, onAdded?: (index: number) => void) {
   const grid = h("div", { class: "icon-picker-grid" });
   const jumps = h("div", { class: "icon-picker-jumps" });
-  const search = h("input", { type: "text", class: "icon-picker-search", placeholder: "Search icons: sword, fire, potion, key…", "aria-label": "Search icons", oninput: () => filter() });
-  const none = h("p", { class: "dim", hidden: "" }, "No icon is called that. Try a shorter word.");
-  const note = h("span", { class: "dim icon-picker-note" }, "Add 32×32 images or sheets arranged in 32×32 cells.");
+  const search = h("input", { type: "text", class: "icon-picker-search", placeholder: tr("Search icons: sword, fire, potion, key…"), "aria-label": tr("Search icons"), oninput: () => filter() });
+  const none = h("p", { class: "dim", hidden: "" }, tr("No icon is called that. Try a shorter word."));
+  const note = h("span", { class: "dim icon-picker-note" }, tr("Add 32×32 images or sheets arranged in 32×32 cells."));
   const input = h("input", {
     type: "file", accept: "image/png,image/webp,image/jpeg", multiple: "", hidden: "",
     async onchange(ev: any) {
@@ -578,10 +582,10 @@ export function openIconPicker(current: number, onPick: (index: number) => void,
         search.value = "";
         renderGrid();
         toCurrent();
-        note.textContent = "Added " + result.added + " icon" + (result.added === 1 ? "" : "s") + " and selected Icon " + result.firstIndex + ".";
-        flashStatus("Added " + result.added + " custom icon" + (result.added === 1 ? "" : "s"));
+        note.textContent = (result.added === 1 ? tr("Added {added} icon and selected Icon {firstIndex}.", { added: result.added, firstIndex: result.firstIndex }) : tr("Added {added} icons and selected Icon {firstIndex}.", { added: result.added, firstIndex: result.firstIndex }));
+        flashStatus((result.added === 1 ? tr("Added {added} custom icon", { added: result.added }) : tr("Added {added} custom icons", { added: result.added })));
       } catch (error: any) {
-        alert("Icons could not be added: " + error.message);
+        alert(tr("Icons could not be added: {message}", { message: error.message }));
       }
     },
   });
@@ -628,7 +632,7 @@ export function openIconPicker(current: number, onPick: (index: number) => void,
     title: "Choose Icon",
     content: h("div", { class: "icon-picker" },
       h("div", { class: "icon-picker-tools" }, search,
-        h("button", { class: "primary", onclick() { input.click(); } }, "Add Icons…"), note, input),
+        h("button", { class: "primary", onclick() { input.click(); } }, tr("Add Icons…")), note, input),
       jumps, none, grid),
     wide: true,
     buttons: [{ label: "Cancel" }],

@@ -500,7 +500,7 @@ function drawCorner() {
     onclick: () => setView(v), ...(v === "3d" && ST.no3d ? { disabled: "" } : {}),
   }, t(label));
   corner.appendChild(h("div", { class: "stage-seg", role: "group", "aria-label": t("View") },
-    seg("flat", "Flat", "See the map from straight above"), seg("3d", "3D", ST.no3d ? "This device cannot show 3D" : "See the map in 3D")));
+    seg("flat", t("Flat"), t("See the map from straight above")), seg("3d", "3D", ST.no3d ? t("This device cannot show 3D") : t("See the map in 3D"))));
   tiltIn = null;
   if (!in3d()) return;
   tiltIn = h("input", { type: "range", min: "25", max: "89", value: String(Math.round(look.tilt)), title: t("Tilt the view"), "aria-label": t("Tilt the view"),

@@ -15,6 +15,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { Assets, TILE, editorState as S, editorHooks } from "../editor-state";
 import { openFolderRoot, touch } from "../persistence";
 import { activeManagerHost } from "../project-manager/manager-host";
@@ -98,7 +99,7 @@ export function importFolderAvailable(): boolean {
 
 export async function revealImportAssets(): Promise<void> {
   const host = folderHost();
-  if (!host) throw new Error("open a game first");
+  if (!host) throw new Error(t("open a game first"));
   await host.reveal();
 }
 
@@ -181,8 +182,8 @@ interface Picture { sheet: HTMLCanvasElement; mask: Mask; blob: Blob; w: number;
 async function openPicture(file: SortedFile, blob: Blob, clear: boolean): Promise<Picture> {
   const img = await loadImage(blob);
   const w = img.naturalWidth, h = img.naturalHeight;
-  if (!w || !h) throw new Error("empty picture");
-  if (w > MAX_SIDE || h > MAX_SIDE) throw new CannotUse("it is too big (" + w + "×" + h + "); make it smaller than " + MAX_SIDE + " pixels");
+  if (!w || !h) throw new Error(t("empty picture"));
+  if (w > MAX_SIDE || h > MAX_SIDE) throw new CannotUse(t("it is too big ({w}×{h}); make it smaller than {MAX_SIDE} pixels", { w, h, MAX_SIDE }));
   const [sheet, g] = canvas(w, h);
   g.drawImage(img, 0, 0);
   const pixels = g.getImageData(0, 0, w, h);
@@ -221,7 +222,7 @@ async function prepare(file: SortedFile, blob: Blob, read: FolderHost["read"]): 
   }
   const pic = await openPicture(file, blob, kind === "actors" || kind === "enemies" || kind === "icons" || kind === "animations");
   const { sheet, mask, w, h } = pic;
-  if (!mask.on.includes(1)) throw new CannotUse("there is nothing drawn on it");
+  if (!mask.on.includes(1)) throw new CannotUse(t("there is nothing drawn on it"));
   const one = (type: AssetMeta["type"], extra: Partial<Piece> = {}): Prepared =>
     ({ pieces: [{ part: "", blob: pic.blob, name, type, ...extra }] });
 
@@ -291,13 +292,13 @@ async function prepare(file: SortedFile, blob: Blob, read: FolderHost["read"]): 
       const cell = tileCell(file.relPath, w, h);
       const hint = walkHint(file.relPath);
       const tiles = sheetTiles(mask, cell, hint);
-      if (!tiles.length) throw new CannotUse("it is smaller than one tile");
+      if (!tiles.length) throw new CannotUse(t("it is smaller than one tile"));
       const base = name.replace(/\.(pass|terrain|solid|block)$/, "");
       const single = Math.floor(w / cell) * Math.floor(h / cell) === 1;
       if (single) return one("tilesets", { name: base + tiles[0].walk, blob: pic.blob });
       return {
         note: tiles.length > MAX_TILES
-          ? "is very big, so only its first " + MAX_TILES + " tiles came in. Cut it into smaller sheets to use the rest." : undefined,
+          ? t("is very big, so only its first {MAX_TILES} tiles came in. Cut it into smaller sheets to use the rest.", { MAX_TILES }) : undefined,
         pieces: await Promise.all(tiles.slice(0, MAX_TILES).map(async (tile) => ({
           part: "r" + tile.row + "c" + tile.col,
           blob: await toBlob(crop(sheet, { x: tile.x, y: tile.y, w: cell, h: cell }, TILE, TILE)),
@@ -308,12 +309,12 @@ async function prepare(file: SortedFile, blob: Blob, read: FolderHost["read"]): 
       };
     }
   }
-  throw new CannotUse("RPGAtlas doesn't know what to do with it");
+  throw new CannotUse(t("RPGAtlas doesn't know what to do with it"));
 }
 
 function groundSheet(file: SortedFile, sheet: HTMLCanvasElement): Prepared {
   const cell = autotileCell(file.relPath, sheet.width, sheet.height);
-  if (!cell) throw new CannotUse("an autotile must be 2 tiles wide and 3 tiles high (96×144 pixels)");
+  if (!cell) throw new CannotUse(t("an autotile must be 2 tiles wide and 3 tiles high (96×144 pixels)"));
   const k = TILE / cell;
   const whole = { x: 0, y: 0, w: sheet.width, h: sheet.height };
   return {
@@ -354,7 +355,7 @@ function storeIcons(icons: HTMLCanvasElement[], rec: ImportRecord): { added: num
     added++;
   });
   assets.icons = list;
-  return { added, note: left ? "has " + left + " icons that didn't fit: a game can hold " + MAX_CUSTOM_ICONS + " extra icons." : undefined };
+  return { added, note: left ? t("has {left} icons that didn't fit: a game can hold {what} extra icons.", { left, what: MAX_CUSTOM_ICONS }) : undefined };
 }
 
 async function storeAutotiles(what: { sheet: HTMLCanvasElement; name: string }, rec: ImportRecord): Promise<number> {
@@ -511,7 +512,7 @@ async function lookOnce(thorough: boolean): Promise<ImportResult | null> {
       const tries = (failures.get(file.relPath) || 0) + 1;
       failures.set(file.relPath, tries);
       if (e instanceof CannotUse) refuse(file, e.message, into);
-      else if (tries >= 3) { refuse(file, "it could not be opened; the file may be damaged", into); failures.delete(file.relPath); }
+      else if (tries >= 3) { refuse(file, t("it could not be opened; the file may be damaged"), into); failures.delete(file.relPath); }
       console.warn("[import-assets] " + file.relPath, e);
     }
   }
@@ -540,17 +541,17 @@ async function lookOnce(thorough: boolean): Promise<ImportResult | null> {
 
 function announce(added: string, updated: number, back: number, news: string[]): void {
   const lines: string[] = [];
-  if (added) lines.push("Added " + added + ".");
-  if (updated) lines.push("Updated " + updated + (updated === 1 ? " file" : " files") + " you changed.");
-  if (back) lines.push("Put back " + back + (back === 1 ? " file" : " files") + " your game had lost.");
+  if (added) lines.push(t("Added {added}.", { added }));
+  if (updated) lines.push((updated === 1 ? t("Updated {updated} file you changed.", { updated }) : t("Updated {updated} files you changed.", { updated })));
+  if (back) lines.push((back === 1 ? t("Put back {back} file your game had lost.", { back }) : t("Put back {back} files your game had lost.", { back })));
   const shown = news.slice(0, 4);
-  if (news.length > shown.length) shown.push("…and " + (news.length - shown.length) + " more.");
+  if (news.length > shown.length) shown.push(t("…and {n} more.", { n: news.length - shown.length }));
   toast({
-    title: added || updated || back ? "Your new files are ready" : "Some files need a little help",
+    title: added || updated || back ? t("Your new files are ready") : t("Some files need a little help"),
     lines: lines.concat(shown),
     stay: news.length > 0,
     action: {
-      label: "Show Me",
+      label: t("Show Me"),
       run() { void import("./resource-manager").then((m) => m.openResourceManager("mine")); },
     },
   });

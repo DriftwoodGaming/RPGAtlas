@@ -14,6 +14,7 @@
    background options ride the wire as names (protocol MESSAGE_*_NAMES) and
    map back losslessly here. GPL-3.0-or-later (see LICENSE). */
 
+import { say } from "../../shared/words.js";
 import type {
   BattleActionCmd,
   BattleAllyView,
@@ -220,7 +221,7 @@ async function pickOwnAlly(
   if (!pool.length) return null;
   const i = await sessList(
     sess,
-    pool.map((a) => ({ label: a.name + "  (HP " + a.hp + "/" + a.mhp + ")" })),
+    pool.map((a) => ({ label: say("{name}  (HP {hp}/{mhp})", { name: a.name, hp: a.hp, mhp: a.mhp }) })),
     { className: "targetwin", start: Math.max(0, pool.findIndex((a) => a.idx === last.ally)) },
   );
   return i < 0 ? null : (last.ally = pool[i].idx);
@@ -246,12 +247,12 @@ async function pickCommand(me: BattleAllyView, d: BattleCmdDirective, sess: CmdS
   const myItems: UiItem[] = (proj.items || []).filter((it: UiItem) => invCount("item", it.id) > 0);
   while (true) {
     const menu: { html: string; disabled?: boolean }[] = [
-      { html: Assets.iconHtml(48, "menu-icon") + "Attack" },
-      { html: Assets.iconHtml(8, "menu-icon") + "Skills", disabled: !me.skills.length },
-      { html: Assets.iconHtml(24, "menu-icon") + "Items", disabled: !myItems.length },
-      { html: Assets.iconHtml(23, "menu-icon") + "Guard" },
+      { html: Assets.iconHtml(48, "menu-icon") + say("Attack") },
+      { html: Assets.iconHtml(8, "menu-icon") + say("Skills"), disabled: !me.skills.length },
+      { html: Assets.iconHtml(24, "menu-icon") + say("Items"), disabled: !myItems.length },
+      { html: Assets.iconHtml(23, "menu-icon") + say("Guard") },
     ];
-    if (d.canEscape) menu.push({ html: Assets.iconHtml(62, "menu-icon") + "Escape" });
+    if (d.canEscape) menu.push({ html: Assets.iconHtml(62, "menu-icon") + say("Escape") });
     const i = await sessList(sess, menu, { title: me.name, className: "cmdwin", cancellable: false, start: openAt(menu, last.command) });
     last.command = i;
     if (i === 0) {
@@ -263,11 +264,11 @@ async function pickCommand(me: BattleAllyView, d: BattleCmdDirective, sess: CmdS
         me.skills.map((s) => ({
           html:
             entryHtml(RA.byId(proj.skills, s.id), s.name) +
-            ' <span class="cnt">' + s.mpCost + " MP" +
-            (s.tpCost ? " · " + s.tpCost + " TP" : "") + "</span>",
+            ' <span class="cnt">' + s.mpCost + " " + say("MP") +
+            (s.tpCost ? " · " + s.tpCost + " " + say("TP") : "") + "</span>",
           disabled: !s.usable,
         })),
-        { title: "Skill", className: "cmdwin", start: Math.max(0, me.skills.findIndex((s) => s.id === last.skillId)) },
+        { title: say("Skill"), className: "cmdwin", start: Math.max(0, me.skills.findIndex((s) => s.id === last.skillId)) },
       );
       if (si < 0) continue;
       const skill = me.skills[si];
@@ -289,7 +290,7 @@ async function pickCommand(me: BattleAllyView, d: BattleCmdDirective, sess: CmdS
         myItems.map((it: UiItem) => ({
           html: entryHtml(it, it.name) + ' <span class="cnt">×' + invCount("item", it.id) + "</span>",
         })),
-        { title: "Item", className: "cmdwin", start: Math.max(0, myItems.findIndex((it) => it.id === last.itemId)) },
+        { title: say("Item"), className: "cmdwin", start: Math.max(0, myItems.findIndex((it) => it.id === last.itemId)) },
       );
       if (ii < 0) continue;
       const it = myItems[ii];

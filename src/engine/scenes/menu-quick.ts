@@ -5,6 +5,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say as phrase } from "../../shared/words.js";
 import { Assets, RA } from "../../shared/deps.js";
 import { el, esc, sysSe } from "../util.js";
 import { inputPromptGlyph } from "../input.js";
@@ -14,7 +15,7 @@ import { fillTabs, heroTab, mpBar, openFrame, pickList, type Row } from "./menu-
 import { coolTicks, slotsOf, usableItem, type QuickSlot } from "./map-hero.js";
 
 export async function quickScene(): Promise<void> {
-  const frame = openFrame("Quick Slots", 8, "quickscene");
+  const frame = openFrame(phrase("Quick Slots"), 8, "quickscene");
   let who = 0, choosing = false, choices: (QuickSlot | null)[] = [];
   const mine = (): (QuickSlot | null)[] => slotsOf(G.party[who]);
   const entry = (s: QuickSlot | null): any => s && RA.byId(s.k === "item" ? dbFor("item") : ctx.proj.skills, s.id);
@@ -30,17 +31,17 @@ export async function quickScene(): Promise<void> {
     pick() { if (choosing) take(); else open(); },
   });
   const left = el("div", "mn-panel"), right = el("div", "mn-panel");
-  left.append(slots.el, el("p", "mn-empty", "These are ready at the press of a key while you fight on the map."));
+  left.append(slots.el, el("p", "mn-empty", phrase("These are ready at the press of a key while you fight on the map.")));
   right.append(list.el);
   frame.body.append(left, right);
 
-  const about = (s: QuickSlot): string => s.k === "item" ? "You have " + invCount("item", s.id)
-    : skillMpCost(G.party[who], entry(s)) + " MP · ready again after " + Math.round(coolTicks(entry(s)) / 6) / 10 + " s";
+  const about = (s: QuickSlot): string => s.k === "item" ? phrase("You have {invCount}", { invCount: invCount("item", s.id) })
+    : phrase("{skillMpCost} MP · ready again after {n} s", { skillMpCost: skillMpCost(G.party[who], entry(s)), n: Math.round(coolTicks(entry(s)) / 6) / 10 });
   const row = (s: QuickSlot | null, before = ""): Row => {
     const e = entry(s);
     return e
       ? { html: before + Assets.iconHtml(e.icon, "menu-icon") + '<span class="mn-main"><b>' + esc(e.name) + "</b><span>" + about(s!) + "</span></span>" }
-      : { html: before + '<span class="mn-main"><b class="mn-dim">Empty</b><span>&nbsp;</span></span>' };
+      : { html: before + '<span class="mn-main"><b class="mn-dim">' + phrase("Empty") + '</b><span>&nbsp;</span></span>' };
   };
   function say(): void {
     const s = choosing ? choices[list.at] : mine()[slots.at], e = entry(s);
@@ -48,7 +49,7 @@ export async function quickScene(): Promise<void> {
   }
   function draw(): void {
     fillTabs(frame, G.party.map((a: any) => heroTab(a, mpBar(a))), who, show);
-    slots.fill(mine().map((s, i) => row(s, '<span class="mn-slotkey">' + (inputPromptGlyph("quick" + (i + 1)) || i + 1) + "</span>")), slots.at);
+    slots.fill(mine().map((s, i) => row(s, '<span class="mn-slotkey">' + (inputPromptGlyph("quick" + i + 1) || i + 1) + "</span>")), slots.at);
     const a = G.party[who];
     choices = [
       ...learnedSkills(a).map((s: any) => ({ k: "skill" as const, id: s.id })),
@@ -66,8 +67,8 @@ export async function quickScene(): Promise<void> {
     choosing = on;
     slots.focus(!on);
     list.focus(on);
-    frame.setHints(on ? [{ keys: ["ok"], label: "Put it here" }, { keys: ["cancel"], label: "Back" }]
-      : [{ keys: ["ok"], label: "Change" }, { keys: ["pagePrev", "pageNext"], label: "Change hero" }, { keys: ["dash"], label: "Fill by itself" }, { keys: ["cancel"], label: "Back" }]);
+    frame.setHints(on ? [{ keys: ["ok"], label: phrase("Put it here") }, { keys: ["cancel"], label: phrase("Back") }]
+      : [{ keys: ["ok"], label: phrase("Change") }, { keys: ["pagePrev", "pageNext"], label: phrase("Change hero") }, { keys: ["dash"], label: phrase("Fill by itself") }, { keys: ["cancel"], label: phrase("Back") }]);
     say();
   }
   function open(): void {

@@ -12,6 +12,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../shared/words.js";
 import { RA } from "../../shared/deps.js";
 import { getCommand } from "./registry.js";
 import { ctx } from "../state/engine-context.js";
@@ -232,7 +233,7 @@ export class Interp {
         // render (same module, same values in loopback). Non-cancelable, so
         // the reply is always a valid index — never -1.
         const picked = await EngineServices.presentation.choices(this.origin, {
-          options: options.map((option: any) => option.text || "Choice"),
+          options: options.map((option: any) => option.text || say("Choice")),
         });
         nodeId = Number((options[picked] || {}).nextId) || Number(node.nextId) || 0;
       } else if (node.kind === "hub") {
@@ -265,7 +266,7 @@ export class Interp {
     // Nested hubs (a topic branch that opens another hub) are legal but
     // bounded, so a pair of hubs pointing at each other can't recurse away.
     if ((this.hubDepth || 0) >= 8) return leave();
-    const exitText = node.exitText == null ? "Leave" : String(node.exitText);
+    const exitText = node.exitText == null ? say("Leave") : String(node.exitText);
     const speaker: any = speakers.get(Number(node.speakerId));
     this.hubDepth = (this.hubDepth || 0) + 1;
     try {
@@ -283,7 +284,7 @@ export class Interp {
             portrait: node.portrait || (speaker && speaker.portrait) || "",
           });
         }
-        const options = entries.map((entry: any) => entry.topic.text || "Topic");
+        const options = entries.map((entry: any) => entry.topic.text || say("Topic"));
         if (exitText) options.push(exitText);
         const picked = await EngineServices.presentation.choices(this.origin, { options });
         const chosen = entries[picked];

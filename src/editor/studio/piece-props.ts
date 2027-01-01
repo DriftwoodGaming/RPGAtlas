@@ -17,7 +17,7 @@ import { chooseTile } from "./choose-tile";
 import { editPieces, selected } from "./pieces";
 
 const TITLE: Record<string, string> = {
-  block: "Block", slope: "Slope", stairs: "Stairs", roof: "Roof", column: "Pillar", fence: "Fence", ladder: "Ladder", prop: "Prop", light: "Lamp",
+  block: t("Block"), slope: t("Slope"), stairs: t("Stairs"), roof: t("Roof"), column: t("Pillar"), fence: t("Fence"), ladder: t("Ladder"), prop: t("Prop"), light: t("Lamp"),
 };
 /** Settings that are simply not there when they are off or empty. */
 const OPTIONAL = ["name", "stretch", "billboard", "when", "glow", "walk", "locked"] as const;
@@ -51,7 +51,7 @@ export function openProperties() {
   if (kinds.size === 1 && p.kind !== "light") {
     const swatches = h("div", { class: "swatches" });
     const faces: [Face, "top" | "front" | "side", string][] = isSolidKind(p.kind)
-      ? [["t", "top", p.kind === "roof" ? "Roof" : "Top"], ["s", "front", "Front"], ["e", "side", "Sides"]] : [["s", "front", "Picture"]];
+      ? [["t", "top", p.kind === "roof" ? t("Roof") : t("Top")], ["s", "front", t("Front")], ["e", "side", t("Sides")]] : [["s", "front", t("Picture")]];
     const show = () => swatches.replaceChildren(...faces.map(([face, key, label]) => {
       const id = faceTile(c, face);
       return h("button", { class: "swatch", title: t("Change the picture"), onclick: () => chooseTile(id, (tile) => { c[key] = tile; show(); if (way) way.refresh(); }) }, tileArt(id), h("span", null, t(label)));
@@ -71,8 +71,8 @@ export function openProperties() {
   }
   const strings = (o: [string, string][]) => { const r: any = o.map(([v, l]) => ({ v, l: t(l) })); r.stringValues = true; return r; };
   rest.appendChild(group("In the game",
-    row(field("Shown", sel(c, "when", strings([["", "Always"], ["day", "Only by day"], ["night", "Only at night"]]))),
-      all((k) => k !== "light" && !isRampKind(k) && k !== "ladder") ? field("Heroes", sel(c, "walk", strings([["", "Automatic"], ["over", "Walk on top"], ["block", "Are blocked"], ["through", "Walk through"]]))) : null),
+    row(field("Shown", sel(c, "when", strings([["", t("Always")], ["day", t("Only by day")], ["night", t("Only at night")]]))),
+      all((k) => k !== "light" && !isRampKind(k) && k !== "ladder") ? field("Heroes", sel(c, "walk", strings([["", t("Automatic")], ["over", t("Walk on top")], ["block", t("Are blocked")], ["through", t("Walk through")]]))) : null),
     all((k) => k !== "light") ? ticks(tick("Glows in the dark", chk(c, "glow"))) : null));
   body.append(ticks(tick("Locked", lockIt, "It cannot be moved or changed by accident.")), rest);
   lockable();

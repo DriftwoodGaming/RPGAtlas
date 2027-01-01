@@ -4,6 +4,8 @@
 
 (function () {
   function createQuestRuntime(deps) {
+    // How the game puts something into its own language (src/shared/words.ts).
+    const say = deps.say || ((text, values) => text.replace(/\{(\w+)\}/g, (whole, name) => (values && name in values ? values[name] : whole)));
     const G = deps.G;
     const RA = deps.RA;
     const clamp = deps.clamp;
@@ -58,7 +60,7 @@
       if (entry.kind === "gold") return amount + " " + proj().system.currency;
       if (entry.kind === "item") {
         const item = RA.byId(dbFor(rewardItemKind(entry)), Number(entry.id) || 0);
-        return (item ? item.name : "Item") + (amount > 1 ? " ×" + amount : "");
+        return (item ? item.name : say("Item")) + (amount > 1 ? " ×" + amount : "");
       }
       return "";
     }
@@ -79,20 +81,20 @@
       const parts = (list || []).map((rw, i) => rewardCode(rw, got && got[i])).filter(Boolean);
       if (!parts.length) return "";
       if (parts.length === 1) return parts[0];
-      if (parts.length === 2) return parts[0] + " and " + parts[1];
-      return parts.slice(0, -1).join(", ") + ", and " + parts[parts.length - 1];
+      if (parts.length === 2) return say("{a} and {b}", { a: parts[0], b: parts[1] });
+      return say("{list}, and {last}", { list: parts.slice(0, -1).join(", "), last: parts[parts.length - 1] });
     }
     function effectLabel(entry) {
       if (!entry || !entry.kind) return "";
-      if (entry.kind === "switch") return "Switch " + entry.id + " " + (rewardBool(entry.val) ? "ON" : "OFF");
-      if (entry.kind === "var") return "Variable " + entry.id + " " + (entry.op || "set") + " " + rewardAmount(entry);
+      if (entry.kind === "switch") return say(rewardBool(entry.val) ? "Switch {id} ON" : "Switch {id} OFF", { id: entry.id });
+      if (entry.kind === "var") return say("Variable {id}", { id: entry.id }) + " " + (entry.op || "set") + " " + rewardAmount(entry);
       if (entry.kind === "questUnlock") {
         const q = questDef(entry.questId);
-        return "Unlock quest " + (q ? q.name : ("#" + entry.questId));
+        return say("Unlock quest {name}", { name: q ? q.name : "#" + entry.questId });
       }
       if (entry.kind === "questLock") {
         const q = questDef(entry.questId);
-        return "Lock quest " + (q ? q.name : ("#" + entry.questId));
+        return say("Lock quest {name}", { name: q ? q.name : "#" + entry.questId });
       }
       return rewardLabel(entry);
     }
@@ -100,8 +102,8 @@
       const parts = (list || []).map(effectLabel).filter(Boolean);
       if (!parts.length) return "";
       if (parts.length === 1) return parts[0];
-      if (parts.length === 2) return parts[0] + " and " + parts[1];
-      return parts.slice(0, -1).join(", ") + ", and " + parts[parts.length - 1];
+      if (parts.length === 2) return say("{a} and {b}", { a: parts[0], b: parts[1] });
+      return say("{list}, and {last}", { list: parts.slice(0, -1).join(", "), last: parts[parts.length - 1] });
     }
     function objectiveProgress(def, st, index) {
       const obj = questObjectives(def)[index];
@@ -128,17 +130,17 @@
       return !objs.length || objs.every((_, i) => objectiveMet(def, st, i, ctx));
     }
     function objectiveLabel(obj) {
-      if (!obj) return "Objective";
+      if (!obj) return say("Objective");
       if (obj.label) return obj.label;
       if (obj.kind === "kill") {
         const enemy = RA.byId(proj().enemies, Number(obj.enemyId) || 0);
-        return "Defeat " + (enemy ? enemy.name : "enemy") + (objectiveCount(obj) > 1 ? " ×" + objectiveCount(obj) : "");
+        return say("Defeat {name}", { name: enemy ? enemy.name : say("enemy") }) + (objectiveCount(obj) > 1 ? " ×" + objectiveCount(obj) : "");
       }
       if (obj.kind === "fetch") {
         const item = RA.byId(dbFor(objectiveItemKind(obj)), Number(obj.id) || 0);
-        return "Bring " + (item ? item.name : "item") + (objectiveCount(obj) > 1 ? " ×" + objectiveCount(obj) : "");
+        return say("Bring {name}", { name: item ? item.name : say("item") }) + (objectiveCount(obj) > 1 ? " ×" + objectiveCount(obj) : "");
       }
-      return "Complete objective";
+      return say("Complete objective");
     }
     function objectiveDisplay(def, st, index) {
       const obj = questObjectives(def)[index];
@@ -274,14 +276,14 @@
       if (!fc) return effectSummary((def && def.failEffects) || []);
       if (fc.kind === "battleLose") {
         const troop = RA.byId(proj().troops, Number(fc.troopId) || 0);
-        return troop ? ("The party fell against " + troop.name + ".") : "The quest was failed in battle.";
+        return troop ? say("The party fell against {name}.", { name: troop.name }) : say("The quest was failed in battle.");
       }
       if (fc.kind === "enemyDefeatCount") {
         const enemy = RA.byId(proj().enemies, Number(fc.enemyId) || 0);
-        return enemy ? ("Too many defeats against " + enemy.name + ".") : "The quest was failed after too many defeats.";
+        return enemy ? say("Too many defeats against {name}.", { name: enemy.name }) : say("The quest was failed after too many defeats.");
       }
-      if (fc.kind === "switch") return "A story condition caused the quest to fail.";
-      if (fc.kind === "var") return "A tracked value caused the quest to fail.";
+      if (fc.kind === "switch") return say("A story condition caused the quest to fail.");
+      if (fc.kind === "var") return say("A tracked value caused the quest to fail.");
       return effectSummary((def && def.failEffects) || "");
     }
     function evaluateQuestFailures() {
@@ -419,7 +421,7 @@
         st.status = "abandoned";
         st.failedAt = now();
         st.completedAt = 0;
-        st.failSummary = "Abandoned.";
+        st.failSummary = say("Abandoned.");
         if (!st.failEffectsApplied) {
           applyQuestEffects(def.failEffects);
           st.failEffectsApplied = true;

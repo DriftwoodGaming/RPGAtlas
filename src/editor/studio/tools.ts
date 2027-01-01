@@ -17,11 +17,11 @@ import { onStudio, ST, studioChanged, taskOf, type StudioTask } from "./studio-s
 /** command id, icon, short name for the rail */
 type Item = [string, string, string];
 const RAIL: Record<StudioTask, Item[]> = {
-  ground: [["tool-pen", "pen", "Pen"], ["tool-erase", "erase", "Eraser"], ["tool-rect", "rect", "Rectangle"], ["tool-circle", "circle", "Circle"], ["tool-fill", "fill", "Fill"], ["tool-shadow", "shadow", "Shadow"], ["mode-height", "height", "Height"]],
-  build: [["build-select", "select", "Select"], ["build-place", "place", "Place"], ["build-paint", "paint", "Paint"], ["build-erase", "erase", "Erase"]],
-  events: [["mode-event", "events", "Events"], ["mode-start", "start", "Start"]],
-  light: [["build-select", "select", "Select"], ["light-lamp", "lamp", "Lamp"], ["build-erase", "erase", "Erase"]],
-  rules: [["mode-pass", "walk", "Walking"], ["mode-region", "region", "Regions"], ["mode-zone", "zone", "Zones"]],
+  ground: [["tool-pen", "pen", t("Pen")], ["tool-erase", "erase", t("Eraser")], ["tool-rect", "rect", t("Rectangle")], ["tool-circle", "circle", t("Circle")], ["tool-fill", "fill", t("Fill")], ["tool-shadow", "shadow", t("Shadow")], ["mode-height", "height", t("Height")]],
+  build: [["build-select", "select", t("Select")], ["build-place", "place", t("Place")], ["build-paint", "paint", t("Paint")], ["build-erase", "erase", t("Erase")]],
+  events: [["mode-event", "events", t("Events")], ["mode-start", "start", t("Start")]],
+  light: [["build-select", "select", t("Select")], ["light-lamp", "lamp", t("Lamp")], ["build-erase", "erase", t("Erase")]],
+  rules: [["mode-pass", "walk", t("Walking")], ["mode-region", "region", t("Regions")], ["mode-zone", "zone", t("Zones")]],
 };
 let rail: HTMLElement, strip: HTMLElement;
 const glyph = (name: string) => STUDIO_ICONS[name] || ICONS[name] || "";
@@ -53,7 +53,7 @@ function drawStrip() {
     s.value = S.layer;
     strip.appendChild(s);
     if (S.tool === "pen" || S.tool === "erase") strip.appendChild(h("div", { class: "stage-seg", role: "group", "aria-label": t("Brush") },
-      ...[1, 3, 5].map((n) => seg(n + "×" + n, "Brush", S.brushSize === n, () => { setBrushSize(n); studioChanged(); }))));
+      ...[1, 3, 5].map((n) => seg(n + "×" + n, t("Brush"), S.brushSize === n, () => { setBrushSize(n); studioChanged(); }))));
     if (S.tool !== "erase" && S.tool !== "shadow") strip.append(small("adv-flip-h", "", "↔"), small("adv-flip-v", "", "↕"), small("adv-rotate", "", "⟳"));
   } else if (S.mode === "height" || S.mode === "region") {
     for (const [id, icon] of [["tool-pen", "pen"], ["tool-erase", "erase"], ["tool-rect", "rect"], ["tool-circle", "circle"], ["tool-fill", "fill"]]) {
@@ -62,18 +62,18 @@ function drawStrip() {
       strip.appendChild(b);
     }
     if (S.mode === "height") strip.append(h("div", { class: "stage-seg", role: "group", "aria-label": t("Ground height") },
-      ...[0, 0.5, 1, 2, 3, 4].map((v) => seg(String(v), "Ground height", S.heightVal === v, () => { S.heightVal = v; studioChanged(); }))), small("build-height-picture", "picture", "Picture…"));
+      ...[0, 0.5, 1, 2, 3, 4].map((v) => seg(String(v), t("Ground height"), S.heightVal === v, () => { S.heightVal = v; studioChanged(); }))), small("build-height-picture", "picture", t("Picture…")));
   } else if (S.mode === "build" && ST.tool === "paint") {
     strip.appendChild(h("div", { class: "stage-seg", role: "group", "aria-label": t("Paint") },
-      seg(t("One square"), "Paint one square at a time", ST.reach === "square", () => { ST.reach = "square"; studioChanged(); }),
-      seg(t("Whole side"), "Paint the whole side", ST.reach === "side", () => { ST.reach = "side"; studioChanged(); }),
-      seg(t("All over"), "Paint the whole piece", ST.reach === "all", () => { ST.reach = "all"; studioChanged(); })));
+      seg(t("One square"), t("Paint one square at a time"), ST.reach === "square", () => { ST.reach = "square"; studioChanged(); }),
+      seg(t("Whole side"), t("Paint the whole side"), ST.reach === "side", () => { ST.reach = "side"; studioChanged(); }),
+      seg(t("All over"), t("Paint the whole piece"), ST.reach === "all", () => { ST.reach = "all"; studioChanged(); })));
   } else if (S.mode === "build" || S.mode === "light") {
-    if (ST.armed) strip.append(h("span", { class: "strip-label" }, ST.armed.name), lampOnly(ST.armed.pieces) ? "" : small("build-turn", "turn", "Turn"), small("build-stop", "", "Put away"));
+    if (ST.armed) strip.append(h("span", { class: "strip-label" }, ST.armed.name), lampOnly(ST.armed.pieces) ? "" : small("build-turn", "turn", t("Turn")), small("build-stop", "", t("Put away")));
     else if (selected().length || ST.lamp >= 0) {
-      if (selected().length) strip.append(lampOnly(selected()) ? "" : small("build-turn", "turn", "Turn"), small("build-raise", "raise", "Raise"), small("build-lower", "lower", "Lower"), small("build-duplicate", "copy", "Duplicate"));
-      if (ST.sel.size > 1) strip.append(small("build-group", "group", "Group"));
-      strip.append(small("build-delete", "trash", "Delete"));
+      if (selected().length) strip.append(lampOnly(selected()) ? "" : small("build-turn", "turn", t("Turn")), small("build-raise", "raise", t("Raise")), small("build-lower", "lower", t("Lower")), small("build-duplicate", "copy", t("Duplicate")));
+      if (ST.sel.size > 1) strip.append(small("build-group", "group", t("Group")));
+      strip.append(small("build-delete", "trash", t("Delete")));
     }
   } else if (ST.quick) strip.append(h("span", { class: "strip-label" }, t("Click the map to place:") + " " + t(ST.quick.name)));
   strip.hidden = !strip.children.length;

@@ -7,6 +7,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "./words.js";
 import { RA } from "./deps.js";
 import { isGoodState } from "./state-rules.js";
 import { elementName, traitWords } from "./trait-words.js";
@@ -98,11 +99,11 @@ export function traitSummary(proj: any, sources: TraitSource[]): TraitSummary {
     const of = (key: string) => all.find((x) => x.t.type === "element" && x.t.key === key);
     const absorb = of("absorb:" + e.key), rate = of(e.key);
     const from = [...new Set([...((absorb && absorb.from) || []), ...((rate && rate.from) || [])])];
-    if (absorb && absorb.t.value > 0) return { name: elementName(proj, e.key), value: "Heals", mood: 1, from };
+    if (absorb && absorb.t.value > 0) return { name: elementName(proj, e.key), value: say("Heals"), mood: 1, from };
     const by = rate ? rate.t.value - 100 : 0;
     return {
       name: elementName(proj, e.key), from, mood: by < 0 ? 1 : by > 0 ? -1 : 0,
-      value: by <= -100 ? "Immune" : by < 0 ? "−" + -by + "%" : by > 0 ? "+" + by + "%" : "Normal",
+      value: by <= -100 ? say("Immune") : by < 0 ? "−" + -by + "%" : by > 0 ? "+" + by + "%" : say("Normal"),
     };
   });
   const groups = GROUPS.map(([title, mine]) => {
@@ -112,9 +113,9 @@ export function traitSummary(proj: any, sources: TraitSource[]): TraitSummary {
       const words = traitWords(proj, t);
       if (words && !rows.some((r) => r.words === words)) rows.push({ words, from, mood: moodOf(proj, t) });
     }
-    return { title, rows };
+    return { title: say(title), rows };
   }).filter((g) => g.rows.length);
   const unleash = sources.flatMap((s) => (s.unleash || []).map((words): TraitRow => ({ words, from: [s.from], mood: 1 })));
-  if (unleash.length) groups.push({ title: "Unleash", rows: unleash });
+  if (unleash.length) groups.push({ title: say("Unleash"), rows: unleash });
   return { elements, groups };
 }

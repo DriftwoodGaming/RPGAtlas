@@ -128,7 +128,7 @@ function onBattleEvent(ev: BattleEvent): void {
     // Round-guarded so this round's own fresh window survives either arrival
     // order (the directive is sent immediately; this event rides the delta).
     dismissCmdSessionBefore(ev.n);
-    battleOverlay.line("— Round " + ev.n + " —", true);
+    battleOverlay.line(mpText("round", { n: ev.n }), true);
     return;
   }
   if (ev.ev === "log") {

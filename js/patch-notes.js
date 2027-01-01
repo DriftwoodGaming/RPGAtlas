@@ -4,6 +4,22 @@
 
 export const PATCH_NOTES = [
   {
+    date: "January 1, 2027",
+    version: "2.15.0",
+    title: "RPGAtlas 2.15.0: the whole editor, and your games, in eleven languages",
+    summary:
+      "Everything added since the first translation now speaks your language too, and your game's menus can be in another language for the first time.",
+    items: [
+      "Help > Interface Language: windows, tools, the Database, event commands, hints and messages are now translated into Spanish, French, German, Japanese, Chinese (traditional and simplified), Portuguese, Korean, Italian and Russian.",
+      "New in Database > System: Language of the game's menus. Title screen, menus, battles, shops, save screen and touch buttons follow it. New games start in the editor's language; your existing games stay as they are until you change it.",
+      "Your own texts and names are never translated. Tutorials, patch notes, the Console and the names of built-in art, sounds, skills, gear and monsters are still in English.",
+      "Changing the editor's language saves your game and opens it again in the new language.",
+      "Quest states and kinds have real words instead of codes: Main quest, Side quest, Not started, Completed.",
+      "In battle, Move Up is now called Move Forward, and the front or back row badge stays on one line.",
+      "The Screen way of blending a layer or effect is now called Lighten.",
+    ],
+  },
+  {
     date: "December 31, 2026",
     version: "2.14.0",
     title: "RPGAtlas 2.14.0: heroes in motion, and an editor in your colors",

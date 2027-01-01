@@ -5,6 +5,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import { Assets, RA, editorState as S } from "../editor-state";
 import { h, sel } from "../dom";
 import { modal } from "../modals";
@@ -60,18 +61,18 @@ export function openStateGallery(o: StateGalleryOptions): void {
   let chosen: any = entries.find((e) => e.own && e.state.id === o.current) || null;
 
   // ---- the cards ----
-  const grid = h("div", { class: "anim-cards state-cards", role: "listbox", "aria-label": "States" });
+  const grid = h("div", { class: "anim-cards state-cards", role: "listbox", "aria-label": tr("States") });
   const cards = new Map<any, any>();
   function cardOf(entry: any): any {
     let card = cards.get(entry);
     if (!card) {
       card = h("button", { type: "button", class: "anim-card state-card", role: "option", onclick: () => choose(entry), ondblclick: () => take(entry) },
         Assets.iconSpan(entry.state.icon), h("span", { class: "anim-card-name" }, entry.state.name),
-        h("span", { class: "state-card-fact" }, entry.facts[0] || "Does nothing by itself"), h("span", { class: "anim-card-mark" }));
+        h("span", { class: "state-card-fact" }, entry.facts[0] || tr("Does nothing by itself")), h("span", { class: "anim-card-mark" }));
       cards.set(entry, card);
     }
     const there = has(entry);
-    card.lastElementChild.textContent = library ? (there ? "✓ in this game" : "") : there ? "" : "built-in";
+    card.lastElementChild.textContent = library ? (there ? tr("✓ in this game") : "") : there ? "" : "built-in";
     card.classList.toggle("sel", entry === chosen);
     card.setAttribute("aria-selected", String(entry === chosen));
     return card;
@@ -81,23 +82,23 @@ export function openStateGallery(o: StateGalleryOptions): void {
     const shown = entries.filter((e) => (!look.group || stateGroupOf(e.state) === look.group) && (!q || e.words.includes(q)));
     const rows: any[] = [];
     for (const g of stateGroupOrder(shown.map((e) => stateGroupOf(e.state)))) {
-      rows.push(h("div", { class: "anim-cards-head" }, g));
+      rows.push(h("div", { class: "anim-cards-head" }, tr(g)));
       for (const e of shown) if (stateGroupOf(e.state) === g) rows.push(cardOf(e));
     }
-    if (!shown.length) rows.push(h("div", { class: "dim" }, "Nothing here is called that, or does that."));
+    if (!shown.length) rows.push(h("div", { class: "dim" }, tr("Nothing here is called that, or does that.")));
     grid.replaceChildren(...rows);
   }
 
   // ---- the chosen one ----
   const stage = stateStage(), title = h("strong", { class: "anim-chosen" }), about = h("div", { class: "state-about" });
   function describe() {
-    title.textContent = chosen ? chosen.state.name : "Choose a state";
+    title.textContent = chosen ? chosen.state.name : tr("Choose a state");
     about.replaceChildren(...(chosen
-      ? [h("div", { class: "dim" }, (isGoodState(chosen.state) ? "Good to have. " : "Bad to have. ") + stateLength(chosen.state) + "."), h("ul", null, ...chosen.facts.map((f: string) => h("li", null, f)))]
-      : [h("div", { class: "dim" }, "Click one to see what it does.")]));
+      ? [h("div", { class: "dim" }, (isGoodState(chosen.state) ? tr("Good to have. {stateLength}.", { stateLength: stateLength(chosen.state) }) : tr("Bad to have. {stateLength}.", { stateLength: stateLength(chosen.state) }))), h("ul", null, ...chosen.facts.map((f: string) => h("li", null, f)))]
+      : [h("div", { class: "dim" }, tr("Click one to see what it does."))]));
     if (!use) return;
     use.disabled = !chosen;
-    if (library) use.textContent = chosen && has(chosen) ? "Add another copy" : "Add to my game";
+    if (library) use.textContent = chosen && has(chosen) ? tr("Add another copy") : tr("Add to my game");
   }
   function choose(entry: any) {
     const was = chosen;
@@ -114,22 +115,22 @@ export function openStateGallery(o: StateGalleryOptions): void {
     if (!library) win.close();
     o.onPick(id);
     // One can bring others along, so every mark is looked at again.
-    if (library) { flashStatus("Added " + entry.state.name); redraw(); describe(); all.hidden = !missingStates(S.proj, stock).length; }
+    if (library) { flashStatus(tr("Added {name}", { name: entry.state.name })); redraw(); describe(); all.hidden = !missingStates(S.proj, stock).length; }
   }
 
-  const groups: any = [{ v: "", l: "Every kind (" + entries.length + ")" }].concat(stateGroupOrder(entries.map((e) => stateGroupOf(e.state))).map((g) => ({ v: g, l: g })));
+  const groups: any = [{ v: "", l: tr("Every kind ({n})", { n: entries.length }) }].concat(stateGroupOrder(entries.map((e) => stateGroupOf(e.state))).map((g) => ({ v: g, l: tr(g) })));
   groups.stringValues = true;
   // `look` is not part of the project, so choosing a kind must not mark it changed.
   const kind = h("div", { "data-draft": "" }, sel(look, "group", groups, () => { redraw(); grid.scrollTop = 0; }));
-  const find = h("input", { type: "search", placeholder: "Search by name, or by what it does…", spellcheck: "false", "aria-label": "Search states", oninput(e: any) { look.find = e.target.value; redraw(); grid.scrollTop = 0; } });
-  const all = h("button", { type: "button", hidden: library && missingStates(S.proj, stock).length ? null : "", title: "Add every built-in state this game does not have yet",
+  const find = h("input", { type: "search", placeholder: tr("Search by name, or by what it does…"), spellcheck: "false", "aria-label": tr("Search states"), oninput(e: any) { look.find = e.target.value; redraw(); grid.scrollTop = 0; } });
+  const all = h("button", { type: "button", hidden: library && missingStates(S.proj, stock).length ? null : "", title: tr("Add every built-in state this game does not have yet"),
     onclick() {
       const fresh = missingStates(S.proj, stock);
       if (!fresh.length) return;
       const ids = addBuiltInStates(S.proj, fresh, stock);
       touch(); o.onPick(ids[0]); all.hidden = true; redraw(); describe();
-      flashStatus("Added " + fresh.length + " states");
-    } }, "Add all that are missing");
+      flashStatus(tr("Added {n} states", { n: fresh.length }));
+    } }, tr("Add all that are missing"));
   let use: any = null;
   const win = modal({
     title: library ? "Built-in states" : "Choose a state",
@@ -150,12 +151,12 @@ export function openStateGallery(o: StateGalleryOptions): void {
 }
 
 /** What the state effect of a skill or item can do. */
-export const stateOps = (add: string, remove: string): any[] => [{ v: "add", l: add }, { v: "remove", l: remove }, { v: "cure", l: "Cure every bad state" }, { v: "dispel", l: "Remove every good state" }];
+export const stateOps = (add: string, remove: string): any[] => [{ v: "add", l: add }, { v: "remove", l: remove }, { v: "cure", l: tr("Cure every bad state") }, { v: "dispel", l: tr("Remove every good state") }];
 
 /** Options for a state list, under their headings. */
 export function stateOpts(none?: string): any[] {
   const list: any[] = S.proj.states || [];
-  const opts: any[] = none == null ? [] : [{ v: 0, l: none }];
+  const opts: any[] = none == null ? [] : [{ v: 0, l: tr(none) }];
   for (const g of stateGroupOrder(list.map(stateGroupOf))) for (const d of list) if (stateGroupOf(d) === g) opts.push({ v: d.id, l: d.id + ": " + d.name, group: g });
   return opts;
 }
@@ -163,7 +164,7 @@ export function stateOpts(none?: string): any[] {
 export function statePicker(obj: any, key: string, none?: string): any {
   const box = h("span", { class: "anim-pick" });
   const fill = () => {
-    box.replaceChildren(sel(obj, key, stateOpts(none)), h("button", { type: "button", title: "See the states and choose one", onclick(ev: any) {
+    box.replaceChildren(sel(obj, key, stateOpts(none)), h("button", { type: "button", title: tr("See the states and choose one"), onclick(ev: any) {
       ev.preventDefault();
       openStateGallery({ mode: "pick", current: Number(obj[key]) || 0, onPick(id) {
         obj[key] = id;
@@ -171,7 +172,7 @@ export function statePicker(obj: any, key: string, none?: string): any {
         // Tells whoever listens to the list that it changed, as a click in it would.
         box.firstElementChild.dispatchEvent(new Event("change", { bubbles: true }));
       } });
-    } }, "Browse…"));
+    } }, tr("Browse…")));
   };
   fill();
   return box;

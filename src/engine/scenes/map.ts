@@ -10,6 +10,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../shared/words.js";
 import { Assets, RA } from "../../shared/deps.js";
 import { clamp, rnd, rndf, sysSe } from "../util.js";
 import { findPath } from "../../shared/pathfind.js";
@@ -546,24 +547,24 @@ function handlePartyIntent(pid: number, intent: InputIntent): void {
   if (intent.k === "partyInvite") {
     const fromName =
       pid === 0
-        ? session.name || "Player"
-        : ((defaultWorld.roster.players.get(pid) as any)?.name as string) || "A friend";
+        ? session.name || say("Player")
+        : ((defaultWorld.roster.players.get(pid) as any)?.name as string) || say("A friend");
     void requestPartyInvite(defaultWorld, pid, intent.target, fromName).then((r) => {
       if (r !== "accepted") {
-        if (pid === 0 && r === "declined") fns.mpToast?.("They said not now.");
+        if (pid === 0 && r === "declined") fns.mpToast?.(say("They said not now."));
         return;
       }
       if (pid === 0) {
         const e: any = defaultWorld.roster.players.get((intent as any).target);
-        fns.mpToast?.(((e && e.name) || "Your friend") + " joined your party!");
+        fns.mpToast?.(say("{n} joined your party!", { n: (e && e.name) || say("Your friend") }));
       } else if ((intent as any).target === 0) {
-        fns.mpToast?.("You joined " + fromName + "'s party!");
+        fns.mpToast?.(say("You joined {fromName}'s party!", { fromName }));
       }
     });
     return;
   }
   if (intent.k === "partyLeave" && leaveParty(defaultWorld, pid) && pid === 0)
-    fns.mpToast?.("You left the party.");
+    fns.mpToast?.(say("You left the party."));
 }
 
 /** MP4·B (host): apply one remote player's input to THEIR roster entity. MP4

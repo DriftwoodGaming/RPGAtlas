@@ -12,6 +12,7 @@
    Pure module: no DOM, no engine imports, no ambient RNG (the caller injects
    its world's seedable stream). Copyright (C) 2026 RPGAtlas contributors —
    GPL-3.0-or-later (see LICENSE). */
+import { say } from "./words.js";
 
 // ---------------------------------------------------------------------------
 // The wander leash (post-2.0)
@@ -98,6 +99,8 @@ const STEP_DIR: Record<string, number> = {
 const TURN_DIR: Record<string, number> = {
   turn_down: 0, turn_left: 1, turn_right: 2, turn_up: 3,
 };
+const STEP_WORDS = ["step down", "step left", "step right", "step up", "step down and left", "step down and right", "step up and left", "step up and right"];
+const FACE_WORDS = ["face down", "face left", "face right", "face up"];
 /** Clockwise cardinal order (down → left → up → right) for the relative turns. */
 const CLOCKWISE = [0, 1, 3, 2];
 
@@ -124,42 +127,42 @@ export function describeStep(step: unknown): string {
   const s = normalizeStep(step);
   const n = (key: string, fallback = 0) => Number(s[key] ?? fallback) || fallback;
   switch (s.k) {
-    case "forward": return "step forward";
-    case "back": return "step backward";
-    case "random": return "step in a random direction";
-    case "toward": return "step toward the player";
-    case "away": return "step away from the player";
-    case "turn_r90": return "turn 90° right";
-    case "turn_l90": return "turn 90° left";
-    case "turn_180": return "turn around";
-    case "turn_random": return "turn a random way";
-    case "turn_toward": return "face the player";
-    case "turn_away": return "face away from the player";
+    case "forward": return say("step forward");
+    case "back": return say("step backward");
+    case "random": return say("step in a random direction");
+    case "toward": return say("step toward the player");
+    case "away": return say("step away from the player");
+    case "turn_r90": return say("turn 90° right");
+    case "turn_l90": return say("turn 90° left");
+    case "turn_180": return say("turn around");
+    case "turn_random": return say("turn a random way");
+    case "turn_toward": return say("face the player");
+    case "turn_away": return say("face away from the player");
     case "jump": return s.dx == null && s.dy == null
-      ? "jump forward"
-      : `jump ${n("dx")}, ${n("dy")}`;
-    case "wait": return `wait ${n("frames", 15)} frames`;
-    case "wait15": return "wait 15 frames";
-    case "wait60": return "wait 60 frames";
-    case "speed": return `move speed ${n("value", 3)}`;
-    case "opacity": return `opacity ${n("value", 255)}`;
-    case "graphic": return `change graphic to ${String(s.charset || "(none)")}`;
-    case "se": return `play sound ${String(s.name || "")}`;
-    case "switch": return `switch ${n("id")} ${s.on === false ? "OFF" : "ON"}`;
-    case "walk_on": return "walking animation on";
-    case "walk_off": return "walking animation off";
-    case "step_on": return "stepping animation on";
-    case "step_off": return "stepping animation off";
-    case "dirfix_on": return "keep facing (direction fix on)";
-    case "dirfix_off": return "direction fix off";
-    case "through_on": return "walk through walls on";
-    case "through_off": return "walk through walls off";
-    case "transparent_on": return "become invisible";
-    case "transparent_off": return "become visible";
+      ? say("jump forward")
+      : say("jump {x}, {y}", { x: n("dx"), y: n("dy") });
+    case "wait": return say("wait {n} frames", { n: n("frames", 15) });
+    case "wait15": return say("wait {n} frames", { n: 15 });
+    case "wait60": return say("wait {n} frames", { n: 60 });
+    case "speed": return say("move speed {n}", { n: n("value", 3) });
+    case "opacity": return say("opacity {n}", { n: n("value", 255) });
+    case "graphic": return say("change graphic to {name}", { name: String(s.charset || say("(none)")) });
+    case "se": return say("play sound {name}", { name: String(s.name || "") });
+    case "switch": return (s.on === false ? say("switch {n} OFF", { n: n("id") }) : say("switch {n} ON", { n: n("id") }));
+    case "walk_on": return say("walking animation on");
+    case "walk_off": return say("walking animation off");
+    case "step_on": return say("stepping animation on");
+    case "step_off": return say("stepping animation off");
+    case "dirfix_on": return say("keep facing (direction fix on)");
+    case "dirfix_off": return say("direction fix off");
+    case "through_on": return say("walk through walls on");
+    case "through_off": return say("walk through walls off");
+    case "transparent_on": return say("become invisible");
+    case "transparent_off": return say("become visible");
     default:
-      if (STEP_DIR[s.k] != null) return "step " + s.k;
-      if (TURN_DIR[s.k] != null) return "face " + s.k.slice(5);
-      return s.k || "(nothing)";
+      if (STEP_DIR[s.k] != null) return say(STEP_WORDS[STEP_DIR[s.k]]);
+      if (TURN_DIR[s.k] != null) return say(FACE_WORDS[TURN_DIR[s.k]]);
+      return s.k || say("(nothing)");
   }
 }
 

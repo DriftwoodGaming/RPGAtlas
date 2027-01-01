@@ -16,6 +16,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { Assets, editorState as S, curMap } from "../editor-state";
 import { touch } from "../persistence";
 import { pushUndo } from "../map-editor/history";
@@ -45,7 +46,7 @@ export function captureStamp(name: string): Stamp | null {
   const m = curMap();
   const r = S.selection;
   if (!m || !r) return null;
-  const stamp = captureStampData(m, r, nextStampId(), name || "Stamp");
+  const stamp = captureStampData(m, r, nextStampId(), name || t("Stamp"));
   ensureStamps().push(stamp);
   touch();
   return stamp;

@@ -6,6 +6,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "./words.js";
 import { getFormula } from "./formula.js";
 
 const MOST = 99;
@@ -92,5 +93,5 @@ export const fairWords = (proj: any, enemies: any[]): string => {
   if (!enemies.filter(Boolean).length) return "";
   const level = fairLevel(proj, enemies);
   const heroes = Math.min(PARTY, (proj.actors || []).length);
-  return level >= MOST ? "Too strong for any party" : "A fair fight at about level " + level + " for " + (heroes === 1 ? "one hero" : heroes + " heroes");
+  return level >= MOST ? say("Too strong for any party") : heroes === 1 ? say("A fair fight at about level {level} for one hero", { level }) : say("A fair fight at about level {level} for {n} heroes", { level, n: heroes });
 };

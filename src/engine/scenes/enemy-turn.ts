@@ -10,6 +10,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say as phrase } from "../../shared/words.js";
 import { RA } from "../../shared/deps.js";
 import { mzDamageValue } from "../../shared/formula.js";
 import { actorIncomingRate, skillElement } from "../state/game-state.js";
@@ -88,7 +89,7 @@ export interface EnemyHost {
   hurtFoe(en: any, dmg: number, skill?: any): Promise<number>;
   commonEvent(id: number): Promise<unknown>;
   say(text: string, ms: number): Promise<void>;
-  verb(skill: any): string;
+  uses(who: string, skill: any): string;
   show?: EnemyShow;
 }
 
@@ -100,7 +101,7 @@ export function createEnemyTurns(host: EnemyHost) {
   const skillOf = (id: any) => (id ? RA.byId(proj.skills, Number(id)) : null);
   const aliveB = (b: any) => (b.d ? b.alive : b.hp > 0);
   const nameOf = (b: any) => (b.d ? foeName(b) : b.name);
-  const takes = (b: any, dmg: number) => nameOf(b) + (dmg > 0 ? " takes " + dmg + "!" : " takes no damage!");
+  const takes = (b: any, dmg: number) => (dmg > 0 ? phrase("{nameOf} takes {dmg}!", { nameOf: nameOf(b), dmg }) : phrase("{nameOf} takes no damage!", { nameOf: nameOf(b) }));
 
   // ---- choosing ----
   /** How often each enemy has used each row of its list in this battle. */
@@ -213,24 +214,24 @@ export function createEnemyTurns(host: EnemyHost) {
     if (c.type === "ready") {
       en.readying = c.next;
       if (show) show.readying(en, true);
-      await say(foeName(en) + " is getting ready for " + (c.next.skill ? c.next.skill.name : "a mighty blow") + "!", 800);
+      await say((c.next.skill ? phrase("{foeName} is getting ready for {name}!", { foeName: foeName(en), name: c.next.skill.name }) : phrase("{foeName} is getting ready for a mighty blow!", { foeName: foeName(en) })), 800);
       return;
     }
     if (c.type === "guard") {
       host.guards().add(en);
       if (show) {
         show.burst(en, "status", { color: "#9ab8f0", count: 10, radius: 30 });
-        show.float(en, "GUARD", "state");
+        show.float(en, phrase("GUARD"), "state");
       }
-      await say(foeName(en) + " guards.", 450);
+      await say(phrase("{foeName} guards.", { foeName: foeName(en) }), 450);
       return;
     }
     if (c.type === "wait") {
-      if (!c.say) await say(foeName(en) + " waits and watches.", 550);
+      if (!c.say) await say(phrase("{foeName} waits and watches.", { foeName: foeName(en) }), 550);
       return;
     }
     if (c.type === "call") return callFor(en, c.enemyId);
-    if (c.type === "flee") return slipAway(en, foeName(en) + " runs away!");
+    if (c.type === "flee") return slipAway(en, phrase("{foeName} runs away!", { foeName: foeName(en) }));
 
     let skill = c.skill || null;
     if (skill && !c.forced) { // forced actions skip their costs (MZ, M3·C)
@@ -246,7 +247,7 @@ export function createEnemyTurns(host: EnemyHost) {
     }
     // M3·C: an enemy escape-effect skill (MZ effect 41) — THAT enemy flees: no
     // rewards from it, the battle goes on (or ends as a win when nobody is left).
-    if (skill && skill.escapeBattle) return slipAway(en, foeName(en) + " uses " + skill.name + " and slips away!");
+    if (skill && skill.escapeBattle) return slipAway(en, phrase("{foeName} uses {name} and slips away!", { foeName: foeName(en), name: skill.name }));
     if (skill && skill.type === "heal") await help(en, skill);
     else await strike(en, skill, c);
     if (skill && skill.commonEventId) {
@@ -260,7 +261,7 @@ export function createEnemyTurns(host: EnemyHost) {
     en.escaped = true;
     stopReadying(en);
     if (show) {
-      show.float(en, "FLED", "state");
+      show.float(en, phrase("FLED"), "state");
       show.refresh();
     }
     await say(words, 650);
@@ -303,12 +304,12 @@ export function createEnemyTurns(host: EnemyHost) {
       if (show) {
         show.refresh();
         show.burst(b, "heal", { color: skill.color, count: 14 });
-        if (amount) show.float(b, "+" + amount + (mp ? " MP" : ""), "heal");
+        if (amount) show.float(b, "+" + amount + (mp ? " " + phrase("MP") : ""), "heal");
       }
-      const words = foeName(en) + host.verb(skill) + skill.name;
-      if (!amount) await say(words + (b === en ? "!" : " on " + foeName(b) + "!"), 550);
-      else if (wasDown) await say(words + " — " + foeName(b) + " gets back up!", 650);
-      else await say(words + " — " + foeName(b) + " recovers " + amount + (mp ? " MP!" : " HP!"), 550);
+      const words = host.uses(foeName(en), skill);
+      if (!amount) await say((b === en ? words + "!" : phrase("{words} on {foeName}!", { words, foeName: foeName(b) })), 550);
+      else if (wasDown) await say(phrase("{words} — {foeName} gets back up!", { words, foeName: foeName(b) }), 650);
+      else await say((mp ? phrase("{words} — {foeName} recovers {amount} MP!", { words, foeName: foeName(b), amount }) : phrase("{words} — {foeName} recovers {amount} HP!", { words, foeName: foeName(b), amount })), 550);
       await states.applySkillState(skill, b, en);
       await host.skillExtras(skill, b, en);
     }
@@ -328,7 +329,7 @@ export function createEnemyTurns(host: EnemyHost) {
       // M3·C substitute: a healthy ally with the trait takes the hit for a dying one.
       const cover = host.substitute(t, pool);
       if (cover) {
-        await say(cover.name + " covers " + t.name + "!", 550);
+        await say(phrase("{name} covers {name2}!", { name: cover.name, name2: t.name }), 550);
         t = cover;
       }
       targets = [t];
@@ -359,10 +360,10 @@ export function createEnemyTurns(host: EnemyHost) {
         if (phys ? host.physToHit(en, t) !== "hit" : host.magicEvaded(t)) {
           dodged = true;
           if (show) {
-            show.float(t, "EVADED", "state");
+            show.float(t, phrase("EVADED"), "state");
             show.miss();
           }
-          await say(foeName(en) + (skill ? host.verb(skill) + skill.name : " attacks") + " — " + t.name + " evades!", 550);
+          await say((skill ? phrase("{act} — {name} evades!", { act: host.uses(foeName(en), skill), name: t.name }) : phrase("{foeName} attacks — {name} evades!", { foeName: foeName(en), name: t.name })), 550);
           continue;
         }
         landed = true;
@@ -372,7 +373,7 @@ export function createEnemyTurns(host: EnemyHost) {
           else if (spell) await show.spell(en, [t], skill, n > 0);
           else await show.blow(en, t, skill, critical);
         }
-        const line = foeName(en) + (skill ? host.verb(skill) + skill.name : " attacks") + " — ";
+        const line = (skill ? host.uses(foeName(en), skill) + " — " : phrase("{foeName} attacks", { foeName: foeName(en) }) + " — ");
         // MP damage/drain (MZ types 2/6) lands on MP and never KOs.
         const kind = skill && skill.dmgType;
         if (kind === "mp" || kind === "mpDrain") {
@@ -381,10 +382,10 @@ export function createEnemyTurns(host: EnemyHost) {
           if (kind === "mpDrain") en.mp = Math.min(host.stat(en, "mmp"), host.mp(en) + dealt);
           if (show) {
             show.flash(t);
-            show.float(t, "-" + dealt + " MP", "damage");
+            show.float(t, "-" + dealt + " " + phrase("MP"), "damage");
             show.refresh();
           }
-          await say(line + t.name + " loses " + dealt + " MP!", 550);
+          await say(line + phrase("{name} loses {dealt} MP!", { name: t.name, dealt }), 550);
           continue;
         }
         if (await states.drinksIn(t, dmg, host.hitElements(en, skill))) continue;
@@ -392,15 +393,15 @@ export function createEnemyTurns(host: EnemyHost) {
         const took = host.hurtHero(t, dmg, en, skill);
         if (show && took > 0) show.landed(t, host.elementRate(en, t, skill), critical);
         total += took;
-        if (++blows > 1 && show) show.float(t, blows + " HITS  " + total, "combo");
+        if (++blows > 1 && show) show.float(t, phrase("{blows} HITS  {total}", { blows, total }), "combo");
         await say(line + takes(t, took), 550); // with the blow, not before it
-        if (t.hp <= 0) await say(t.name + " falls!", 500);
+        if (t.hp <= 0) await say(phrase("{name} falls!", { name: t.name }), 500);
         await host.afterHpDamage(t, took, host.hitElements(en, skill));
         const drained = kind === "hpDrain" ? Math.min(had, took) : 0;
         if (drained > 0 && en.alive) { // HP drain (MZ type 5)
           en.hp = Math.min(host.stat(en, "mhp"), en.hp + drained);
           if (show) show.float(en, "+" + drained, "heal");
-          await say(foeName(en) + " absorbs " + drained + " HP!", 450);
+          await say(phrase("{foeName} absorbs {drained} HP!", { foeName: foeName(en), drained }), 450);
         }
         if (phys) await states.afterBlow(en, t, Math.min(had, took));
       }
@@ -451,7 +452,7 @@ export function createEnemyTurns(host: EnemyHost) {
   async function countered(en: any, t: any): Promise<boolean> {
     const cnt = sum(t, "counterAttack");
     if (!(cnt > 0 && rndf() < cnt / 100)) return false;
-    await say(t.name + " counters " + foeName(en) + "'s attack!", 600);
+    await say(phrase("{name} counters {foeName}'s attack!", { name: t.name, foeName: foeName(en) }), 600);
     let dmg = host.variance(host.stat(t, "atk") * 2 - host.stat(en, "def") * 1.2);
     const mult = host.elementRate(t, en, null) * host.dmgRate(en, null) * host.guardFactor(en);
     if (mult !== 1) dmg = scaleDamage(dmg, mult);
@@ -462,7 +463,7 @@ export function createEnemyTurns(host: EnemyHost) {
   async function reflected(en: any, t: any, skill: any): Promise<boolean> {
     const mrf = sum(t, "magicReflect");
     if (!(mrf > 0 && rndf() < mrf / 100)) return false;
-    await say(t.name + " reflects " + skill.name + "!", 600);
+    await say(phrase("{name} reflects {name2}!", { name: t.name, name2: skill.name }), 600);
     const base = host.formulaBase(skill, en, en);
     const dmg = base != null
       ? mzDamageValue({
@@ -478,7 +479,7 @@ export function createEnemyTurns(host: EnemyHost) {
     const took = await host.hurtFoe(en, dmg, skill);
     await say(takes(en, took), 550);
     await host.afterHpDamage(en, took, elements);
-    if (!en.alive) await say(foeName(en) + " is defeated!", 450);
+    if (!en.alive) await say(phrase("{foeName} is defeated!", { foeName: foeName(en) }), 450);
   }
 
   // ---- newcomers ----
@@ -498,10 +499,10 @@ export function createEnemyTurns(host: EnemyHost) {
     if (show) show.step(en);
     const d = RA.byId(proj.enemies, enemyId);
     const helper = d && hasRoom() ? join(d, Number(d.stats.mhp) || 1) : null;
-    await say(foeName(en) + " calls for help" + (helper ? "!" : ", but nobody comes."), 600);
+    await say((helper ? phrase("{foeName} calls for help!", { foeName: foeName(en) }) : phrase("{foeName} calls for help, but nobody comes.", { foeName: foeName(en) })), 600);
     if (!helper) return;
     if (show) show.burst(helper, "status", { color: "#e8d078", count: 14, radius: 40 });
-    await say(foeName(helper) + " joins the fight!", 650);
+    await say(phrase("{foeName} joins the fight!", { foeName: foeName(helper) }), 650);
   }
   /** After an enemy was hurt: some split in two, each with half of what is left. */
   async function afterHurt(en: any, dmg: number): Promise<void> {
@@ -516,7 +517,7 @@ export function createEnemyTurns(host: EnemyHost) {
       show.burst(twin, "status", { color: en.d.color, count: 14, radius: 40 });
       show.refresh();
     }
-    await say(was + " splits in two!", 700);
+    await say(phrase("{was} splits in two!", { was }), 700);
   }
 
   // ---- the start of the battle, and the last thing some do ----
@@ -540,7 +541,7 @@ export function createEnemyTurns(host: EnemyHost) {
       stopReadying(en);
       const own = rows(en, "special", "fallSkill"), skill = own.length ? skillOf(own[own.length - 1].value) : null;
       if (!skill || !heroes().length || (skill.type === "heal" && !foes().length)) continue;
-      await say("With its last strength, " + foeName(en) + (skill.type === "heal" ? " helps its friends!" : " strikes back!"), 700);
+      await say((skill.type === "heal" ? phrase("With its last strength, {foeName} helps its friends!", { foeName: foeName(en) }) : phrase("With its last strength, {foeName} strikes back!", { foeName: foeName(en) })), 700);
       await obey({ type: "skill", skill, enemy: en, forced: true, last: true });
     }
   }

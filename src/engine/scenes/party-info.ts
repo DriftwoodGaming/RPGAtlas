@@ -7,6 +7,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../shared/words.js";
 import { RA } from "../../shared/deps.js";
 import { getFormula, mzApplyVariance } from "../../shared/formula.js";
 import type { ChartAxis } from "../../shared/stat-chart.js";
@@ -53,11 +54,11 @@ export function comparisons(a: any): Comparison[] {
     const mean: Stats = {};
     for (const s of Object.keys(all[0]))
       mean[s] = Math.round(all.reduce((sum: number, one: Stats) => sum + one[s], 0) / all.length);
-    out.push({ label: "Party average", stats: mean });
+    out.push({ label: say("Party average"), stats: mean });
     for (const b of G.party) if (b !== a) out.push({ label: b.name, stats: statsOf(b) });
   }
-  out.push({ label: "Without gear", stats: statsOf(withGear({ ...a, equips: {} }, { weaponId: 0, weapon2Id: 0, armorId: 0 })) });
-  out.push({ label: "At level " + (a.level + 1), stats: statsOf({ ...a, level: a.level + 1 }) });
+  out.push({ label: say("Without gear"), stats: statsOf(withGear({ ...a, equips: {} }, { weaponId: 0, weapon2Id: 0, armorId: 0 })) });
+  out.push({ label: say("At level {n}", { n: a.level + 1 }), stats: statsOf({ ...a, level: a.level + 1 }) });
   return out;
 }
 
@@ -238,10 +239,10 @@ export function worksInMenu(s: any): boolean {
 }
 /** Why this hero cannot cast the skill right now, or "". */
 export function castProblem(a: any, s: any): string {
-  if (a.hp <= 0) return a.name + " has fallen.";
-  if (skillBlocked(a, s)) return a.name + " can't use this skill right now.";
-  if (a.mp < skillMpCost(a, s)) return a.name + " needs more MP.";
-  if (usesTp() && (Number(a.tp) || 0) < (Number(s.tpCost) || 0)) return a.name + " needs more TP.";
+  if (a.hp <= 0) return say("{name} has fallen.", { name: a.name });
+  if (skillBlocked(a, s)) return say("{name} can't use this skill right now.", { name: a.name });
+  if (a.mp < skillMpCost(a, s)) return say("{name} needs more MP.", { name: a.name });
+  if (usesTp() && (Number(a.tp) || 0) < (Number(s.tpCost) || 0)) return say("{name} needs more TP.", { name: a.name });
   return "";
 }
 
@@ -301,12 +302,12 @@ export function hasState(a: any, id: number): boolean {
 /** Why using this on `target` would be a waste, or "". */
 export function wasteReason(e: Effect, target: any): string {
   const fallen = target.hp <= 0;
-  if (e.revives) return fallen ? "" : target.name + " is still standing.";
-  if (fallen) return target.name + " has fallen. This can't bring them back.";
+  if (e.revives) return fallen ? "" : say("{name} is still standing.", { name: target.name });
+  if (fallen) return say("{name} has fallen. This can't bring them back.", { name: target.name });
   if (e.extra || e.cures.some((id) => hasState(target, id))) return "";
   if (e.hp > 0 && target.hp < param(target, "mhp")) return "";
   if (e.mp > 0 && target.mp < param(target, "mmp")) return "";
-  return target.name + " doesn't need this right now.";
+  return say("{name} doesn't need this right now.", { name: target.name });
 }
 
 /** HP and MP as they would be afterwards. */

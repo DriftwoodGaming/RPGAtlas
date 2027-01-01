@@ -4,6 +4,8 @@
 
 (function () {
   function createJournalView(deps) {
+    // How the game puts something into its own language (src/shared/words.ts).
+    const say = deps.say || ((text) => text);
     const el = deps.el;
     const esc = deps.esc;
     const pushUI = deps.pushUI;
@@ -21,10 +23,10 @@
 
     function groups() {
       return [
-        { key: "active", title: "Active Quests" },
-        { key: "completed", title: "Completed Quests" },
-        { key: "failed", title: "Failed Quests" },
-        { key: "abandoned", title: "Abandoned Quests" },
+        { key: "active", title: say("Active Quests"), none: say("No active quests.") },
+        { key: "completed", title: say("Completed Quests"), none: say("No completed quests.") },
+        { key: "failed", title: say("Failed Quests"), none: say("No failed quests.") },
+        { key: "abandoned", title: say("Abandoned Quests"), none: say("No abandoned quests.") },
       ];
     }
 
@@ -48,14 +50,14 @@
     function detailHtml(q, groupKey) {
       const failSummary = groupKey === "failed" || groupKey === "abandoned" ? Quests.failSummary(q.id) : "";
       return (
-        '<div class="journal-detail-title">' + esc(q.name || "Quest") + "</div>" +
+        '<div class="journal-detail-title">' + esc(q.name || say("Quest")) + "</div>" +
         (q.shortDesc ? '<div class="journal-detail-short">' + esc(q.shortDesc) + "</div>" : "") +
         (q.desc ? '<div class="journal-detail-body">' + esc(q.desc).replace(/\n/g, "<br>") + "</div>" : "") +
         '<div class="journal-detail-objectives">' +
         Quests.objectiveDisplay(q.id).map(objectiveHtml).join("") +
         "</div>" +
         (failSummary
-          ? '<div class="journal-detail-fail"><span class="dim">Outcome: ' + esc(failSummary) + "</span></div>"
+          ? '<div class="journal-detail-fail"><span class="dim">' + say("Outcome: {text}", { text: esc(failSummary) }) + "</span></div>"
           : "")
       );
     }
@@ -72,7 +74,7 @@
           win.style.left = "50%";
           win.style.top = "50%";
           win.style.transform = "translate(-50%, -50%)";
-          win.appendChild(el("div", "win-title", "Journal"));
+          win.appendChild(el("div", "win-title", say("Journal")));
 
           const filterRow = el("div", "journal-filters");
           const body = el("div", "journal-body");
@@ -85,8 +87,8 @@
           const emptyState = el("div", "journal-empty");
           const detail = el("div", "journal-detail-pane");
           const btnRow = el("div", "modal-btns");
-          const backBtn = el("button", "primary", "Back");
-          const abandonBtn = el("button", "", "Abandon");
+          const backBtn = el("button", "primary", say("Back"));
+          const abandonBtn = el("button", "", say("Abandon"));
 
           questListWrap.appendChild(questList);
           questListWrap.appendChild(emptyState);
@@ -198,7 +200,7 @@
             questList.innerHTML = "";
 
             if (!quests.length) {
-              emptyState.textContent = "No " + currentGroup().title.toLowerCase() + ".";
+              emptyState.textContent = currentGroup().none;
               emptyState.style.display = "";
               return;
             }
@@ -213,7 +215,7 @@
                   (focus === "quests" && i === questIdx ? " focus" : ""),
               );
               row.innerHTML =
-                '<div class="journal-entry-title">' + esc(q.name || "Quest") + "</div>" +
+                '<div class="journal-entry-title">' + esc(q.name || say("Quest")) + "</div>" +
                 (q.shortDesc
                   ? '<div class="journal-entry-short">' + esc(q.shortDesc) + "</div>"
                   : "");
@@ -239,7 +241,7 @@
           function refreshDetail() {
             const q = currentQuest();
             if (!q) {
-              detail.innerHTML = '<div class="journal-empty-detail dim">No quest selected.</div>';
+              detail.innerHTML = '<div class="journal-empty-detail dim">' + say("No quest selected.") + "</div>";
               abandonBtn.style.display = "none";
               return;
             }
@@ -278,7 +280,7 @@
             const q = currentQuest();
             if (!q) return;
             if (Quests.abandon(q.id)) {
-              await showMessage("", "Quest abandoned.");
+              await showMessage("", say("Quest abandoned."));
               finish("close");
             }
           });

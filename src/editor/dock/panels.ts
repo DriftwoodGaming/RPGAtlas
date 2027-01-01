@@ -8,6 +8,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { $, h } from "../dom";
 import { modal } from "../modals";
 import { registerCommand, refreshToolbar } from "../workspace";
@@ -110,7 +111,7 @@ export function initDockWorkspace() {
     label: "Save Selection as Stamp…",
     tip: "Save the current tile selection as a reusable stamp (select an area in the Map editor first)",
     run() {
-      captureStampCommand(studioOn() ? () => { bringForward("mine"); studioChanged(); return "click it under Mine, then click the map"; } : undefined);
+      captureStampCommand(studioOn() ? () => { bringForward("mine"); studioChanged(); return t("click it under Mine, then click the map"); } : undefined);
     },
   });
   registerCommand("adv-stamp-random", {
@@ -138,7 +139,7 @@ export function initDockWorkspace() {
   });
   registerCommand("dock-reset", {
     label: "Reset Panel Layout", tip: "Restore the default workspace arrangement",
-    run: () => { resetLayout(); flashStatus("Workspace layout reset to default"); },
+    run: () => { resetLayout(); flashStatus(t("Workspace layout reset to default")); },
   });
   registerCommand("dock-save", {
     label: "Save Layout As…", tip: "Save the current panel arrangement under a name", run: saveLayoutDialog,
@@ -153,17 +154,17 @@ export function initDockWorkspace() {
 }
 
 function saveLayoutDialog() {
-  const input = h("input", { type: "text", placeholder: "Layout name", style: "width:100%", spellcheck: "false" }) as HTMLInputElement;
+  const input = h("input", { type: "text", placeholder: t("Layout name"), style: "width:100%", spellcheck: "false" }) as HTMLInputElement;
   const m = modal({
     title: "Save Layout As",
-    content: h("div", null, h("p", { class: "dim", style: "margin:0 0 8px" }, "Name this workspace arrangement so you can restore it later."), input),
+    content: h("div", null, h("p", { class: "dim", style: "margin:0 0 8px" }, t("Name this workspace arrangement so you can restore it later.")), input),
     buttons: [
       { label: "Save", primary: true, onClick(c: any) {
         const name = input.value.trim();
         if (!name) return;
         saveNamedLayout(name);
         c();
-        flashStatus("Saved layout “" + name + "”");
+        flashStatus(t("Saved layout “{name}”", { name }));
       } },
       { label: "Cancel" },
     ],
@@ -179,13 +180,13 @@ function loadLayoutDialog() {
   const rebuild = () => {
     body.innerHTML = "";
     const current = listNamedLayouts();
-    if (!current.length) { body.appendChild(h("p", { class: "dim" }, "No saved layouts yet. Use “Save Layout As…” first.")); return; }
+    if (!current.length) { body.appendChild(h("p", { class: "dim" }, t("No saved layouts yet. Use “Save Layout As…” first."))); return; }
     for (const name of current) {
       body.appendChild(h("div", { class: "dock-layout-row" },
         h("span", { class: "dll-name" }, name),
         h("span", { class: "dll-btns" },
-          h("button", { onclick() { loadNamedLayout(name); m.close(); flashStatus("Loaded layout “" + name + "”"); } }, "Load"),
-          h("button", { class: "danger", onclick() { deleteNamedLayout(name); rebuild(); } }, "Delete"))));
+          h("button", { onclick() { loadNamedLayout(name); m.close(); flashStatus(t("Loaded layout “{name}”", { name })); } }, t("Load")),
+          h("button", { class: "danger", onclick() { deleteNamedLayout(name); rebuild(); } }, t("Delete")))));
     }
   };
   rebuild();

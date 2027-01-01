@@ -9,6 +9,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say as phrase } from "../../shared/words.js";
 import { RA } from "../../shared/deps.js";
 import {
   endsState, hitPercent, holdOf, isGoodState, replaceStates, rollHold, stateLine, sureHold, takeLoss, takeStates, takesStates, type Hold,
@@ -95,8 +96,8 @@ export function createBattleStates(host: StateHost) {
     if (!d || !alive(b)) return;
     // State Resist (M3·B trait 14): full immunity, no roll consumed.
     if (has(b, "state", "resist:" + stateId)) {
-      if (host.note) host.note(b, "IMMUNE");
-      await say(name(b) + " resists " + d.name + "!", 550);
+      if (host.note) host.note(b, phrase("IMMUNE"));
+      await say(phrase("{name} resists {name2}!", { name: name(b), name2: d.name }), 550);
       return;
     }
     const min = Math.max(1, d.minTurns || 1);
@@ -128,7 +129,7 @@ export function createBattleStates(host: StateHost) {
     host.clampVitals(b);
     if (host.left) host.left(b, d);
     refresh();
-    if (d) await say(d.msgEnd ? stateLine(d, "end", name(b)) : name(b) + " is cured of " + d.name + ".", 600);
+    if (d) await say(d.msgEnd ? stateLine(d, "end", name(b)) : phrase("{name} is cured of {name2}.", { name: name(b), name2: d.name }), 600);
   }
 
   /** Roll a skill's state effect against a target. */
@@ -171,15 +172,15 @@ export function createBattleStates(host: StateHost) {
     const had = b.hp, out = takeLoss(list, stateDef, b.hp, host.stat(b, "mhp"), dmg);
     b.hp = out.hp;
     const lines = untold.get(b) || [];
-    if (out.soaked && !out.broken.length) lines.push(name(b) + "'s barrier soaks up " + out.soaked + "!");
-    for (const d of out.broken) lines.push(d.msgEnd ? stateLine(d, "end", name(b)) : name(b) + "'s " + d.name + " breaks!");
-    if (out.saved) lines.push(out.saved.msgHeld ? stateLine(out.saved, "held", name(b)) : name(b) + " refuses to fall!");
+    if (out.soaked && !out.broken.length) lines.push(phrase("{name}'s barrier soaks up {soaked}!", { name: name(b), soaked: out.soaked }));
+    for (const d of out.broken) lines.push(d.msgEnd ? stateLine(d, "end", name(b)) : phrase("{name}'s {name2} breaks!", { name: name(b), name2: d.name }));
+    if (out.saved) lines.push(out.saved.msgHeld ? stateLine(out.saved, "held", name(b)) : phrase("{name} refuses to fall!", { name: name(b) }));
     // The "gets back up once" trait: like a last chance, but the fighter's own.
     const rise = had > 0 && b.hp <= 0 && !risen.has(b) ? sum(b, "special", "riseAgain") : 0;
     if (rise > 0) {
       risen.add(b);
       b.hp = Math.max(1, Math.floor((host.stat(b, "mhp") * Math.min(100, rise)) / 100));
-      lines.push(name(b) + " gets back up!");
+      lines.push(phrase("{name} gets back up!", { name: name(b) }));
     }
     if (lines.length) untold.set(b, lines);
     return Math.max(0, dmg) - out.soaked;
@@ -210,8 +211,8 @@ export function createBattleStates(host: StateHost) {
     if (share <= 0 || dmg <= 0) return false;
     const amt = Math.min(host.stat(b, "mhp") - b.hp, Math.max(1, Math.floor((dmg * share) / 100)));
     if (amt > 0) host.heal(b, amt);
-    else if (host.note) host.note(b, "ABSORBED");
-    await say(name(b) + (amt > 0 ? " drinks it in and recovers " + amt + " HP!" : " drinks it all in!"), 600);
+    else if (host.note) host.note(b, phrase("ABSORBED"));
+    await say((amt > 0 ? phrase("{name} drinks it in and recovers {amt} HP!", { name: name(b), amt }) : phrase("{name} drinks it all in!", { name: name(b) })), 600);
     return true;
   }
   /** Life stealing, thorns and states caught by touching, after a physical blow
@@ -223,13 +224,13 @@ export function createBattleStates(host: StateHost) {
       const amt = Math.min(host.stat(attacker, "mhp") - attacker.hp, Math.max(1, Math.floor((dmg * steal) / 100)));
       if (amt > 0) {
         host.heal(attacker, amt);
-        await say(name(attacker) + " drains " + amt + " HP!", 450);
+        await say(phrase("{name} drains {amt} HP!", { name: name(attacker), amt }), 450);
       }
     }
     const thorns = alive(attacker) ? sum(target, "special", "thorns") : 0;
     if (thorns > 0) {
       const amt = await host.hurt(attacker, Math.max(1, Math.floor((dmg * thorns) / 100)));
-      if (amt > 0) await say(name(attacker) + " is pricked for " + amt + "!", 450);
+      if (amt > 0) await say(phrase("{name} is pricked for {amt}!", { name: name(attacker), amt }), 450);
       await tell(attacker);
       await fell(attacker);
     }
@@ -241,7 +242,7 @@ export function createBattleStates(host: StateHost) {
     }
   }
   async function fell(b: any): Promise<void> {
-    if (!alive(b)) await say(name(b) + (isEnemy(b) ? " is defeated!" : " falls!"), isEnemy(b) ? 450 : 500);
+    if (!alive(b)) await say((isEnemy(b) ? phrase("{name} is defeated!", { name: name(b) }) : phrase("{name} falls!", { name: name(b) })), isEnemy(b) ? 450 : 500);
   }
   /** Hit chance from the attacker's traits, null = always hits. */
   const hitPct = (b: any) => hitPercent(RA.traitsOf(host.carrier(b), "special", "hitChance"));
@@ -254,7 +255,7 @@ export function createBattleStates(host: StateHost) {
     let amt = Math.max(1, Math.floor((host.stat(b, "mhp") * Math.abs(d.hpTurn)) / 100));
     if (d.hpTurn > 0) {
       host.heal(b, amt, d.color);
-      await say(name(b) + " recovers " + amt + " HP from " + d.name + "!", 550);
+      await say(phrase("{name} recovers {amt} HP from {name2}!", { name: name(b), amt, name2: d.name }), 550);
       return;
     }
     const el = tickElement(d);
@@ -268,7 +269,7 @@ export function createBattleStates(host: StateHost) {
     if (host.ticked) host.ticked(b, d);
     if (r !== 1) amt = Math.max(1, Math.floor(amt * r));
     amt = await host.hurt(b, amt, { kind: el === "poison" ? "poison" : "hit", color: d.color });
-    if (amt > 0) await say(name(b) + " takes " + amt + " damage from " + d.name + "!", 550);
+    if (amt > 0) await say(phrase("{name} takes {amt} damage from {name2}!", { name: name(b), amt, name2: d.name }), 550);
     await tell(b);
     await fell(b);
   }
@@ -282,11 +283,11 @@ export function createBattleStates(host: StateHost) {
       const amt = Math.max(1, Math.floor((host.stat(b, "mhp") * Math.abs(end)) / 100));
       if (end > 0) {
         host.heal(b, amt, d.color);
-        await say(name(b) + " recovers " + amt + " HP!", 550);
+        await say(phrase("{name} recovers {amt} HP!", { name: name(b), amt }), 550);
       } else {
         // Doom takes everything that is left, whatever the fighter's biggest HP is now.
         const lost = await host.hurt(b, end <= -100 ? Math.max(b.hp, amt) : amt, { kind: "hit", color: d.color });
-        if (end > -100 && lost > 0) await say(name(b) + " takes " + lost + " damage!", 550);
+        if (end > -100 && lost > 0) await say(phrase("{name} takes {lost} damage!", { name: name(b), lost }), 550);
         await tell(b);
         await fell(b);
       }
@@ -329,10 +330,10 @@ export function createBattleStates(host: StateHost) {
         const amt = Math.max(1, Math.floor((host.stat(b, "mhp") * Math.abs(hr)) / 100));
         if (hr > 0) {
           host.heal(b, amt);
-          await say(name(b) + " recovers " + amt + " HP.", 500);
+          await say(phrase("{name} recovers {amt} HP.", { name: name(b), amt }), 500);
         } else {
           const lost = await host.hurt(b, amt);
-          await say(name(b) + " takes " + lost + " damage.", 500);
+          await say(phrase("{name} takes {lost} damage.", { name: name(b), lost }), 500);
           await tell(b);
           await fell(b);
         }
@@ -347,7 +348,7 @@ export function createBattleStates(host: StateHost) {
       if (b.buffs)
         for (const stat of tickBuffDurations(b.buffs)) {
           host.clampVitals(b);
-          await say(name(b) + "'s " + stat.toUpperCase() + " returns to normal.", 450);
+          await say(phrase("{name}'s {stat} returns to normal.", { name: name(b), stat: stat.toUpperCase() }), 450);
         }
     }
     refresh();

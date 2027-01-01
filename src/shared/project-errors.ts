@@ -4,6 +4,7 @@
    raw OS message. The table is i18n-ready (a single map the future locale layer can
    translate). Pure, env=node (trap 3). Copy is FINAL — docs/harbor-1-spec.md §6.
    GPL-3.0-or-later (see LICENSE). */
+import { say } from "./words.js";
 
 /** The finite command-failure taxonomy (matches the Rust `ProjectErrorCode`). */
 export type ProjectErrorCode =
@@ -60,5 +61,6 @@ const COPY: Record<ProjectErrorCode, ErrorCopy> = {
 /** Resolve a taxonomy code to its copy. An unknown code falls back to IO (the
  *  catch-all), so a UI render can never blow up on a stray code. */
 export function projectErrorCopy(code: ProjectErrorCode): ErrorCopy {
-  return COPY[code] ?? COPY.IO;
+  const copy = COPY[code] ?? COPY.IO;
+  return { title: say(copy.title), body: say(copy.body) };
 }

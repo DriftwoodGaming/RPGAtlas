@@ -6,6 +6,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say as phrase } from "../../shared/words.js";
 import { Assets, RA } from "../../shared/deps.js";
 import { chartMax, statChartSvg } from "../../shared/stat-chart.js";
 import { el, esc, sysSe } from "../util.js";
@@ -22,7 +23,7 @@ interface Choice { row: Row; change: GearChange; title: string }
 
 /** Opens on hero `start` and answers with the hero shown last. */
 export async function equipScene(start = 0): Promise<number> {
-  const frame = openFrame("Equip", 48, "equipscene");
+  const frame = openFrame(phrase("Equip"), 48, "equipscene");
   let hero = start;
   let focus: "slots" | "gear" = "slots";
   let slots: GearSlot[] = [];
@@ -56,16 +57,16 @@ export async function equipScene(start = 0): Promise<number> {
       const piece = gearIn(actor(), s);
       return {
         html: Assets.iconHtml(piece ? piece.icon : s.icon, "menu-icon" + (piece ? "" : " mn-off")) +
-          '<span class="mn-main"><span>' + esc(s.label) + (s.locked ? " · can't be changed" : s.neededBy ? " · kept empty by the " + esc(s.neededBy.piece.name) : "") + "</span><b>" +
-          (piece ? nameHtml(piece) : "Nothing") + "</b></span>" + '<span class="mn-aside">' + (piece ? statLine(piece) : "") + "</span>",
+          '<span class="mn-main"><span>' + esc(s.label) + (s.locked ? " · " + phrase("can't be changed") : s.neededBy ? " · " + phrase("kept empty by {name}", { name: esc(s.neededBy.piece.name) }) : "") + "</span><b>" +
+          (piece ? nameHtml(piece) : phrase("Nothing")) + "</b></span>" + '<span class="mn-aside">' + (piece ? statLine(piece) : "") + "</span>",
         dim: s.locked,
       };
     });
     const act = (icon: number, label: string, on: boolean): Row => ({
       html: Assets.iconHtml(icon, "menu-icon") + '<span class="mn-main"><b>' + label + "</b></span>", dim: !on, className: "mn-action",
     });
-    rows.push(act(21, "Best gear", changesGear(actor(), bestGear(actor()))));
-    rows.push(act(39, "Take everything off", changesGear(actor(), noGear(actor()))));
+    rows.push(act(21, phrase("Best gear"), changesGear(actor(), bestGear(actor()))));
+    rows.push(act(39, phrase("Take everything off"), changesGear(actor(), noGear(actor()))));
     return rows;
   }
 
@@ -73,7 +74,7 @@ export async function equipScene(start = 0): Promise<number> {
   function shortChange(stats: Stats, now: Stats): string {
     const parts = allStats().filter((s) => stats[s] !== now[s])
       .map((s) => '<span class="mn-bit">' + statName(s) + " " + diffMark(stats[s] - now[s]) + "</span>");
-    return parts.join(" ") || "No change";
+    return parts.join(" ") || phrase("No change");
   }
   /** The list under the slots: pieces for a slot, or what an action would do. */
   function drawGear(at = 0): void {
@@ -83,7 +84,7 @@ export async function equipScene(start = 0): Promise<number> {
     if (!slot) {
       const best = slotList.at === slots.length;
       const change = best ? bestGear(a) : noGear(a);
-      heading.textContent = best ? "The best you own for " + a.name : "Everything goes back in the bag";
+      heading.textContent = best ? phrase("The best you own for {name}", { name: a.name }) : phrase("Everything goes back in the bag");
       for (const s of slots) {
         const piece = RA.byId(dbFor(s.kind), change[s.key] == null ? gearId(a, s.key) : change[s.key]);
         const same = !piece || gearId(a, s.key) === piece.id;
@@ -91,22 +92,22 @@ export async function equipScene(start = 0): Promise<number> {
           change, title: "",
           row: {
             html: Assets.iconHtml(piece ? piece.icon : s.icon, "menu-icon" + (piece ? "" : " mn-off")) + '<span class="mn-main"><b>' +
-              (piece ? nameHtml(piece) : "Nothing") + "</b><span>" + esc(s.label) + (same && piece ? " · already on" : "") + "</span></span>",
+              (piece ? nameHtml(piece) : phrase("Nothing")) + "</b><span>" + esc(s.label) + (same && piece ? " · " + phrase("already on") : "") + "</span></span>",
           },
         });
       }
     } else {
       const worn = gearIn(a, slot);
       const { fits, others: unfit } = gearChoices(a, slot);
-      heading.textContent = "In your bag for this slot";
+      heading.textContent = phrase("In your bag for this slot");
       if (worn) choices.push({
-        change: {}, title: worn.name + " is on",
-        row: { html: Assets.iconHtml(worn.icon, "menu-icon") + '<span class="mn-main"><b>' + nameHtml(worn) + ' <span class="mn-tag">On</span></b><span>' + esc(pieceLine(worn, slot.kind)) + "</span></span>" },
+        change: {}, title: phrase("{name} is on", { name: worn.name }),
+        row: { html: Assets.iconHtml(worn.icon, "menu-icon") + '<span class="mn-main"><b>' + nameHtml(worn) + ' <span class="mn-tag">' + phrase("Equipped") + '</span></b><span>' + esc(pieceLine(worn, slot.kind)) + "</span></span>" },
       });
       for (const piece of fits) {
         const change = changeFor(slot, piece.id);
         choices.push({
-          change, title: worn ? piece.name + " instead of " + worn.name : "With " + piece.name,
+          change, title: worn ? phrase("{name} instead of {name2}", { name: piece.name, name2: worn.name }) : phrase("With {name}", { name: piece.name }),
           row: {
             html: Assets.iconHtml(piece.icon, "menu-icon") + '<span class="mn-main"><b>' + nameHtml(piece) + ' <span class="cnt">×' + invCount(slot.kind, piece.id) +
               "</span></b><span>" + [shortChange(statsWith(a, change), now), ...pieceTraits(piece, slot.kind).map(esc)].join(" · ") + "</span></span>",
@@ -116,12 +117,13 @@ export async function equipScene(start = 0): Promise<number> {
       if (worn && !slot.locked) {
         const change = changeFor(slot, 0);
         choices.push({
-          change, title: "Without " + worn.name,
-          row: { html: Assets.iconHtml(39, "menu-icon") + '<span class="mn-main"><b>Take it off</b><span>' + shortChange(statsWith(a, change), now) + "</span></span>" },
+          change, title: phrase("Without {name}", { name: worn.name }),
+          row: { html: Assets.iconHtml(39, "menu-icon") + '<span class="mn-main"><b>' + phrase("Take it off") + "</b><span>" + shortChange(statsWith(a, change), now) + "</span></span>" },
         });
       }
-      if (!fits.length) others.textContent = "Nothing else in your bag fits here.";
-      if (unfit) others.textContent += (others.textContent ? " " : "") + unfit + (unfit === 1 ? " other piece doesn't" : " other pieces don't") + " suit a " + actorClass(a).name + ".";
+      if (!fits.length) others.textContent = phrase("Nothing else in your bag fits here.");
+      if (unfit) others.textContent = [others.textContent, unfit === 1 ? phrase("One other piece doesn't suit a {name}.", { name: actorClass(a).name })
+        : phrase("{n} other pieces don't suit a {name}.", { n: unfit, name: actorClass(a).name })].filter(Boolean).join(" ");
     }
     gearList.fill(choices.map((c) => c.row), at);
   }
@@ -142,14 +144,14 @@ export async function equipScene(start = 0): Promise<number> {
     const compared = changesGear(a, change);
     const next = compared ? statsWith(a, change) : now;
     const title = choice && choice.title ? choice.title
-      : !slot ? (compared ? (slotList.at === slots.length ? "With the best gear" : "With nothing on") : slotList.at === slots.length ? "Already wearing the best" : "Nothing to take off")
-        : a.name + "'s stats now";
+      : !slot ? (compared ? (slotList.at === slots.length ? phrase("With the best gear") : phrase("With nothing on")) : slotList.at === slots.length ? phrase("Already wearing the best") : phrase("Nothing to take off"))
+        : phrase("{name}'s stats now", { name: a.name });
     const ups = allStats().filter((s) => next[s] > now[s]).length, downs = allStats().filter((s) => next[s] < now[s]).length;
     right.innerHTML = '<div class="mn-heading">' + esc(title) + "</div>" +
       statChartSvg(chartAxes(next, now), scale.atk, compared, title) +
       '<div class="mn-legend">' + (compared && (ups || downs)
-        ? (ups ? '<span class="mn-up">▲ ' + ups + " better</span>" : "") + (downs ? '<span class="mn-down">▼ ' + downs + " worse</span>" : "")
-        : compared ? "All stats stay the same" : focus === "gear" ? "This is what they wear now" : "Light up a piece to see what it changes") + "</div>" +
+        ? (ups ? '<span class="mn-up">▲ ' + phrase("{n} better", { n: ups }) + "</span>" : "") + (downs ? '<span class="mn-down">▼ ' + phrase("{n} worse", { n: downs }) + "</span>" : "")
+        : compared ? phrase("All stats stay the same") : focus === "gear" ? phrase("This is what they wear now") : phrase("Light up a piece to see what it changes")) + "</div>" +
       statRows(next, compared ? now : null, scale, "swap");
   }
 
@@ -158,9 +160,9 @@ export async function equipScene(start = 0): Promise<number> {
     slotList.focus(focus === "slots");
     gearList.focus(focus === "gear");
     frame.setHints([
-      { keys: ["ok"], label: focus === "gear" ? "Put on" : "Choose" },
-      ...(G.party.length > 1 ? [{ keys: ["pagePrev", "pageNext"], label: "Change hero" }] : []),
-      { keys: ["cancel"], label: "Back" },
+      { keys: ["ok"], label: focus === "gear" ? phrase("Put on") : phrase("Choose") },
+      ...(G.party.length > 1 ? [{ keys: ["pagePrev", "pageNext"], label: phrase("Change hero") }] : []),
+      { keys: ["cancel"], label: phrase("Back") },
     ]);
   }
   function draw(at = 0): void {
@@ -176,18 +178,18 @@ export async function equipScene(start = 0): Promise<number> {
     const a = actor(), slot = slots[slotList.at];
     if (!slot) {
       const best = slotList.at === slots.length;
-      put(best ? bestGear(a) : noGear(a), best ? a.name + " puts on the best gear." : a.name + " takes everything off.",
-        best ? a.name + " already wears the best gear you own." : a.name + " isn't wearing anything that comes off.");
+      put(best ? bestGear(a) : noGear(a), best ? phrase("{name} puts on the best gear.", { name: a.name }) : phrase("{name} takes everything off.", { name: a.name }),
+        best ? phrase("{name} already wears the best gear you own.", { name: a.name }) : phrase("{name} isn't wearing anything that comes off.", { name: a.name }));
       return;
     }
     if (slot.locked) {
       sysSe("buzzer");
-      frame.say(a.name + "'s " + slot.label + " slot can't be changed right now.");
+      frame.say(phrase("{name}'s {label} slot can't be changed right now.", { name: a.name, label: slot.label }));
       return;
     }
     if (!choices.length) {
       sysSe("buzzer");
-      frame.say("There is nothing in your bag for this slot.");
+      frame.say(phrase("There is nothing in your bag for this slot."));
       return;
     }
     sysSe("ok");
@@ -209,7 +211,7 @@ export async function equipScene(start = 0): Promise<number> {
       drawPreview();
       return;
     }
-    put(choice.change, piece ? actor().name + " puts on the " + piece.name + "." : actor().name + " takes off the " + worn.name + ".", "");
+    put(choice.change, piece ? phrase("{name} puts on the {name2}.", { name: actor().name, name2: piece.name }) : phrase("{name} takes off the {name2}.", { name: actor().name, name2: worn.name }), "");
   }
   function put(change: GearChange, done: string, nothing: string): void {
     if (!changesGear(actor(), change)) {

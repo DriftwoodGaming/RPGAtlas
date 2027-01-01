@@ -6,9 +6,10 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "./i18n";
 import { RA } from "../shared/deps.js";
 import type { GearKind, GearLimits } from "../shared/equip-slots";
-import { traitWords } from "../shared/trait-words";
+import { statName, traitWords } from "../shared/trait-words";
 import { pieceUnleashes } from "../shared/unleash";
 import { porter } from "./monster-library";
 
@@ -24,13 +25,13 @@ export function sortGearHeadings(proj: any, kind: GearKind, names: string[]): st
   const at = (n: string) => (order.includes(n) ? order.indexOf(n) : order.length);
   return [...new Set(names)].sort((a, b) => at(a) - at(b));
 }
-const STATS: [string, string][] = [["mhp", "Max HP"], ["mmp", "Max MP"], ["atk", "Attack"], ["def", "Defense"], ["mat", "Magic"], ["mdf", "Magic Def"], ["agi", "Agility"], ["luk", "Luck"]];
+const STATS = ["mhp", "mmp", "atk", "def", "mat", "mdf", "agi", "luk"];
 export const gearStats = (piece: any): string =>
-  STATS.filter(([k]) => Number(piece.params && piece.params[k])).map(([k, name]) => name + " " + (piece.params[k] > 0 ? "+" : "−") + Math.abs(piece.params[k])).join(", ");
+  STATS.filter((k) => Number(piece.params && piece.params[k])).map((k) => statName(k) + " " + (piece.params[k] > 0 ? "+" : "−") + Math.abs(piece.params[k])).join(", ");
 /** What a piece does, a line each: its stats first. */
 export function gearFacts(proj: any, kind: GearKind, piece: any): string[] {
   const type = kind === "armor" ? nameOf(proj, "armorTypes", piece.atypeId) : "", rarity = nameOf(proj, "itemRarities", piece.rarityId);
-  return [gearStats(piece) || "No stats of its own", [rarity, type].filter(Boolean).join(" · "), ...pieceUnleashes(proj, kind, piece),
+  return [gearStats(piece) || t("No stats of its own"), [rarity, type].filter(Boolean).join(" · "), ...pieceUnleashes(proj, kind, piece),
     ...(piece.traits || []).map((t: any) => traitWords(proj, t))].filter(Boolean);
 }
 

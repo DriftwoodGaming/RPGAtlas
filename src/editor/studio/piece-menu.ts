@@ -8,6 +8,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { keyCaps } from "../i18n";
 import { curMap, editorState as S, t } from "../editor-state";
 import { showPopupMenu } from "../modals";
 import { setMode } from "../workspace";
@@ -57,19 +58,19 @@ export function openPieceMenu(x: number, y: number, p: MapPiece, from: From) {
   const items: any[] = [];
   if (onMap && S.mode === "map") items.push({ label: t("Pick up this picture"), onClick: () => { takePicture((from as any).hit); } }, "separator");
   items.push(
-    line("Properties…", () => openProperties(), true, "Enter"),
-    onMap ? line("Show in Outline", () => menuHooks.showInOutline(p)) : line("Go to it on the map", () => menuHooks.lookAt((b.x + b.x2 - 1) / 2, (b.y + b.y2 - 1) / 2)),
+    line(t("Properties…"), () => openProperties(), true, keyCaps("Enter")),
+    onMap ? line(t("Show in Outline"), () => menuHooks.showInOutline(p)) : line(t("Go to it on the map"), () => menuHooks.lookAt((b.x + b.x2 - 1) / 2, (b.y + b.y2 - 1) / 2)),
     "separator",
-    line("Cut", () => copyPieces(true), can, "Ctrl+X"),
-    line("Copy", () => copyPieces(), true, "Ctrl+C"),
-    onMap ? line("Paste here", () => pasteHere((from as any).hit), !!ST.clip) : line("Paste", () => pastePieces(), !!ST.clip, "Ctrl+V"),
-    line("Duplicate", duplicateSelected, true, "Ctrl+D"),
-    line("Delete", deleteSelected, can, "Del"),
+    line(t("Cut"), () => copyPieces(true), can, keyCaps("Ctrl+X")),
+    line(t("Copy"), () => copyPieces(), true, keyCaps("Ctrl+C")),
+    onMap ? line(t("Paste here"), () => pasteHere((from as any).hit), !!ST.clip) : line(t("Paste"), () => pastePieces(), !!ST.clip, keyCaps("Ctrl+V")),
+    line(t("Duplicate"), duplicateSelected, true, keyCaps("Ctrl+D")),
+    line(t("Delete"), deleteSelected, can, keyCaps("Del")),
     "separator",
-    line("Turn", turnSelected, can && (free.length > 1 || (free[0].kind !== "prop" && free[0].kind !== "light")), "R"),
-    line("Raise", () => nudgeSelected(0, 0, 0.5), can, "PgUp"),
-    line("Lower", () => nudgeSelected(0, 0, -0.5), can && boundsOf(free).z > 0, "PgDn"),
-    line("Move to the ground", landSelected, can && wouldLand(free)),
+    line(t("Turn"), turnSelected, can && (free.length > 1 || (free[0].kind !== "prop" && free[0].kind !== "light")), "R"),
+    line(t("Raise"), () => nudgeSelected(0, 0, 0.5), can, keyCaps("PgUp")),
+    line(t("Lower"), () => nudgeSelected(0, 0, -0.5), can && boundsOf(free).z > 0, keyCaps("PgDn")),
+    line(t("Move to the ground"), landSelected, can && wouldLand(free)),
   );
   const props = free.filter((q) => q.kind === "prop");
   if (props.length && props.length === free.length) {
@@ -81,15 +82,15 @@ export function openPieceMenu(x: number, y: number, p: MapPiece, from: From) {
   }
   items.push(
     "separator",
-    line("Group", groupSelected, list.length > 1 && !(list[0].group && list.every((q) => q.group === list[0].group)), "Ctrl+G"),
-    line("Ungroup", ungroupSelected, list.some((q) => q.group), "Ctrl+Shift+G"),
-    line(locked ? "Unlock" : "Lock", () => lockSelected(!locked)),
+    line(t("Group"), groupSelected, list.length > 1 && !(list[0].group && list.every((q) => q.group === list[0].group)), keyCaps("Ctrl+G")),
+    line(t("Ungroup"), ungroupSelected, list.some((q) => q.group), keyCaps("Ctrl+Shift+G")),
+    line(locked ? t("Unlock") : t("Lock"), () => lockSelected(!locked)),
     { label: t(hidden ? "Show in the editor" : "Hide in the editor"), onClick: () => { hide(keys, !hidden); } },
     "separator",
-    line("Select all like this", () => selectAlike(p), pieces().length > 1),
-    line("Rename…", renameSelected, can),
-    line(one ? "Replace with…" : "Replace all with…", () => chooseReplacement((by) => replaceSelected(by)), can && list.every((q) => q.kind !== "light")),
-    line("Save to My Pieces…", saveAsMine),
+    line(t("Select all like this"), () => selectAlike(p), pieces().length > 1),
+    line(t("Rename…"), renameSelected, can),
+    line(one ? t("Replace with…") : t("Replace all with…"), () => chooseReplacement((by) => replaceSelected(by)), can && list.every((q) => q.kind !== "light")),
+    line(t("Save to My Pieces…"), saveAsMine),
   );
   showPopupMenu(x, y, items);
 }

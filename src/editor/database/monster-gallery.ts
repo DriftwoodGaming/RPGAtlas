@@ -5,6 +5,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t as tr } from "../i18n";
 import { Assets, RA, editorState as S } from "../editor-state";
 import { h, sel } from "../dom";
 import { modal } from "../modals";
@@ -55,7 +56,7 @@ export function openMonsterGallery(o: MonsterGalleryOptions): void {
   let chosen: Entry | null = entries.find((e) => e.own && e.rec.id === o.current) || null;
 
   // ---- the cards ----
-  const grid = h("div", { class: "anim-cards monster-cards" + (troops ? " wide" : ""), role: "listbox", "aria-label": troops ? "Troops" : "Enemies" });
+  const grid = h("div", { class: "anim-cards monster-cards" + (troops ? " wide" : ""), role: "listbox", "aria-label": troops ? tr("Troops") : tr("Enemies") });
   const cards = new Map<Entry, any>();
   function cardOf(entry: Entry): any {
     let card = cards.get(entry);
@@ -66,7 +67,7 @@ export function openMonsterGallery(o: MonsterGalleryOptions): void {
       cards.set(entry, card);
     }
     const there = has(entry);
-    card.lastElementChild.textContent = library ? (there ? "✓ in this game" : "") : there ? "" : "built-in";
+    card.lastElementChild.textContent = library ? (there ? tr("✓ in this game") : "") : there ? "" : "built-in";
     card.classList.toggle("sel", entry === chosen);
     card.setAttribute("aria-selected", String(entry === chosen));
     return card;
@@ -76,25 +77,25 @@ export function openMonsterGallery(o: MonsterGalleryOptions): void {
     const shown = entries.filter((e) => (!look.group || e.group === look.group) && q.every((w) => e.words.includes(w)));
     const rows: any[] = [];
     for (const g of order([...new Set(shown.map((e) => e.group))])) {
-      rows.push(h("div", { class: "anim-cards-head" }, g));
+      rows.push(h("div", { class: "anim-cards-head" }, tr(g)));
       for (const e of shown) if (e.group === g) rows.push(cardOf(e));
     }
-    if (!shown.length) rows.push(h("div", { class: "dim" }, "No monster here is called that, or does that."));
+    if (!shown.length) rows.push(h("div", { class: "dim" }, tr("No monster here is called that, or does that.")));
     grid.replaceChildren(...rows);
   }
 
   // ---- the chosen one ----
   const stage = h("div", { class: "monster-stage" }), title = h("strong", { class: "anim-chosen" }), about = h("div", { class: "state-about monster-about" });
   function describe() {
-    title.textContent = chosen ? chosen.rec.name : troops ? "Choose a troop" : "Choose an enemy";
+    title.textContent = chosen ? chosen.rec.name : troops ? tr("Choose a troop") : tr("Choose an enemy");
     if (!chosen) {
       stage.replaceChildren();
-      about.replaceChildren(h("div", { class: "dim" }, "Click one to see what it is like."));
+      about.replaceChildren(h("div", { class: "dim" }, tr("Click one to see what it is like.")));
     } else {
       const proj = homeOf(chosen), members = troops ? membersOf(proj, chosen.rec) : [chosen.rec];
       stage.replaceChildren(troopPicture(members, 420, 200));
       const walk = troops ? "" : walkerOf(chosen.rec);
-      if (walk) stage.appendChild(h("span", { class: "monster-walker", title: "How it looks on the map" }, fitPicture(Assets.charFrameCanvas(Assets.charsetIndex(walk), 0, 1), 72, 72, { most: 1 })));
+      if (walk) stage.appendChild(h("span", { class: "monster-walker", title: tr("How it looks on the map") }, fitPicture(Assets.charFrameCanvas(Assets.charsetIndex(walk), 0, 1), 72, 72, { most: 1 })));
       const kinds = [...new Set(members)];
       // `proj` for its names, this game's heroes for how hard it is.
       about.replaceChildren(h("div", { class: "dim" }, fairWords({ ...proj, actors: S.proj.actors, classes: S.proj.classes }, members) + "."),
@@ -103,7 +104,7 @@ export function openMonsterGallery(o: MonsterGalleryOptions): void {
     }
     if (!use) return;
     use.disabled = !chosen;
-    if (library) use.textContent = chosen && has(chosen) ? "Add another copy" : "Add to my game";
+    if (library) use.textContent = chosen && has(chosen) ? tr("Add another copy") : tr("Add to my game");
   }
   function choose(entry: Entry) {
     const was = chosen;
@@ -135,28 +136,28 @@ export function openMonsterGallery(o: MonsterGalleryOptions): void {
     if (!entry.own) touch();
     if (!library) win.close();
     o.onPick(id);
-    if (library) { flashStatus("Added " + entry.rec.name); redraw(); describe(); all.hidden = !missing().length; }
+    if (library) { flashStatus(tr("Added {name}", { name: entry.rec.name })); redraw(); describe(); all.hidden = !missing().length; }
   }
 
   const counts = order([...new Set(entries.map((e) => e.group))]);
-  const groups: any = [{ v: "", l: "Every kind (" + entries.length + ")" }].concat(counts.map((g) => ({ v: g, l: g })));
+  const groups: any = [{ v: "", l: tr("Every kind ({n})", { n: entries.length }) }].concat(counts.map((g) => ({ v: g, l: tr(g) })));
   groups.stringValues = true;
   // `look` is not part of the project, so choosing a kind must not mark it changed.
   const kind = h("div", { "data-draft": "" }, sel(look, "group", groups, () => { redraw(); grid.scrollTop = 0; }));
-  const find = h("input", { type: "search", placeholder: "Search by name, or by what they do…", spellcheck: "false", "aria-label": "Search monsters", oninput(e: any) { look.find = e.target.value; redraw(); grid.scrollTop = 0; } });
-  const all = h("button", { type: "button", hidden: library && missing().length ? null : "", title: "Add every built-in one this game does not have yet",
+  const find = h("input", { type: "search", placeholder: tr("Search by name, or by what they do…"), spellcheck: "false", "aria-label": tr("Search monsters"), oninput(e: any) { look.find = e.target.value; redraw(); grid.scrollTop = 0; } });
+  const all = h("button", { type: "button", hidden: library && missing().length ? null : "", title: tr("Add every built-in one this game does not have yet"),
     onclick() {
       const fresh = missing();
       if (!fresh.length) return;
       const ids = bring(fresh);
       touch(); o.onPick(ids[0]); all.hidden = true; redraw(); describe();
-      flashStatus("Added " + fresh.length + " " + many);
-    } }, "Add all that are missing");
+      flashStatus(tr("Added {n} {many}", { n: fresh.length, many }));
+    } }, tr("Add all that are missing"));
   let use: any = null;
   const together = library && !troops ? h("label", { class: "fld tick" }, h("input", { type: "checkbox", checked: "", onchange(e: any) { look.withTroop = e.target.checked; } }),
-    h("span", { class: "tick-text" }, h("span", { class: "tick-name" }, "Add a troop too"), h("span", { class: "tick-hint" }, "Battles are fought against troops, so it can be met right away."))) : null;
+    h("span", { class: "tick-text" }, h("span", { class: "tick-name" }, tr("Add a troop too")), h("span", { class: "tick-hint" }, tr("Battles are fought against troops, so it can be met right away.")))) : null;
   const win = modal({
-    title: library ? "Built-in " + many : troops ? "Choose a troop" : "Choose an enemy",
+    title: library ? tr("Built-in {many}", { many }) : troops ? "Choose a troop" : "Choose an enemy",
     class: "anim-gallery", dialogKeys: true,
     content: h("div", { class: "anim-gallery-body" },
       h("div", { class: "anim-gallery-list" }, h("div", { class: "anim-gallery-bar" }, kind, find, all), grid),

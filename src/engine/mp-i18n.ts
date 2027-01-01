@@ -1,12 +1,12 @@
 /* RPGAtlas — src/engine/mp-i18n.ts
    Project Beacon MP7·D: localization for the PLAYER-facing multiplayer strings
    (the "Play Together" modal, presence toasts, friendly errors, party/battle
-   feedback). The engine had no runtime i18n before — every other player string
-   is English — so this is a small, self-contained table just for the Beacon
-   surface, in the same ten locales the editor ships (es/fr/de/ja/zh-tw/zh-cn/
+   feedback). A small, self-contained table just for the Beacon
+   surface (menus and battles are in src/words/game.js), in the same ten locales the editor ships (es/fr/de/ja/zh-tw/zh-cn/
    pt/ko/it/ru), English being the identity fallback.
 
-   Locale selection (best-effort, self-contained): the editor's saved locale
+   Locale selection: the language the game's maker chose (Database ▸ System,
+   game-words.ts). A game without one: the editor's saved locale
    (localStorage rpgatlas_editor_locale) wins if present, else the browser's
    `navigator.language` prefix, else English. A shipped game with no locale hint
    falls back to English — exactly the pre-MP7 behavior.
@@ -734,8 +734,13 @@ export const MP_LOCALES = Object.keys(MP_PACKS);
 
 const EDITOR_LOCALE_STORAGE_KEY = "rpgatlas_editor_locale";
 
+/** The language the game was made in; "" follows the player's computer. */
+let playLanguage = "";
+export function setPlayLanguage(id: string): void { playLanguage = id; }
+
 /** Best-effort current locale id (one of MP_PACKS' keys, or "en"). */
 function currentLocale(): string {
+  if (playLanguage) return playLanguage;
   try {
     const saved = typeof localStorage !== "undefined" ? localStorage.getItem(EDITOR_LOCALE_STORAGE_KEY) : null;
     if (saved && MP_PACKS[saved]) return saved;

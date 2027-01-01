@@ -20,6 +20,7 @@
    GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "./words.js";
 import type { AnyCommand, EventGraph, GraphNode } from "./schema";
 
 export interface GraphIssue {
@@ -45,15 +46,15 @@ const clone = (v: any) => JSON.parse(JSON.stringify(v));
 /** Labels of a node's exec output ports, in `out`-array order. */
 export function outPortLabels(n: GraphNode): string[] {
   if (n.kind === "comment") return [];
-  if (n.kind === "reroute") return ["Next"];
+  if (n.kind === "reroute") return [say("Next")];
   const c: any = n.cmd || {};
-  if (c.t === "if") return ["Then", "Else", "After"];
+  if (c.t === "if") return [say("Then"), say("Else"), say("After")];
   if (c.t === "choices") {
-    const opts = (c.options || []).map((o: any, i: number) => String(o || "Choice " + (i + 1)));
-    return opts.concat(["After"]);
+    const opts = (c.options || []).map((o: any, i: number) => String(o || say("Choice {n}", { n: i + 1 })));
+    return opts.concat([say("After")]);
   }
-  if (c.t === "loop") return ["Body", "After"];
-  return ["Next"];
+  if (c.t === "loop") return [say("Body"), say("After")];
+  return [say("Next")];
 }
 
 /** Resize n.out to match its port labels (after editing a Choices node's
@@ -137,13 +138,13 @@ export function compileGraph(g: EventGraph): CompileResult {
     if (id == null) return null;
     const n = byId.get(id);
     if (!n) {
-      issues.push({ level: "warning", msg: "A connection points at a deleted node", nodeId: id });
+      issues.push({ level: "warning", msg: say("A connection points at a deleted node"), nodeId: id });
       return null;
     }
     if (n.kind === "comment") return null; // never wired in the UI; ignore defensively
     if (n.kind === "reroute") {
       if (hops > g.nodes.length) {
-        issues.push({ level: "error", msg: "Reroute dots form a cycle", nodeId: n.id });
+        issues.push({ level: "error", msg: say("Reroute dots form a cycle"), nodeId: n.id });
         throw new CompileAbort();
       }
       return resolve(n.out[0], hops + 1);
@@ -158,11 +159,11 @@ export function compileGraph(g: EventGraph): CompileResult {
     while (node) {
       const cur = node; // stable binding for the closures below
       if (path.has(cur.id)) {
-        issues.push({ level: "error", msg: "Cycle detected — repeat flow with a Loop node instead", nodeId: cur.id });
+        issues.push({ level: "error", msg: say("Cycle detected — repeat flow with a Loop node instead"), nodeId: cur.id });
         throw new CompileAbort();
       }
       if (++emitted > COMPILE_LIMIT) {
-        issues.push({ level: "error", msg: "Compiled output exceeds " + COMPILE_LIMIT + " commands (merge fan-out?)", nodeId: cur.id });
+        issues.push({ level: "error", msg: say("Compiled output exceeds {n} commands (merge fan-out?)", { n: COMPILE_LIMIT }), nodeId: cur.id });
         throw new CompileAbort();
       }
       path.add(cur.id);
@@ -207,7 +208,7 @@ export function validateGraph(g: EventGraph): GraphIssue[] {
   const { issues } = compileGraph(g);
   const cmdNodes = g.nodes.filter((n) => !n.kind || n.kind === "cmd");
   if (g.entry == null && cmdNodes.length) {
-    issues.push({ level: "error", msg: "Nothing is connected to Start — the page runs no commands" });
+    issues.push({ level: "error", msg: say("Nothing is connected to Start — the page runs no commands") });
   }
   // Reachability over raw edges (independent of compile aborts).
   const reach = new Set<number>();
@@ -223,7 +224,7 @@ export function validateGraph(g: EventGraph): GraphIssue[] {
   for (const n of g.nodes) {
     if (n.kind === "comment") continue;
     if (!reach.has(n.id)) {
-      issues.push({ level: "warning", msg: "Unreachable node (not connected to Start)", nodeId: n.id });
+      issues.push({ level: "warning", msg: say("Unreachable node (not connected to Start)"), nodeId: n.id });
     }
   }
   return issues;

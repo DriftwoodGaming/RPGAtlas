@@ -4,6 +4,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../shared/words.js";
 import { stateFacts, stateLength, takesStates } from "../../shared/state-rules.js";
 import * as words from "../../shared/trait-words.js";
 import { ctx } from "../state/engine-context.js";
@@ -16,17 +17,17 @@ export const traitText = (t: any): string => words.traitWords(ctx.proj, t);
 
 /** What a state does: the author's line, or else its effects one by one. */
 export function stateText(d: any): string {
-  return d.desc || stateFacts(d, { state: stateName, element: elementName, trait: traitText }).join(". ") || "No effect";
+  return d.desc || stateFacts(d, { state: stateName, element: elementName, trait: traitText }).join(". ") || say("No effect");
 }
 /** How much longer it lasts, from the hero's own entry. */
 export function stateTimeText(st: any, d: any): string {
-  if (Number(d.stepsToRemove) > 0) return "Lasts " + Math.max(1, st && st.steps != null ? st.steps : d.stepsToRemove) + " more steps";
+  if (Number(d.stepsToRemove) > 0) return say("Lasts {n} more steps", { n: Math.max(1, st && st.steps != null ? st.steps : d.stepsToRemove) });
   return stateLength(d);
 }
 /** What a skill or item does to states, as a label and a value ("Cures", "Poison"), or null. */
 export function stateEffectText(eff: any): [string, string] | null {
-  if (eff.stateOp === "cure") return ["Cures", "every bad state"];
-  if (eff.stateOp === "dispel") return ["Removes", "every good state"];
+  if (eff.stateOp === "cure") return [say("Cures"), say("every bad state")];
+  if (eff.stateOp === "dispel") return [say("Removes"), say("every good state")];
   if (!eff.stateId) return null;
-  return takesStates(eff) ? ["Cures", stateName(eff.stateId)] : ["Gives", stateName(eff.stateId)];
+  return takesStates(eff) ? [say("Cures"), stateName(eff.stateId)] : [say("Gives"), stateName(eff.stateId)];
 }

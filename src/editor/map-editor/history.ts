@@ -12,6 +12,7 @@
    Copyright (C) 2026 RPGAtlas contributors - GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { RA, editorState as S } from "../editor-state";
 import { touch } from "../persistence";
 import { renderMap } from "./map-render";
@@ -37,7 +38,7 @@ const STACK_MAX = 60;
     // tags are captured too so a Region-mode paint and an Automap `setRegion`
     // Apply both undo (this closed a latent gap — region edits pushed undo but
     // regions was not in the snapshot). Absent ⇒ undefined round-trips.
-    return { kind: "map", label: label || "Map edit", mapId, layers: RA.clone(m.layers), shadows: shadowsOf(m).slice(), passOv: passOvOf(m).slice(), heights: heightsOf(m).slice(), events: RA.clone(m.events), layersAdv: m.layersAdv ? RA.clone(m.layersAdv) : undefined, zones: m.zones ? RA.clone(m.zones) : undefined, regions: m.regions ? m.regions.slice() : undefined,
+    return { kind: "map", label: label || t("Map edit"), mapId, layers: RA.clone(m.layers), shadows: shadowsOf(m).slice(), passOv: passOvOf(m).slice(), heights: heightsOf(m).slice(), events: RA.clone(m.events), layersAdv: m.layersAdv ? RA.clone(m.layersAdv) : undefined, zones: m.zones ? RA.clone(m.zones) : undefined, regions: m.regions ? m.regions.slice() : undefined,
       build: m.build ? RA.clone(m.build) : undefined, // 3D pieces (Atlas Studio)
       look: look ? { hd2d: m.hd2d ? RA.clone(m.hd2d) : undefined, lights: m.lights ? RA.clone(m.lights) : undefined } : undefined };
   }
@@ -99,14 +100,14 @@ const STACK_MAX = 60;
   export function undo() {
     commitEdit(); // pending scoped typing becomes the top entry first
     const u = S.undoStack.pop();
-    if (!u) { flashStatus("Nothing to undo"); return; }
+    if (!u) { flashStatus(t("Nothing to undo")); return; }
     S.redoStack.push(captureOf(u));
     applyEntry(u);
   }
   export function redo() {
     commitEdit(); // a fresh scoped edit invalidates redo (commit clears it)
     const r = S.redoStack.pop();
-    if (!r) { flashStatus("Nothing to redo"); return; }
+    if (!r) { flashStatus(t("Nothing to redo")); return; }
     S.undoStack.push(captureOf(r));
     applyEntry(r);
   }

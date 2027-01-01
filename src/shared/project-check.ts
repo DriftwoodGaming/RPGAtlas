@@ -6,6 +6,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "./words.js";
 import {
   collectRefs, eachCommandList, REF_LISTS, walkCommandTree, type Place, type RefKind,
 } from "./project-refs.js";
@@ -39,7 +40,7 @@ export function checkProject(p: any): Finding[] {
     out.push({ level, text, place });
   };
   const maps = new Map<number, any>(arr(p.maps).map((m) => [Number(m.id), m]));
-  const system: Place = { label: "System", tab: "System" };
+  const system: Place = { label: say("System"), tab: "System" };
   const sys = p.system || {};
   const outside = (m: any, x: any, y: any) =>
     !(Number(x) >= 0 && Number(y) >= 0 && Number(x) < m.width && Number(y) < m.height);
@@ -51,38 +52,38 @@ export function checkProject(p: any): Finding[] {
     known[kind] = new Set(arr(p[REF_LISTS[kind as keyof typeof REF_LISTS].list]).map((e) => Number(e.id)));
   for (const r of refs) {
     if (r.kind === "switch" || r.kind === "var" || known[r.kind].has(r.id)) continue;
-    report("problem", r.what + ": " + REF_LISTS[r.kind].label + " " + r.id + " doesn't exist. It may have been deleted.", r.place);
+    report("problem", say("{what}: {kind} {id} doesn't exist. It may have been deleted.", { what: r.what, kind: say(REF_LISTS[r.kind].label), id: r.id }), r.place);
   }
 
   // ---- the start of the game ----
   const start = maps.get(Number(sys.startMapId));
-  if (!start && !Number(sys.startMapId)) report("problem", "The game has no start position.", system);
+  if (!start && !Number(sys.startMapId)) report("problem", say("The game has no start position."), system);
   if (start && outside(start, sys.startX, sys.startY))
-    report("problem", "The start position is outside “" + start.name + "”.", { label: start.name, mapId: start.id });
-  if (!arr(sys.party).length) report("tip", "The starting party is empty, so the game begins with no heroes.", system);
+    report("problem", say("The start position is outside “{map}”.", { map: start.name }), { label: start.name, mapId: start.id });
+  if (!arr(sys.party).length) report("tip", say("The starting party is empty, so the game begins with no heroes."), system);
 
   // ---- places outside their map ----
   const target = (t: any, what: string, place: Place) => {
     const m = t && maps.get(Number(t.mapId));
     if (m && outside(m, t.x, t.y))
-      report("problem", what + " sends the player to (" + t.x + "," + t.y + "), which is outside “" + m.name + "” (" + m.width + "×" + m.height + ").", place);
+      report("problem", say("{what} sends the player to ({x},{y}), which is outside “{map}” ({size}).", { what, x: t.x, y: t.y, map: m.name, size: m.width + "×" + m.height }), place);
   };
   for (const m of maps.values()) {
     for (const ev of arr(m.events))
       if (outside(m, ev.x, ev.y))
-        report("problem", "This event is outside the map, at (" + ev.x + "," + ev.y + ").", { label: m.name + " → " + ev.name, mapId: m.id, eventId: ev.id });
+        report("problem", say("This event is outside the map, at ({x},{y}).", { x: ev.x, y: ev.y }), { label: m.name + " → " + ev.name, mapId: m.id, eventId: ev.id });
     for (const z of arr(m.zones))
-      if (z.kind === "transfer") target(z.transfer, "The transfer zone", { label: m.name + " → " + (z.name || "Zone " + z.id), mapId: m.id });
+      if (z.kind === "transfer") target(z.transfer, say("The transfer zone"), { label: m.name + " → " + (z.name || say("Zone {n}", { n: z.id })), mapId: m.id });
   }
 
   // ---- enemies fought right on the map ----
   for (const m of maps.values()) for (const ev of arr(m.events)) arr(ev.pages).forEach((page: any) => {
     const c = page.combat, place: Place = { label: m.name + " → " + ev.name, mapId: m.id, eventId: ev.id };
     if (!c || !c.enabled) return;
-    if (!Number(c.enemyId)) report("problem", "This is an enemy on the map, but nobody has been chosen yet.", place);
-    if (!page.charset) report("tip", "This enemy on the map has no picture, so the player can't see it.", place);
+    if (!Number(c.enemyId)) report("problem", say("This is an enemy on the map, but nobody has been chosen yet."), place);
+    if (!page.charset) report("tip", say("This enemy on the map has no picture, so the player can't see it."), place);
     if (c.defeatSelfSwitch && !arr(ev.pages).some((other: any) => other !== page && other.cond && other.cond.selfSw === c.defeatSelfSwitch))
-      report("tip", "When this enemy is beaten, Self-Switch " + c.defeatSelfSwitch + " goes ON, but no page of the event waits for it. The enemy will be back on the next visit.", place);
+      report("tip", say("When this enemy is beaten, Self-Switch {name} goes ON, but no page of the event waits for it. The enemy will be back on the next visit.", { name: c.defeatSelfSwitch }), place);
   });
 
   // ---- command lists ----
@@ -91,29 +92,30 @@ export function checkProject(p: any): Finding[] {
   eachCommandList(p, (commands, place, page) => {
     let canEnd = false;
     walkCommandTree(commands, (c) => {
-      if (c.t === "transfer") target(c, "Transfer Player", place);
+      if (c.t === "transfer") target(c, say("Transfer Player"), place);
       if (c.t === "script" && /switches|vars|setSwitch|setVar/.test(String(c.code))) scripted = true;
       if (!CHANGES_NOTHING.has(c.t)) canEnd = true;
     });
     if (page && page.trigger === "auto" && commands.length && !canEnd)
-      report("tip", "This Autorun event never ends, so the player won't be able to move. Finish it with a Self-Switch, or Erase Event.", place);
+      report("tip", say("This Autorun event never ends, so the player won't be able to move. Finish it with a Self-Switch, or Erase Event."), place);
   });
 
   for (const tr of arr(p.troops))
     if (!arr(tr.enemies).length && refs.some((r) => r.kind === "troop" && r.id === Number(tr.id)))
-      report("tip", "This troop is used in a battle but has no enemies in it.", { label: "Troop: " + tr.name, tab: "Troops", entryId: tr.id });
+      report("tip", say("This troop is used in a battle but has no enemies in it."), { label: say("Troop") + ": " + tr.name, tab: "Troops", entryId: tr.id });
 
   // ---- waiting for something that never happens ----
   if (!scripted) {
     const named = (kind: RefKind, id: number) => {
       const name = arr(kind === "switch" ? sys.switches : sys.variables)[id - 1];
-      return (kind === "switch" ? "Switch " : "Variable ") + id + (name ? " (" + name + ")" : "");
+      return (kind === "switch" ? say("Switch") : say("Variable")) + " " + id + (name ? " (" + name + ")" : "");
     };
     const written = new Set(refs.filter((r) => r.writes).map((r) => r.kind + r.id));
     for (const r of refs)
       if (r.waits && !written.has(r.kind + r.id))
-        report("tip", r.what + ": waits for " + named(r.kind, r.id) + ", but nothing in the game ever " +
-          (r.kind === "switch" ? "turns it on." : "changes it."), r.place);
+        report("tip", r.kind === "switch"
+          ? say("{what}: waits for {name}, but nothing in the game ever turns it on.", { what: r.what, name: named(r.kind, r.id) })
+          : say("{what}: waits for {name}, but nothing in the game ever changes it.", { what: r.what, name: named(r.kind, r.id) }), r.place);
   }
   return out.sort((a, b) => Number(a.level === "tip") - Number(b.level === "tip"));
 }

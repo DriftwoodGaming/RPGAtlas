@@ -22,12 +22,12 @@ function setAutoUpdate(on: boolean) {
 }
 
 const TROUBLE: Record<string, string> = {
-  OFFLINE: "RPGAtlas could not reach GitHub. Check your internet connection, then try again.",
-  FOLDER: "RPGAtlas may not change files in the folder it is in. You can get the new version from the download page instead.",
-  DAMAGED: "The download did not arrive in one piece, so it was thrown away. Please try again.",
-  UNSAVED: "Your game could not be saved, so nothing was updated. Check that its folder is still there, then try again.",
+  OFFLINE: t("RPGAtlas could not reach GitHub. Check your internet connection, then try again."),
+  FOLDER: t("RPGAtlas may not change files in the folder it is in. You can get the new version from the download page instead."),
+  DAMAGED: t("The download did not arrive in one piece, so it was thrown away. Please try again."),
+  UNSAVED: t("Your game could not be saved, so nothing was updated. Check that its folder is still there, then try again."),
 };
-const troubleWith = (e: unknown) => TROUBLE[String(e)] || "The new version could not be fetched. You can get it from the download page instead.";
+const troubleWith = (e: unknown) => TROUBLE[String(e)] || t("The new version could not be fetched. You can get it from the download page instead.");
 
 const host = () => (managerActive() ? activeManagerHost().updates : undefined);
 export const updatesAvailable = () => !!host();
@@ -53,13 +53,13 @@ function updateWindow(found: UpdateFound | null) {
   const box = h("input", { type: "checkbox", class: "update-auto", onchange: (e: Event) => setAutoUpdate((e.target as HTMLInputElement).checked) }) as HTMLInputElement;
   box.checked = autoUpdate();
   const opts = {
-    title: found ? "Update available" : "Updates", class: "update-modal", dialogKeys: true, dismissable: true, footer: foot,
+    title: found ? t("Update available") : t("Updates"), class: "update-modal", dialogKeys: true, dismissable: true, footer: foot,
     content: h("div", null, body, h("div", { class: "update-choice" },
       tick("Automatically check for updates", box, "Looks for a new version each time you open or start a game. You can always look yourself: Help ▸ Check for Updates…"))),
   };
   const win = modal(opts);
   const button = (label: string, run: () => void, primary = false) => h("button", { class: primary ? "primary" : "", onclick: run }, t(label)) as HTMLButtonElement;
-  const page = () => button("Download Page", () => void updates.page());
+  const page = () => button(t("Download Page"), () => void updates.page());
   const show = (content: (Node | string)[], ...buttons: HTMLButtonElement[]) => {
     body.replaceChildren(...content);
     foot.replaceChildren(...buttons);
@@ -70,42 +70,42 @@ function updateWindow(found: UpdateFound | null) {
   function offer(it: UpdateFound) {
     const notes = releaseNotes(it.notes);
     show([
-      h("p", { class: "update-lead" }, `RPGAtlas ${it.latest} is out. You have ${it.current}.`),
+      h("p", { class: "update-lead" }, t("RPGAtlas {latest} is out. You have {current}.", { latest: it.latest, current: it.current })),
       ...(notes.length ? [h("div", { class: "update-notes", tabindex: "0" }, ...notes.map((n) => h("div", { class: "note-" + n.kind }, n.text)))] : []),
-      h("p", { class: "dim" }, "Updating saves your game, fetches the new version and starts RPGAtlas again with your game open."),
-    ], button("Update Now", () => void install(it), true), page(), button("Keep This Version", win.close));
+      h("p", { class: "dim" }, t("Updating saves your game, fetches the new version and starts RPGAtlas again with your game open.")),
+    ], button(t("Update Now"), () => void install(it), true), page(), button(t("Keep This Version"), win.close));
   }
 
   async function install(it: UpdateFound) {
     const bar = h("progress", { max: "1", value: "0", "aria-label": t("Update Now") }) as HTMLProgressElement;
-    const status = say("Saving your game…");
+    const status = say(t("Saving your game…"));
     opts.dismissable = false; // no leaving halfway, except with Stop
     show([status, bar]);
     try {
-      if (!(await desktopFlush())) throw "UNSAVED";
-      status.textContent = `Fetching RPGAtlas ${it.latest}…`;
-      const stop = button("Stop", () => { stop.disabled = true; void updates!.stop(); });
+      if (!(await desktopFlush())) throw t("UNSAVED");
+      status.textContent = t("Fetching RPGAtlas {latest}…", { latest: it.latest });
+      const stop = button(t("Stop"), () => { stop.disabled = true; void updates!.stop(); });
       foot.replaceChildren(stop);
       await updates!.install(openFolderRoot(), (part) => {
         bar.value = part;
-        if (part >= 1) { stop.remove(); status.textContent = "Starting the new version…"; }
+        if (part >= 1) { stop.remove(); status.textContent = t("Starting the new version…"); }
       });
       // The app closes now and the new one opens.
     } catch (e) {
       opts.dismissable = true;
       if (e === "STOPPED") offer(it);
-      else show([say(troubleWith(e), true)], button("Try Again", () => void install(it), true), page(), button("Keep This Version", win.close));
+      else show([say(troubleWith(e), true)], button(t("Try Again"), () => void install(it), true), page(), button(t("Keep This Version"), win.close));
     }
   }
 
   async function look() {
-    show([say("Looking for a new version…")], button("Close", win.close));
+    show([say(t("Looking for a new version…"))], button(t("Close"), win.close));
     try {
       const it = await updates!.check();
       if (it.newer) offer(it);
-      else show([say(`You have the newest version, RPGAtlas ${it.current}.`)], button("Close", win.close));
+      else show([say(t("You have the newest version, RPGAtlas {current}.", { current: it.current }))], button(t("Close"), win.close));
     } catch (e) {
-      show([say(troubleWith(e), true)], button("Try Again", () => void look(), true), page(), button("Close", win.close));
+      show([say(troubleWith(e), true)], button(t("Try Again"), () => void look(), true), page(), button(t("Close"), win.close));
     }
   }
   if (found) offer(found);

@@ -4,6 +4,7 @@
    plain words for all of it. Set once per enemy in Database, or for a single event.
    No DOM and no dice. GPL-3.0-or-later (see LICENSE). */
 
+import { say } from "./words.js";
 import type { ActionCombat, Enemy, FoePhase, FoeSettings } from "./schema.js";
 import type { Shape } from "./fight-shapes.js";
 import type { Shot } from "./weapon-moves.js";
@@ -149,8 +150,8 @@ export const attacksOf = (foe: Foe): FoeAttack[] => foe.attacks.map(foeAttack).f
 export const harmless = (foe: Foe): boolean => !foe.touch && !foe.attacks.length;
 
 // ---- plain words ----
-const and = (list: string[]): string => (list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1]);
-const tiles = (n: number): string => n + (n === 1 ? " tile" : " tiles");
+const and = (list: string[]): string => (list.length < 2 ? list.join("") : say("{list} and {last}", { list: list.slice(0, -1).join(", "), last: list[list.length - 1] }));
+const tiles = (n: number): string => (n === 1 ? say("1 tile") : say("{n} tiles", { n }));
 const IDLE_WORDS: Record<string, string> = {
   stand: "stands still", wander: "strolls about near its place", sides: "walks left and right", updown: "walks up and down",
   square: "walks around in a square", hide: "hides out of sight",
@@ -164,20 +165,23 @@ const ATTACK_WORDS: Record<string, string> = {
 
 /** One or two sentences that say what this enemy does. */
 export function foeSentence(name: string, foe: Foe): string {
-  const idle = IDLE_WORDS[foe.idle] || IDLE_WORDS.stand;
-  if (foe.fight === "ignore") return name + " " + idle + (harmless(foe) ? " and never hurts anybody." : ". It pays no attention to the hero, but touching it hurts.");
-  const does = [FIGHT_WORDS[foe.fight] || FIGHT_WORDS.chase, ...attacksOf(foe).map((a) => ATTACK_WORDS[a.id])];
-  if (foe.touch) does.push("hurts by touching");
-  const parts = [name + " " + idle + " until the hero is " + (foe.idle === "hide" ? "" : "seen ") + "within " + tiles(foe.sight) + ". Then it " + and(does) + "."];
-  if (foe.fleeAt > 0) parts.push("Below " + foe.fleeAt + "% HP it runs away.");
-  if (foe.call > 0) parts.push("It calls friends within " + tiles(foe.call) + ".");
-  if (foe.leash > 0 && foe.fight !== "stay") parts.push("It goes back when it is more than " + tiles(foe.leash) + " from its place.");
-  if (foe.phases.length) parts.push(foe.phases.length === 1 ? "It changes at " + foe.phases[0].below + "% HP." : "It changes " + foe.phases.length + " times as it gets hurt.");
+  const idle = say(IDLE_WORDS[foe.idle] || IDLE_WORDS.stand);
+  if (foe.fight === "ignore") return harmless(foe) ? say("{name} {idle} and never hurts anybody.", { name, idle })
+    : say("{name} {idle}. It pays no attention to the hero, but touching it hurts.", { name, idle });
+  const does = [FIGHT_WORDS[foe.fight] || FIGHT_WORDS.chase, ...attacksOf(foe).map((a) => ATTACK_WORDS[a.id])].map((w) => say(w));
+  if (foe.touch) does.push(say("hurts by touching"));
+  const far = tiles(foe.sight), then = and(does);
+  const parts = [foe.idle === "hide" ? say("{name} {idle} until the hero is within {far}. Then it {then}.", { name, idle, far, then })
+    : say("{name} {idle} until the hero is seen within {far}. Then it {then}.", { name, idle, far, then })];
+  if (foe.fleeAt > 0) parts.push(say("Below {n}% HP it runs away.", { n: foe.fleeAt }));
+  if (foe.call > 0) parts.push(say("It calls friends within {far}.", { far: tiles(foe.call) }));
+  if (foe.leash > 0 && foe.fight !== "stay") parts.push(say("It goes back when it is more than {far} from its place.", { far: tiles(foe.leash) }));
+  if (foe.phases.length) parts.push(foe.phases.length === 1 ? say("It changes at {n}% HP.", { n: foe.phases[0].below }) : say("It changes {n} times as it gets hurt.", { n: foe.phases.length }));
   return parts.join(" ");
 }
 /** A few words for lists: "Archer · fast · sees 7 tiles". */
 export const foeShort = (foe: Foe): string =>
-  [foeKind(foe.kind).name, foe.speed !== 3 && foe.fight !== "stay" && foe.fight !== "ignore" ? words(SPEEDS, foe.speed).toLowerCase() : "", foe.fight !== "ignore" ? "sees " + tiles(foe.sight) : ""].filter(Boolean).join(" · ");
+  [say(foeKind(foe.kind).name), foe.speed !== 3 && foe.fight !== "stay" && foe.fight !== "ignore" ? say(words(SPEEDS, foe.speed)).toLowerCase() : "", foe.fight !== "ignore" ? say("sees {far}", { far: tiles(foe.sight) }) : ""].filter(Boolean).join(" · ");
 
 // ---- how hard is it? ----
 interface HeroNumbers { mhp: number; atk: number; def: number; mat: number; mdf: number }
@@ -198,7 +202,8 @@ export function dangerOf(enemy: Enemy, foe: Foe, hero: HeroNumbers): Danger {
   const bears = harmless(foe) ? Infinity : Math.max(1, Math.ceil(hero.mhp / blow));
   const score = bears === Infinity ? 0 : (hits / 4) * (8 / bears) * (list.length > 1 ? 1.3 : 1);
   const word = bears === Infinity ? "Harmless" : score < 0.35 ? "Very easy" : score < 1 ? "Easy" : score < 2.5 ? "Fair" : score < 6 ? "Hard" : score < 14 ? "Very hard" : "Far too strong";
-  const times = (n: number): string => (n > 60 ? "more than 60" : "about " + n);
-  const text = "falls after " + times(hits) + (hits === 1 ? " hit" : " hits") + (bears === Infinity ? "" : bears === 1 ? ", and one blow is enough for the hero" : ", and the hero can take " + times(bears));
+  const times = (n: number): string => (n > 60 ? say("more than 60") : say("about {n}", { n }));
+  const text = (hits === 1 ? say("falls after {n} hit", { n: times(hits) }) : say("falls after {n} hits", { n: times(hits) })) +
+    (bears === Infinity ? "" : bears === 1 ? say(", and one blow is enough for the hero") : say(", and the hero can take {n}", { n: times(bears) }));
   return { hits, bears, word, text };
 }

@@ -5,6 +5,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../shared/words.js";
 import { RA } from "../../shared/deps.js";
 import { gearId, typeOfPiece, type GearKind } from "../../shared/equip-slots.js";
 import { esc } from "../util.js";
@@ -16,15 +17,15 @@ import { stateEffectText, statName } from "./trait-text.js";
 
 export function effectText(it: any): string {
   const out: string[] = [];
-  if (it.revive) out.push("Brings a fallen hero back");
-  if (it.hp || it.hpPct) out.push("Restores " + [it.hp ? it.hp : "", it.hpPct ? it.hpPct + "%" : ""].filter(Boolean).join(" + ") + " HP");
-  if (it.mp || it.mpPct) out.push("Restores " + [it.mp ? it.mp : "", it.mpPct ? it.mpPct + "%" : ""].filter(Boolean).join(" + ") + " MP");
+  if (it.revive) out.push(say("Brings a fallen hero back"));
+  if (it.hp || it.hpPct) out.push(say("Restores {list} HP", { list: [it.hp ? it.hp : "", it.hpPct ? it.hpPct + "%" : ""].filter(Boolean).join(" + ") }));
+  if (it.mp || it.mpPct) out.push(say("Restores {list} MP", { list: [it.mp ? it.mp : "", it.mpPct ? it.mpPct + "%" : ""].filter(Boolean).join(" + ") }));
   const state = stateEffectText(it);
   if (state) out.push(state.join(" "));
-  for (const g of it.grow || []) out.push(statName(g.stat) + " +" + g.amount + " for good");
+  for (const g of it.grow || []) out.push(say("{statName} +{amount} for good", { statName: statName(g.stat), amount: g.amount }));
   for (const id of it.learn || []) {
     const s = RA.byId(ctx.proj.skills, Number(id));
-    if (s) out.push("Teaches " + s.name);
+    if (s) out.push(say("Teaches {name}", { name: s.name }));
   }
   return out.join(". ") + (out.length ? "." : "");
 }
@@ -45,8 +46,8 @@ export function gearRow(a: any, kind: GearKind, piece: any): { html: string; dim
   const bits = wears ? allStats().filter((s) => next[s] !== now[s])
     .map((s) => '<span class="mn-bit">' + statName(s) + " " + diffMark(next[s] - now[s]) + "</span>").join(" ") : "";
   return {
-    html: faceHtml(a) + '<span class="mn-main"><b>' + esc(a.name) + ' <span class="lv">' + classLine(a) + "</span>" + (on ? ' <span class="mn-tag">On</span>' : "") + "</b><span>" +
-      (!wears ? "Doesn't suit " + esc(a.name) + " as a " + esc(actorClass(a).name) : on ? "Wearing one already" : bits || "No change") + "</span></span>",
+    html: faceHtml(a) + '<span class="mn-main"><b>' + esc(a.name) + ' <span class="lv">' + classLine(a) + "</span>" + (on ? ' <span class="mn-tag">' + say("Equipped") + "</span>" : "") + "</b><span>" +
+      (!wears ? say("Doesn't suit {name} ({class})", { name: esc(a.name), class: esc(actorClass(a).name) }) : on ? say("Wearing one already") : bits || say("No change")) + "</span></span>",
     dim: !wears,
   };
 }

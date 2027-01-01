@@ -6,6 +6,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../shared/words.js";
 import { RA } from "../../shared/deps.js";
 import { gearId, setGear, type GearKind } from "../../shared/equip-slots.js";
 import {
@@ -18,7 +19,6 @@ import { G, addCurrency, addInv, currencyBalance, currencyName, dbFor, param, sl
 import { baseIdOf, madeOf, makePiece, partyLevel } from "../state/made-gear.js";
 import { iconEntryHtml, pieceLine } from "./menu-frame.js";
 
-const WORD: Record<PartPlace, string> = { before: "prefix", after: "suffix" };
 interface Piece { kind: GearKind; id: number; a?: any; key?: string }
 export interface ForgeOffer { before?: boolean; after?: boolean; add?: boolean; price?: number; rate?: number; currencyId?: number }
 
@@ -75,12 +75,12 @@ export function forgePieces(offer: ForgeOffer): Piece[] {
 
 export async function forgeScene(offer: ForgeOffer): Promise<void> {
   const cid = Number(offer.currencyId) || 1, unit = currencyName(cid);
-  const title = (what: string) => what + " — " + (cid > 1 ? unit + ": " + currencyBalance(cid) : "Gold: " + G.gold + " " + unit);
+  const title = (what: string) => (cid > 1 ? what + " — " + unit + ": " + currencyBalance(cid) : say("{what} — Gold: {gold} {unit}", { what, gold: G.gold, unit }));
   let at = 0;
   while (true) {
     const pieces = forgePieces(offer);
     if (!pieces.length) {
-      await ctx.showMessage("", "You have nothing the blacksmith can work on.");
+      await ctx.showMessage("", say("You have nothing the blacksmith can work on."));
       return;
     }
     const about = el("div", "mn-panel shop-info");
@@ -91,7 +91,7 @@ export async function forgeScene(offer: ForgeOffer): Promise<void> {
     at = clamp(at, 0, pieces.length - 1);
     const i = await showList(pieces.map((p) => ({
       html: iconEntryHtml(entry(p)) + ' <span class="cnt">' + (p.a ? esc(p.a.name) : "×" + G.inv[p.kind][p.id]) + "</span>",
-    })), { title: title("Blacksmith"), className: "shopwin shopgoods", start: at, side: about, onSelect: (n: number) => show(pieces[n]) });
+    })), { title: title(say("Blacksmith")), className: "shopwin shopgoods", start: at, side: about, onSelect: (n: number) => show(pieces[n]) });
     if (i < 0) return;
     at = i;
     const p = pieces[i];
@@ -101,14 +101,14 @@ export async function forgeScene(offer: ForgeOffer): Promise<void> {
       const j = await showList(jobs.map((job) => {
         const cost = forgePrice(p, offer, job), fresh = job.every((x) => !partAt(p, x));
         return {
-          html: (fresh ? "Add a " : "New ") + job.map((x) => WORD[x]).join(" and ") + ' <span class="cnt">' + cost + " " + esc(unit) + "</span>",
+          html: (job.length > 1 ? say(fresh ? "Add a prefix and a suffix" : "New prefix and suffix")
+            : job[0] === "before" ? say(fresh ? "Add a prefix" : "New prefix") : say(fresh ? "Add a suffix" : "New suffix")) + ' <span class="cnt">' + cost + " " + esc(unit) + "</span>",
           disabled: currencyBalance(cid) < cost,
         };
       }), {
         title: title(entry(p).name), className: "shopwin shopgoods", start: line, side,
         onSelect() {
-          side.innerHTML = '<div class="mn-intro"><div class="mn-name">' + iconEntryHtml(entry(p)) + "</div><p>" + esc(pieceLine(entry(p), p.kind)) + "</p>" +
-            (was ? '<p class="mn-small">Before: ' + esc(was) + "</p>" : "") + '<p class="mn-small">The new one is a surprise, and the old one is gone.</p></div>';
+          side.innerHTML = '<div class="mn-intro"><div class="mn-name">' + iconEntryHtml(entry(p)) + "</div><p>" + esc(pieceLine(entry(p), p.kind)) + "</p>" + (was ? '<p class="mn-small">' + say("Before: {name}", { name: esc(was) }) + "</p>" : "") + '<p class="mn-small">' + say("The new one is a surprise, and the old one is gone.") + "</p></div>";
         },
       });
       if (j < 0) break;

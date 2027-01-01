@@ -128,7 +128,7 @@ states, and animations; only the *scheduling* differs:
 
 ## In-battle actions
 
-Players choose from: **Attack**, **Skills**, **Items**, **Guard**, **Move Back** (or **Move Up**),
+Players choose from: **Attack**, **Skills**, **Items**, **Guard**, **Move Back** (or **Move Forward**),
 and **Escape**. Turn order follows
 **agility**. Skills and items can hit one target, all enemies, one ally, or the whole party depending
 on their **scope**. Combat is enriched with pooled particle effects for hits, magic, healing,
@@ -178,7 +178,7 @@ choose a hero's row:
 
 - **Before the game starts:** set **Battle row** in **Database ▸ Actors**.
 - **In the main menu:** open **Formation** and choose a hero to move them.
-- **During a battle:** **Move Back** or **Move Up** changes the hero's row and uses their turn.
+- **During a battle:** **Move Back** or **Move Forward** changes the hero's row and uses their turn.
 
 In side view the front row stands closer to the enemies. With four heroes, two in each row looks best.
 The **Change Access** event command can lock the rows, both in the menu and in battle.

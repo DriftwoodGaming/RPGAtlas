@@ -12,6 +12,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { speakLanguageOf } from "./game-words.js";
 import { Assets, DataDefaults, Music, RA, Sfx } from "../shared/deps.js";
 import { isProjectLike, validateProject } from "../shared/schema.js";
 import { registerBuiltinCommands } from "./interpreter/commands/index.js";
@@ -249,6 +250,7 @@ async function boot(): Promise<void> {
   });
 
   ctx.proj = loadProject();
+  speakLanguageOf(ctx.proj);
   // Apply author-default bindings, with the player's saved per-device overrides merged
   // on top, and restore the persisted music preference (before any Music.play()).
   ctx.playerOptions = loadOptions();

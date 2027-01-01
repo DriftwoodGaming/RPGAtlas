@@ -80,7 +80,7 @@ export function initPaletteFilter(): void {
   const kinds = h("select", { id: "palette-kind", "aria-label": t("Kind"), onchange(e: any) { kind = e.target.value; again(); } });
   const label = (value: string, key: string) => kinds.appendChild(h("option", { value }, t(key)));
   label("all", CATEGORY_LABEL_KEY.all);
-  label("mine", "My Tiles");
+  label("mine", t("My Tiles"));
   for (const c of CATEGORY_ORDER) label(c, CATEGORY_LABEL_KEY[c]);
   const search = h("input", { id: "palette-search", type: "search", placeholder: t("Search tiles…"), spellcheck: "false",
     oninput(e: any) { query = e.target.value; again(); } });

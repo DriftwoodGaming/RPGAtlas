@@ -8,6 +8,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "../../shared/words.js";
 import { Assets, Music } from "../../shared/deps.js";
 import { el, esc, sysBgm } from "../util.js";
 import { resolvePictureSrc } from "./presentation-runtime.js";
@@ -122,9 +123,9 @@ export async function showTitle(): Promise<void> {
   Music.play(sysBgm("title"));
   const tw = el("div", "titlewin");
   tw.appendChild(
-    el("div", "title-name", esc(ctx.proj.system.title || "Untitled")),
+    el("div", "title-name", esc(ctx.proj.system.title || say("Untitled"))),
   );
-  tw.appendChild(el("div", "title-sub", "made with RPGAtlas"));
+  tw.appendChild(el("div", "title-sub", say("made with RPGAtlas")));
   ctx.uiLayer.appendChild(tw);
   // decorative title backdrop on the canvas
   fitStage(); // draws it, at today's window size
@@ -136,23 +137,23 @@ export async function showTitle(): Promise<void> {
     // "Play Together" appears only when the project enables multiplayer (MP5·C);
     // absent in the frozen fixtures, so the title menu stays byte-identical
     // there. Built as a label→action list so ordering can't desync (dispatch is
-    // by label, not a fragile index).
-    const items: { label: string; disabled?: boolean }[] = [
-      { label: "New Game" },
-      { label: "Continue", disabled: !hasSave },
+    // by id, not a fragile index or the translated label).
+    const items: { id: string; label: string; disabled?: boolean }[] = [
+      { id: "new", label: say("New Game") },
+      { id: "continue", label: say("Continue"), disabled: !hasSave },
     ];
-    if (multiplayerEnabled()) items.push({ label: "Play Together" });
-    items.push({ label: "Options" });
+    if (multiplayerEnabled()) items.push({ id: "together", label: say("Play Together") });
+    items.push({ id: "options", label: say("Options") });
     const i = await showList(items, { className: "titlemenu", cancellable: false });
-    const label = items[i].label;
-    if (label === "New Game") {
+    const picked = items[i].id;
+    if (picked === "new") {
       tw.remove();
       await fadeTo(1, 300);
       await newGame();
       await render();
       await fadeTo(0, 300);
       return;
-    } else if (label === "Continue") {
+    } else if (picked === "continue") {
       const ok2 = await saveLoadMenu("load");
       if (ok2) {
         tw.remove();
@@ -160,12 +161,12 @@ export async function showTitle(): Promise<void> {
         await fadeTo(0, 300);
         return;
       }
-    } else if (label === "Play Together") {
+    } else if (picked === "together") {
       // The modal's dark overlay covers the title; on success reconstructClient
       // tears down the title UI (.titlewin/.titlemenu) and starts the game, so
       // we return. On cancel the loop just re-shows the menu (tw is still here).
       if (await playTogether()) return;
-    } else if (label === "Options") {
+    } else if (picked === "options") {
       await optionsMenu();
     }
   }

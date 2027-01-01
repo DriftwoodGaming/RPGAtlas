@@ -7,6 +7,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say } from "./words.js";
 import { slotDefs } from "./equip-slots.js";
 
 export type RefKind =
@@ -84,16 +85,16 @@ export function eachCommandList(p: any, visit: (commands: any[], place: Place, p
 
 function eventPlace(m: any, ev: any, page: number): Place {
   return {
-    label: m.name + " → " + (ev.name || "Event " + ev.id) + (arr(ev.pages).length > 1 ? " (page " + (page + 1) + ")" : ""),
+    label: m.name + " → " + (ev.name || say("Event") + " " + ev.id) + (arr(ev.pages).length > 1 ? " " + say("(page {n})", { n: page + 1 }) : ""),
     mapId: m.id, eventId: ev.id,
   };
 }
 function dbPlace(kind: Exclude<RefKind, "switch" | "var">, entry: any): Place {
   const meta = REF_LISTS[kind];
-  return { label: meta.label + ": " + (entry.name || "#" + entry.id), tab: meta.tab, entryId: entry.id };
+  return { label: say(meta.label) + ": " + (entry.name || "#" + entry.id), tab: meta.tab, entryId: entry.id };
 }
 function dialoguePlace(d: any, node?: any): Place {
-  return { label: "Dialogue: " + d.name, dialogueId: d.id, nodeId: node && node.id };
+  return { label: say("Dialogue") + ": " + d.name, dialogueId: d.id, nodeId: node && node.id };
 }
 
 export function collectRefs(p: any): ProjectRef[] {
@@ -102,7 +103,7 @@ export function collectRefs(p: any): ProjectRef[] {
   /** 0, blank and negative ids mean "none" / "everyone" throughout. */
   const add = (kind: RefKind, id: any, what: string, extra?: Partial<ProjectRef>) => {
     const n = Number(id);
-    if (Number.isInteger(n) && n > 0) refs.push({ kind, id: n, what, place, ...extra });
+    if (Number.isInteger(n) && n > 0) refs.push({ kind, id: n, what: say(what), place, ...extra });
   };
   /** Items, weapons and armors share one field pair; missing kind = item. */
   const goods = (kind: any, id: any, what: string) =>
@@ -203,12 +204,12 @@ export function collectRefs(p: any): ProjectRef[] {
 
   // ---- maps ----
   for (const m of arr(p.maps)) {
-    place = { label: m.name + " (map)", mapId: m.id };
+    place = { label: m.name + " " + say("(map)"), mapId: m.id };
     const enc = m.encounters || {};
     const pools = [enc.troops, enc.byTime && enc.byTime.night, ...Object.values(enc.byRegion || {})];
     for (const id of new Set(pools.flatMap(arr))) add("troop", id, "Random encounters");
     for (const z of arr(m.zones)) {
-      place = { label: m.name + " → " + (z.name || "Zone " + z.id), mapId: m.id };
+      place = { label: m.name + " → " + (z.name || say("Zone {n}", { n: z.id })), mapId: m.id };
       if (z.kind === "transfer" && z.transfer) add("map", z.transfer.mapId, "Transfer zone");
       if (z.kind === "encounter" && z.encounter) for (const id of arr(z.encounter.troops)) add("troop", id, "Encounter zone");
     }
@@ -339,7 +340,7 @@ export function collectRefs(p: any): ProjectRef[] {
 
   // ---- system ----
   const sys = p.system || {};
-  place = { label: "System", tab: "System" };
+  place = { label: say("System"), tab: "System" };
   add("map", sys.startMapId, "Start position");
   for (const id of arr(sys.party)) add("actor", id, "Starting party");
   for (const v of Object.values(sys.vehicles || {}) as any[]) if (v && v.charset) add("map", v.mapId, "Vehicle start");

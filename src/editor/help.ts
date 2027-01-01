@@ -1,34 +1,23 @@
 /* RPGAtlas — src/editor/help.ts
    The Help menu dialogs: interface-language settings, patch notes, quick help,
-   keyboard shortcuts, and About. Also owns refreshLocalizedChrome (re-localise
-   the menubar/toolbar/status after a language change).
+   keyboard shortcuts, and About.
    Verbatim move from the editor monolith (Phase 1 Stage C, Package 3):
-   logic unchanged, closure vars routed through editor-state.ts. ACT / build* /
-   refreshToolbar come from workspace.ts; the function-only import cycle between
+   logic unchanged, closure vars routed through editor-state.ts. ACT and
+   actionLabel come from workspace.ts; the function-only import cycle between
    the two modules is safe (these dialogs only run on user action).
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { PATCH_NOTES } from "../../js/patch-notes.js?v=136";
+import { PATCH_NOTES } from "../../js/patch-notes.js?v=137";
 import { editorI18n } from "./editor-state";
-import { $, h, field } from "./dom";
+import { keyCaps } from "./i18n";
+import { h, field } from "./dom";
 import { modal } from "./modals";
-import { setStatus } from "./map-editor/status";
-import { ACT, actionLabel, buildMenubar, buildToolbar, refreshToolbar } from "./workspace";
+import { reopenGame } from "./persistence";
+import { ACT, actionLabel } from "./workspace";
 
 const t = editorI18n.t;
 
-export function refreshLocalizedChrome() {
-  editorI18n.localizeStatic();
-  buildMenubar();
-  buildToolbar();
-  refreshToolbar();
-  setStatus();
-  const saveIndicator = $("save-ind");
-  if (saveIndicator.textContent.startsWith("●")) saveIndicator.textContent = "● " + t("unsaved");
-  else if (saveIndicator.textContent.startsWith("⚠")) saveIndicator.textContent = "⚠ " + t("save failed");
-  else saveIndicator.textContent = "✓ " + t("saved");
-}
 // Editor UI font scale (Phase 7 Stage B): a device setting like the locale.
 // Chromium (the browser target and the Tauri shell) scales the whole px-based
 // chrome cleanly via zoom; unsupported engines simply ignore the property.
@@ -60,16 +49,20 @@ export function openLanguageSettings() {
   modal({
     title: "Interface Language",
     content: h("div", null,
-      h("p", null, t("Choose the language used by the editor. Project content is not translated.")),
+      h("p", null, t("Choose the language of the editor. Your game is saved and opened again in it. What you wrote in your game stays as it is; its menus have a language of their own in Database ▸ System ▸ General.")),
       field("Language", languageSelect),
       field(t("UI Font Size"), scaleSelect)),
     buttons: [
       { label: "Apply", primary: true, onClick(close: any) {
-        editorI18n.setLocale(selectedLocale);
+        const changed = selectedLocale !== editorI18n.locale;
         try { localStorage.setItem(EDITOR_FONT_SCALE_KEY, String(selectedScale)); } catch { /* device setting only */ }
         applyEditorFontScale(selectedScale);
         close();
-        refreshLocalizedChrome();
+        if (!changed) return;
+        // Every window takes its words when it is made, so the editor starts again.
+        const before = editorI18n.locale;
+        editorI18n.setLocale(selectedLocale);
+        void reopenGame().then((ok) => { if (!ok) editorI18n.setLocale(before); });
       } },
       { label: "Cancel" },
     ],
@@ -174,7 +167,7 @@ export function openHelp() {
 }
 export function openKeyboardShortcuts() {
   const box = h("div", { class: "helpbox" });
-  const kbd = (s: any) => h("kbd", null, s);
+  const kbd = (s: any) => h("kbd", null, keyCaps(s));
   const keys = (...labels: any[]) => {
     const out: any[] = [];
     labels.forEach((l, i) => { if (i) out.push(" / "); out.push(kbd(l)); });
@@ -193,45 +186,45 @@ export function openKeyboardShortcuts() {
   const toolIds = ["tool-pen", "tool-erase", "tool-rect", "tool-circle", "tool-fill", "tool-shadow"];
   const layerIds = ["layer-auto", "layer-ground", "layer-decor", "layer-decor2", "layer-over"];
 
-  section("Atlas Studio", [
-    line(keys("Tab"), "next task  (Ground → Build → Events → Light → Rules)"),
-    line(keys("V", "B", "N", "E"), "select, place, paint or erase pieces  (Build)"),
+  section(t("Atlas Studio"), [
+    line(keys("Tab"), t("next task  (Ground → Build → Events → Light → Rules)")),
+    line(keys("V", "B", "N", "E"), t("select, place, paint or erase pieces  (Build)")),
     ...["build-turn", "build-raise", "build-lower", "build-duplicate", "build-group", "build-ungroup", "build-delete", "view-3d"].map((id) => line(keys(aKey(id)), aLabel(id))),
-    line(keys("Arrow keys"), "move the selected piece, or the view when nothing is selected"),
-    line(keys("Right-drag"), "move the view  (Shift + right-drag tilts it, the wheel zooms)"),
-    line(keys("Home"), "show the whole map"),
-    line(keys("Shift X", "Shift Y", "Shift R"), "flip or rotate the tile brush  (Ground)"),
+    line(keys(t("Arrow keys")), t("move the selected piece, or the view when nothing is selected")),
+    line(keys(t("Right-drag")), t("move the view  (Shift + right-drag tilts it, the wheel zooms)")),
+    line(keys("Home"), t("show the whole map")),
+    line(keys("Shift X", "Shift Y", "Shift R"), t("flip or rotate the tile brush  (Ground)")),
   ]);
-  section("Modes  (classic layout)", [
-    line(keys("Tab"), "next mode  (Map → Event → Passability → Height, wraps)"),
-    line(keys("Shift", "Tab"), "previous mode"),
-    h("li", { class: "dim" }, "Set Start Position is reached from the Mode menu, not the Tab cycle."),
+  section(t("Modes  (classic layout)"), [
+    line(keys("Tab"), t("next mode  (Map → Event → Passability → Height, wraps)")),
+    line(keys("Shift", "Tab"), t("previous mode")),
+    h("li", { class: "dim" }, t("Set Start Position is reached from the Mode menu, not the Tab cycle.")),
   ]);
-  section("Tools  (Map or Height mode)", toolIds.map((id) => line(keys(aKey(id)), aLabel(id))));
-  section("Layers  (Map mode)", layerIds.map((id) => line(keys(aKey(id)), aLabel(id))));
-  section("Height mode", [line(keys("0–9", "Numpad 0–9"), "set the painted elevation value")]);
-  section("Edit & file", [
+  section(t("Tools  (Map or Height mode)"), toolIds.map((id) => line(keys(aKey(id)), aLabel(id))));
+  section(t("Layers  (Map mode)"), layerIds.map((id) => line(keys(aKey(id)), aLabel(id))));
+  section(t("Height mode"), [line(keys("0–9", t("Numpad 0–9")), t("set the painted elevation value"))]);
+  section(t("Edit & file"), [
     ...["undo", "redo", "cut", "copy", "paste", "save"].map((id) => line(keys(aKey(id)), aLabel(id))),
-    h("li", { class: "dim" }, "Undo spans map painting, events, Map Properties, and Database edits — one history. Ctrl+Z / Ctrl+Y also work inside the Database and Map Properties dialogs (text boxes keep the browser's own text undo while typing)."),
+    h("li", { class: "dim" }, t("Undo spans map painting, events, Map Properties, and Database edits — one history. Ctrl+Z / Ctrl+Y also work inside the Database and Map Properties dialogs (text boxes keep the browser's own text undo while typing).")),
   ]);
-  section("View", [
-    line(keys("+", "−"), "zoom in / out  (Ctrl + wheel also zooms)"),
-    line(keys(aKey("zoom1")), "zoom to 100%"),
+  section(t("View"), [
+    line(keys("+", "−"), t("zoom in / out  (Ctrl + wheel also zooms)")),
+    line(keys(aKey("zoom1")), t("zoom to 100%")),
   ]);
-  section("Application", ["db", "hdpreview", "play", "cmdpal"].map((id) => line(keys(aKey(id)), aLabel(id))));
-  section("Advanced Map Editor", [
+  section(t("Application"), ["db", "hdpreview", "play", "cmdpal"].map((id) => line(keys(aKey(id)), aLabel(id))));
+  section(t("Advanced Map Editor"), [
     line(keys(aKey("panel-advanced")), aLabel("panel-advanced")),
     ...["adv-flip-h", "adv-flip-v", "adv-rotate"].map((id) => line(keys(aKey(id)), aLabel(id))),
-    h("li", { class: "dim" }, "The Advanced toolstrip has the same Shadow Pen 🌑 as the Standard editor: left-click paints a half-tile shadow quadrant, right-click erases it."),
-    h("li", { class: "dim" }, "The brush transform keys work while the Advanced panel is focused; everything else (Terrain Studio, stamps, zones, Automap rules) lives on the Advanced menu and the command palette."),
+    h("li", { class: "dim" }, t("The Advanced toolstrip has the same Shadow Pen 🌑 as the Standard editor: left-click paints a half-tile shadow quadrant, right-click erases it.")),
+    h("li", { class: "dim" }, t("The brush transform keys work while the Advanced panel is focused; everything else (Terrain Studio, stamps, zones, Automap rules) lives on the Advanced menu and the command palette.")),
   ]);
-  section("Selection & events", [
-    line(keys("Shift", "drag"), "select an area of tiles"),
-    line(keys("Del"), "delete the selected event (Event mode)"),
-    line(keys("Esc"), "clear selection / cancel paste / deselect"),
+  section(t("Selection & events"), [
+    line(keys("Shift", "drag"), t("select an area of tiles")),
+    line(keys("Del"), t("delete the selected event (Event mode)")),
+    line(keys("Esc"), t("clear selection / cancel paste / deselect")),
   ]);
   box.appendChild(h("div", { class: "dim", style: "margin-top:10px" },
-    "Tool and layer keys do nothing outside their mode — switch with Tab first. Toolbar and menu clicks switch mode automatically. F1 and F5 open the Database and start a Playtest while the editor is focused."));
+    t("Tool and layer keys do nothing outside their mode — switch with Tab first. Toolbar and menu clicks switch mode automatically. F1 and F5 open the Database and start a Playtest while the editor is focused.")));
 
   modal({ title: "Keyboard Shortcuts", wide: true, content: box, dialogKeys: true });
 }
@@ -242,7 +235,7 @@ export function openAbout() {
 <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px">
   <img src="img/system/rpgatlas-logo.svg" alt="" width="56" height="56">
   <div>
-    <div style="font-size:20px;font-weight:800">RPG<span style="font-weight:300">Atlas</span> <span style="font-weight:400;font-size:14px;color:var(--gold)">2.14.0</span></div>
+    <div style="font-size:20px;font-weight:800">RPG<span style="font-weight:300">Atlas</span> <span style="font-weight:400;font-size:14px;color:var(--gold)">2.15.0</span></div>
     <div class="dim">Chart your world. Tell your story.</div>
   </div>
 </div>

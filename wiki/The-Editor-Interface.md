@@ -57,6 +57,20 @@ and windows *inside* your game look, see [The Database](The-Database).
 
 ---
 
+## Languages
+
+**Help ▸ Interface Language…** changes the language of the editor: English, Spanish, French, German,
+Japanese, Traditional and Simplified Chinese, Portuguese, Korean, Italian or Russian. RPGAtlas saves your
+game and opens it again in the new language.
+
+A few things stay in English: the tutorials, the patch notes, the Console, and the names of the built-in
+art, sounds, skills, gear and monsters. Everything you write yourself stays exactly as you wrote it.
+
+The language belongs to this computer. The language of your **game's** menus is a setting of the game, see
+[The Database](The-Database#system).
+
+---
+
 ## The live HD-2D Viewport
 
 Press **`F2`** (or **View ▸ HD-2D Viewport**) to dock a panel that renders the current map through the

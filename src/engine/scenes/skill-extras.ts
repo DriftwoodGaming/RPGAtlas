@@ -5,6 +5,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { say as phrase } from "../../shared/words.js";
 import { RA } from "../../shared/deps.js";
 import { learnedSkills } from "../state/game-state.js";
 import { applyBuffOp, lukEffectRate } from "./battle-logic.js";
@@ -36,7 +37,7 @@ export function createSkillExtras(host: ExtrasHost) {
         const dr = hasRate ? math.effRate(target, "param", "debuff:" + be.stat, 1) : 1;
         const lr = user ? lukEffectRate(math.lukOf(user), math.lukOf(target)) : 1;
         if ((hasRate || lr !== 1) && host.rndf() >= dr * lr) {
-          await say(name(target) + " shrugs off the " + stat + " drop!", 500);
+          await say(phrase("{name} shrugs off the {stat} drop!", { name: name(target), stat }), 500);
           continue;
         }
       }
@@ -44,13 +45,14 @@ export function createSkillExtras(host: ExtrasHost) {
       if (!outcome) continue;
       host.clampVitals(target);
       if (host.changed) host.changed(target, stat + (outcome === "buff" ? "↑" : outcome === "debuff" ? "↓" : "—"));
-      await say(name(target) + "'s " + stat + (outcome === "buff" ? " rises!" : outcome === "debuff" ? " falls!" : " returns to normal."), 500);
+      await say(outcome === "buff" ? phrase("{name}'s {stat} rises!", { name: name(target), stat }) : outcome === "debuff" ? phrase("{name}'s {stat} falls!", { name: name(target), stat })
+        : phrase("{name}'s {stat} returns to normal.", { name: name(target), stat }), 500);
     }
     if (!target.d) {
       for (const g of eff.grow || []) {
         const plus = target.paramPlus || (target.paramPlus = {});
         plus[g.stat] = (plus[g.stat] || 0) + (Number(g.amount) || 0);
-        await say(name(target) + "'s " + g.stat.toUpperCase() + " grew by " + g.amount + "!", 550);
+        await say(phrase("{name}'s {stat} grew by {amount}!", { name: name(target), stat: g.stat.toUpperCase(), amount: g.amount }), 550);
       }
       for (const id of eff.learn || []) {
         const s = RA.byId(host.proj.skills, Number(id) || 0);
@@ -58,7 +60,7 @@ export function createSkillExtras(host: ExtrasHost) {
         const skills = target.skills || (target.skills = []), forgot = target.forgot, fi = forgot ? forgot.indexOf(s.id) : -1;
         if (fi >= 0) forgot.splice(fi, 1);
         if (!skills.includes(s.id) && !learnedSkills(target).some((k: any) => k.id === s.id)) skills.push(s.id);
-        await say(name(target) + " learned " + s.name + "!", 550);
+        await say(phrase("{name} learned {name2}!", { name: name(target), name2: s.name }), 550);
       }
       if (host.done) host.done(target);
     }

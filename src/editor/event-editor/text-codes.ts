@@ -62,11 +62,11 @@ function applyEdit(ta: HTMLTextAreaElement, e: TextEdit): void {
 }
 
 const PAUSES: [string, string, string][] = [
-  ["\\.", "Short pause", "A quarter of a second"],
-  ["\\|", "Long pause", "One second"],
-  ["\\!", "Wait for a button", "Typing goes on when the player presses OK"],
-  ["\\>", "All at once", "The selected words appear in one go"],
-  ["\\^", "Close by itself", "Put it at the end: the window closes without a button"],
+  ["\\.", t("Short pause"), t("A quarter of a second")],
+  ["\\|", t("Long pause"), t("One second")],
+  ["\\!", t("Wait for a button"), t("Typing goes on when the player presses OK")],
+  ["\\>", t("All at once"), t("The selected words appear in one go")],
+  ["\\^", t("Close by itself"), t("Put it at the end: the window closes without a button")],
 ];
 
 /** `pacing: false` leaves out the pauses, for text that is not typed out.
@@ -111,7 +111,7 @@ export function textCodeBar(ta: HTMLTextAreaElement, opts: { pacing?: boolean; o
   function colours() {
     const swatches = h("div", { class: "tc-swatches" });
     textPalette().forEach((color, i) => {
-      const b = button("", i ? "Color " + i : "Normal color", () => edit((s, a, z) => recolor(s, a, z, String(i))), "tc-swatch");
+      const b = button("", i ? t("Color {n}", { n: i }) : t("Normal color"), () => edit((s, a, z) => recolor(s, a, z, String(i))), "tc-swatch");
       b.style.background = color;
       if (!i) b.textContent = "A";
       swatches.appendChild(b);
@@ -119,7 +119,7 @@ export function textCodeBar(ta: HTMLTextAreaElement, opts: { pacing?: boolean; o
     const own = h("input", { type: "color", value: "#ff6a6a", "aria-label": t("Your own color") });
     tray.appendChild(swatches);
     tray.appendChild(h("div", { class: "tc-line" }, h("span", { class: "tc-name" }, t("Your own color")), own,
-      button(t("Use"), "Use your own color", () => edit((s, a, z) => recolor(s, a, z, own.value)), "mini")));
+      button(t("Use"), t("Use your own color"), () => edit((s, a, z) => recolor(s, a, z, own.value)), "mini")));
     tray.appendChild(h("div", { class: "dim" }, t("Select some words first, then pick a color for them.")));
   }
 
@@ -127,17 +127,17 @@ export function textCodeBar(ta: HTMLTextAreaElement, opts: { pacing?: boolean; o
     const line = (label: string, options: [any, string][] | null, code: (v: string) => string) => {
       const pick = options && h("select", { "aria-label": t(label) }, ...options.map(([v, l]) => h("option", { value: v }, l)));
       tray.appendChild(h("div", { class: "tc-line" }, h("span", { class: "tc-name" }, t(label)), pick || h("span", { class: "tc-gap" }),
-        button(t("Insert"), "Insert: " + label, () => insert(code(pick ? pick.value : "")), "mini")));
+        button(t("Insert"), t("Insert: {label}", { label }), () => insert(code(pick ? pick.value : "")), "mini")));
     };
     const vars = S.proj.system.variables.map((n: string, i: number): [number, string] => [i + 1, i + 1 + ": " + (n || "—")]);
-    line("Hero's name", S.proj.actors.map((a: any) => [a.id, a.name]), (v) => "\\n[" + v + "]");
-    line("Party member's name", [1, 2, 3, 4].map((n) => [n, n === 1 ? "Party leader" : "Member " + n]), (v) => "\\p[" + v + "]");
-    line("Variable's number", vars, (v) => "\\v[" + v + "]");
-    line("Gold", null, () => "\\$");
-    for (const [label, kind, list] of [["Item", "item", S.proj.items], ["Weapon", "weapon", S.proj.weapons], ["Armor", "armor", S.proj.armors], ["Skill", "skill", S.proj.skills]] as [string, string, any[]][])
-      if (list.length) line(label + " with its icon", list.map((e) => [e.id, e.name]), (v) => "\\" + kind + "[" + v + "]");
-    line("Amount of gold", [10, 50, 100, 500, 1000].map((n) => [n, String(n)]), (v) => "\\gold[" + v + "]");
-    line("Button picture", RA.INPUT_ACTIONS.map((a: any) => [a.key, a.label]), (v) => "\\input[" + v + "]");
+    line(t("Hero's name"), S.proj.actors.map((a: any) => [a.id, a.name]), (v) => "\\n[" + v + "]");
+    line(t("Party member's name"), [1, 2, 3, 4].map((n) => [n, n === 1 ? t("Party leader") : t("Member {n}", { n })]), (v) => "\\p[" + v + "]");
+    line(t("Variable's number"), vars, (v) => "\\v[" + v + "]");
+    line(t("Gold"), null, () => "\\$");
+    for (const [label, kind, list] of [[t("Item"), "item", S.proj.items], [t("Weapon"), "weapon", S.proj.weapons], [t("Armor"), "armor", S.proj.armors], [t("Skill"), "skill", S.proj.skills]] as [string, string, any[]][])
+      if (list.length) line(t("{label} with its icon", { label }), list.map((e) => [e.id, e.name]), (v) => "\\" + kind + "[" + v + "]");
+    line(t("Amount of gold"), [10, 50, 100, 500, 1000].map((n) => [n, String(n)]), (v) => "\\gold[" + v + "]");
+    line(t("Button picture"), RA.INPUT_ACTIONS.map((a: any) => [a.key, a.label]), (v) => "\\input[" + v + "]");
   }
 
   function pauses() {
@@ -155,16 +155,16 @@ export function textCodeBar(ta: HTMLTextAreaElement, opts: { pacing?: boolean; o
     const wrap = (code: string) => () => edit((s, a, z) => toggleWrap(s, a, z, "[" + code + "]", "[/" + code + "]"));
     if (textCodesOn()) {
       bar.append(
-        button(h("b", null, "B"), "Bold", wrap("b")),
-        button(h("i", null, "I"), "Italic", wrap("i")),
-        trayButton("color", "Color", "Color the selected words", colours),
-        button(t("Icon…"), "Put an icon in the text", () => openIconPicker(-1, (i) => insert("\\i[" + i + "]"))),
+        button(h("b", null, "B"), t("Bold"), wrap("b")),
+        button(h("i", null, "I"), t("Italic"), wrap("i")),
+        trayButton("color", t("Color"), t("Color the selected words"), colours),
+        button(t("Icon…"), t("Put an icon in the text"), () => openIconPicker(-1, (i) => insert("\\i[" + i + "]"))),
       );
     } else {
       tray.hidden = false;
       tray.replaceChildren(h("div", { class: "tc-line" },
         h("span", null, t("Colors, icons, bold and italic are switched off in this game.")),
-        button(t("Turn on"), "Turn on the Atlas Text Codes plugin", () => {
+        button(t("Turn on"), t("Turn on the Atlas Text Codes plugin"), () => {
           turnTextCodesOn();
           tray.hidden = true;
           redraw();
@@ -172,11 +172,11 @@ export function textCodeBar(ta: HTMLTextAreaElement, opts: { pacing?: boolean; o
         }, "mini")));
     }
     bar.append(
-      button("A+", "Bigger", () => edit((s, a, z) => resize(s, a, z, true))),
-      button("A−", "Smaller", () => edit((s, a, z) => resize(s, a, z, false))));
-    bar.append(trayButton("value", "Insert", "Names, numbers, gold, treasure with its icon, and button pictures", values));
-    if (opts.pacing !== false) bar.append(trayButton("pause", "Pauses", "Control how the text is typed out", pauses));
-    bar.append(button(t("Clear"), "Take colors, sizes and pauses out of the selected words, or out of everything", () => edit(clearLooks), "tc-clear"));
+      button("A+", t("Bigger"), () => edit((s, a, z) => resize(s, a, z, true))),
+      button("A−", t("Smaller"), () => edit((s, a, z) => resize(s, a, z, false))));
+    bar.append(trayButton("value", t("Insert"), t("Names, numbers, gold, treasure with its icon, and button pictures"), values));
+    if (opts.pacing !== false) bar.append(trayButton("pause", t("Pauses"), t("Control how the text is typed out"), pauses));
+    bar.append(button(t("Clear"), t("Take colors, sizes and pauses out of the selected words, or out of everything"), () => edit(clearLooks), "tc-clear"));
   }
   redraw();
   return root;
@@ -188,31 +188,31 @@ export function textCodeBar(ta: HTMLTextAreaElement, opts: { pacing?: boolean; o
 export function textCodesHelp() {
   const acts = (RA.INPUT_ACTIONS || []).map((a: any) => a.key).join(", ");
   const rows = [
-    ["\\v[n]", "variable value"],
-    ["\\n[n]", "actor name"],
-    ["\\p[n]", "party member's name (nth in party)"],
-    ["\\g", "gold amount"],
-    ["\\$", "show the current gold inline"],
-    ["\\item[n] · \\weapon[n] · \\armor[n] · \\skill[n]", "the icon and the name of something from the Database"],
-    ["\\gold[n]", "a coin and an amount of gold"],
-    ["\\input[action]", "button glyph for a control (action: " + acts + ")"],
-    ["\\i[n]", "inline icon"],
-    ["\\c[n] · \\c[#hex]", "text color"],
-    ["\\{ … \\}", "bigger / smaller text"],
-    ["\\. · \\|", "pause ¼ sec / 1 sec while typing"],
-    ["\\!", "wait for a button press"],
-    ["\\> … \\<", "type the rest instantly / back to normal"],
-    ["\\^", "close without waiting for input"],
-    ["[b]…[/b] · [i]…[/i]", "bold / italic"],
-    ["[color=#hex]…[/color] · [size=n]…[/size]", "color / size"],
+    ["\\v[n]", t("variable value")],
+    ["\\n[n]", t("actor name")],
+    ["\\p[n]", t("party member's name (nth in party)")],
+    ["\\g", t("gold amount")],
+    ["\\$", t("show the current gold inline")],
+    ["\\item[n] · \\weapon[n] · \\armor[n] · \\skill[n]", t("the icon and the name of something from the Database")],
+    ["\\gold[n]", t("a coin and an amount of gold")],
+    ["\\input[action]", t("button glyph for a control (action: {acts})", { acts })],
+    ["\\i[n]", t("inline icon")],
+    ["\\c[n] · \\c[#hex]", t("text color")],
+    ["\\{ … \\}", t("bigger / smaller text")],
+    ["\\. · \\|", t("pause ¼ sec / 1 sec while typing")],
+    ["\\!", t("wait for a button press")],
+    ["\\> … \\<", t("type the rest instantly / back to normal")],
+    ["\\^", t("close without waiting for input")],
+    ["[b]…[/b] · [i]…[/i]", t("bold / italic")],
+    [t("[color=#hex]…[/color] · [size=n]…[/size]"), t("color / size")],
   ];
   return h("details", { class: "code-legend" },
-    h("summary", null, "Text codes"),
+    h("summary", null, t("Text codes")),
     h("ul", { class: "code-legend-list" },
       ...rows.map(([code, desc]) =>
         h("li", null, h("code", null, code), h("span", { class: "cl-desc" }, " — " + desc)))),
     h("div", { class: "cl-note" },
-      "The buttons above the text box put these in for you. \\i, \\c and the [b]/[i]/[color]/[size] tags need the Atlas_TextCodes plugin (on by default)."));
+      t("The buttons above the text box put these in for you. \\i, \\c and the [b]/[i]/[color]/[size] tags need the Atlas_TextCodes plugin (on by default).")));
 }
 
 /** The text processors the game would run on a message, built from the same

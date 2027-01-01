@@ -7,6 +7,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { t } from "../i18n";
 import { AtlasBuiltins, RA, editorState as S } from "../editor-state";
 import { h, field } from "../dom";
 import { modal, confirmBox } from "../modals";
@@ -35,21 +36,21 @@ export function openPluginManager() {
   const plugins = S.proj.plugins;
   let cur = plugins[0] || null;
   const list = h("ul", { class: "plug-list" });
-  const nameIn = h("input", { type: "text", placeholder: "Plugin name", oninput(e: any) { if (cur) { cur.name = e.target.value; touch(); redrawList(); } } });
-  const pluginIdIn = h("input", { type: "text", placeholder: "Plugin ID, e.g. atlas.weather", oninput(e: any) { if (cur) { cur.pluginId = e.target.value.trim(); touch(); redrawList(); } } });
-  const versionIn = h("input", { type: "text", placeholder: "Version", oninput(e: any) { if (cur) { cur.version = e.target.value.trim(); touch(); } } });
-  const authorIn = h("input", { type: "text", placeholder: "Author", oninput(e: any) { if (cur) { cur.author = e.target.value; touch(); } } });
-  const depsIn = h("input", { type: "text", placeholder: "Their IDs, e.g. atlas.core, other.plugin", oninput(e: any) { if (cur) { cur.dependencies = e.target.value.split(",").map((s: any) => s.trim()).filter(Boolean); touch(); redrawList(); } } });
-  const descIn = h("textarea", { class: "plug-desc", placeholder: "What it does", spellcheck: "true", oninput(e: any) { if (cur) { cur.description = e.target.value; touch(); } } });
+  const nameIn = h("input", { type: "text", placeholder: t("Plugin name"), oninput(e: any) { if (cur) { cur.name = e.target.value; touch(); redrawList(); } } });
+  const pluginIdIn = h("input", { type: "text", placeholder: t("Plugin ID, e.g. atlas.weather"), oninput(e: any) { if (cur) { cur.pluginId = e.target.value.trim(); touch(); redrawList(); } } });
+  const versionIn = h("input", { type: "text", placeholder: t("Version"), oninput(e: any) { if (cur) { cur.version = e.target.value.trim(); touch(); } } });
+  const authorIn = h("input", { type: "text", placeholder: t("Author"), oninput(e: any) { if (cur) { cur.author = e.target.value; touch(); } } });
+  const depsIn = h("input", { type: "text", placeholder: t("Their IDs, e.g. atlas.core, other.plugin"), oninput(e: any) { if (cur) { cur.dependencies = e.target.value.split(",").map((s: any) => s.trim()).filter(Boolean); touch(); redrawList(); } } });
+  const descIn = h("textarea", { class: "plug-desc", placeholder: t("What it does"), spellcheck: "true", oninput(e: any) { if (cur) { cur.description = e.target.value; touch(); } } });
   const codeTa = h("textarea", { spellcheck: "false", oninput(e: any) { if (cur) { cur.code = e.target.value; touch(); } } });
   function pluginIdentity(pl: any) { return String(pl && (pl.pluginId || pl.key || pl.name || ("plugin." + pl.id)) || "").trim(); }
   function pluginStatus(pl: any) {
     const id = pluginIdentity(pl);
-    if (!id) return { label: "needs an ID", cls: "warn" };
-    if (plugins.some((other: any) => other !== pl && pluginIdentity(other) === id)) return { label: "same ID twice", cls: "warn" };
+    if (!id) return { label: t("needs an ID"), cls: "warn" };
+    if (plugins.some((other: any) => other !== pl && pluginIdentity(other) === id)) return { label: t("same ID twice"), cls: "warn" };
     const missing = (pl.dependencies || []).filter((dep: any) => !plugins.some((other: any) => other.on && pluginIdentity(other) === dep));
-    if (pl.on && missing.length) return { label: "needs another plugin", cls: "warn" };
-    return { label: pl.on ? "on" : "off", cls: pl.on ? "ok" : "off" };
+    if (pl.on && missing.length) return { label: t("needs another plugin"), cls: "warn" };
+    return { label: pl.on ? t("on") : t("off"), cls: pl.on ? "ok" : "off" };
   }
   function redrawList() {
     list.innerHTML = "";
@@ -59,10 +60,10 @@ export function openPluginManager() {
         onclick(e: any) { e.stopPropagation(); },
         onchange(e: any) { pl.on = e.target.checked; touch(); redrawList(); },
         ...(pl.on ? { checked: "" } : {}) });
-      const kids = [cb, h("span", { class: "plug-name" }, pl.name || "(unnamed)")];
+      const kids = [cb, h("span", { class: "plug-name" }, pl.name || t("(unnamed)"))];
       if (pl.builtin) kids.push(h("span", { class: "plug-badge" }, "built-in"));
       // Shells the RM import's plugin converter made — credits + settings kept.
-      if (pl.rmImport) kids.push(h("span", { class: "plug-badge", title: "Converted from an RPG Maker add-on — the original author's credit and settings are kept inside" }, "from RPG Maker"));
+      if (pl.rmImport) kids.push(h("span", { class: "plug-badge", title: t("Converted from an RPG Maker add-on — the original author's credit and settings are kept inside") }, t("from RPG Maker")));
       kids.push(h("span", { class: "plug-status " + st.cls }, st.label));
       list.appendChild(h("li", {
         class: (pl === cur ? "sel" : "") + (pl.on ? "" : " off"),
@@ -72,7 +73,7 @@ export function openPluginManager() {
   }
   function addBuiltinPicker() {
     const missing = typeof AtlasBuiltins !== "undefined" ? AtlasBuiltins.missingFor(plugins) : [];
-    if (!missing.length) { flashStatus("All bundled plugins are already in this project"); return; }
+    if (!missing.length) { flashStatus(t("All bundled plugins are already in this project")); return; }
     const box = h("div", { class: "minilist" });
     const picker = modal({ title: "Add Bundled Plugin", content: box, buttons: [{ label: "Cancel" }] });
     missing.forEach((spec: any) => {
@@ -83,7 +84,7 @@ export function openPluginManager() {
           const pl = AtlasBuiltins.make(spec.key, id);
           plugins.push(pl); cur = pl;
           touch(); redrawList(); redrawForm(); picker.close();
-        } }, "Add")));
+        } }, t("Add"))));
     });
   }
   function redrawForm() {
@@ -110,21 +111,21 @@ export function openPluginManager() {
         const pl = { id: id, name: "New Plugin", pluginId: "plugin." + id, version: "1.0.0", author: "", description: "", dependencies: [], on: true, code: PLUGIN_TEMPLATE };
         plugins.push(pl); cur = pl;
         touch(); redrawList(); redrawForm();
-      } }, "+ New"),
-      h("button", { title: "Add one of the engine's bundled plugins", onclick: addBuiltinPicker }, "+ Built-in…"),
+      } }, t("+ New")),
+      h("button", { title: t("Add one of the engine's bundled plugins"), onclick: addBuiltinPicker }, t("+ Built-in…")),
       h("button", { onclick() {
         if (!cur) return;
-        confirmBox('Delete plugin "' + cur.name + '"?', () => {
+        confirmBox(t("Delete plugin \"{name}\"?", { name: cur.name }), () => {
           plugins.splice(plugins.indexOf(cur), 1);
           cur = plugins[0] || null;
           touch(); redrawList(); redrawForm();
         });
-      } }, "Delete"),
-      h("button", { class: "mini", title: "Run earlier", onclick: () => move(-1) }, "↑"),
-      h("button", { class: "mini", title: "Run later", onclick: () => move(1) }, "↓"),
+      } }, t("Delete")),
+      h("button", { class: "mini", title: t("Run earlier"), onclick: () => move(-1) }, "↑"),
+      h("button", { class: "mini", title: t("Run later"), onclick: () => move(1) }, "↓"),
     ),
     list,
-    h("div", { class: "dim" }, "Tick a plugin to use it in your game. They start from top to bottom."),
+    h("div", { class: "dim" }, t("Tick a plugin to use it in your game. They start from top to bottom.")),
   );
   const meta = h("div", { class: "plug-meta" },
     field("Name", nameIn),
@@ -133,7 +134,7 @@ export function openPluginManager() {
     field("Version", versionIn),
     field("Description", descIn),
     field("Needs these plugins", depsIn));
-  const form = h("div", { class: "plug-form" }, meta, h("div", { class: "subhead" }, "Code"), codeTa);
+  const form = h("div", { class: "plug-form" }, meta, h("div", { class: "subhead" }, t("Code")), codeTa);
   const minSideW = 220, minFormW = 360;
   let draggingSplit = false, dragStartX = 0, dragStartW = 0;
   function clampSideW(w: any) {
@@ -142,7 +143,7 @@ export function openPluginManager() {
   }
   const split = h("div", {
     class: "plug-split",
-    title: "Drag to resize the plugin list",
+    title: t("Drag to resize the plugin list"),
     onpointerdown(e: any) {
       draggingSplit = true;
       dragStartX = e.clientX;
