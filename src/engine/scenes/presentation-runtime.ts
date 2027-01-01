@@ -11,7 +11,8 @@
    from scenes/map.ts — advance them deterministically. drawPresentation() paints
    everything onto the shared 2D canvas (ctx.g2d) after the map composites, so it
    shows on #gamecanvas in BOTH the HD-2D (WebGL) and Canvas-2D paths, exactly
-   like the existing screen flash.
+   like the existing screen flash. The one exception is the screen tint: a 3D map
+   lies on its own canvas underneath, so the renderer tints that one itself.
 
    Pictures, the screen tint, and the timer are persistent state that rides
    save/load (serializePresentation/restorePresentation). The scroll offset and
@@ -24,6 +25,7 @@
 import { Assets } from "../../shared/deps.js";
 import type { Placer } from "../camera.js";
 import { assetUrlSync, isAssetKey } from "../../shared/asset-library.js";
+import { isPlainTone, toneFills, type Tone } from "../../shared/tone.js";
 import { el } from "../util.js";
 import { pushUI, removeUI } from "../ui-stack.js";
 import { ctx } from "../state/engine-context.js";
@@ -33,8 +35,6 @@ import { defaultWorld } from "../state/default-world.js";
 // ---------------------------------------------------------------------------
 // Types + module state
 // ---------------------------------------------------------------------------
-type Tone = [number, number, number, number]; // [red, green, blue, gray]
-
 interface Tween<T> { from: T; to: T; left: number; total: number; }
 
 interface Picture {
@@ -76,7 +76,6 @@ const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? 
 const num = (v: any): number => (typeof v === "number" ? v : Number(v) || 0);
 // Smoothstep, matching the cameraZoom tween's easing.
 const ease = (t: number): number => t * t * (3 - 2 * t);
-const toneEq = (a: Tone, b: Tone): boolean => a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
 
 // ---------------------------------------------------------------------------
 // Picture image resolution + loading
@@ -189,6 +188,11 @@ export function tintScreen(c: any): void {
   const frames = Math.max(0, Math.floor(num(c.frames)));
   if (!frames) { defaultWorld.tint = target; defaultWorld.tintTween = null; return; }
   defaultWorld.tintTween = { from: [...defaultWorld.tint] as Tone, to: target, left: frames, total: frames };
+}
+
+/** The tone on the screen right now, or null when there is none. */
+export function screenTone(): Tone | null {
+  return isPlainTone(defaultWorld.tint) ? null : defaultWorld.tint;
 }
 
 /** True while the screen tint is still tweening (drives `wait`). */
@@ -350,30 +354,37 @@ export function updatePresentation(): void {
 // ---------------------------------------------------------------------------
 const BLEND_OP = ["source-over", "lighter", "multiply", "screen"];
 
-function darken(v: number): number { return 255 + Math.min(0, v); }
-function bright(v: number): number { return Math.max(0, v); }
-
-/** Two-pass tone overlay approximating RM's screen tone: a multiply pass
- *  darkens, a lighter pass brightens; `gray` desaturates via a light grey
- *  overlay. `reduce` halves it (photosensitivity) only for the whole-screen
- *  tint, not pictures. */
+/** Tone overlay approximating RM's screen tone (shared/tone.ts). It fills the
+ *  whole canvas, so what is under it has to be on this canvas too. */
 function paintTone(g: any, tone: Tone, w: number, h: number): void {
-  const [r, gr, b, gray] = tone;
   g.save();
-  g.globalCompositeOperation = "multiply";
-  g.fillStyle = "rgb(" + darken(r) + "," + darken(gr) + "," + darken(b) + ")";
-  g.fillRect(0, 0, w, h);
-  if (r > 0 || gr > 0 || b > 0) {
-    g.globalCompositeOperation = "lighter";
-    g.fillStyle = "rgb(" + bright(r) + "," + bright(gr) + "," + bright(b) + ")";
+  for (const fill of toneFills(tone)) {
+    g.globalCompositeOperation = fill.how;
+    g.globalAlpha = fill.alpha;
+    g.fillStyle = "rgb(" + fill.color.join(",") + ")";
     g.fillRect(0, 0, w, h);
   }
-  if (gray > 0) {
-    g.globalCompositeOperation = "source-over";
-    g.globalAlpha = Math.min(1, gray / 255) * 0.5;
-    g.fillStyle = "#808080";
-    g.fillRect(0, 0, w, h);
-  }
+  g.restore();
+}
+
+let solid: HTMLCanvasElement | null = null;
+
+/** The same tone on a canvas that is see-through over a 3D map: only what is
+ *  painted there changes color, and it stays exactly as see-through as it was. */
+function paintToneOnOverlay(g: any, tone: Tone, w: number, h: number): void {
+  if (!solid) solid = document.createElement("canvas");
+  if (solid.width !== w || solid.height !== h) { solid.width = w; solid.height = h; }
+  const s = solid.getContext("2d");
+  if (!s) return;
+  s.clearRect(0, 0, w, h);
+  s.drawImage(g.canvas, 0, 0);
+  // Laid over itself, a see-through color gets solid and stays the same color.
+  // Five rounds are 32 layers: what is still see-through then was hardly there.
+  for (let i = 0; i < 5; i++) s.drawImage(solid, 0, 0);
+  paintTone(s, tone, w, h);
+  g.save();
+  g.globalCompositeOperation = "source-atop"; // the new colors, the old see-through
+  g.drawImage(solid, 0, 0);
   g.restore();
 }
 
@@ -405,9 +416,9 @@ function drawPictures(g: any): void {
     if (!pic.img || pic.opacity <= 0) continue;
     const iw = pic.img.naturalWidth || pic.img.width;
     const ih = pic.img.naturalHeight || pic.img.height;
-    const toneActive = !toneEq(pic.tone, NORMAL_TONE);
+    const toneActive = !isPlainTone(pic.tone);
     const src = toneActive ? tintedPictureCanvas(pic) || pic.img : pic.img;
-    if (toneEq(pic.tone, NORMAL_TONE) && pic._tc) { pic._tc = null; pic._tcSig = undefined; }
+    if (!toneActive && pic._tc) { pic._tc = null; pic._tcSig = undefined; }
     g.save();
     g.globalAlpha = clamp(pic.opacity / 255, 0, 1);
     g.globalCompositeOperation = BLEND_OP[pic.blend] || "source-over";
@@ -483,10 +494,12 @@ function drawTimer(g: any, w: number): void {
 
 /** Paint the whole presentation layer onto ctx.g2d (map scene only). Order:
  *  pictures → screen tint → balloons → timer HUD. Called after the map
- *  composites and before the screen flash in render-glue. */
-export function drawPresentation(g: any, place: Placer, TILE: number): void {
+ *  composites and before the screen flash in render-glue. `over3d`: the map is
+ *  on the WebGL canvas below, where the renderer has tinted it already. */
+export function drawPresentation(g: any, place: Placer, TILE: number, over3d: boolean): void {
   if (pictures.size) drawPictures(g);
-  if (!toneEq(defaultWorld.tint, NORMAL_TONE)) paintTone(g, defaultWorld.tint, ctx.SCREEN_W, ctx.SCREEN_H);
+  const tone = screenTone();
+  if (tone) (over3d ? paintToneOnOverlay : paintTone)(g, tone, ctx.SCREEN_W, ctx.SCREEN_H);
   // balloons (player + visible events)
   drawBalloon(g, G.player, place, TILE);
   for (const rt of ctx.evRTs || []) if (rt && rt.balloon && !rt.erased) drawBalloon(g, rt, place, TILE);

@@ -49,11 +49,13 @@ render), wired into save/load where it is persistent state, and its
   file). Each thin handler sets state via presentation-runtime, then — for `wait`
   variants — polls `while (stillAnimating()) await services.frameWait();`, exactly like
   the existing `shake`/`flash` handlers.
-- **Rendering:** `render-glue.ts` calls `drawPresentation(g2d, camX, camY, TILE,
-  reduceMotion)` after the map composite. Pictures → screen tint → (existing screen
+- **Rendering:** `render-glue.ts` calls `drawPresentation(g2d, place, TILE,
+  over3d)` after the map composite. Pictures → screen tint → (existing screen
   flash) → balloons → timer HUD are drawn onto `ctx.g2d`, so they show on the `#gamecanvas`
   overlay in **both** the HD-2D (WebGL) and Canvas-2D paths — the same seam the screen
-  flash already uses. The camera offset from `scrollOffsetPx()` is added to `camX/camY`
+  flash already uses. The tint alone is painted twice on a 3D map: the renderer tints its
+  own canvas (`extra.tone`), and the overlay is tinted without filling its see-through parts.
+  Both paint the fills of `src/shared/tone.ts`. The camera offset from `scrollOffsetPx()` is added to `camX/camY`
   before clamping to the map edges.
 - **Timer tick:** `update()` calls `tickTimer()`; when the timer reaches 0 the map scene
   fires the (optional) expiry common event through a fresh `Interp` (fire-and-forget,
