@@ -8,7 +8,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { PATCH_NOTES } from "../../js/patch-notes.js?v=137";
+import { PATCH_NOTES } from "../../js/patch-notes.js?v=139";
 import { editorI18n } from "./editor-state";
 import { keyCaps } from "./i18n";
 import { h, field } from "./dom";
@@ -125,6 +125,7 @@ export function openHelp() {
 <ul>
 <li>In <b>Event mode</b> double-click a cell to create/edit an event; drag to move; <kbd>Del</kbd> deletes. <b>Right-click</b> for a menu: New Event, <b>Quick Events</b> (Transfer / Sign / Chest), Cut/Copy/Paste, and Set Start Position Here. Each event has <b>pages</b> — the last page whose conditions hold is active.</li>
 <li>Triggers: Action button (Z), Player touch, Autorun (blocks play), Parallel (background). Use Self-Switches for chest-like one-time events.</li>
+<li><b>Edit Game Text</b> (Tools menu) shows every word of your game in one window, to read, search and change.</li>
 <li><b>Event Searcher</b> (Tools menu) finds text, names, or switch/variable usage across all maps.</li>
 </ul>
 <h3>Tools</h3>
@@ -235,7 +236,7 @@ export function openAbout() {
 <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px">
   <img src="img/system/rpgatlas-logo.svg" alt="" width="56" height="56">
   <div>
-    <div style="font-size:20px;font-weight:800">RPG<span style="font-weight:300">Atlas</span> <span style="font-weight:400;font-size:14px;color:var(--gold)">2.15.0</span></div>
+    <div style="font-size:20px;font-weight:800">RPG<span style="font-weight:300">Atlas</span> <span style="font-weight:400;font-size:14px;color:var(--gold)">2.16.0</span></div>
     <div class="dim">Chart your world. Tell your story.</div>
   </div>
 </div>

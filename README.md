@@ -7,7 +7,7 @@
 <p align="center"><i>Chart your world. Tell your story.</i></p>
 
 <p align="center">
-  <img alt="Version 2.15.0" src="https://img.shields.io/badge/version-2.15.0-ffd86a.svg">
+  <img alt="Version 2.16.0" src="https://img.shields.io/badge/version-2.16.0-ffd86a.svg">
   <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/License-GPLv3-blue.svg"></a>
   <img alt="Zero-install runtime" src="https://img.shields.io/badge/runtime-zero--install-brightgreen.svg">
   <img alt="Self-contained exports" src="https://img.shields.io/badge/exports-self--contained-brightgreen.svg">
@@ -140,6 +140,7 @@ plus an icon toolbar with everything one click away.
 | **States** | 128 ready-made battle effects under headings, with a gallery: damage or healing each turn, losing control, barriers, looks, own messages and more; skills and items give or cure them |
 | **Plugin Manager** | Project-embedded JavaScript with boot, map-load and per-frame hooks |
 | **Audio Manager** | Listen to every built-in song, sound effect and background sound |
+| **Edit Game Text** | Read, search and change every word of your game in one window: dialogue, choices, quests, names, descriptions, and the words inside scripts and plugins |
 | **Event Searcher** | Find message text or event names, or see everywhere a switch, variable, item, map… is used |
 | **Check My Project** | Find deleted maps, stuck events, and other mistakes, with a click to go and fix each one |
 | **Playtest Inspector** | Watch and change switches and variables while your game is running |

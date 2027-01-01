@@ -13,6 +13,7 @@ export interface ScopeSpec {
   label: string;        // Edit-menu / tooltip descriptor ("Database edit")
   get(): any;           // the LIVE container the scope covers (array or object)
   skip?: string[];      // top-level keys left untouched (["maps"] for the project scope)
+  partial?: boolean;    // get() is a flat list of values; undo puts back only those an edit changed
   refresh?(): void;     // UI redraw after an undo/redo restores this scope
 }
 
@@ -31,6 +32,20 @@ export function cloneScoped(scope: ScopeSpec): any {
 /** Cheap structural equality for the commit-time "did anything change" check. */
 export function sameScoped(a: any, b: any) {
   return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** What an undo entry has to remember of `before`. A partial scope keeps only the
+ *  values that changed, so undoing it leaves later work elsewhere alone. */
+export function changedPart(scope: ScopeSpec, before: any, now: any): any {
+  if (!scope.partial) return before;
+  return Object.fromEntries(Object.entries(before).filter(([k, v]) => now[k] !== v));
+}
+
+/** The scope's current state, as far as an undo entry covers it. */
+export function cloneCovered(scope: ScopeSpec, data: any): any {
+  const now = cloneScoped(scope);
+  if (!scope.partial) return now;
+  return Object.fromEntries(Object.entries(now).filter(([k]) => k in data));
 }
 
 /** Write a captured snapshot back into the scope's live container, in place. */
