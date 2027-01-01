@@ -72,14 +72,30 @@ const FRAMES = 90;
 /** Slower than about 45 pictures a second. */
 const SLOW_MS = 22;
 
+/** Smooth time before a sharper picture is tried again: about 12 seconds. */
+const TRY_AFTER = 12_000;
+/** Each failed try doubles that, up to about 6 minutes. */
+const TRY_AFTER_MOST = TRY_AFTER * 32;
+
 /** Watches how fast frames come and draws the 3D picture with fewer pixels on a
- *  computer that can't keep up. If even the smallest picture is no faster, the
- *  pixels were not the problem, so the full picture comes back for good. */
+ *  computer that can't keep up. After some smooth time it tries the next sharper
+ *  step again, so one busy moment doesn't leave the picture coarse; a step that
+ *  turns out too slow is tried less and less often. If even the smallest picture
+ *  is no faster, the pixels were not the problem, so the full picture comes back
+ *  for good. */
 export class DetailKeeper {
   private step = 0;
   private sum = 0;
   private n = 0;
+  /** Smooth time in a row at this step. */
+  private smooth = 0;
+  /** This step is a try: it was reached going up and has not proved itself yet. */
+  private trying = false;
+  /** Per step, the smooth time the step below needs before this one is tried. */
+  private wait = SHARES.map(() => TRY_AFTER);
+  /** The frame time that started the way down now under way, 0 when there is none. */
   private before = 0;
+  private fromFull = false;
   private settled = false;
 
   get share(): number {
@@ -87,23 +103,50 @@ export class DetailKeeper {
   }
   /** A new window size: what was too much before may be fine now. */
   reset(): void {
-    this.step = this.sum = this.n = this.before = 0;
-    this.settled = false;
+    this.step = this.sum = this.n = this.smooth = this.before = 0;
+    this.trying = this.fromFull = this.settled = false;
+    this.wait.fill(TRY_AFTER);
   }
   /** One frame took `ms`. */
   frame(ms: number): void {
     if (this.settled || !(ms > 0) || ms > 250) return; // a pause or a loading hitch
     this.sum += ms;
     if (++this.n < FRAMES) return;
-    const avg = this.sum / this.n;
+    const took = this.sum, avg = took / this.n;
     this.sum = this.n = 0;
-    if (avg <= SLOW_MS) return;
-    if (!this.step) this.before = avg;
+    if (avg > SLOW_MS) this.slower(avg);
+    else this.sharper(took);
+  }
+  private sharper(took: number): void {
+    this.before = 0;
+    this.smooth += took;
+    if (this.trying && this.smooth >= TRY_AFTER) {
+      this.trying = false;
+      this.wait[this.step] = TRY_AFTER;
+    }
+    if (!this.step || this.smooth < this.wait[this.step - 1]) return;
+    this.step--;
+    this.smooth = 0;
+    this.trying = true;
+  }
+  private slower(avg: number): void {
+    this.smooth = 0;
+    if (this.trying) this.wait[this.step] = Math.min(this.wait[this.step] * 2, TRY_AFTER_MOST);
+    this.trying = false;
     if (this.step < SHARES.length - 1) {
+      if (!this.before) {
+        this.before = avg;
+        this.fromFull = !this.step;
+      }
       this.step++;
       return;
     }
-    if (avg > this.before * 0.9) this.step = 0;
-    this.settled = true;
+    // All the way down without one smooth moment. Only a way down that began at the
+    // full picture proves that pixels don't matter; any other goes back up to see.
+    if (this.before && avg > this.before * 0.9) {
+      this.step = 0;
+      this.settled = this.fromFull;
+    }
+    this.before = 0;
   }
 }

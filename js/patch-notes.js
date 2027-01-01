@@ -5,6 +5,17 @@
 export const PATCH_NOTES = [
   {
     date: "January 1, 2027",
+    title: "3D maps are sharp again after a slowdown",
+    summary:
+      "With 3D Detail on Automatic, one busy moment of the computer left 3D maps grainy until the window changed size. Now the picture gets sharp again by itself.",
+    items: [
+      "3D Detail: Automatic tries a sharper picture again after about 12 smooth seconds, one step at a time, until it is fully sharp.",
+      "On a computer that is too slow for the sharper picture, it goes back down and tries less and less often, so the picture does not keep changing.",
+      "High and Low in the game's Options work as before. Games you already exported get this when you export them again.",
+    ],
+  },
+  {
+    date: "January 1, 2027",
     title: "Edit Game Text: write new lines, and never lose your place",
     summary:
       "Edit Game Text now stays open under the event, dialogue or Database you open from it, and you can add, remove and hand over lines of dialogue right in the list.",
