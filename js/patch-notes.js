@@ -5,7 +5,8 @@
 export const PATCH_NOTES = [
   {
     date: "January 1, 2027",
-    title: "Exported games keep the pictures on walls and furniture",
+    version: "2.16.1",
+    title: "RPGAtlas 2.16.1: exported games keep the pictures on walls and furniture",
     summary:
       "An imported tile picture that was only on a 3D piece was left out of exported games. Now it comes along.",
     items: [
