@@ -140,6 +140,7 @@ plus an icon toolbar with everything one click away.
 | **States** | 128 ready-made battle effects under headings, with a gallery: damage or healing each turn, losing control, barriers, looks, own messages and more; skills and items give or cure them |
 | **Plugin Manager** | Project-embedded JavaScript with boot, map-load and per-frame hooks |
 | **Audio Manager** | Listen to every built-in song, sound effect and background sound |
+| **Edit Game Text** | Read, search and change every word of your game in one window: dialogue, choices, quests, names, descriptions, and the words inside scripts and plugins |
 | **Event Searcher** | Find message text or event names, or see everywhere a switch, variable, item, map… is used |
 | **Check My Project** | Find deleted maps, stuck events, and other mistakes, with a click to go and fix each one |
 | **Playtest Inspector** | Watch and change switches and variables while your game is running |

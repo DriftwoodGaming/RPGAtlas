@@ -125,6 +125,7 @@ export function openHelp() {
 <ul>
 <li>In <b>Event mode</b> double-click a cell to create/edit an event; drag to move; <kbd>Del</kbd> deletes. <b>Right-click</b> for a menu: New Event, <b>Quick Events</b> (Transfer / Sign / Chest), Cut/Copy/Paste, and Set Start Position Here. Each event has <b>pages</b> — the last page whose conditions hold is active.</li>
 <li>Triggers: Action button (Z), Player touch, Autorun (blocks play), Parallel (background). Use Self-Switches for chest-like one-time events.</li>
+<li><b>Edit Game Text</b> (Tools menu) shows every word of your game in one window, to read, search and change.</li>
 <li><b>Event Searcher</b> (Tools menu) finds text, names, or switch/variable usage across all maps.</li>
 </ul>
 <h3>Tools</h3>

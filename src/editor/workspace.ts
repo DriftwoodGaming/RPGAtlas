@@ -38,6 +38,7 @@ import { openPluginManager } from "./tools/plugin-manager";
 import { openAudioManager } from "./tools/audio-manager";
 import { openDialogueWorkspace } from "./tools/dialogue-workspace";
 import { openEventSearcher } from "./tools/event-searcher";
+import { openTextEditor } from "./tools/text-editor";
 import { openProjectCheck } from "./tools/project-check-dialog";
 import { openResourceManager } from "./tools/resource-manager";
 import { importFolderAvailable, revealImportAssets } from "./tools/import-folder";
@@ -210,6 +211,7 @@ act("zoomfit", { label: "Fit Map In View", run: () => zoomFit() });
 
 act("db", { label: "Database…", icon: "db", key: "F1", tip: "Database — actors, items, enemies, switches…", run: () => openDatabase() });
 act("dialogue", { label: DIALOGUE_WORKSPACE_LABEL, icon: "event", tip: "Dialogue workspace — conversation trees, speakers, voice, conditions, and cutscene commands", run: openDialogueWorkspace });
+act("game-text", { label: "Edit Game Text…", icon: "text", tip: "Edit Game Text — read, search and change every word of your game in one place", run: openTextEditor });
 act("plugins", { label: "Plugin Manager…", icon: "plugins", tip: "Plugin Manager — project JavaScript run at game boot", run: openPluginManager });
 act("audio", { label: "Audio Manager…", icon: "audio", tip: "Audio Manager — preview sounds and music", run: openAudioManager });
 act("search", { label: "Event Searcher…", icon: "search", tip: "Event Searcher — find text, or where a switch, item, map… is used", run: () => openEventSearcher() });
@@ -247,7 +249,7 @@ const TOOLBAR = [
   ["layer-auto", "layer-ground", "layer-decor", "layer-decor2", "layer-over"],
   ["tool-pen", "tool-erase", "tool-rect", "tool-circle", "tool-fill", "tool-shadow"],
   ["zoomin", "zoomout", "zoom1"],
-  ["db", "dialogue", "plugins", "audio", "search", "resources", "import-assets", "chargen"],
+  ["db", "dialogue", "game-text", "plugins", "audio", "search", "resources", "import-assets", "chargen"],
   ["hdpreview", "play"],
 ];
 export function buildToolbar() {
@@ -292,7 +294,7 @@ const MENUS = [
   { label: "Advanced", items: ["panel-advanced", "terrain-studio", "-", "adv-automap", "adv-automap-preview", "adv-automap-apply", "-", "adv-flip-h", "adv-flip-v", "adv-rotate", "-", "adv-capture-stamp", "adv-stamp-random"] },
   { label: "Scale", items: ["zoomin", "zoomout", "zoom1", "zoomfit"] },
   { label: "View", items: ["panel-maps", "panel-tiles", "panel-map", "panel-advanced", "panel-console", "panel-inspector", "hdpreview", "worldview", "-", "focus-next-panel", "-", "dock-reset", "dock-save", "dock-load", "-", "theme", "ui-switch"] },
-  { label: "Tools", items: ["db", "dialogue", "plugins", "audio", "search", "-", "import-assets", "resources", "-", "autotile-import", "-", "cmdpal"] },
+  { label: "Tools", items: ["db", "dialogue", "game-text", "plugins", "audio", "search", "-", "import-assets", "resources", "-", "autotile-import", "-", "cmdpal"] },
   { label: "Generators", items: ["chargen", "generators", "-", ...QUICK_GENERATOR_IDS.map((id) => "generator-" + id)] },
   { label: "Game", items: ["play", "panel-inspector", "projectcheck", "build", "-", "mapprops", "hdpreview", "mode-start"] },
   { label: "Help", items: ["language", "-", "shortcuts", "patchnotes", "help", "tutorials", "-", "updates", "about"] },
@@ -307,7 +309,7 @@ const STUDIO_MENUS = [
     "build-group", "build-ungroup", "build-save"] },
   { label: "View", items: ["view-3d", "view-flat", "view-grid", "-", "zoomin", "zoomout", "zoom1", "zoomfit", "-",
     "panel-maps", "panel-library", "panel-outline", "panel-settings", "panel-console", "panel-inspector", "worldview", "-", "dock-reset", "dock-save", "dock-load", "-", "theme", "ui-switch"] },
-  { label: "Tools", items: ["db", "dialogue", "plugins", "audio", "search", "-", "import-assets", "resources", "-", "cmdpal"] },
+  { label: "Tools", items: ["db", "dialogue", "game-text", "plugins", "audio", "search", "-", "import-assets", "resources", "-", "cmdpal"] },
   { label: "Generators", items: ["chargen", "generators", "-", ...QUICK_GENERATOR_IDS.map((id) => "generator-" + id)] },
   { label: "Game", items: ["play", "live-playtest", "panel-inspector", "projectcheck", "build", "-", "mode-start"] },
   { label: "Help", items: ["language", "-", "shortcuts", "patchnotes", "help", "tutorials", "-", "updates", "about"] },

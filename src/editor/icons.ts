@@ -38,6 +38,7 @@
     db: svgIcon('<ellipse cx="10" cy="4.6" rx="6.4" ry="2.4"/><path d="M3.6 4.6v10.8c0 1.3 2.9 2.4 6.4 2.4s6.4-1.1 6.4-2.4V4.6"/><path d="M3.6 10c0 1.3 2.9 2.4 6.4 2.4s6.4-1.1 6.4-2.4"/>'),
     plugins: svgIcon('<path d="M8 3.4a2 2 0 0 1 4 0V5h3.2a.8.8 0 0 1 .8.8V9h-1.6a2 2 0 0 0 0 4H16v3.2a.8.8 0 0 1-.8.8H4.8a.8.8 0 0 1-.8-.8V13h1.6a2 2 0 0 0 0-4H4V5.8a.8.8 0 0 1 .8-.8H8z"/>'),
     audio: svgIcon('<path d="M3 8v4h2.8L10 16V4L5.8 8H3z"/><path d="M12.8 7.2a4 4 0 0 1 0 5.6M15.3 5a7.2 7.2 0 0 1 0 10"/>'),
+    text: svgIcon('<path d="M3 4.5h14M3 8.5h14M3 12.5h6M3 16.5h4"/><path d="M10.5 16.8l.6-2.4 5-5 1.8 1.8-5 5z"/>'),
     search: svgIcon('<rect x="3" y="2.5" width="9.5" height="13" rx="1"/><path d="M5.6 6h4.3M5.6 9h4.3"/><circle cx="13.6" cy="13.6" r="3.4"/><path d="M16 16l2.4 2.4"/>'),
     resources: svgIcon('<rect x="3" y="4" width="14" height="12" rx="1.5"/><circle cx="7.4" cy="8.4" r="1.5"/><path d="M3 13.8l4-4 3 3 3.4-3.4 3.6 3.6"/>'),
     import: svgIcon('<path d="M2.6 15.4V5a1.2 1.2 0 0 1 1.2-1.2h3.6l1.8 2h7a1.2 1.2 0 0 1 1.2 1.2v8.4a1.2 1.2 0 0 1-1.2 1.2H3.8a1.2 1.2 0 0 1-1.2-1.2z"/><path d="M10 8.4v5M7.8 11.4l2.2 2.2 2.2-2.2"/>'),
