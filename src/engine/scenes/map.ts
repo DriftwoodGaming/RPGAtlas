@@ -45,7 +45,7 @@ import { buildGridOf, coverAt } from "../../shared/blocks.js";
 import { billboardMode, propBillboard, seenFrom, seenQuads } from "../../shared/billboard.js";
 import { buildQuads } from "../../shared/build-mesh.js";
 import { pickMap, screenRay } from "../../shared/build-pick.js";
-import { updatePresentation, tickTimer, resetScroll } from "./presentation-runtime.js";
+import { updatePresentation, tickTimer, resetScroll, fadedOut } from "./presentation-runtime.js";
 import { fadeTo } from "../message.js";
 import { render } from "../render-glue.js";
 import { watchWeather } from "./ambience.js";
@@ -222,8 +222,8 @@ export function updateCommonEvents(): void {
 
 export async function transferPlayer(mapId: any, x: any, y: any, dir: any): Promise<void> {
   const tr = Plugins.transition;
-  if (tr && tr.out) await tr.out();
-  else await fadeTo(1, 250);
+  const dark = fadedOut(); // by a Fade-Out Screen, and it stays so until the Fade-In
+  if (!dark) await (tr && tr.out ? tr.out() : fadeTo(1, 250));
   resetScroll(); // a map scroll offset is per-map (Project Compass M2·A)
   await loadMap(mapId);
   const p = G.player;
@@ -237,8 +237,7 @@ export async function transferPlayer(mapId: any, x: any, y: any, dir: any): Prom
   // the map off the delta's mapId). No party (solo) ⇒ zero-cost no-op.
   if (defaultWorld.party.parties.size) warpPartyToLeader(defaultWorld, defaultWorld.roster.local);
   await render();
-  if (tr && tr.in) await tr.in();
-  else await fadeTo(0, 250);
+  if (!dark) await (tr && tr.in ? tr.in() : fadeTo(0, 250));
   // Autosave (post-1.1): a completed transfer autosaves like MZ. No-op
   // unless system.autosave is on (and never while saves are event-locked).
   autosaveNow();

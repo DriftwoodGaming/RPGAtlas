@@ -33,6 +33,12 @@ export function applyMapAmbience(fadeMs?: number): void {
   const layers = withWeather(mergeCommandBgs((ctx.map && ctx.map.ambience) || [], G.bgs));
   void setAmbience(layers, fadeMs != null ? { fadeMs } : {});
 }
+/** Fade Out Sound: nothing in the background until the next map, the next Play
+ *  Background Sound, or other weather. */
+export function hushAmbience(fadeMs: number): void {
+  heard = weatherNow();
+  void setAmbience([], { fadeMs });
+}
 /** Called every map step: follow the weather. */
 export function watchWeather(): void {
   if (weatherNow() !== heard && !mapHasSoundZoneActive()) applyMapAmbience(1500);

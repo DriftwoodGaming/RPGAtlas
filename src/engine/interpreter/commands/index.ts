@@ -12,6 +12,7 @@ import { registerWorldCommands } from "./world.js";
 import { registerCombatCommands } from "./combat.js";
 import { registerActorCommands } from "./actors.js";
 import { registerSystemCommands } from "./system.js";
+import { registerStagingCommands } from "./staging.js";
 
 export function registerBuiltinCommands(): void {
   registerFlowCommands();
@@ -21,4 +22,5 @@ export function registerBuiltinCommands(): void {
   registerCombatCommands();
   registerActorCommands();
   registerSystemCommands();
+  registerStagingCommands();
 }

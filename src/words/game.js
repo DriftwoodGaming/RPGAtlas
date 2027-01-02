@@ -377,7 +377,6 @@ Colorblind Assist|Ayuda para daltonismo|Aide au daltonisme|Farbenblind-Hilfe|色
 Reduced Motion|Menos movimiento|Animations réduites|Weniger Bewegung|動きをひかえめに|減少動態效果|减少动态效果|Menos movimento|움직임 줄이기|Meno movimento|Меньше движения
 Auto|Auto|Auto|Auto|自動|自動|自动|Auto|자동|Auto|Авто
 Screen Shake|Temblor de pantalla|Secousses de l'écran|Bildschirmwackeln|画面の揺れ|螢幕震動|屏幕震动|Tremor da tela|화면 흔들림|Tremolio schermo|Тряска экрана
-Red|Rojo|Rouge|Rot|赤|紅色|红色|Vermelho|빨강|Rosso|Красный
 Back to the Game's Own Look|Volver al aspecto del juego|Revenir à l'apparence du jeu|Zurück zum Aussehen des Spiels|ゲームの見た目に戻す|恢復遊戲自帶外觀|恢复游戏自带外观|Voltar ao visual do jogo|게임 기본 모습으로|Torna all'aspetto del gioco|Вернуть вид игры
 Picture Size|Tamaño de imagen|Taille de l'image|Bildgröße|画面の大きさ|畫面大小|画面大小|Tamanho da imagem|화면 크기|Dimensione immagine|Размер картинки
 Fill Screen|Llenar la pantalla|Remplir l'écran|Bildschirm füllen|画面いっぱい|填滿螢幕|填满屏幕|Preencher a tela|화면 채우기|Riempi lo schermo|На весь экран

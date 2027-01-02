@@ -151,6 +151,15 @@ export interface World {
   timer: any;
   scroll: any;
   scrollTween: any;
+  /** Fade-Out / Fade-In Screen: how dark it is (0 to 1) and in which color. */
+  fade: any;
+  fadeTween: any;
+  /** Cinema Bars: how far they are in, 0 to 1. */
+  bars: any;
+  barsTween: any;
+  /** Move Camera To: where the camera looks (null = the player) and where it
+   *  comes from while it is on its way. Not saved, like the scroll offset. */
+  look: any;
 
   /** The seed the RNG stream currently runs under (>>> 0 normalized), or
    *  null when unseeded (Math.random). Read-only outside; set via seedRnd. */
@@ -208,6 +217,11 @@ export function createWorld(proj: any = null, opts: WorldOptions = {}): World {
     timer: { running: false, frames: 0, common: 0 },
     scroll: { x: 0, y: 0 },
     scrollTween: null,
+    fade: { level: 0, color: "#000000" },
+    fadeTween: null,
+    bars: 0,
+    barsTween: null,
+    look: null,
     rngSeed: null,
     seedRnd(seed: number | null | undefined): void {
       if (seed == null) {

@@ -44,6 +44,9 @@ export class Interp {
    *  matching `label` in the current list, unwinding to an enclosing list when
    *  it isn't found. Null unless a jump ran, so pre-M2·C behavior is untouched. */
   jumpLabel: string | null = null;
+  /** Set by the `exitEvent` command (RM "Exit Event Processing"): every list of
+   *  this event unwinds. In a common event only that common event ends. */
+  exiting = false;
   /** Yield counter guarding a wait-less backward jump loop (see the `jump`
    *  command); mirrors the `loop` handler's spin valve. */
   jumpSpins = 0;
@@ -104,7 +107,7 @@ export class Interp {
 
   async runList(list: any): Promise<void> {
     const arr = list || [];
-    this.depth++;
+    if (this.depth++ === 0) this.exiting = false;
     try {
       for (let i = 0; i < arr.length; i++) {
         // The world this run belongs to is gone (the player is on the title
@@ -112,6 +115,7 @@ export class Interp {
         if (this.stale) return;
         await this.exec(arr[i]);
         if (this.stale) return;
+        if (this.exiting) return;
         if (this.breakLoop) return; // unwind to the innermost loop handler
         if (this.jumpLabel != null) {
           // Seek the target label in THIS list; found → resume after it, else
@@ -161,6 +165,7 @@ export class Interp {
       // A jump is scoped to its own command list: an unresolved one never
       // leaks across the common-event boundary into the caller's list.
       this.jumpLabel = null;
+      this.exiting = false;
     }
     return true;
   }
@@ -196,7 +201,7 @@ export class Interp {
     // `stale` stops a conversation the same way it stops a command list: a
     // dialogue interrupted by a game over must not keep speaking over the
     // title screen (every node here emits a presentation directive).
-    while (nodeId && steps++ < 1000 && !this.stale) {
+    while (nodeId && steps++ < 1000 && !this.stale && !this.exiting) {
       const node: any = nodes.get(nodeId);
       if (!node) break;
       if (node.condition && !this.testCond(node.condition)) {
@@ -273,7 +278,7 @@ export class Interp {
       // Each round re-gathers, so a topic that changes a switch immediately
       // changes what the rest of the list offers.
       for (let round = 0; round < 200; round++) {
-        if (this.stale) return leave(); // see walkDialogue
+        if (this.stale || this.exiting) return leave(); // see walkDialogue
         const entries = this.gatherTopics(dialogue, node);
         if (!entries.length) return leave();
         if (node.voice) await this.exec({ t: "se", name: node.voice });

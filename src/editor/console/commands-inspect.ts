@@ -158,6 +158,8 @@ registerConsoleCommand({
               if (matched) return;
               const texts: string[] = [];
               if (c.t === "text") texts.push(c.text || "", c.name || "");
+              if (c.t === "banner") texts.push(c.title || "", c.sub || "");
+              if (c.t === "note") texts.push(c.text || "");
               if (c.t === "choices") texts.push(...(c.options || []));
               for (const s of texts) {
                 if (String(s).toLowerCase().includes(term)) {

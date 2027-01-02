@@ -14,6 +14,7 @@ import {
   tintScreen, tintBusy, startTimer, stopTimer, scrollMap, scrollBusy,
   showBalloon,
 } from "../../scenes/presentation-runtime.js";
+import { whileOnMap } from "./staging.js";
 
 export function registerPresentationCommands(): void {
   registerCommand("se", (c: any, { interp, state, services }: InterpContext) => {
@@ -69,6 +70,24 @@ export function registerPresentationCommands(): void {
     if (deck && deck.playMe && c.key) {
       deck.playMe(c.key, { interrupt: true, vol: c.vol, pitch: c.pitch, pan: c.pan });
     }
+  });
+
+  // Fade Out Sound: the song, the background sounds, or both, in `ms`.
+  // Silence is a choice here: a battle does not bring the map's song back.
+  registerCommand("fadeAudio", (c: any, { state, services }: InterpContext) => {
+    const ms = Math.max(0, Number(c.ms == null ? 2000 : c.ms) || 0);
+    if (c.what !== "bgs") services.Music.play("none", ms);
+    if (c.what !== "music") {
+      state.bgs = null;
+      const deck = services.AudioDeck;
+      if (deck && deck.hush) deck.hush(ms);
+    }
+  });
+
+  // Change Battle Music: for every fight that has no song of its own. "" = the
+  // game's again.
+  registerCommand("battleMusic", (c: any, { state }: InterpContext) => {
+    state.battleMusic = c.theme ? String(c.theme) : null;
   });
 
   registerCommand("saveBgm", (_c: any, { state, services }: InterpContext) => {
@@ -182,21 +201,21 @@ export function registerPresentationCommands(): void {
 
   registerCommand("movePic", async (c: any, { services }: InterpContext) => {
     movePicture(c);
-    if (c.wait) { while (pictureBusy(c.id)) await services.frameWait(); }
+    if (c.wait) { await whileOnMap(services, () => pictureBusy(c.id)); }
   });
 
   registerCommand("rotatePic", (c: any) => { rotatePicture(c); });
 
   registerCommand("tintPic", async (c: any, { services }: InterpContext) => {
     tintPicture(c);
-    if (c.wait) { while (pictureBusy(c.id)) await services.frameWait(); }
+    if (c.wait) { await whileOnMap(services, () => pictureBusy(c.id)); }
   });
 
   registerCommand("erasePic", (c: any) => { erasePicture(c); });
 
   registerCommand("tint", async (c: any, { services }: InterpContext) => {
     tintScreen(c);
-    if (c.wait) { while (tintBusy()) await services.frameWait(); }
+    if (c.wait) { await whileOnMap(services, tintBusy); }
   });
 
   registerCommand("timer", (c: any) => {
@@ -207,7 +226,7 @@ export function registerPresentationCommands(): void {
   registerCommand("scrollMap", async (c: any, { services }: InterpContext) => {
     scrollMap(c);
     // RM's Scroll Map runs in the interpreter's scroll wait-mode by default.
-    if (c.wait !== false) { while (scrollBusy()) await services.frameWait(); }
+    if (c.wait !== false) { await whileOnMap(services, scrollBusy); }
   });
 
   registerCommand("balloon", async (c: any, { interp, state, services }: InterpContext) => {

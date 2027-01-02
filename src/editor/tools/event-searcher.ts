@@ -47,6 +47,8 @@ function searchText(query: string): Match[] {
     walkCommands(commands, (c: any) => {
       if (hit) return;
       if ((c.t === "text" || c.t === "scrollText") && (has(c.text) || has(c.name))) hit = quote(c.text);
+      else if (c.t === "banner" && (has(c.title) || has(c.sub))) hit = quote(has(c.title) ? c.title : c.sub);
+      else if (c.t === "note" && has(c.text)) hit = quote(c.text);
       else if (c.t === "choices" && c.options.some(has)) hit = t("Choices: {list}", { list: c.options.join(" / ") });
     });
     return hit;

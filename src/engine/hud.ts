@@ -14,6 +14,7 @@ import { saveOptions } from "./state/player-options.js";
 import { vehicleDrawables } from "./scenes/map-runtime.js";
 import { flatPieces } from "./flat-pieces.js";
 import { UIStack } from "./ui-stack.js";
+import { hudShare } from "./screen-cover.js";
 import { trackerBox, dockTracker, underMenu, boxesOverlap, type Box } from "./hud-layout.js";
 
 interface WidgetNode {
@@ -302,9 +303,12 @@ export function updateHud(): void {
     return;
   }
   const hud = ensureDom();
-  const hidden = !!ctx.playerOptions.hudHidden || !hud.enabled;
+  const share = hudShare(); // Show or Hide the Display, Cinema Bars
+  const hidden = !!ctx.playerOptions.hudHidden || !hud.enabled || share <= 0;
   root.style.display = hidden ? "none" : "";
   if (hidden) return;
+  const seen = share < 1 ? String(share) : "";
+  if (root.style.opacity !== seen) root.style.opacity = seen;
 
   for (const node of nodes) {
     const widget = node.widget;

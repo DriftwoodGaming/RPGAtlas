@@ -13,6 +13,7 @@ import { ctx } from "./state/engine-context.js";
 import { G, dbFor, invCount, param, skillMpCost } from "./state/game-state.js";
 import { inputPromptGlyph } from "./input.js";
 import { UIStack } from "./ui-stack.js";
+import { hudShare } from "./screen-cover.js";
 import { barHtml, barTone, barFill, setBar } from "./scenes/battle-bars.js";
 import { faceHtml, placeFaces, vitalColor } from "./scenes/menu-frame.js";
 import { absHas, absSettings, fight, usesActionCombat } from "./scenes/fight-state.js";
@@ -162,7 +163,7 @@ export function updateCombatHud(): void {
   if (!root || !root.isConnected) build();
   const mode = absSettings().hud || "map";
   const about = fight.on || (mode === "map" && ctx.evRTs.some((rt: any) => rt.combat && !rt.erased));
-  const show = about && mode !== "never" && !ctx.playerOptions.hudHidden;
+  const show = about && mode !== "never" && !ctx.playerOptions.hudHidden && hudShare() >= 1;
   const away = !!ctx.blockingRun || ctx.menuOpen || UIStack.length > 0;
   const next = (show ? "on" : "") + (away ? " away" : "") + (fight.on ? " fighting" : "");
   if (next !== mark) {

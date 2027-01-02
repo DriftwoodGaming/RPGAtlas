@@ -10,6 +10,18 @@ import { say } from "../../../shared/words.js";
 import { registerCommand, type InterpContext } from "../registry.js";
 import { hourOf } from "../../../shared/day-clock.js";
 
+/** Whole numbers only, as in RPG Maker. Nothing can be shared out among 0. */
+function reckon(op: string, cur: number, v: number): number {
+  switch (op) {
+    case "add": return cur + v;
+    case "sub": return cur - v;
+    case "mul": return cur * v;
+    case "div": return v ? Math.floor(cur / v) : cur;
+    case "mod": return v ? cur % v : cur;
+    default: return v;
+  }
+}
+
 export function registerStateCommands(): void {
   registerCommand("switch", (c: any, { interp, state, services }: InterpContext) => {
     if (c.scope === "player") {
@@ -28,7 +40,9 @@ export function registerStateCommands(): void {
   });
 
   registerCommand("selfsw", (c: any, { interp, state, services }: InterpContext) => {
-    state.selfSw[interp.selfKey(c.key)] = !!c.val;
+    // `eventId` is another event of this map (its door, its guard).
+    const other = Number(c.eventId) || 0;
+    state.selfSw[other ? interp.mapId + ":" + other + ":" + c.key : interp.selfKey(c.key)] = !!c.val;
     services.refreshAllPages();
   });
 
@@ -40,6 +54,8 @@ export function registerStateCommands(): void {
       const who = state.party.filter((a: any) => !Number(c.customActor) || a.actorId === Number(c.customActor));
       const all = who.map((a: any) => services.customValue(a, c.customId)).map((x: any) => (x === true ? 1 : Number(x) || 0));
       v = all.length ? Math.max(...all) : 0;
+    } else if (Number(c.valVarId) >= 1 && c.op !== "rnd") {
+      v = Number(state.vars[c.valVarId]) || 0;
     } else if (c.op === "rnd") {
       // 0 is a real bound — only an ABSENT val2 means "no upper bound" (the
       // old `||` read "…to 0" as unset, so a −5…0 range always produced −5).
@@ -50,7 +66,7 @@ export function registerStateCommands(): void {
       const hi = Math.max(c.val, other);
       v = lo + services.rnd(hi - lo + 1);
     }
-    state.vars[c.id] = c.op === "add" ? cur + v : c.op === "sub" ? cur - v : v;
+    state.vars[c.id] = reckon(c.op, cur, v);
     services.refreshAllPages();
     services.evaluateQuestFailures();
   });
@@ -142,6 +158,7 @@ export function registerStateCommands(): void {
 
   registerCommand("heal", (c: any, { state, services }: InterpContext) => {
     for (const a of state.party) {
+      if (Number(c.actorId) && a.actorId !== Number(c.actorId)) continue;
       if (c.full) {
         a.hp = services.param(a, "mhp");
         a.mp = services.param(a, "mmp");
@@ -157,7 +174,8 @@ export function registerStateCommands(): void {
     if (state.player) state.player.transparent = !!c.val;
   });
 
-  registerCommand("erase", (_c: any, { interp }: InterpContext) => {
-    if (interp.evRT) interp.evRT.erased = true;
+  registerCommand("erase", (c: any, { interp, services }: InterpContext) => {
+    const rt = Number(c.eventId) ? services.eventRuntimeById && services.eventRuntimeById(c.eventId) : interp.evRT;
+    if (rt) rt.erased = true;
   });
 }

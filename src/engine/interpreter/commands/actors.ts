@@ -52,6 +52,35 @@ export function registerActorCommands(): void {
     });
   });
 
+  // ---- 311 / 312 Change HP and MP ----
+  // `valVarId` ≥ 1 takes the amount from that variable. Without `allowKo` a hero
+  // keeps 1 HP. Whoever has fallen stays down: that is for Heal Party or an item.
+  const amountOf = (c: any, state: any): number =>
+    (c.op === "sub" ? -1 : 1) * (Number(c.valVarId) >= 1 ? Number(state.vars[c.valVarId]) || 0 : Number(c.value) || 0);
+  registerCommand("changeHp", (c: any, { interp, state, services }: InterpContext) => {
+    const delta = amountOf(c, state);
+    // In a room with friends nobody's event may end the game for all of them.
+    const mayFall = !!c.allowKo && !(services.mpOnline && services.mpOnline());
+    forEachActor(state, c.actorId, (a: any) => {
+      if (a.hp > 0) a.hp = services.clamp(a.hp + delta, mayFall ? 0 : 1, services.param(a, "mhp"));
+    });
+    if (mayFall && services.ctx.scene === "map" && state.party.length && state.party.every((a: any) => a.hp <= 0))
+      services.requestGameOver(interp);
+  });
+  registerCommand("changeMp", (c: any, { state, services }: InterpContext) => {
+    const delta = amountOf(c, state);
+    forEachActor(state, c.actorId, (a: any) => { a.mp = services.clamp(a.mp + delta, 0, services.param(a, "mmp")); });
+  });
+
+  // ---- Change Leader: this hero walks in front ----
+  registerCommand("partyLead", (c: any, { state, services }: InterpContext) => {
+    const at = state.party.findIndex((a: any) => a.actorId === Number(c.actorId));
+    if (at < 1) return;
+    state.party.unshift(state.party.splice(at, 1)[0]);
+    if (services.refreshPlayerCharset) services.refreshPlayerCharset();
+    if (services.syncFollowers) services.syncFollowers(false);
+  });
+
   // ---- 316 Change Level ----
   registerCommand("changeLevel", (c: any, { state, services }: InterpContext) => {
     const delta = (c.op === "sub" ? -1 : 1) * (Number(c.value) || 0);

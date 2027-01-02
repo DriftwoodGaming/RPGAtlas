@@ -125,7 +125,7 @@ import { cmdSummary, condSummary, editCommand, pickCommand } from "./command-def
       rows.forEach((r2, i) => {
         const inBlk = blk && r2.cmd && r2.arr === blk.arr && r2.idx >= blk.lo && r2.idx <= blk.hi;
         const div = h("div", {
-          class: "cmdrow" + (r2.label ? " branch" : "") + (r2.slot ? " slot" : "")
+          class: "cmdrow" + (r2.label ? " branch" : "") + (r2.slot ? " slot" : "") + (r2.cmd && r2.cmd.t === "note" ? " note" : "")
             + (i === selRow ? " sel" : (inBlk ? " cmd-selected" : "")),
           style: "padding-left:" + (8 + r2.depth * 18) + "px",
           onclick(e: any) {

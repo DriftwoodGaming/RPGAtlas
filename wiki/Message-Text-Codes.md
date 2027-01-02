@@ -138,7 +138,7 @@ You received \i[12] [b]Mythril Sword[/b]! [color=#7fd]Its edge gleams.[/color]
 
 ## Asking the player for input
 
-Three commands (under **Add Command**, near the bottom of the list) pause the game and let the player
+Three commands (under **Add Command ▸ Messages**) pause the game and let the player
 answer back:
 
 - **Input Number** — pops up a little number pad the player dials in with the arrow keys or the mouse;

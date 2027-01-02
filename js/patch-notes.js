@@ -5,6 +5,22 @@
 export const PATCH_NOTES = [
   {
     date: "January 1, 2027",
+    title: "Find any event command in seconds, and 22 new ones",
+    summary:
+      "The Add Command window is all new: type what you want to happen and the command is there. And events can do a lot more, starting with Fade-Out Screen and Fade-In Screen.",
+    items: [
+      "Search: start typing. Names, everyday words (dark, teleport, shop) and RPG Maker's names all work, and small typing mistakes are fine.",
+      "Every command has a picture and one line that says what it does, in groups on the left. Click the star to keep a command in your Favorites. The ones you used last are there too.",
+      "Arrow keys, Enter and Esc do everything. Your own script buttons are in My Buttons, with a pencil to change them.",
+      "New for scenes: Fade-Out Screen, Fade-In Screen, Cinema Bars, Show Banner, Move Camera To, Show or Hide the HUD, Turn to Face, Fade-Out Music, Change Battle Music.",
+      "New for events: Wait for OK Button, Wait for Movement, Set Event Location, Bring Back Event, Exit Event, Note.",
+      "New for heroes and the game: Change HP, Change MP, Change Leader, Get Game Data, Open Menu, Open Load Screen, Autosave.",
+      "Commands that can do more: Loop can repeat a number of times, Control Variable can multiply and divide and use another variable, Heal Party can heal one hero, Erase Event can take away another event.",
+      "Import from RPG Maker turns these commands into the real thing now, instead of leaving a note.",
+    ],
+  },
+  {
+    date: "January 1, 2027",
     title: "3D maps are sharp again after a slowdown",
     summary:
       "With 3D Detail on Automatic, one busy moment of the computer left 3D maps grainy until the window changed size. Now the picture gets sharp again by itself.",

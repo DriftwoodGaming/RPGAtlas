@@ -28,6 +28,8 @@ const CHANGES_NOTHING = new Set([
   "cameraZoom", "shake", "weather", "playAnim", "flash", "battleback", "parallax",
   "showPic", "movePic", "rotatePic", "tintPic", "erasePic", "tint", "scrollMap", "balloon", "openEvent",
   "heal", "transparency", "access", "followers", "windowTone", "save",
+  "fadeOut", "fadeIn", "bars", "banner", "camera", "hud", "waitKey", "waitMove", "face", "eventPlace", "exitEvent", "note",
+  "changeMp", "partyLead", "openMenu", "autosave", "fadeAudio", "battleMusic",
 ]);
 
 export function checkProject(p: any): Finding[] {

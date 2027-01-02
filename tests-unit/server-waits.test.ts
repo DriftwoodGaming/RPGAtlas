@@ -87,7 +87,7 @@ beforeEach(() => {
   world.g.switches = {}; world.g.vars = {}; world.g.selfSw = {}; world.g.pSwitches = {};
   world.g.timeOfDay = 12; world.blocking.clear(); world.tickTimers = []; world.roster.players.clear();
   world.directives.pending.clear(); world.pictures.clear(); world.tick = 0;
-  world.tintTween = null; world.scrollTween = null;
+  world.tintTween = null; world.scrollTween = null; world.fadeTween = null; world.barsTween = null; world.look = null;
   world.timer = { running: false, frames: 0, common: 0 };
 });
 afterEach(() => { if (zone) { zone.stop(); zone = null; } });
@@ -106,6 +106,11 @@ const CASES: Array<[string, any[], number]> = [
   ["balloon", [{ t: "balloon", target: "this", balloonId: 1, wait: true }], 64],
   ["cameraZoom", [{ t: "cameraZoom", zoom: 2, frames: 20 }], 20],
   ["openEvent (waits by default)", [{ t: "openEvent", way: "open", ticks: 25 }], 25],
+  ["fadeOut (waits by default)", [{ t: "fadeOut", frames: 25 }], 25],
+  ["fadeIn (waits by default)", [{ t: "fadeIn", frames: 15 }], 15],
+  ["bars", [{ t: "bars", show: true, frames: 20, wait: true }], 20],
+  ["banner", [{ t: "banner", title: "Chapter 1", frames: 40, wait: true }], 40],
+  ["camera (waits by default)", [{ t: "camera", to: "spot", x: 3, y: 3, frames: 30 }], 30],
 ];
 
 describe("timed commands finish on a server", () => {
@@ -124,6 +129,15 @@ describe("timed commands finish on a server", () => {
     ["scrollMap", { t: "scrollMap", dir: "right", distance: 3, wait: false }],
     ["playAnim", { t: "playAnim", animationId: 1, target: "this", wait: false }],
     ["openEvent", { t: "openEvent", way: "open", wait: false }],
+    ["fadeOut", { t: "fadeOut", wait: false }],
+    ["fadeIn at once", { t: "fadeIn", frames: 0 }],
+    ["bars", { t: "bars", show: true }],
+    ["banner", { t: "banner", title: "Chapter 1" }],
+    ["camera", { t: "camera", to: "player", wait: false }],
+    ["waitKey, which nobody can answer here", { t: "waitKey" }],
+    ["waitMove with nobody walking", { t: "waitMove", target: "all" }],
+    ["fadeAudio", { t: "fadeAudio", what: "all" }],
+    ["openMenu", { t: "openMenu" }],
     ["openEvent of an event that isn't there", { t: "openEvent", eventId: 77, way: "open", ticks: 1, wait: false }],
     ["playAnim, unknown animation", { t: "playAnim", animationId: 99, target: "this" }],
   ])("%s without a wait does not pause the event", async (_name, command) => {

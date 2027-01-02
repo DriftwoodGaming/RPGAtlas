@@ -7,7 +7,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { t as tr } from "../i18n";
-import { RA, Sfx, curMap, editorState as S } from "../editor-state";
+import { RA, Sfx, editorState as S } from "../editor-state";
 import { characterSel, faceSel, pictureSel } from "../art-picker";
 import { PLAY_SPEEDS, PLAY_WAYS } from "../../shared/picture-play";
 import { describeStep } from "../../shared/move-route";
@@ -16,10 +16,16 @@ import {
   dbOpts, switchOpts, varOpts, cmpOpts, hourOpts,
   DIR_OPTS, SE_OPTS, MUSIC_OPTS, BGS_OPTS, ME_OPTS, stringSelOpts, choiceWord,
 } from "../dom";
-import { modal, confirmBox } from "../modals";
+import { modal } from "../modals";
 import { touch } from "../persistence";
 import { animationPicker } from "../database/animation-gallery";
 import { statePicker } from "../database/state-gallery";
+import {
+  PARAM_LABEL, PARAM_OPTS, actorLabel, actorPartyOpts, currencyLabel, currencyOpts, eventOpts, moveTargetName, setCurrency,
+} from "./command-options";
+import { SCENE_COMMANDS, sceneSummary } from "./scene-commands";
+import { openCommandPicker } from "./command-picker";
+import { COMMANDS } from "./command-catalog";
 import { openLocationPicker } from "./location-picker";
 import { messagePreview } from "./message-preview";
 import { messageVoiceFields } from "../text-voice";
@@ -40,36 +46,11 @@ import { partChoice } from "../database/part-choice";
   const BLEND_OPTS = [{ v: 0, l: tr("Normal") }, { v: 1, l: tr("Add") }, { v: 2, l: tr("Multiply") }, { v: 3, l: tr("Lighten") }];
   const VEHICLE_OPTS = [{ v: "boat", l: tr("Boat") }, { v: "ship", l: tr("Ship") }, { v: "airship", l: tr("Airship") }]; // M4·A
   const ORIGIN_OPTS = [{ v: 0, l: tr("Upper-left") }, { v: 1, l: tr("Center") }];
-  // Change-actor-data family (Project Compass M2·C): the base parameters Atlas
-  // models (all eight since post-1.1 — Luck included), and the actor
-  // dropdowns. The exp/level/param/skill/state commands offer "Entire Party".
-  const PARAM_OPTS = [
-    { v: "mhp", l: tr("Max HP") }, { v: "mmp", l: tr("Max MP") }, { v: "atk", l: tr("Attack") },
-    { v: "def", l: tr("Defense") }, { v: "mat", l: tr("M.Attack") }, { v: "mdf", l: tr("M.Defense") }, { v: "agi", l: tr("Agility") },
-    { v: "luk", l: tr("Luck") },
-  ];
-  const PARAM_LABEL: Record<string, string> = { mhp: tr("Max HP"), mmp: tr("Max MP"), atk: tr("Attack"), def: tr("Defense"), mat: tr("M.Attack"), mdf: tr("M.Defense"), agi: tr("Agility"), luk: tr("Luck") };
-  const actorOnlyOpts = () => S.proj.actors.map((a: any) => ({ v: a.id, l: a.name }));
-  const actorPartyOpts = () => [{ v: 0, l: tr("Entire Party") }, ...actorOnlyOpts()];
   /** What Change Equipment's `slot` means: "weapon", "armor" or an equipment type's id. */
   const equipWhere = (slot: any): { name: string; kind: GearKind; list: any[]; typeId: number } => {
     const type = RA.byId(RA.typeList(S.proj, "equipTypes"), Number(slot));
     const kind = type ? kindOfType(type) : slot === "armor" ? "armor" : "weapon";
     return { name: type ? type.name : kind, kind, list: kind === "armor" ? S.proj.armors : S.proj.weapons, typeId: type ? type.id : 0 };
-  };
-  const actorLabel = (id: any) => (Number(id) === 0 ? tr("Entire Party") : (RA.byId(S.proj.actors, id) || { name: "#" + id }).name);
-  // Multi-currency wallet (Currency Types list). Id 1 — the list's first
-  // entry — is the classic gold purse; ids ≥ 2 are wallet balances. Commands
-  // store currencyId only when ≥ 2 so untouched projects stay byte-identical.
-  const currencyOpts = () => RA.typeList(S.proj, "currencyTypes").map((t: any) => ({ v: t.id, l: t.name }));
-  const currencyLabel = (id: any) => {
-    const t = RA.typeList(S.proj, "currencyTypes").find((x: any) => x.id === Number(id));
-    return t ? t.name : "?";
-  };
-  /** Commit helper: keep `currencyId` on the command only for wallet ids. */
-  const setCurrency = (c: any, id: any) => {
-    if (Number(id) > 1) c.currencyId = Number(id);
-    else delete c.currencyId;
   };
   // In-battle enemy commands (M3·C): troop slot pickers. `only` drops the
   // "Entire Troop" entry for commands that need one specific slot.
@@ -104,27 +85,6 @@ import { partChoice } from "../database/part-choice";
     sync();
     return row(field("Red (−255…255)", rIn), field("Green", gIn), field("Blue", bIn), field("Gray (0…255)", grIn), field("", presetSel));
   }
-
-  /** How a Set Move Route target reads in the command list. */
-  const moveTargetName = (id: any) => {
-    const map: any = curMap();
-    const ev = ((map && map.events) || []).find((e: any) => e.id === (Number(id) || 0));
-    return ev ? (ev.name || tr("Event {id}", { id: ev.id })) : tr("Event #{n}", { n: Number(id) || 0 });
-  };
-
-  /** The events on the map being edited, for Set Move Route's "Another
-   *  Event…" target. Named events read by name; the rest by id and position,
-   *  which is how the map editor labels them too. */
-  const eventOpts = () => {
-    const map: any = curMap();
-    const events = (map && map.events) || [];
-    return [{ v: 0, l: tr("(pick an event)") }].concat(
-      events.map((ev: any) => ({
-        v: ev.id,
-        l: (ev.name ? ev.name + " (" + ev.x + "," + ev.y + ")" : tr("Event {id} ({x},{y})", { id: ev.id, x: ev.x, y: ev.y })),
-      })),
-    );
-  };
 
   /** One-line human description of a Condition — extracted verbatim from the
    *  Conditional Branch summary so Show Choices per-option rows and the
@@ -220,18 +180,18 @@ import { partChoice } from "../database/part-choice";
       case "text": return tr("Text") + (c.name ? " [" + c.name + "]" : "") + (c.face ? " " + tr("(face)") : "") + (c.to === "all" ? " " + tr("→ everyone") : "") + ": " + c.text.split("\n")[0].slice(0, 42);
       case "choices": return (c.cancelable ? tr("Show Choices: {list} — can cancel", { list: c.options.map((o: any, i: any) => (c.conditions && c.conditions[i] ? tr("{o} (if…)", { o }) : o)).join(" / ") }) : tr("Show Choices: {list}", { list: c.options.map((o: any, i: any) => (c.conditions && c.conditions[i] ? tr("{o} (if…)", { o }) : o)).join(" / ") }));
       case "switch": return tr("Switch") + " " + swName(c.id) + " = " + (c.val ? tr("ON") : tr("OFF")) + (c.scope === "player" ? " " + tr("(per-player)") : "");
-      case "selfsw": return (c.val ? tr("Self-Switch {key} = ON", { key: c.key }) : tr("Self-Switch {key} = OFF", { key: c.key }));
+      case "selfsw": return (c.eventId ? moveTargetName(c.eventId) + ": " : "") + (c.val ? tr("Self-Switch {key} = ON", { key: c.key }) : tr("Self-Switch {key} = OFF", { key: c.key }));
       case "var": {
-        const op = c.op === "set" ? "=" : c.op === "add" ? "+=" : c.op === "sub" ? "−=" : tr("= rnd");
+        const op = ({ set: "=", add: "+=", sub: "−=", mul: "×=", div: "÷=", mod: "%=" } as any)[c.op] || tr("= rnd");
         if (c.customId) return (Number(c.customActor) ? tr("Variable {varName} = {name} of {dbName}", { varName: varName(c.id), name: (findValue(S.proj, c.customId) || { name: "(a custom value that was deleted)" }).name, dbName: dbName(S.proj.actors, c.customActor) }) : tr("Variable {varName} = {name} of the party (highest)", { varName: varName(c.id), name: (findValue(S.proj, c.customId) || { name: "(a custom value that was deleted)" }).name }));
-        if (c.op !== "rnd") return tr("Variable {varName} {op} {val}", { varName: varName(c.id), op, val: c.val });
+        if (c.op !== "rnd") return tr("Variable {varName} {op} {val}", { varName: varName(c.id), op, val: Number(c.valVarId) >= 1 ? tr("Var") + " " + varName(c.valVarId) : c.val });
         // 0 is a real bound (see the `var` handler) and the range reads
         // low..high whichever way round the author typed it.
         const other = c.val2 == null ? c.val : c.val2;
         return tr("Variable {varName} {op} {val}..{val2}", { varName: varName(c.id), op, val: Math.min(c.val, other), val2: Math.max(c.val, other) });
       }
       case "if": return tr("If {condSummary}", { condSummary: condSummary(c.cond) });
-      case "loop": return tr("Loop");
+      case "loop": return Number(c.times) >= 1 ? tr("Loop: {n} times", { n: c.times }) : tr("Loop");
       case "breakLoop": return tr("Break Loop");
       case "questStart": return tr("Start Quest: {questName}", { questName: questName(c.questId) });
       case "questAdvanceObj": return tr("Advance Objective: {questName} — {questObjName} +{n}", { questName: questName(c.questId), questObjName: questObjName(c.questId, c.objIndex), n: c.amount || 1 });
@@ -244,7 +204,7 @@ import { partChoice } from "../database/part-choice";
       case "gold": return (c.op === "sub" ? tr("Lose") : tr("Gain")) + " " + (c.valVarId ? tr("Var") + " " + varName(c.valVarId) : c.val) + " " + (c.currencyId > 1 ? currencyLabel(c.currencyId) : S.proj.system.currency);
       case "item": return (c.op === "sub" ? tr("Lose") : tr("Gain")) + " " + dbName(c.kind === "weapon" ? S.proj.weapons : c.kind === "armor" ? S.proj.armors : S.proj.items, c.id) + " ×" + (c.valVarId ? tr("Var") + " " + varName(c.valVarId) : c.val) + (c.op !== "sub" && choiceWords(S.proj, c.parts) ? " (" + choiceWords(S.proj, c.parts) + ")" : "");
       case "party": return (c.op === "add" ? tr("Add party member: {dbName}", { dbName: dbName(S.proj.actors, c.actorId) }) : tr("Remove party member: {dbName}", { dbName: dbName(S.proj.actors, c.actorId) }));
-      case "heal": return c.full ? tr("Recover All") : tr("Heal {n} HP / {n2} MP", { n: c.hp || 0, n2: c.mp || 0 });
+      case "heal": return (c.actorId ? actorLabel(c.actorId) + ": " : "") + (c.full ? tr("Recover All") : tr("Heal {n} HP / {n2} MP", { n: c.hp || 0, n2: c.mp || 0 }));
       case "battle": return tr("Battle: {name}", { name: dbName(S.proj.troops, c.troopId) }) + (c.escape === false ? " " + tr("(no escape)") : "") + (c.lose ? " " + tr("(lose allowed)") : "");
       case "shop": return tr("Open Shop") + " (" + tr("{n} goods", { n: (c.goods || []).length }) + (c.special && c.special.count && partRules(S.proj) ? " + " + tr("{n} special", { n: c.special.count }) : "") + (c.currencyId > 1 ? ", " + currencyLabel(c.currencyId) : "") + ")";
       case "forge": return tr("Open Blacksmith") + (c.add ? " " + tr("(also adds new ones)") : "") + (c.currencyId > 1 ? " (" + currencyLabel(c.currencyId) + ")" : "");
@@ -324,7 +284,7 @@ import { partChoice } from "../database/part-choice";
       case "followers": return (c.show === false ? tr("Change Followers: Hide") : tr("Change Followers: Show"));
       case "windowTone": return tr("Change Window Color [{list}]", { list: (c.tone || []).join(", ") });
       case "getLocationInfo": return tr("Get Location Info → Variable {varName} ({n} @ {n2},{n3})", { varName: varName(c.varId), n: choiceWord(c.infoType || "region"), n2: c.x || 0, n3: c.y || 0 });
-      case "erase": return tr("Erase This Event");
+      case "erase": return c.eventId ? tr("Erase Event: {name}", { name: moveTargetName(c.eventId) }) : tr("Erase This Event");
       case "time": return tr("Set Time of Day: {n}:00", { n: Number(c.hour) || 0 });
       case "save": return tr("Open Save Screen");
       case "gameover": return tr("Game Over");
@@ -332,7 +292,7 @@ import { partChoice } from "../database/part-choice";
       case "script": return tr("Script: {slice}", { slice: (c.code || "").split("\n")[0].slice(0, 42) });
       case "mzScript": return tr("Script (from RPG Maker): {slice}", { slice: (c.code || "").split("\n")[0].slice(0, 30) });
       case "mzTodo": return "📌 " + (c.label || tr("Imported command (coming in a later update)"));
-      default: return c.t;
+      default: return sceneSummary(c) ?? c.t;
     }
   }
 
@@ -834,9 +794,16 @@ import { partChoice } from "../database/part-choice";
       } },
     { t: "loop", label: tr("Loop"), make: () => ({ t: "loop", body: [] }),
       form(c: any, box: any) {
+        const w = { how: Number(c.times) >= 1 ? "times" : "on", times: Number(c.times) || 3 };
+        const times = field("Times", nIn(w, "times", 1, 9999)), show = () => { times.hidden = w.how !== "times"; };
+        box.appendChild(row(field("How often", sel(w, "how", [{ v: "on", l: tr("Until a Break Loop") }, { v: "times", l: tr("A number of times") }], show)), times));
+        show();
         box.appendChild(h("div", { class: "dim" },
-          tr("Repeats its body until a Break Loop command runs inside it. The body is edited in the command list (or the graph's Body port).")));
-        return () => { if (!c.body) c.body = []; };
+          tr("Repeats the commands inside it. A Break Loop command ends it early. They are edited in the command list (or the graph's Body port).")));
+        return () => {
+          if (!c.body) c.body = [];
+          if (w.how === "times") c.times = Math.max(1, Number(w.times) || 1); else delete c.times;
+        };
       } },
     { t: "breakLoop", label: tr("Break Loop"), make: () => ({ t: "breakLoop" }), form: () => () => {} },
     { t: "questStart", label: tr("Start Quest"), make: () => ({ t: "questStart", questId: S.proj.quests[0] ? S.proj.quests[0].id : 0 }),
@@ -913,27 +880,36 @@ import { partChoice } from "../database/part-choice";
       } },
     { t: "selfsw", label: tr("Control Self-Switch"), make: () => ({ t: "selfsw", key: "A", val: true }),
       form(c: any, box: any) {
-        const w = { key: c.key, val: String(c.val) };
+        const w = { key: c.key, val: String(c.val), eventId: Number(c.eventId) || 0 };
         box.appendChild(row(field("Key", sel(w, "key", [{ v: "A", l: "A" }, { v: "B", l: "B" }, { v: "C", l: "C" }, { v: "D", l: "D" }])),
           field("Set", sel(w, "val", [{ v: "true", l: tr("ON") }, { v: "false", l: tr("OFF") }]))));
-        return () => { c.key = w.key; c.val = w.val === "true"; };
+        box.lastChild.prepend(field("Event", sel(w, "eventId", [{ v: 0, l: tr("This Event") }, ...eventOpts().slice(1)])));
+        return () => { c.key = w.key; c.val = w.val === "true"; if (Number(w.eventId)) c.eventId = Number(w.eventId); else delete c.eventId; };
       } },
     { t: "var", label: tr("Control Variable"), make: () => ({ t: "var", id: 1, op: "set", val: 0, val2: 0 }),
       form(c: any, box: any) {
         const w = { id: c.id, op: c.op, val: c.val, val2: c.val2 || 0 };
+        const from = { src: Number(c.valVarId) >= 1 ? "var" : "const", varId: Number(c.valVarId) || 1 };
         // "Custom Value" is offered in a game that has some; the rest see what they always saw.
         const mine = customValues(S.proj).filter((v) => v.type !== "text"), own = { op: c.customId ? "custom" : c.op, id: Number(c.customId) || (mine[0] ? mine[0].id : 0), who: Number(c.customActor) || 0 };
-        const plain = h("span", { class: "frow" }, field("Value", nIn(w, "val")), field("…to (random)", nIn(w, "val2")));
+        const value = field("Value", nIn(w, "val")), upTo = field("…to (random)", nIn(w, "val2")), other = field("Variable", sel(from, "varId", varOpts().slice(1)));
+        const source = field("Value from", sel(from, "src", [{ v: "const", l: tr("Constant") }, { v: "var", l: tr("Variable") }], () => show()));
+        const plain = h("span", { class: "frow" }, source, value, other, upTo);
         const ofMine = h("span", { class: "frow" }, field("Custom Value", sel(own, "id", mine.map((v) => ({ v: v.id, l: v.name })))), field("Of", sel(own, "who", dbOpts(S.proj.actors, tr("The highest in the party")))));
-        const show = () => { plain.hidden = own.op === "custom"; ofMine.hidden = !plain.hidden; };
+        const show = () => {
+          plain.hidden = own.op === "custom"; ofMine.hidden = !plain.hidden;
+          source.hidden = own.op === "rnd"; upTo.hidden = !source.hidden;
+          other.hidden = own.op === "rnd" || from.src !== "var"; value.hidden = !other.hidden;
+        };
         box.appendChild(row(field("Variable", sel(w, "id", varOpts())),
-          field("Op", sel(own, "op", [{ v: "set", l: tr("Set =") }, { v: "add", l: tr("Add +") }, { v: "sub", l: tr("Sub −") }, { v: "rnd", l: tr("Random") }, ...(mine.length || c.customId ? [{ v: "custom", l: tr("Set = a Custom Value") }] : [])], show)),
+          field("Op", sel(own, "op", [{ v: "set", l: tr("Set =") }, { v: "add", l: tr("Add +") }, { v: "sub", l: tr("Sub −") }, { v: "mul", l: tr("Multiply ×") }, { v: "div", l: tr("Divide ÷") }, { v: "mod", l: tr("Rest of a division") }, { v: "rnd", l: tr("Random") }, ...(mine.length || c.customId ? [{ v: "custom", l: tr("Set = a Custom Value") }] : [])], show)),
           plain, ofMine));
         show();
         return () => {
           w.op = own.op === "custom" ? "set" : own.op;
           Object.assign(c, w);
           delete c.customId; delete c.customActor;
+          if (from.src === "var" && own.op !== "rnd" && own.op !== "custom") c.valVarId = Number(from.varId); else delete c.valVarId;
           if (own.op === "custom" && own.id) { c.customId = own.id; if (own.who) c.customActor = own.who; }
         };
       } },
@@ -1018,10 +994,11 @@ import { partChoice } from "../database/part-choice";
       } },
     { t: "heal", label: tr("Heal Party"), make: () => ({ t: "heal", full: true, hp: 0, mp: 0 }),
       form(c: any, box: any) {
-        const w = { full: !!c.full, hp: c.hp || 0, mp: c.mp || 0 };
-        box.appendChild(ticks(tick("Full recovery", chk(w, "full"), "Heals everyone completely. Turn it off to heal the amounts below.")));
+        const w = { full: !!c.full, hp: c.hp || 0, mp: c.mp || 0, actorId: Number(c.actorId) || 0 };
+        box.appendChild(field("Hero", sel(w, "actorId", actorPartyOpts())));
+        box.appendChild(ticks(tick("Full recovery", chk(w, "full"), "Heals them completely. Turn it off to heal the amounts below.")));
         box.appendChild(row(field("…or HP", nIn(w, "hp", 0)), field("MP", nIn(w, "mp", 0))));
-        return () => Object.assign(c, w);
+        return () => { c.full = w.full; c.hp = w.hp; c.mp = w.mp; if (Number(w.actorId)) c.actorId = Number(w.actorId); else delete c.actorId; };
       } },
     { t: "battle", label: tr("Start Battle"), make: () => ({ t: "battle", troopId: 1, escape: true, lose: false }),
       form(c: any, box: any) {
@@ -1554,7 +1531,7 @@ import { partChoice } from "../database/part-choice";
         const w: any = { tone: Array.isArray(c.tone) ? c.tone.slice() : [0, 0, 0, 0], frames: c.frames == null ? 60 : c.frames, wait: !!c.wait };
         box.appendChild(toneEditor(w, "tone"));
         box.appendChild(row(field("Duration (frames)", nIn(w, "frames", 0, 6000)), tick("Wait for completion", chk(w, "wait"))));
-        box.appendChild(h("div", { class: "dim" }, tr("Colour-tints the whole screen. Use “Dark” for a fade to dusk, or drag all channels to −255 for a fade to black. Set “Normal” to clear it.")));
+        box.appendChild(h("div", { class: "dim" }, tr("Colour-tints the whole screen. Use “Dark” for a fade to dusk and “Normal” to clear it. To make the screen black, use Fade-Out Screen.")));
         return () => { c.tone = w.tone; c.frames = w.frames; c.wait = w.wait; };
       } },
     { t: "timer", label: tr("Control Timer"), make: () => ({ t: "timer", op: "start", seconds: 60, common: 0 }),
@@ -1574,7 +1551,7 @@ import { partChoice } from "../database/part-choice";
           field("Distance (tiles)", nIn(w, "distance", 0, 200)),
           field("Speed (1–6)", nIn(w, "speed", 1, 6)),
           tick("Wait for completion", chk(w, "wait"))));
-        box.appendChild(h("div", { class: "dim" }, tr("Pans the camera away from the player. The view returns to the player when they move. Can't scroll past the edge of the map.")));
+        box.appendChild(h("div", { class: "dim" }, tr("Pans the camera away from the player. It stays there until a Move Camera To brings it back to the player, or another map. Can't scroll past the edge of the map.")));
         return () => Object.assign(c, w);
       } },
     // --- Map features (Project Compass M4·A) ---
@@ -1848,7 +1825,14 @@ import { partChoice } from "../database/part-choice";
         box.appendChild(h("div", { class: "dim" }, tr("Reads info about a map tile into a variable. (Atlas has no terrain tags, so Terrain tag reads 0.)")));
         return () => { c.varId = Number(w.varId); c.infoType = w.infoType; c.x = Number(w.x); c.y = Number(w.y); };
       } },
-    { t: "erase", label: tr("Erase This Event"), make: () => ({ t: "erase" }), form: () => () => {} },
+    { t: "erase", label: tr("Erase Event"), make: () => ({ t: "erase" }),
+      form(c: any, box: any) {
+        const w = { eventId: Number(c.eventId) || 0 };
+        box.appendChild(field("Event", sel(w, "eventId", [{ v: 0, l: tr("This Event") }, ...eventOpts().slice(1)])));
+        box.appendChild(h("div", { class: "dim" }, tr("It is gone until the player comes back to this map, or until a Bring Back Event. For something that stays away for good, use a switch and a second page.")));
+        return () => { if (Number(w.eventId)) c.eventId = Number(w.eventId); else delete c.eventId; };
+      } },
+    ...SCENE_COMMANDS,
     { t: "save", label: tr("Open Save Screen"), make: () => ({ t: "save" }), form: () => () => {} },
     { t: "gameover", label: tr("Game Over"), make: () => ({ t: "gameover" }), form: () => () => {} },
     { t: "totitle", label: tr("Return to Title"), make: () => ({ t: "totitle" }), form: () => () => {} },
@@ -1918,6 +1902,11 @@ import { partChoice } from "../database/part-choice";
     const def = cmdDef(c.t) || UNKNOWN_DEF;
     const box = h("div");
     const apply = mountForm(c, box);
+    if (!box.childElementCount) { // nothing to set
+      if (skipSnapshot) { apply(); onDone(); return; } // a new one goes straight into the list
+      const about = (COMMANDS[c.t] || {}).about;
+      box.appendChild(h("div", { class: "dim" }, (about ? about + ". " : "") + tr("There is nothing to set here.")));
+    }
     modal({
       title: def.label,
       content: box,
@@ -1935,90 +1924,4 @@ import { partChoice } from "../database/part-choice";
       dialogKeys: true,
     });
   }
-  export function pickCommand(onPicked: any) {
-    const PAGE_SIZE = 24;
-    const tabs = h("div", { class: "cmdtabs" });
-    const grid = h("div", { class: "cmdgrid" });
-    const m = modal({ title: "Add Command", class: "roomy pick-modal", content: h("div", null, tabs, grid), buttons: [{ label: "Cancel" }], dialogKeys: true });
-    let page = 0;
-
-    function editPreset(preset: any) {
-      const draft = { name: preset ? preset.name : "", code: preset ? preset.code : "" };
-      const nameInput = tIn(draft, "name");
-      const codeInput = h("textarea", { rows: 10, class: "code", spellcheck: "false" }, draft.code);
-      const buttons: any[] = [
-        { label: tr("Save"), primary: true, onClick(close: any) {
-          const name = nameInput.value.trim();
-          if (!name) { nameInput.focus(); return; }
-          draft.name = name;
-          draft.code = codeInput.value;
-          if (preset) Object.assign(preset, draft);
-          else {
-            S.proj.commandPresets.push({
-              id: RA.nextId(S.proj.commandPresets),
-              name: draft.name,
-              code: draft.code,
-            });
-          }
-          touch();
-          close();
-          page = Math.max(0, Math.ceil((CMD_DEFS.length + S.proj.commandPresets.length + 1) / PAGE_SIZE) - 1);
-          redraw();
-        } },
-        { label: tr("Cancel") },
-      ];
-      if (preset) buttons.unshift({ label: tr("Delete"), onClick(close: any) {
-        confirmBox(tr("Delete the saved command button \"{name}\"?", { name: preset.name }), () => {
-          S.proj.commandPresets = S.proj.commandPresets.filter((p: any) => p.id !== preset.id);
-          touch();
-          close();
-          redraw();
-        });
-      } });
-      modal({
-        title: preset ? "Edit Command Button" : "Add Command Button",
-        class: "roomy cmd-modal",
-        content: h("div", null,
-          field("Button name", nameInput),
-          field("JavaScript (runs as an event Script command; API is available as game)", codeInput),
-          preset ? h("div", { class: "dim" }, tr("Saved command buttons are stored with this project.")) : null),
-        buttons,
-        dismissable: false,
-        dialogKeys: true,
-      });
-    }
-
-    function items() {
-      return (CMD_DEFS.filter((def) => !def.hidden).map((def) => ({ kind: "builtin", def })) as any[])
-        .concat(S.proj.commandPresets.map((preset: any) => ({ kind: "preset", preset })))
-        .concat({ kind: "add" });
-    }
-    function redraw() {
-      const all = items();
-      const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
-      page = Math.max(0, Math.min(page, pages - 1));
-      tabs.innerHTML = "";
-      for (let i = 0; i < pages; i++) {
-        tabs.appendChild(h("button", {
-          class: "mini" + (i === page ? " sel" : ""),
-          onclick() { page = i; redraw(); },
-        }, tr("Page {n}", { n: i + 1 })));
-      }
-      grid.innerHTML = "";
-      all.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).forEach((item: any) => {
-        if (item.kind === "builtin") {
-          grid.appendChild(h("button", { onclick() { m.close(); onPicked(item.def.make()); } }, item.def.label));
-        } else if (item.kind === "preset") {
-          grid.appendChild(h("button", {
-            class: "cmdpreset",
-            title: tr("Insert saved script. Right-click to edit or delete."),
-            onclick() { m.close(); onPicked({ t: "script", code: item.preset.code || "" }); },
-            oncontextmenu(e: any) { e.preventDefault(); editPreset(item.preset); },
-          }, item.preset.name));
-        } else {
-          grid.appendChild(h("button", { class: "cmdaddnew", onclick() { editPreset(null); } }, tr("+Add New")));
-        }
-      });
-    }
-    redraw();
-  }
+  export const pickCommand = (onPicked: (cmd: any) => void) => openCommandPicker(CMD_DEFS, onPicked);

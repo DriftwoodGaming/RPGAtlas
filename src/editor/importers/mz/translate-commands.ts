@@ -20,7 +20,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import type { AnyCommand, Condition } from "../../../shared/schema";
+import type { AnyCommand, CmdGetData, Condition } from "../../../shared/schema";
 import { analyzeMzScript } from "../../../shared/mz-script";
 import { assetKeyOf, slugName } from "../../../shared/asset-library";
 import { slugKey, paramKey } from "./slug";
@@ -38,9 +38,7 @@ import type { RmCommand, RmMoveRoute } from "./raw-types";
 // ---------------------------------------------------------------------------
 interface TodoInfo { what: string; detail: string; }
 const TODO: Record<number, TodoInfo> = {
-  132: { what: "changing the battle music", detail: "swapping the battle music from an event arrives in a later update" },
   140: { what: "changing a vehicle's music", detail: "swapping a vehicle's music arrives in a later update" },
-  203: { what: "moving another event", detail: "teleporting an event to a spot arrives in a later update" },
   356: { what: "a plugin command", detail: "plugin commands are listed in the import report, not run (M5·A)" },
   357: { what: "a plugin command", detail: "plugin commands are listed in the import report, not run (M5·A)" },
 };
@@ -54,7 +52,6 @@ const SKIP: Record<number, TodoInfo> = {
   282: { what: "changing the tileset", detail: "Atlas maps carry their tiles directly, so a tileset swap isn't needed — edit the map instead" },
   261: { what: "a video", detail: "Atlas doesn't play movies; the game runs fine without it" },
   281: { what: "the map-name popup", detail: "Atlas doesn't show a map-name banner; the map still works" },
-  351: { what: "opening the menu", detail: "the player can always open Atlas's own menu" },
 };
 
 /** RM conditional-branch / gold compare index → Atlas cmp string (matrix §8.6). */
@@ -160,13 +157,12 @@ class Translator {
       case 103: out.push({ t: "inputNumber", varId: num(p[0]), digits: clampN(num(p[1]) || 1, 1, 8) }); return;
       case 104: out.push({ t: "selectItem", varId: num(p[0]), itemType: num(p[1]) }); return;
       case 105: out.push(this.scrollText(c, indent)); return;
-      case 108: this.consumeLines(108, 408, indent); return; // comment → dropped (not report-worthy)
+      case 108: out.push({ t: "note", text: this.textLines(c, 408, indent) }); return; // comment
       // ---- §8.2 flow control ----
       case 111: this.conditional(c, indent, out); return;
       case 112: out.push({ t: "loop", body: this.branchThen(indent) }); if (this.at(413, indent)) this.i++; return;
       case 113: out.push({ t: "breakLoop" }); return;
-      case 115: this.bump("cmd-exit", "partial", "stopping the event early", "Atlas keeps running the rest of the event after this point", 115);
-                out.push({ t: "mzTodo", code: 115, params: p, label: "Stop this event here — Atlas keeps going" }); return;
+      case 115: out.push({ t: "exitEvent" }); return;
       case 117: out.push({ t: "commonEvent", commonEventId: num(p[0]) }); return;
       case 118: out.push({ t: "label", name: String(p[0] ?? "") }); return;
       case 119: out.push({ t: "jump", name: String(p[0] ?? "") }); return;
@@ -183,6 +179,7 @@ class Translator {
       // ---- §8.4 system settings (access toggles + window color) ----
       // RM's access dialogs list "Enable" first (index 0); param 0 = enabled.
       // 133/139 Change Victory/Defeat ME (M4·B): a keyless ME = silence it.
+      case 132: out.push({ t: "battleMusic", theme: audioKey(p[0]) || "none" }); return;
       case 133: out.push({ t: "jingle", channel: "victory", key: audioKey(p[0]) }); return;
       case 139: out.push({ t: "jingle", channel: "defeat", key: audioKey(p[0]) }); return;
       case 134: out.push({ t: "access", kind: "save", enabled: num(p[0]) === 0 }); return;
@@ -195,6 +192,7 @@ class Translator {
       case 202: // Set Vehicle Location (M4·A): [vehicle, designation 0/1, mapId, x, y]
         out.push({ t: "setVehiclePos", vehicle: VEHICLE[num(p[0])] || "boat", byVar: num(p[1]) === 1, mapId: num(p[2]), x: num(p[3]), y: num(p[4]) });
         return;
+      case 203: this.eventPlace(p, out); return;
       case 204: out.push({ t: "scrollMap", dir: SCROLL_DIR[num(p[0])] || "right", distance: num(p[1]), speed: num(p[2]) || 4, wait: true }); return;
       case 205: this.moveRoute(c, out); return;
       case 206: out.push({ t: "vehicle" }); return; // Get on/off Vehicle (M4·A toggle)
@@ -216,8 +214,8 @@ class Translator {
       case 216: out.push({ t: "followers", show: num(p[0]) === 0 }); return; // RM "Show" is index 0
       case 285: this.getLocationInfo(c, out); return;
       // ---- §8.6 screen effects ----
-      case 221: out.push({ t: "tint", tone: [-255, -255, -255, 0], frames: 24, wait: true }); return; // Fadeout → fade to black
-      case 222: out.push({ t: "tint", tone: [0, 0, 0, 0], frames: 24, wait: true }); return;             // Fadein → back to normal
+      case 221: out.push({ t: "fadeOut", color: "#000000", frames: 24, wait: true }); return;
+      case 222: out.push({ t: "fadeIn", frames: 24, wait: true }); return;
       case 223: out.push({ t: "tint", tone: toneOf(p[0]), frames: num(p[1]) || 60, wait: !!p[2] }); return;
       case 224: out.push({ t: "flash", color: rgbHex(p[0]), opacity: clamp01(num((p[0] || [])[3]) / 255) || 0.5, duration: num(p[1]) || 15, wait: !!p[2] }); return;
       case 225: out.push({ t: "shake", power: num(p[0]) || 5, speed: num(p[1]) || 5, duration: num(p[2]) || 30, wait: p[3] !== false }); return;
@@ -244,6 +242,7 @@ class Translator {
       case 301: this.battle(c, out, indent); return;
       case 302: out.push(this.shop(c, indent)); return;
       case 303: out.push({ t: "nameInput", actorId: num(p[0]), maxChars: clampN(num(p[1]) || 8, 1, 16) }); return;
+      case 351: out.push({ t: "openMenu" }); return;
       case 352: out.push({ t: "save" }); return;
       case 353: out.push({ t: "gameover" }); return;
       case 354: out.push({ t: "totitle" }); return;
@@ -370,7 +369,8 @@ class Translator {
     switch (num(p[0])) {
       case 0: return { kind: "switch", id: num(p[1]), val: p[2] === 0 };
       case 1: {
-        if (num(p[2]) !== 0) return null; // operand is a variable/script → M2·C
+        if (num(p[2]) === 1) return { kind: "var", id: num(p[1]), cmp: CMP[num(p[4])] || ">=", val: 0, valVarId: num(p[3]) };
+        if (num(p[2]) !== 0) return null;
         return { kind: "var", id: num(p[1]), cmp: CMP[num(p[4])] || ">=", val: num(p[3]) };
       }
       case 2: {
@@ -415,10 +415,15 @@ class Translator {
   private controlVariables(c: RmCommand, out: AnyCommand[]): void {
     const p = (c.parameters as any[]) || [];
     const a = num(p[0]), b = num(p[1]) || num(p[0]), oper = num(p[2]), operandType = num(p[3]);
-    const OP: Record<number, "set" | "add" | "sub"> = { 0: "set", 1: "add", 2: "sub" };
-    if (operandType === 0 && OP[oper]) {
-      const val = num(p[4]);
-      for (let id = Math.min(a, b); id <= Math.max(a, b); id++) out.push({ t: "var", id, op: OP[oper], val });
+    const op = (["set", "add", "sub", "mul", "div", "mod"] as const)[oper];
+    if ((operandType === 0 || operandType === 1) && op) { // a number, or another variable
+      const from = operandType ? { val: 0, valVarId: num(p[4]) } : { val: num(p[4]) };
+      for (let id = Math.min(a, b); id <= Math.max(a, b); id++) out.push({ t: "var", id, op, ...from });
+      return;
+    }
+    const data = operandType === 3 && oper === 0 ? gameDataOf(num(p[4]), num(p[5]), num(p[6])) : null;
+    if (data) {
+      for (let id = Math.min(a, b); id <= Math.max(a, b); id++) out.push({ t: "getData", varId: id, ...data });
       return;
     }
     if (operandType === 2 && oper === 0) { // random, set
@@ -426,7 +431,7 @@ class Translator {
       for (let id = Math.min(a, b); id <= Math.max(a, b); id++) out.push({ t: "var", id, op: "rnd", val: lo, val2: hi });
       return;
     }
-    this.bump("cmd-var-todo", "todo", "advanced variable math", "reading game data (item counts, positions…) or multiply/divide into a variable arrives in a later update (M2·C)", 122);
+    this.bump("cmd-var-todo", "todo", "advanced variable math", "putting some kinds of game data, or the result of a script, into a variable arrives in a later update", 122);
     out.push({ t: "mzTodo", code: 122, params: p, label: "Advanced variable math — coming in a later update" });
   }
   private changeGold(c: RmCommand, out: AnyCommand[]): void {
@@ -550,18 +555,15 @@ class Translator {
   // -- §8.11 actor/party data ----------------------------------------------
   private changeHpMp(c: RmCommand, field: "hp" | "mp", out: AnyCommand[]): void {
     const p = (c.parameters as any[]) || [];
-    // Only the simple case maps: whole party (fixed, actorId 0), increase, constant.
-    if (num(p[0]) === 0 && num(p[1]) === 0 && num(p[2]) === 0 && num(p[3]) === 0) {
-      this.bump("cmd-heal-partywide", "partial", "restoring " + field.toUpperCase(), "restored " + field.toUpperCase() + " to the whole party (Atlas heals everyone together)");
-      out.push({ t: "heal", [field]: num(p[4]) } as any);
-      return;
-    }
-    out.push(this.todoCmd(c, TODO[c.code]));
+    const actorId = this.changeActorTarget(c, out, 0, 1);
+    if (actorId === null) return;
+    const op = num(p[2]) === 1 ? "sub" as const : "add" as const;
+    const amount = num(p[3]) === 1 ? { value: 0, valVarId: num(p[4]) } : { value: num(p[4]) };
+    out.push(field === "mp" ? { t: "changeMp", actorId, op, ...amount } : { t: "changeHp", actorId, op, ...amount, allowKo: !!p[5] });
   }
   private recoverAll(c: RmCommand, out: AnyCommand[]): void {
-    const p = (c.parameters as any[]) || [];
-    if (num(p[1]) !== 0) this.bump("cmd-recover-one", "partial", "a full heal", "Atlas fully heals the whole party together");
-    out.push({ t: "heal", full: true });
+    const actorId = this.changeActorTarget(c, out, 0, 1);
+    if (actorId !== null) out.push({ t: "heal", full: true, ...(actorId ? { actorId } : {}) });
   }
 
   // -- §8.11 change-actor family (313, 315–325) ----------------------------
@@ -758,9 +760,34 @@ class Translator {
   }
 
   /** Consume `openerCode`'s following continuation lines (`lineCode`) at `indent`. */
-  private consumeLines(_openerCode: number, lineCode: number, indent: number): void {
-    while (this.at(lineCode, indent)) this.i++;
+  private textLines(opener: RmCommand, lineCode: number, indent: number): string {
+    const lines = [opener];
+    while (this.at(lineCode, indent)) lines.push(this.list[this.i++]);
+    return lines.map((l) => String(((l.parameters as any[]) || [])[0] ?? "")).join("\n");
   }
+  /** 203 Set Event Location: [event (0 = this), 0 place / 1 variables / 2 swap, x or event, y, facing]. */
+  private eventPlace(p: any[], out: AnyCommand[]): void {
+    const how = num(p[1]), dir = num(p[4]) ? { dir: RM_DIR[num(p[4])] ?? 0 } : {};
+    out.push(how === 2
+      ? { t: "eventPlace", eventId: num(p[0]), swapId: num(p[2]), ...dir }
+      : { t: "eventPlace", eventId: num(p[0]), x: num(p[2]), y: num(p[3]), ...(how === 1 ? { byVar: true } : {}), ...dir });
+  }
+}
+
+/** The game data RM's Control Variables can read, as Get Game Data reads it.
+ *  Null for the few that have no match here (a screen position, the last target…). */
+function gameDataOf(type: number, a: number, b: number): Omit<CmdGetData, "t" | "varId"> | null {
+  if (type <= 2) return { what: "item", kind: (["item", "weapon", "armor"] as const)[type], id: a };
+  if (type === 3) {
+    const stat = ["level", "exp", "hp", "mp"][b] || (b === 12 ? "tp" : b >= 4 && b < 12 ? paramKey(b - 4) : "");
+    return stat ? { what: "hero", actorId: a, stat } : null;
+  }
+  if (type === 5 && (b === 0 || b === 1)) {
+    if (a < 0) return { what: b ? "playerY" : "playerX" };
+    return { what: b ? "eventY" : "eventX", ...(a ? { eventId: a } : {}) };
+  }
+  const other = type === 7 ? (["mapId", "partySize", "gold", "steps", "playTime", "timer"] as const)[a] : undefined;
+  return other ? { what: other } : null;
 }
 
 const num = (v: any): number => (typeof v === "number" ? v : Number(v) || 0);

@@ -81,7 +81,7 @@ import { createRoom, joinRoom } from "./co-op.js";
 import { createPresentationPort } from "../shared/sim/directives.js";
 import { renderDirective } from "./scenes/directive-renderer.js";
 import { startLoop } from "./loop.js";
-import { initJournalView } from "./scenes/menus.js";
+import { initJournalView, openMenu } from "./scenes/menus.js";
 import { Shop, openStock, wireShopGoods, applyShopTranscript } from "./scenes/shop.js";
 import { forgeScene } from "./scenes/forge.js";
 import { giveInv, ownedCount, takeInv } from "./state/made-gear.js";
@@ -89,6 +89,8 @@ import { Battle } from "./scenes/battle.js";
 import { toTitle, showTitle, newGame } from "./scenes/title.js";
 import { consumePlaytestStart, initPlaytestBridge } from "./playtest-bridge.js";
 import { gameOver, requestGameOver } from "./scenes/gameover.js";
+import { showBanner, waitForOk } from "./screen-cover.js";
+import { playTime } from "./state/play-time.js";
 import { playMapAnimation } from "./anim-glue.js";
 import { initPerfHud } from "./perf-hud.js";
 import { initTouchControls } from "./touch-controls.js";
@@ -99,7 +101,7 @@ import { createPlaytestAssetStore } from "../platform/default-asset-store.js";
 // "asset:" music/sound references through (Phase 6 audio v2).
 import "../shared/audio-deck.js";
 import { playMe, bgmPosition, stopSe } from "../shared/audio-deck.js";
-import { applyMapAmbience } from "./scenes/ambience.js";
+import { applyMapAmbience, hushAmbience } from "./scenes/ambience.js";
 import { soundsUsedBy } from "../shared/sound-picks.js";
 
 const TILE = Assets.TILE;
@@ -179,6 +181,8 @@ const EngineServices: any = {
   get battleEnemyOps() { return (fns as any).battleEnemyOps; },
   // battle animations on the map (Phase 5)
   playMapAnimation,
+  // staging a scene: Show Banner, Wait for OK, Open Menu, Get Game Data
+  showBanner, waitForOk, openMenu, ownedCount, playTime,
   // streamed-audio channels (Project Compass M4·B): ME jingles, Save BGM
   // position, Stop SE, and the merge-aware ambience refresh the `bgs` command
   // calls after changing G.bgs.
@@ -187,6 +191,7 @@ const EngineServices: any = {
     bgmPosition,
     stopSe,
     applyAmbience: applyMapAmbience,
+    hush: hushAmbience,
   },
 };
 initInterpServices(EngineServices);

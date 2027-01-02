@@ -30,7 +30,8 @@ import { drawFightGround, drawFightOver, fightLook } from "./scenes/fight-draw.j
 import { updateCombatHud } from "./combat-hud.js";
 import { bushAt } from "./scenes/tile-behavior.js";
 import { updateHud } from "./hud.js";
-import { drawPresentation, screenTone } from "./scenes/presentation-runtime.js";
+import { cameraFocus, drawPresentation, screenTone } from "./scenes/presentation-runtime.js";
+import { updateScreenCover } from "./screen-cover.js";
 import { hdDetail } from "./screen.js";
 import { billboardOf } from "./billboards.js";
 import { cameraView, hdIsLive, groundPlacer, mapLens, mapTilt, screenPlacer, type Placer } from "./camera.js";
@@ -51,6 +52,7 @@ export async function render(): Promise<void> {
   if (!ctx.g2d) return;
   updateCombatHud(); // the bars and slots of Action Combat
   updateHud(); // minimap + quest tracker (Phase 5; hides itself off-map)
+  updateScreenCover(); // Fade-Out, Cinema Bars and Show Banner
   const scene = seenScene();
   if (scene === "title" || scene === "gameover") return; // backdrop persists
   // The title picture is drawn finer than the game's own pixels (title.ts).
@@ -191,7 +193,7 @@ export async function render(): Promise<void> {
     const ambient =
       ctx.map.hd2d && ctx.map.hd2d.ambient != null ? Number(ctx.map.hd2d.ambient) : 0.45;
     await Renderer.renderFrame(ctx.SCREEN_W, ctx.SCREEN_H, camX, camY, sprites, {
-      focus: { rx: pix, ry: piy },
+      focus: cameraFocus(pix, piy),
       lights,
       zoom,
       lens: mapLens(),

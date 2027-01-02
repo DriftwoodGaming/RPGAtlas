@@ -42,14 +42,16 @@ export const AUTOSAVE_SLOT = 0;
  *  ctx.proj is assigned at boot and swapped by the playtest bridge, so a
  *  captured array would freeze the wrong project's setting. */
 export function loadSlots(): number[] {
-  return ctx.proj.system.autosave ? [AUTOSAVE_SLOT, 1, 2, 3] : [1, 2, 3];
+  // The Autosave command fills the slot in games without automatic saving, too.
+  return ctx.proj.system.autosave || slotInfo(AUTOSAVE_SLOT) ? [AUTOSAVE_SLOT, 1, 2, 3] : [1, 2, 3];
 }
 
 /** Write the autosave slot, silently. No-op unless system.autosave is on,
  *  saving isn't event-locked (M2·C Save Access), and a map is loaded. A full
- *  storage is swallowed — an autosave must never interrupt play. */
-export function autosaveNow(): void {
-  if (!ctx.proj.system.autosave || G.saveDisabled || !ctx.map || ctx.map.noSaving) return;
+ *  storage is swallowed — an autosave must never interrupt play. `byEvent`: the
+ *  Autosave command, which saves because the author says so, here and now. */
+export function autosaveNow(byEvent = false): void {
+  if (!ctx.map || (!byEvent && (!ctx.proj.system.autosave || G.saveDisabled || ctx.map.noSaving))) return;
   saves.writeSlot(AUTOSAVE_SLOT, buildSavePayload());
 }
 
@@ -145,6 +147,7 @@ function buildSavePayload(): any {
       bgs: G.bgs || null,
       savedBgm: G.savedBgm || null,
       jingles: G.jingles || null,
+      ...(G.battleMusic ? { battleMusic: G.battleMusic } : {}),
       // Presentation layer (Project Compass M2·A): pictures, screen tint, timer.
       presentation: serializePresentation(),
       // System toggles (Project Compass M2·C): menu/save/encounter/formation
@@ -155,6 +158,7 @@ function buildSavePayload(): any {
         encounterDisabled: !!G.encounterDisabled,
         formationDisabled: !!G.formationDisabled,
         followersHidden: !!G.followersHidden,
+        ...(G.hudHidden ? { hudHidden: true } : {}),
         windowTone: G.windowTone || null,
       },
       mapId: G.mapId,
@@ -210,6 +214,7 @@ async function applySave(d: any): Promise<void> {
   G.bgs = d.bgs || null;
   G.savedBgm = d.savedBgm || null;
   G.jingles = d.jingles || null;
+  G.battleMusic = d.battleMusic || null;
   ctx.cameraZoom = clamp(Number(d.cameraZoom) || 1, 0.25, 4);
   // Presentation layer (Project Compass M2·A): old saves lack the field →
   // restorePresentation(undefined) resets to a clean screen.
@@ -222,6 +227,7 @@ async function applySave(d: any): Promise<void> {
   G.encounterDisabled = !!sf.encounterDisabled;
   G.formationDisabled = !!sf.formationDisabled;
   G.followersHidden = !!sf.followersHidden;
+  G.hudHidden = !!sf.hudHidden;
   G.windowTone = sf.windowTone || null;
   applyWindowTone(G.windowTone);
   const p = d.player || {};

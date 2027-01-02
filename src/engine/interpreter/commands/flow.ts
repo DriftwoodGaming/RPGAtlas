@@ -110,12 +110,13 @@ export function registerFlowCommands(): void {
   // loop degrades to ~60k iterations/s instead of freezing the tab.
   registerCommand("loop", async (c: any, { interp, services }: InterpContext) => {
     let spins = 0;
-    for (;;) {
+    const times = Number(c.times) >= 1 ? Math.floor(Number(c.times)) : Infinity; // absent = until Break Loop
+    while (spins < times) {
       await interp.runList(c.body || []);
       // The run's world is gone (a Game Over or Return to Title inside the
       // body): runList now returns instantly forever, so without this the loop
       // would spin a core at full speed behind the title screen.
-      if (interp.stale) return;
+      if (interp.stale || interp.exiting) return;
       if (interp.breakLoop) {
         interp.breakLoop = false;
         return;
@@ -130,6 +131,13 @@ export function registerFlowCommands(): void {
   registerCommand("breakLoop", (_c: any, { interp }: InterpContext) => {
     interp.breakLoop = true;
   });
+
+  registerCommand("exitEvent", (_c: any, { interp }: InterpContext) => {
+    interp.exiting = true;
+  });
+
+  // A note the author left for themselves: nothing happens.
+  registerCommand("note", () => {});
 
   // ---- Jump labels (Project Compass M2·C, RM 118/119) ----
   // `label` is a passive marker; `jump` sets interp.jumpLabel and runList
