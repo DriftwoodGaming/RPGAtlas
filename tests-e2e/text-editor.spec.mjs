@@ -20,10 +20,10 @@ function world() {
   ];
   return p;
 }
-async function open(page) {
+async function open(page, game = world) {
   await page.goto("/play.html");
   await page.waitForFunction(() => window.DataDefaults);
-  await page.evaluate((src) => localStorage.setItem("rpgatlas_project", JSON.stringify((0, eval)("(" + src + ")")())), world.toString());
+  await page.evaluate((src) => localStorage.setItem("rpgatlas_project", JSON.stringify((0, eval)("(" + src + ")")())), game.toString());
   await page.goto("/index.html");
   await expect(page.locator("#save-ind")).toBeVisible({ timeout: 20_000 });
   await page.locator("#menus .menu-label", { hasText: "Tools" }).dispatchEvent("mousedown");
@@ -220,4 +220,104 @@ test("the list does not move while another window is open", async ({ page }) => 
   await page.locator(".db-modal .modal-btns button").click();
   await expect(top(page).locator(".gt-modal")).toBeVisible();
   expect(await at()).toBe(was);
+});
+
+// ---- Undo never takes a box away ----
+const undoButton = (page) => page.locator(".gt-foot").getByRole("button", { name: "Undo" });
+const boxes = (page) => page.locator(".gt-list textarea").evaluateAll((all) => all.map((x) => x.value));
+const stepOver = (page) => page.waitForTimeout(950); // a step of undo closes after 800 ms
+/** Two maps that say the same, and things with a name, a description and words in a script. */
+function twins() {
+  const D = window.DataDefaults, p = D.newProject(), old = p.maps[0];
+  const event = (id, name, commands) => { const pg = D.newPage(); pg.commands = commands; return { id, name, x: 3 + id, y: 5, pages: [pg] }; };
+  const said = () => [{ t: "text", name: "Ann", face: "", text: "Numbers don't lie, my friend." },
+    { t: "choices", options: ["Count again", "Leave"], branches: [[], []] }, { t: "script", code: 'deed("You counted the coins.", 3);' }];
+  p.maps = [1, 2].map((id) => ({ ...structuredClone(old), id, name: id === 1 ? "Market" : "Harbor", events: [event(1, "Banker", said())] }));
+  p.items = [{ ...p.items[0], id: 1, name: "Lucky coin", desc: "Always lands on its edge." }, { ...p.items[0], id: 2, name: "Coin purse", desc: "It jingles." }];
+  return p;
+}
+const openTwins = (page) => open(page, twins);
+
+test("Undo leaves both boxes of a line that is said twice, also when they are empty", async ({ page }) => {
+  await openTwins(page);
+  for (const [find, words] of [["don't lie", "Numbers don't lie, my friend."], ["Count again", "Count again"], ["counted the", "You counted the coins."]]) {
+    await page.locator(".gt-search").fill(find);
+    const rows = page.locator(".gt-row"), first = rows.first();
+    await expect(rows).toHaveCount(2);
+    await expect(first.locator("textarea")).toHaveValue(words);
+    await first.locator(".gt-same input").check();
+    await first.locator("textarea").fill("");
+    await stepOver(page);
+    await first.locator(".gt-same input").uncheck();
+    await first.getByRole("button", { name: "Put back" }).click();
+    await stepOver(page);
+    expect(await boxes(page)).toEqual([words, ""]);
+    await undoButton(page).click();
+    expect(await boxes(page)).toEqual(["", ""]);
+    await undoButton(page).click();
+    expect(await boxes(page)).toEqual([words, words]);
+    await expect(first.locator(".gt-same input")).not.toBeChecked(); // as it was left
+    await page.locator(".gt-foot").getByRole("button", { name: "Redo" }).click();
+    expect(await boxes(page)).toEqual(["", ""]);
+    await undoButton(page).click();
+    await expect.poll(async () => JSON.stringify(await page.evaluate(() => JSON.parse(localStorage.getItem("rpgatlas_project")).maps)).split(words).length).toBe(3);
+  }
+});
+
+test("Undo keeps the boxes, their order and their place when they no longer fit the search", async ({ page }) => {
+  await openTwins(page);
+  await page.locator(".gt-search").fill("coin");
+  await expect(page.locator(".gt-nav button.sel")).toContainText("Everything found");
+  const before = await boxes(page), list = page.locator(".gt-list textarea");
+  expect(before.length).toBeGreaterThan(3);
+  const at = before.indexOf("Lucky coin");
+  await list.nth(at).fill("Lucky stone");
+  await stepOver(page);
+  await list.nth(at + 1).fill("Worthless.");
+  await stepOver(page);
+  await undoButton(page).click();
+  expect(await boxes(page)).toEqual(before.map((x, i) => (i === at ? "Lucky stone" : x)));
+  // Another part of the game: worked out again.
+  await page.locator('.gt-nav button[data-section="items"]').click();
+  expect(await boxes(page)).toEqual(["Coin purse"]);
+});
+
+test("two different texts that were emptied stay apart", async ({ page }) => {
+  await openTwins(page);
+  await page.locator('.gt-nav button[data-section="items"]').click();
+  const list = page.locator(".gt-list textarea");
+  const was = await boxes(page);
+  await list.nth(1).fill("");
+  await stepOver(page);
+  await list.nth(3).fill("");
+  await stepOver(page);
+  await list.nth(0).fill("Coin");
+  await stepOver(page);
+  await undoButton(page).click();
+  expect(await boxes(page)).toEqual([was[0], "", was[2], ""]);
+  await list.nth(1).fill("Shiny.");
+  expect(await boxes(page)).toEqual([was[0], "Shiny.", was[2], ""]);
+  // Emptied here: still listed, until the window closes.
+  await page.locator('.gt-nav button[data-section="places"]').click();
+  await page.locator('.gt-nav button[data-section="items"]').click();
+  expect(await boxes(page)).toEqual([was[0], "Shiny.", was[2], ""]);
+});
+
+test("a person whose name was emptied or shared keeps a box after Undo", async ({ page }) => {
+  await openTwins(page);
+  await page.locator('.gt-nav button[data-section="people"]').click();
+  const name = page.locator(".gt-list textarea").first();
+  await expect(name).toHaveValue("Ann");
+  await name.fill("");
+  await stepOver(page);
+  await name.fill("Mary");
+  await stepOver(page);
+  await undoButton(page).click();
+  await expect(name).toHaveValue("");
+  await name.fill("Ruth");
+  await expect.poll(async () => (await commands(page, 0))[0].name).toBe("Ruth");
+  await undoButton(page).click();
+  await undoButton(page).click();
+  await expect(name).toHaveValue("Ann");
+  await expect.poll(async () => (await commands(page, 0))[0].name).toBe("Ann");
 });

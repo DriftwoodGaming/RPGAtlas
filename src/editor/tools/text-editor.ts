@@ -102,13 +102,13 @@ export function openTextEditor(): void {
   const parts = new Map<string, Part>(), rows = new Map<TextEntry, Row>();
   let note: HTMLElement | null = null; // stands below the last row
 
-  /** With `keep` the list stays where it is: what is on screen stays there, and
-   *  only rows that came or went are made or taken away. */
+  /** With `keep` the list stays as it is: a text in it stays there whatever it
+   *  says now, and only rows that came or went are made or taken away. */
   function draw(keep = false) {
     clearTimeout(timer);
     const find = pattern();
-    if (!keep) { for (const e of rows.keys()) e.stay = false; said.textContent = ""; }
-    const found = (e: TextEntry) => e.stay || ((!onlyChanged.checked || e.changed) && (!find || e.value.search(find) >= 0));
+    if (!keep) { for (const item of plan) for (const e of item.entries) e.stay = false; said.textContent = ""; }
+    const found = (e: TextEntry) => e.stay || (!e.blank && (!onlyChanged.checked || e.changed) && (!find || e.value.search(find) >= 0));
     if (!text.sections.some((s) => s.id === current)) current = "";
 
     const counts = new Map<TextSection, number>(), used = new Set<string>();
@@ -117,7 +117,7 @@ export function openTextEditor(): void {
     for (const section of text.sections) {
       let n = 0;
       for (const block of section.blocks) {
-        const all = block.entries.filter(found), entries = showUnsure ? all : all.filter((e) => !e.unsure);
+        const all = block.entries.filter(found), entries = showUnsure ? all : all.filter((e) => !e.unsure || e.stay);
         n += entries.length;
         if (current && section.id !== current) continue;
         hidden += all.length - entries.length;
@@ -125,6 +125,7 @@ export function openTextEditor(): void {
         let key = block.id;
         while (used.has(key)) key += "'";
         used.add(key);
+        for (const e of entries) e.stay = true;
         plan.push({ key, section, block, entries });
       }
       counts.set(section, n);
@@ -207,7 +208,6 @@ export function openTextEditor(): void {
       for (const e of now.entries) {
         let row = mine.get(e);
         if (!row) { mine.set(e, row = newRow(e)); rows.set(e, row); }
-        e.stay = true;
         row.show();
         if (row.el === next) next = next.nextSibling; else el.insertBefore(row.el, next);
       }
@@ -293,6 +293,7 @@ export function openTextEditor(): void {
       const message = said.textContent;
       current = section.id;
       draw();
+      if (!e.stay) { e.stay = true; draw(true); } // empty again
       said.textContent = message;
       i = plan.findIndex((x) => x.entries.includes(e));
     }
@@ -418,7 +419,8 @@ export function openTextEditor(): void {
     if (back) undo(); else redo();
     if (top.label !== LABEL) reload(); // text changes come back through `live`
     said.textContent = back ? t("Undone.") : t("Redone.");
-    if (text.news.length) { reveal(text.news[0]); light(text.news); }
+    // What can be seen here comes first: a copy may be on another map.
+    if (text.news.length) { reveal(text.news.find((e) => e.stay) || text.news[0]); light(text.news); }
   }
   function reload() { text.read(); draw(true); }
 

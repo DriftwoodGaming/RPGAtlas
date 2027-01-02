@@ -75,7 +75,7 @@ const render = (parts: Part[]): string => parts.map((p) => (typeof p === "string
 export class ScriptDoc {
   readonly texts: ScriptText[] = [];
   private parts: Part[];
-  constructor(source: string) {
+  constructor(readonly source: string) {
     try { this.parts = new Scanner(source).run(); } catch { this.parts = [source]; }
     const gather = (parts: Part[]) => {
       for (const p of parts) if (typeof p !== "string") { this.texts.push(p); gather(p.inner()); }

@@ -39,7 +39,7 @@ export class TextEntry {
   same: TextEntry[] = [this];
   /** Was made in this window. */
   added = false;
-  /** On screen: stays there although it no longer fits the search. */
+  /** In the list: stays there although it is empty or no longer fits the search. */
   stay = false;
 
   constructor(
@@ -69,6 +69,9 @@ export class TextEntry {
   /** Whose name stands over it. */
   get speaker(): string { return this.more.speaker ? this.more.speaker() : ""; }
   get changed(): boolean { return this.added || this.value !== this.was; }
+  /** Says nothing, and never did: there is no box for it. An empty line of
+   *  dialogue is an empty box in the game, so that one is shown. */
+  get blank(): boolean { return !has(this.value) && !this.line && !this.changed; }
   set(value: string): void { this.value = value; this.store(value); }
   /** The same text, found again in the project as it is now. */
   follow(now: TextEntry): void {
@@ -307,18 +310,22 @@ function speakers(p: any, each: (slot: Slot) => void, homes?: Set<string>): void
   });
 }
 
-interface Found { sections: TextSection[]; names: Map<string, Slot[]> }
+interface Found { sections: TextSection[]; names: Slot[] }
 /** A name many places share, and where it stands. */
 interface Person { entry: TextEntry; slots: Slot[] }
 
 /** Everything there is to read in a project, as a list to edit. */
 export class GameText {
-  /** Without empty boxes, blocks or sections. */
+  /** With the texts that are empty (see TextEntry.blank): they may have words
+   *  again after the next undo, and then have to be the same entries. */
   sections: TextSection[] = [];
   /** What the last read() found changed from outside: undo, another window. */
   news: TextEntry[] = [];
   private people: Person[] = [];
-  private pending = new Map<string, { slot: Slot; was: string }>();
+  private pending = new Map<string, { slot: Slot; was: string; doc?: ScriptDoc }>();
+  /** Scripts as they were left after each step: the script they were made from,
+   *  and its words now. Words that were emptied can't be found in the code again. */
+  private scripts = new Map<string, { source: string; values: string[] }>();
 
   constructor(private project: () => any) { this.read(); }
 
@@ -334,36 +341,33 @@ export class GameText {
 
   /** What the texts edited since the last call said before, for one step of undo. */
   takeChanges(): Record<string, string> | null {
+    for (const { doc } of this.pending.values())
+      if (doc) this.scripts.set(doc.code(), { source: doc.source, values: doc.texts.map((x) => x.value) });
     const was = [...this.pending].filter(([, c]) => c.slot.at[c.slot.key] !== c.was).map(([path, c]) => [path, c.was]);
     this.pending.clear();
     return was.length ? Object.fromEntries(was) : null;
   }
 
-  private write(slot: Slot, value: string): void {
-    if (!this.pending.has(slot.path)) this.pending.set(slot.path, { slot, was: slot.at[slot.key] });
+  private write(slot: Slot, value: string, doc?: ScriptDoc): void {
+    if (!this.pending.has(slot.path)) this.pending.set(slot.path, { slot, was: slot.at[slot.key], doc });
     write(slot, value);
   }
 
   private find(homes?: Set<string>): Found {
-    const sections: TextSection[] = [], names = new Map<string, Slot[]>();
+    const sections: TextSection[] = [], names: Slot[] = [];
     let block: TextBlock = { id: "", title: "", entries: [] };
-    const named = (slot: Slot) => {
-      const name = slot.at[slot.key], slots = names.get(name);
-      if (slots) slots.push(slot); else if (has(name)) names.set(name, [slot]);
-    };
+    const named = (slot: Slot) => { if (typeof slot.at[slot.key] === "string") names.push(slot); };
     walk(this.project(), {
       section(group, id, title) { sections.push({ id, group, title, blocks: [] }); },
       block(id, title, place) { block = { id, title, place, entries: [] }; sections[sections.length - 1].blocks.push(block); },
       text: (slot, kind) => {
         const { at, key, path, copies } = slot, { label, ...more } = kind;
         if (kind.said) named({ at, key: "name", path: path + SPEAKER, copies });
-        // An empty line of dialogue is an empty box in the game: show it.
-        if (!has(at[key]) && !kind.line) return;
         if (!kind.script) { block.entries.push(new TextEntry(path, label, at[key], (value) => this.write(slot, value), more)); return; }
-        const doc = new ScriptDoc(at[key]);
-        // With how many there are: "the third" is another text once one is emptied.
-        doc.texts.forEach((t, i) => block.entries.push(new TextEntry(path + "#" + i + "/" + doc.texts.length, label, t.value,
-          (value) => { t.value = value; this.write(slot, doc.code()); }, { ...more, unsure: t.unsure })));
+        const known = this.scripts.get(at[key]), doc = new ScriptDoc(known ? known.source : at[key]);
+        if (known) doc.texts.forEach((x, i) => { x.value = known.values[i]; });
+        doc.texts.forEach((t, i) => block.entries.push(new TextEntry(path + "#" + i, label, t.value,
+          (value) => { t.value = value; this.write(slot, doc.code(), doc); }, { ...more, unsure: t.unsure })));
       },
     }, homes);
     speakers(this.project(), named, homes);
@@ -374,35 +378,68 @@ export class GameText {
     return { slots, entry: new TextEntry("speaker/" + name, t("Name"), name, (value) => { for (const s of slots) this.write(s, value); }, { oneLine: true }) };
   }
 
+  /** Who stands over the lines now. Someone who got another name, or none, is
+   *  still the same person: known by the lines, not by what the name says. */
+  private meet(names: Slot[]): void {
+    const places = new Map<any, Slot>(names.map((s) => [s.at, s])), taken = new Set<Slot>(), people: Person[] = [];
+    for (const { entry, slots } of this.people) {
+      const mine = slots.map((s) => places.get(s.at)).filter((s): s is Slot => !!s && !taken.has(s));
+      const says = new Set<string>(mine.map((s) => s.at[s.key]));
+      if (says.size > 1 && !says.has(entry.value)) continue; // not one person any more
+      const name = says.size === 1 ? [...says][0] : entry.value, stays = mine.filter((s) => s.at[s.key] === name);
+      if (!stays.length) continue;
+      for (const s of stays) taken.add(s);
+      const now = this.person(name, stays);
+      if (entry.value !== name) this.news.push(entry);
+      entry.follow(now.entry);
+      people.push({ entry, slots: stays });
+    }
+    const first = !this.sections.length, known = new Map(people.map((p) => [p.entry.value, p]));
+    for (const s of names) {
+      const name = s.at[s.key], person = known.get(name);
+      if (taken.has(s) || !has(name)) continue;
+      if (person) { person.slots.push(s); continue; }
+      const made = this.person(name, [s]);
+      known.set(name, made);
+      people.push(made);
+      if (!first) this.news.push(made.entry);
+    }
+    this.people = people;
+  }
+
   /** Reads the whole project (again). Texts that are still there stay the same entries. */
   read(): void {
-    const { sections, names } = this.find(), blocks = new Map<string, TextBlock>();
-    for (const s of this.sections) for (const b of s.blocks) blocks.set(b.id, b);
-    this.people = [...names].map(([name, slots]) => this.person(name, slots));
-    sections.push({ id: "people", group: t("Names and descriptions"), title: t("People who talk"), blocks: [
-      { id: "people", title: t("Changing a name here changes it over every line that person says"), entries: this.people.map((p) => p.entry) }] });
     const first = !this.sections.length;
     this.news = [];
+    const { sections, names } = this.find(), blocks = new Map<string, TextBlock>();
+    for (const s of this.sections) for (const b of s.blocks) blocks.set(b.id, b);
     for (const s of sections) {
       s.blocks = s.blocks.filter((b) => b.entries.length);
       for (const b of s.blocks) {
         const old = blocks.get(b.id);
         if (old) b.entries = pair(old.entries, b.entries, this.news);
-        else if (!first) this.news.push(...b.entries);
+        else if (!first) this.news.push(...b.entries.filter((e) => !e.blank));
       }
     }
-    const shown = sections.find((s) => s.id === "people")!.blocks[0];
-    if (shown) this.people.forEach((p, i) => { p.entry = shown.entries[i]; });
+    this.meet(names);
+    if (this.people.length) sections.push({ id: "people", group: t("Names and descriptions"), title: t("People who talk"), blocks: [
+      { id: "people", title: t("Changing a name here changes it over every line that person says"), entries: this.people.map((p) => p.entry) }] });
     const order = [t("Story"), t("Names and descriptions")];
     const rank = (s: TextSection) => (s.id === "people" ? 0 : 1);
     this.sections = sections.filter((s) => s.blocks.length)
       .sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || rank(a) - rank(b));
 
-    const twins = new Map<string, TextEntry[]>(), fresh = t("New dialogue line.");
+    const twins = new Map<string, TextEntry[]>(), emptied = new Map<TextEntry[], TextEntry[]>(), fresh = t("New dialogue line.");
     for (const s of this.sections) for (const b of s.blocks) for (const e of b.entries) {
       e.original = e.value;
       // Lines nobody has written yet have nothing in common.
-      if (!has(e.value) || e.value === fresh) { e.same = [e]; continue; }
+      if (e.value === fresh) { e.same = [e]; continue; }
+      // Empty ones neither, unless they said the same before they were emptied.
+      if (!has(e.value)) {
+        const before = e.same, group = emptied.get(before);
+        if (group) { group.push(e); e.same = group; } else emptied.set(before, e.same = [e]);
+        continue;
+      }
       const key = [e.label, e.speaker, e.value].join("\u0000"), same = twins.get(key);
       if (same) { same.push(e); e.same = same; } else twins.set(key, e.same = [e]);
     }
@@ -426,13 +463,20 @@ export class GameText {
       for (const b of old) for (const e of b.entries) if (!kept.has(e) && e.same.length > 1) e.same.splice(e.same.indexOf(e), 1);
       section.blocks.splice(at, old.length, ...blocks);
     }
-    // The names: forget where they stood in here, then look again.
-    for (const p of this.people) for (let i = p.slots.length; i--;) if (homeOf(p.slots[i].path) === home) p.slots.splice(i, 1);
+    // The names: forget those that are gone or changed in here, then look again.
+    const places = new Map<any, Slot>(names.map((s) => [s.at, s]));
+    for (const p of this.people) for (let i = p.slots.length; i--;) {
+      if (homeOf(p.slots[i].path) !== home) continue;
+      const now = places.get(p.slots[i].at);
+      if (now && now.at[now.key] === p.entry.value) { p.slots[i] = now; places.delete(now.at); } else p.slots.splice(i, 1);
+    }
     const block = this.sections.find((s) => s.id === "people")?.blocks[0];
-    for (const [name, slots] of names) {
+    for (const slot of places.values()) {
+      const name = slot.at[slot.key];
+      if (!has(name)) continue;
       const known = this.people.find((p) => p.entry.value === name);
-      if (known) { known.slots.push(...slots); continue; }
-      const made = this.person(name, slots);
+      if (known) { known.slots.push(slot); continue; }
+      const made = this.person(name, [slot]);
       this.people.push(made);
       if (block) block.entries.push(made.entry);
     }
@@ -461,7 +505,10 @@ function pair(old: TextEntry[], now: TextEntry[], news: TextEntry[], steady = fa
   });
 }
 
-export const collectText = (p: any): TextSection[] => new GameText(() => p).sections;
+/** What there is to read in a project: no empty texts, blocks or sections. */
+export const collectText = (p: any): TextSection[] => new GameText(() => p).sections
+  .map((s) => ({ ...s, blocks: s.blocks.map((b) => ({ ...b, entries: b.entries.filter((e) => !e.blank) })).filter((b) => b.entries.length) }))
+  .filter((s) => s.blocks.length);
 
 /** The same strings as one flat object that reads from and writes to the project:
  *  a small thing for undo to remember, instead of every map. With `data` only

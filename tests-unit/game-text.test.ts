@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { Script } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { ScriptDoc } from "../src/editor/tools/script-text";
-import { collectText, fillIns, replaceIn, searchPattern, textStrings } from "../src/editor/tools/game-text";
+import { collectText, fillIns, GameText, replaceIn, searchPattern, textStrings } from "../src/editor/tools/game-text";
 import { changedPart, cloneCovered, cloneScoped, restoreScoped } from "../src/editor/scoped-restore";
 import { addNode, compileGraph, connect, decompileCommands } from "../src/shared/event-graph";
 
@@ -145,6 +145,68 @@ describe("the text of a project", () => {
     expect(p.plugins[0].code).toBe(`show("Written later.");`);
     restoreScoped(scope, again);
     expect(p.maps[1].events[0].pages[0].commands[0].text).toBe("Hello, sailor.");
+  });
+});
+
+describe("a list that goes through undo", () => {
+  /** The window's own undo: a step is what takeChanges() says. */
+  const desk = (p: any) => {
+    const g = new GameText(() => p), steps: Record<string, string>[] = [];
+    const scope = (data?: any) => ({ label: "x", partial: true, get: () => textStrings(p, data) });
+    return {
+      g, list: () => g.sections.flatMap((s) => s.blocks.flatMap((b) => b.entries)),
+      step(act: () => void) { act(); steps.push(g.takeChanges()!); },
+      undo() { restoreScoped(scope(), steps.pop()!); g.read(); },
+    };
+  };
+  it("keeps every entry, whatever was emptied, and nothing else changes", () => {
+    const p = project(), before = structuredClone(p), { g, list, step, undo } = desk(p), entries = list(), words = entries.map((e) => e.value);
+    expect(g.sections.flatMap((s) => s.blocks.flatMap((b) => b.entries)).some((e) => e.blank)).toBe(true); // the cup has no description
+    const some = entries.filter((e) => e.value.trim());
+    step(() => some.forEach((e) => e.set("")));
+    const empty = structuredClone(p);
+    step(() => some.forEach((e, i) => e.set("New " + i)));
+    undo();
+    expect(list()).toEqual(entries);
+    expect(list().every((e, i) => e === entries[i])).toBe(true);
+    expect(some.every((e) => e.value === "" && !e.blank)).toBe(true);
+    expect(p).toEqual(empty);
+    undo();
+    expect(list().map((e) => e.value)).toEqual(words);
+    expect(list().every((e, i) => e === entries[i])).toBe(true);
+    expect(p).toEqual(before);
+  });
+  it("finds the words of a script again that no longer read like words", () => {
+    const p = project(), { list, step, undo } = desk(p), met = list().find((e) => e.value === "You met Ann.")!;
+    step(() => met.set("x"));
+    step(() => met.set("You saw Ann."));
+    undo();
+    expect(list()).toContain(met);
+    expect(met.value).toBe("x");
+    met.set("Hello again.");
+    expect(p.maps[0].events[0].pages[0].commands[3].code).toBe(`deed("Hello again.");`);
+  });
+  it("never ties empty texts together that said different things", () => {
+    const p = project(), { list, step, undo } = desk(p), at = (v: string) => list().find((e) => e.value === v)!;
+    const [hello, later, morning] = [at("Hello!"), at("Not yet"), at("Good morning.")], copies = [...morning.same];
+    step(() => [hello, later, ...copies].forEach((e) => e.set("")));
+    step(() => hello.set("Hi!"));
+    undo();
+    expect(hello.same).toEqual([hello]);
+    expect(later.same).toEqual([later]);
+    expect(morning.same).toEqual(copies); // these two did say the same
+  });
+  it("keeps two people apart who were given one name", () => {
+    const p = project();
+    p.maps[1].events[0].pages[0].commands[0].name = "Bo";
+    const { list, step, undo } = desk(p), people = list().filter((e) => e.id.startsWith("speaker/"));
+    expect(people.map((e) => e.value)).toEqual(["Ann", "Bo"]);
+    step(() => people[0].set("Bo"));
+    step(() => people[1].set("Cy"));
+    undo();
+    expect(list().filter((e) => e.id.startsWith("speaker/"))).toEqual(people);
+    people[1].set("Di");
+    expect(p.maps.map((m: any) => m.events[0].pages[0].commands[0].name)).toEqual(["Bo", "Di"]);
   });
 });
 

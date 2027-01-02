@@ -5,6 +5,21 @@
 export const PATCH_NOTES = [
   {
     date: "January 1, 2027",
+    version: "2.17.0",
+    title: "RPGAtlas 2.17.0: write your dialogue in one place, and find any command",
+    summary:
+      "Edit Game Text can write new lines now, Add Command has a search and 22 new commands, and players type their names on the keyboard.",
+    items: [
+      "Edit Game Text adds, removes and hands over lines of dialogue, stays open under other windows, and has Redo and Only what I changed.",
+      "Fixed: Undo in Edit Game Text could take a text box out of the list, or move texts into another box. Now the list stays as it is while you work, and the box shows its old words again.",
+      "Add Command: search, groups, favorites, and new commands for fades, cinema bars, banners and the camera.",
+      "Name Input types like any text field, text codes can overlap, and every map can have its weather.",
+      "3D maps get sharp again after a slowdown. The entries below tell you more about all of this.",
+      "Projects from older versions open as before.",
+    ],
+  },
+  {
+    date: "January 1, 2027",
     title: "Text codes, weather and screen effects need no plugin any more",
     summary:
       "The four plugins every project came with are now part of RPGAtlas itself, so every game always has the newest version. One small example plugin shows you how to make your own.",
