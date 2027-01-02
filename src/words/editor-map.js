@@ -80,6 +80,8 @@ Draw slot|Franja de dibujo|Position de dessin|Zeichenebene|描画スロット|�
 Encounter|Encuentro|Rencontre|Zufallskampf|エンカウント|遭遇|遭遇|Encontro|인카운트|Incontro|Столкновение
 Transfer|Transporte|Téléport|Transfer|移動|傳送|传送|Transporte|이동|Trasferimento|Переход
 Weather|Clima|Météo|Wetter|天候|天氣|天气|Clima|날씨|Meteo|Погода
+Weather on arrival|Clima al llegar|Météo à l'arrivée|Wetter beim Betreten|入ったときの天候|進入時的天氣|进入时的天气|Clima ao chegar|들어올 때의 날씨|Meteo all'arrivo|Погода при входе
+Keep the weather there was|Mantener el clima que había|Garder la météo précédente|Das bisherige Wetter behalten|それまでの天候のまま|保持原來的天氣|保持原来的天气|Manter o clima que havia|이전 날씨 그대로|Mantieni il meteo che c'era|Оставить прежнюю погоду
 Spawn Point|Punto de aparición|Point d’apparition|Erscheinungspunkt|出現地点|出現點|出现点|Ponto de surgimento|등장 지점|Punto di comparsa|Точка появления
 Collision|Colisión|Collision|Kollision|コリジョン|碰撞|碰撞|Colisão|충돌|Collisione|Коллизия
 Navigation|Navegación|Navigation|Navigation|ナビゲーション|導航|导航|Navegação|내비게이션|Navigazione|Навигация

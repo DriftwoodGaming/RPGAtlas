@@ -160,6 +160,7 @@ function walk(p: any, v: Visitor, homes?: Set<string>): void {
       case "text": put(c, "text", here, "Line", { depth, said: true, speaker: () => String(c.name || ""), line: { root, at: copies ? copies[0] : c, kind: "command" } }, copies); break;
       case "scrollText": put(c, "text", here, "Scrolling text", { depth }, copies); break;
       case "banner": put(c, "title", here, "Banner", inside, copies); put(c, "sub", here, "Line under it", inside, copies); break;
+      case "nameInput": put(c, "prompt", here, "Question over the name", inside, copies); break;
       case "changeName": put(c, "name", here, "New name", inside, copies); break;
       case "changeNickname": put(c, "nickname", here, "New nickname", inside, copies); break;
       case "changeProfile": put(c, "profile", here, "New profile", { depth }, copies); break;

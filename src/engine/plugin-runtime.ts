@@ -18,6 +18,8 @@ import { ctx, fns } from "./state/engine-context.js";
 import { G } from "./state/game-state.js";
 import { scriptApi } from "./script-api.js";
 import { zonesAtTile } from "../shared/zone-geom.js";
+import { BUILTIN_IDS, FEATURE_PLUGIN, LIBRARY_PLUGIN, engineDoes, featureOff, ownCopy } from "../shared/builtin-features.js";
+import { installLibrary, installTransitions, installWeather } from "./atlas-library.js";
 
 export const Plugins: any = {
   // MP7·C adds the multiplayer hook lists (playerJoin/playerLeave/custom); the
@@ -139,6 +141,22 @@ export const Plugins: any = {
     Plugins.status = [];
     const seen = new Set(),
       loaded = new Set();
+    // What the engine does itself is there before any plugin. A changed copy of the
+    // library (an old Atlas_Core somebody edited) has to run before the rest can start.
+    let started = false;
+    const startBuiltins = () => {
+      if (started || !(window as any).Atlas) return;
+      started = true;
+      if (engineDoes(ctx.proj, "transitions")) installTransitions(atlas);
+      if (engineDoes(ctx.proj, "weather")) installWeather(atlas);
+      if (engineDoes(ctx.proj, "textCodes")) (window as any).Atlas.register("Atlas_TextCodes", ctx.textCodes);
+      for (const [id, key] of Object.entries(BUILTIN_IDS)) {
+        const feature = (["textCodes", "transitions", "weather"] as const).find((f) => FEATURE_PLUGIN[f] === key);
+        if (!ownCopy(ctx.proj, key) && !(feature && featureOff(ctx.proj, feature))) loaded.add(id);
+      }
+    };
+    if (!ownCopy(ctx.proj, LIBRARY_PLUGIN)) installLibrary(atlas, scriptApi);
+    startBuiltins();
     for (const pl of ctx.proj.plugins || []) {
       const pluginId = Plugins.pluginId(pl);
       const entry: any = {
@@ -177,6 +195,7 @@ export const Plugins: any = {
         new Function("atlas", "game", "dw", pl.code)(atlas, scriptApi, atlas);
         entry.status = "loaded";
         loaded.add(pluginId);
+        startBuiltins();
       } catch (e: any) {
         // "dw" = pre-rebrand alias
         console.error("Plugin '" + (pl.name || "?") + "' failed:", e);
@@ -184,7 +203,9 @@ export const Plugins: any = {
         entry.errors.push(e && e.message ? e.message : String(e));
       }
     }
-    if (typeof window !== "undefined") (window as any).AtlasPluginStatus = Plugins.status;
+    if (!(window as any).Atlas) installLibrary(atlas, scriptApi); // their own copy did not start
+    startBuiltins();
+    (window as any).AtlasPluginStatus = Plugins.status;
   },
 };
 

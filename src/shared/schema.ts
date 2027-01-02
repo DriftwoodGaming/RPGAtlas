@@ -79,6 +79,9 @@ export interface ProjectMeta {
   version?: number;
   /** True once the engine's bundled plugins have been seeded (one-time). */
   builtinsSeeded?: boolean;
+  /** True once our old plugins were taken out of this project, because the engine does
+   *  their work itself (AtlasBuiltins.convert, js/plugins.js). */
+  builtinsInEngine?: boolean;
   /** Integer schema version; missing == 0. Stamped to RA.FORMAT_VERSION. */
   formatVersion?: number;
 }
@@ -254,6 +257,8 @@ export interface SystemData {
   /** false = rain, storms and snow are silent; absent = they are heard on maps
    *  with no background sound of their own. */
   weatherSound?: boolean;
+  /** Switched off in this game, because it was off when these were plugins. */
+  builtinsOff?: BuiltinFeature[];
   /** The sound letters make while a message is typed. Absent = none. Percent. */
   textSound?: { se?: string; pitch?: number; vary?: number; vol?: number };
   /** Real minutes in one full day of the game's clock; 0/absent = the clock
@@ -1597,11 +1602,13 @@ export interface CmdSelectItem {
   itemType?: number;
 }
 /** Open the on-screen keyboard so the player renames party actor `actorId`
- *  (RM Name Input Processing). `maxChars` caps the length (1–16). */
+ *  (RM Name Input Processing). `maxChars` caps the length (1–16). `prompt` is
+ *  the question over the name; absent = "Enter a name". */
 export interface CmdNameInput {
   t: "nameInput";
   actorId: number;
   maxChars: number;
+  prompt?: string;
 }
 
 // --- Actor/party data, flow labels, system toggles (Project Compass, M2·C) ---
@@ -2328,6 +2335,8 @@ export interface GameMap {
   /** Hide the corner minimap on this map (Phase 5): false = hidden;
    *  absent/true = shown when system.minimap is on. */
   minimap?: boolean;
+  /** The weather on entering this map. Absent = whatever it was before. */
+  weather?: { kind: string; power: number };
   /** Everybody walks on this map, whatever the Dash option says. */
   noRunning?: boolean;
   /** The menu's Save is off and autosaves wait on this map. A Save Game event
@@ -2516,8 +2525,10 @@ export interface Autotile {
   props?: TypedProps;
 }
 
-/** A project plugin entry (Database ▸ Plugins). Built-ins carry engine
- *  metadata refreshed by the migration; user plugins keep author fields. */
+/** What the engine does itself and older projects had as plugins. */
+export type BuiltinFeature = "textCodes" | "transitions" | "weather";
+
+/** A project plugin entry (Tools ▸ Plugin Manager). */
 export interface PluginEntry {
   id: number;
   key?: string;

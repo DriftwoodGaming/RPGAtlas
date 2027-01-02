@@ -52,6 +52,7 @@ export async function newGame(start?: { mapId: number; x: number; y: number }): 
   G.inv = { item: {}, weapon: {}, armor: {} };
   restoreMade();
   G.shopStock = null;
+  G.heroNames = null; // everyone has the name they started with
   G.party = (ctx.proj.system.party || [])
     .slice(0, 4)
     .map(makeActor)

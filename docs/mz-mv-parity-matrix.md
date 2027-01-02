@@ -677,7 +677,7 @@ the ugly cases (peninsulas, single-tile islands, diagonal junctions).
 
 ## 13. Message escape codes
 
-Atlas renders escape codes via the **Atlas_TextCodes** plugin (on by default); supported today:
+Atlas renders escape codes itself (js/runtime/messages.js; a plugin until January 2027); supported today:
 `\v[n]`, `\n[n]`, `\g`, `\i[n]`, `\c[n]`/`\c[#hex]`, `\input[action]`, plus `[b]/[i]/[color]/[size]`
 tags (see `command-defs.ts textCodesHelp`). Escape-code **parity** (the full MZ set) is **M2·B**.
 

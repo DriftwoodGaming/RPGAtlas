@@ -164,7 +164,7 @@ export type ChoicesDirective = {
   cancelable?: boolean;
 };
 export type NumberInputDirective = { kind: "numberInput"; digits: number; initial?: number };
-export type NameInputDirective = { kind: "nameInput"; maxLen: number; initial?: string; actorId?: number };
+export type NameInputDirective = { kind: "nameInput"; maxLen: number; initial?: string; actorId?: number; prompt?: string };
 export type ShopDirective = {
   kind: "shop";
   goods: ShopGood[];
@@ -642,6 +642,7 @@ function checkDirective(v: unknown): string | null {
     case "numberInput":
       return isUint(v.digits) && v.digits > 0 ? null : "numberInput: bad digits";
     case "nameInput":
+      if (v.prompt !== undefined && typeof v.prompt !== "string") return "nameInput: bad prompt";
       return isUint(v.maxLen) && v.maxLen > 0 ? null : "nameInput: bad maxLen";
     case "shop": {
       if (!Array.isArray(v.goods)) return "shop: goods must be an array";

@@ -5,6 +5,35 @@
 export const PATCH_NOTES = [
   {
     date: "January 1, 2027",
+    title: "Text codes, weather and screen effects need no plugin any more",
+    summary:
+      "The four plugins every project came with are now part of RPGAtlas itself, so every game always has the newest version. One small example plugin shows you how to make your own.",
+    items: [
+      "Open an older project and the example is in the Plugin Manager instead of the four Atlas plugins. The game plays as before, and Script commands like Atlas.weather('rain', 6) and Atlas.transition = 'iris' still work.",
+      "What you had switched off stays off, with a Turn on button in the Plugin Manager. If you changed the code of one of the four, your version stays in the list and keeps working.",
+      "New plugin to learn from: Example: Fireflies. Tick it and small lights drift over your maps. Its code explains every step.",
+      "New in Map Properties: Weather on arrival. Choose rain, storm, snow or fog for a map, or clear the sky. In new projects your second map is no longer foggy for no reason.",
+      "Fixed: storms and snow with a power over 5, and rain over 7, stopped the weather completely.",
+    ],
+  },
+  {
+    date: "January 1, 2027",
+    title: "Type names on your keyboard, and text codes that mix properly",
+    summary:
+      "When a game asks for a name, players can now simply type it. And text codes like bold and color can overlap in any order without mixing each other up.",
+    items: [
+      "Name Input: the keyboard types, Backspace erases and Enter is done. Copy and paste, accents and Japanese, Korean or Chinese typing work too. Esc brings the old name back.",
+      "With a gamepad, the mouse or touch you still pick letters one by one. New pages have accents and signs (ÀÉÑ and &!★), and games in Russian or Japanese get their own letters. Turn the page with the shoulder buttons.",
+      "The window shows the hero's face and how many letters are left. In the Name Input command you can write your own question, like \"Who are you?\".",
+      "A renamed hero keeps the name for good: \\n[1] in a message now says the new name, and it stays when the hero leaves the party and comes back. Heroes who have not joined yet can be named too.",
+      "Input Number: type the number on the keyboard.",
+      "Fixed: [b]\\c[18]Renamer[/b] slime\\c[0] made the wrong word bold. Now each code ends only what it started.",
+      "New text codes: [u]underline[/u] and [s]strikethrough[/s], with U and S buttons above the text box. \\[ shows a real bracket.",
+      "Also fixed: capital \\C[2] works, \\{ makes text bigger than a size set with \\fs, and a code typed into a name is just part of the name.",
+    ],
+  },
+  {
+    date: "January 1, 2027",
     title: "Find any event command in seconds, and 22 new ones",
     summary:
       "The Add Command window is all new: type what you want to happen and the command is there. And events can do a lot more, starting with Fade-Out Screen and Fade-In Screen.",

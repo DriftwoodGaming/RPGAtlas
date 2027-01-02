@@ -878,8 +878,8 @@ button.danger:hover { background: var(--bad-hover); }
 .msgprev-view { position: relative; height: 260px; overflow: hidden; background: #101018; border: 1px solid var(--line-3); border-radius: 6px; }
 /* The text-code buttons over a message box. */
 .tc { margin-bottom: 5px; }
-.tc-bar { display: flex; flex-wrap: wrap; gap: 5px; }
-.tc-bar button { min-width: 34px; padding: 5px 9px; }
+.tc-bar { display: flex; flex-wrap: wrap; gap: 4px; }
+.tc-bar button { min-width: 30px; padding: 5px 6px; }
 .tc-tray { margin-top: 6px; padding: 9px 11px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; }
 .tc-tray[hidden] { display: none; }
 .tc-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 5px 0; }

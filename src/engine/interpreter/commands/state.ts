@@ -143,6 +143,7 @@ export function registerStateCommands(): void {
         state.party.length < 4
       ) {
         const a = services.makeActor(c.actorId);
+        if (a && state.heroNames && state.heroNames[c.actorId]) a.name = state.heroNames[c.actorId];
         if (a) state.party.push(a);
       }
     } else {

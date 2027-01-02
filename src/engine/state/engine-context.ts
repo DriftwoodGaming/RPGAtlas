@@ -49,6 +49,7 @@ export const ctx: any = {
   Input: null,
   // message system (late-bound: assigned at wiring)
   richText: null,
+  textCodes: null, // the functions behind \c, \i and the tags
   showMessage: null,
   stillMessage: null,
   setMsgSpeed: null,

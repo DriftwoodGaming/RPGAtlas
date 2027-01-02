@@ -37,17 +37,15 @@ it("an empty map fills the game's screen and is never smaller than 20 x 15", () 
   expect(mapSizeFor({})).toEqual([20, 15]);
 });
 
-/* \c[2] and [b] in a message are the work of two built-in add-ons. The second sample game
-   was once built without them, and players read "The \c[2]Thornwood\c[0] has woken up". */
+/* The second sample game was once built with the text codes switched off, and players
+   read "The \c[2]Thornwood\c[0] has woken up". */
 describe("text codes are switched on", () => {
-  const needed = ["Atlas_Core", "Atlas_TextCodes"];
-  const working = (plugins: { key: string; on: boolean; code: string }[]): string[] => plugins.filter((p) => p.on && p.code).map((p) => p.key);
+  const box: Record<string, unknown> = { console, Assets: { T: new Proxy({}, { get: () => 1 }), charsetIndex: () => 0 } };
+  box.window = box;
+  createContext(box);
+  for (const file of ["js/plugins.js", "js/data.js"]) runInContext(readFileSync(file, "utf8"), box);
   it("in every new project, in the editor as in the game", () => {
-    const box: Record<string, unknown> = { console, Assets: { T: new Proxy({}, { get: () => 1 }), charsetIndex: () => 0 } };
-    box.window = box;
-    createContext(box);
-    for (const file of ["js/plugins.js", "js/data.js"]) runInContext(readFileSync(file, "utf8"), box);
-    expect(working(JSON.parse(runInContext("JSON.stringify(DataDefaults.newProject().plugins)", box)))).toEqual(expect.arrayContaining(needed));
+    expect(JSON.parse(runInContext("JSON.stringify(DataDefaults.newProject().system.builtinsOff || [])", box))).toEqual([]);
     for (const page of ["index.html", "play.html"]) {
       const html = readFileSync(page, "utf8");
       expect(html.indexOf("js/plugins.js"), page).toBeGreaterThan(0);
@@ -56,7 +54,9 @@ describe("text codes are switched on", () => {
   });
   it.each(["Atlas_Quest.json", "Thornwood.json"])("in %s, which uses no code the game doesn't know", (file) => {
     const game = JSON.parse(readFileSync(file, "utf8"));
-    expect(working(game.plugins)).toEqual(expect.arrayContaining(needed));
+    box.game = JSON.stringify(game);
+    const opened = JSON.parse(runInContext("JSON.stringify(RA.migrateProject(JSON.parse(game)))", box));
+    expect([opened.system.builtinsOff, opened.plugins.filter((p: { key?: string }) => /^Atlas_/.test(p.key || ""))]).toEqual([undefined, []]);
     const texts: string[] = [];
     JSON.stringify(game.maps, (key, value) => { if ((key === "text" || key === "name") && typeof value === "string") texts.push(value); return value; });
     const codes = new Set(texts.flatMap((t) => [...t.matchAll(/\\([a-zA-Z]+|.)/g)].map((m) => m[1])));

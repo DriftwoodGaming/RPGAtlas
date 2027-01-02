@@ -124,6 +124,7 @@ function buildSavePayload(): any {
       topicsUsed: G.topicsUsed || {},
       quests: G.quests,
       party: G.party,
+      ...(G.heroNames ? { heroNames: G.heroNames } : {}), // heroes renamed by the player or an event
       inv: G.inv,
       // Pieces with a prefix or suffix, and what the shops have of them.
       ...(G.made ? { made: G.made } : {}),
@@ -191,6 +192,7 @@ async function applySave(d: any): Promise<void> {
   G.topicsUsed = d.topicsUsed || {}; // say-once topics (absent in old saves)
   G.quests = d.quests || {};
   G.party = d.party || [];
+  G.heroNames = d.heroNames || null;
   G.inv = d.inv || { item: {}, weapon: {}, armor: {} };
   restoreMade(d.made); // before the gear below is looked at
   G.shopStock = d.shopStock || null;

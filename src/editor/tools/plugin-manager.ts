@@ -12,6 +12,9 @@ import { AtlasBuiltins, RA, editorState as S } from "../editor-state";
 import { h, field } from "../dom";
 import { modal, confirmBox } from "../modals";
 import { touch } from "../persistence";
+import { BUILTIN_IDS } from "../../shared/builtin-features";
+import type { BuiltinFeature } from "../../shared/schema";
+import { turnFeatureOn } from "../event-editor/text-codes";
 import { flashStatus } from "../map-editor/status";
 
 const PLUGIN_TEMPLATE = `/* RPGAtlas plugin — runs once when the game boots.
@@ -26,7 +29,8 @@ const PLUGIN_TEMPLATE = `/* RPGAtlas plugin — runs once when the game boots.
  *   atlas.registerCommand(type, fn) handle a custom event command
  *   atlas.startBattle(troopId)      start a battle, resolves "win"/"lose"/"escape"
  *   game.setSwitch/getSwitch/setVar/getVar/addGold/callCommonEvent/party/state
- * Tip: the bundled Atlas_* plugins (Add → Built-in…) show real examples.
+ *   Atlas.util.tween / lerp / rgba / randInt, Atlas.weather("rain", 6), Atlas.transition = "iris"
+ * Tip: the plugin "Example: Fireflies" (+ Built-in…) explains every step.
  * A hook that throws is disabled (see the browser console). */
 atlas.onMapLoad((map) => {
   console.log("Entered " + map.name);
@@ -48,7 +52,7 @@ export function openPluginManager() {
     const id = pluginIdentity(pl);
     if (!id) return { label: t("needs an ID"), cls: "warn" };
     if (plugins.some((other: any) => other !== pl && pluginIdentity(other) === id)) return { label: t("same ID twice"), cls: "warn" };
-    const missing = (pl.dependencies || []).filter((dep: any) => !plugins.some((other: any) => other.on && pluginIdentity(other) === dep));
+    const missing = (pl.dependencies || []).filter((dep: any) => !BUILTIN_IDS[dep] && !plugins.some((other: any) => other.on && pluginIdentity(other) === dep));
     if (pl.on && missing.length) return { label: t("needs another plugin"), cls: "warn" };
     return { label: pl.on ? t("on") : t("off"), cls: pl.on ? "ok" : "off" };
   }
@@ -61,7 +65,8 @@ export function openPluginManager() {
         onchange(e: any) { pl.on = e.target.checked; touch(); redrawList(); },
         ...(pl.on ? { checked: "" } : {}) });
       const kids = [cb, h("span", { class: "plug-name" }, pl.name || t("(unnamed)"))];
-      if (pl.builtin) kids.push(h("span", { class: "plug-badge" }, "built-in"));
+      if (Object.values(BUILTIN_IDS).includes(pl.key)) kids.push(h("span", { class: "plug-badge", title: t("RPGAtlas does this by itself now. This copy was changed, so it is used instead while it is ticked.") }, t("your version")));
+      else if (pl.builtin) kids.push(h("span", { class: "plug-badge" }, t("example")));
       // Shells the RM import's plugin converter made — credits + settings kept.
       if (pl.rmImport) kids.push(h("span", { class: "plug-badge", title: t("Converted from an RPG Maker add-on — the original author's credit and settings are kept inside") }, t("from RPG Maker")));
       kids.push(h("span", { class: "plug-status " + st.cls }, st.label));
@@ -78,7 +83,7 @@ export function openPluginManager() {
     const picker = modal({ title: "Add Bundled Plugin", content: box, buttons: [{ label: "Cancel" }] });
     missing.forEach((spec: any) => {
       box.appendChild(h("div", { class: "minirow plug-pick" },
-        h("div", { style: "flex:1" }, h("b", null, spec.key), h("div", { class: "dim" }, spec.desc)),
+        h("div", { style: "flex:1" }, h("b", null, spec.name), h("div", { class: "dim" }, spec.desc)),
         h("button", { class: "mini", onclick() {
           const id = RA.nextId(plugins.length ? plugins : [{ id: 0 }]);
           const pl = AtlasBuiltins.make(spec.key, id);
@@ -104,6 +109,17 @@ export function openPluginManager() {
     plugins.splice(i, 1); plugins.splice(ni, 0, cur);
     touch(); redrawList();
   }
+  // Features that were switched off in this game when they were still plugins.
+  const offBox = h("div", { class: "plug-off" });
+  const FEATURE_NAMES: Record<BuiltinFeature, string> = {
+    textCodes: t("Colors, icons and bold in messages"), transitions: t("Screen effects when changing maps"), weather: t("Weather"),
+  };
+  function redrawOff() {
+    offBox.replaceChildren(...(S.proj.system.builtinsOff || []).map((f: BuiltinFeature) => h("div", { class: "minirow" },
+      h("span", { style: "flex:1" }, FEATURE_NAMES[f] + ": " + t("off")),
+      h("button", { class: "mini", "aria-label": t("Turn on") + ": " + FEATURE_NAMES[f], onclick() { turnFeatureOn(f); redrawOff(); } }, t("Turn on")))));
+  }
+  redrawOff();
   const side = h("div", { class: "plug-side" },
     h("div", { class: "dbbtns" },
       h("button", { onclick() {
@@ -126,6 +142,8 @@ export function openPluginManager() {
     ),
     list,
     h("div", { class: "dim" }, t("Tick a plugin to use it in your game. They start from top to bottom.")),
+    h("div", { class: "dim" }, t("Text codes, weather and screen effects are part of RPGAtlas and need no plugin.")),
+    offBox,
   );
   const meta = h("div", { class: "plug-meta" },
     field("Name", nameIn),

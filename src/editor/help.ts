@@ -8,7 +8,7 @@
    Copyright (C) 2026 RPGAtlas contributors — GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { PATCH_NOTES } from "../../js/patch-notes.js?v=142";
+import { PATCH_NOTES } from "../../js/patch-notes.js?v=143";
 import { editorI18n } from "./editor-state";
 import { keyCaps } from "./i18n";
 import { h, field } from "./dom";

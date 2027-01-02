@@ -487,6 +487,8 @@ Quick Slot 3|Acceso rápido 3|Raccourci 3|Schnellplatz 3|クイックスロッ�
 Quick Slot 4|Acceso rápido 4|Raccourci 4|Schnellplatz 4|クイックスロット4|快捷欄 4|快捷栏 4|Atalho 4|빠른 칸 4|Slot rapido 4|Быстрая ячейка 4
 Change Hero|Cambiar de héroe|Changer de héros|Held wechseln|主人公を交代|切換英雄|切换英雄|Trocar de herói|영웅 바꾸기|Cambia eroe|Сменить героя
 Show Banner|Mostrar título|Afficher un titre|Titel zeigen|見出しを表示|顯示標題|显示标题|Mostrar título|제목 띄우기|Mostra titolo|Показать заголовок
+Name Input|Pedir nombre|Saisir un nom|Name eingeben|名前の入力|輸入名字|输入名字|Pedir nome|이름 입력|Chiedi nome|Ввод имени
+Enter a name|Escribe un nombre|Saisissez un nom|Gib einen Namen ein|名前を入力してください|輸入名字|输入名字|Digite um nome|이름을 입력하세요|Inserisci un nome|Введите имя
 Set Event Location|Colocar evento|Placer un événement|Ereignis platzieren|イベントの位置を設定|設定事件位置|设置事件位置|Posicionar evento|이벤트 위치 설정|Posiziona evento|Поставить событие
 Get Game Data|Leer datos del juego|Lire une donnée du jeu|Spieldaten lesen|ゲームの情報を取得|讀取遊戲資料|读取游戏数据|Ler dados do jogo|게임 정보 가져오기|Leggi dati di gioco|Данные игры
 Heal Party|Curar al grupo|Soigner le groupe|Gruppe heilen|パーティーの回復|治療隊伍|治疗队伍|Curar o grupo|파티 회복|Cura il gruppo|Вылечить отряд

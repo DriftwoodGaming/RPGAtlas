@@ -29,10 +29,15 @@
 <p><strong>You don't need plugins to make a great game.</strong> Skip this page if you're starting out. But if you're curious or comfortable with a little code, they're powerful and self-contained.</p>
 <blockquote><p>Plugins run real JavaScript with access to the engine. Only enable plugins you understand or trust, just as you would any code.</p></blockquote>
 <hr>
-<h2 id="the-four-built-in-plugins">The four built-in plugins</h2>
-<p>Every new project starts with these enabled (manage them in <strong>Tools ▸ Plugin Manager</strong>):</p>
-<table><thead><tr><th>Plugin</th><th>What it adds</th></tr></thead><tbody><tr><td><strong>Atlas_Core</strong></td><td>Shared registry and helpers (colors, easing, tweens, RNG) that other plugins build on</td></tr><tr><td><strong>Atlas_TextCodes</strong></td><td>Inline icons <code>\i[n]</code>, color codes <code>\c[n]</code>, and BBCode in messages — see <a href="Message-Text-Codes.html">Text Codes</a></td></tr><tr><td><strong>Atlas_Transitions</strong></td><td>Transfer effects: fade, iris, curtain, slide (e.g. <code>Atlas.transition = 'iris'</code>)</td></tr><tr><td><strong>Atlas_Weather</strong></td><td>Rain, storm, snow, and fog overlays, per-map or scripted (e.g. <code>Atlas.weather('rain', 6)</code>)</td></tr></tbody></table>
-<p>Reading their source in the Plugin Manager is the best way to learn the API by example.</p>
+<h2 id="start-with-the-example">Start with the example</h2>
+<p>Every project has one plugin in <strong>Tools ▸ Plugin Manager</strong>: <strong>Example: Fireflies</strong>. It is switched off. Tick it, playtest, and small lights drift over your maps. Then read its code: every step is explained, and the settings at the top are there to be changed. If you deleted it, <strong>+ Built-in…</strong> brings it back.</p>
+<p>To make your own plugin, click <strong>+ New</strong>, or copy the example's code into a new one and change it.</p>
+<hr>
+<h2 id="already-part-of-the-engine">Already part of the engine</h2>
+<p>These need no plugin. Events can use them, and so can your plugins and <strong>Script</strong> commands:</p>
+<table><thead><tr><th>What</th><th>In a script</th></tr></thead><tbody><tr><td>Colors, icons and tags in messages, see <a href="Message-Text-Codes.html">Text Codes</a></td><td>the codes themselves</td></tr><tr><td>Screen effect when the player changes maps: fade, iris, curtain or slide</td><td><code>Atlas.transition = 'iris'</code></td></tr><tr><td>Weather: none, rain, storm, snow or fog, with a power from 1 to 9. Each map can also start one: <strong>Map Properties ▸ Weather on arrival</strong></td><td><code>Atlas.weather('rain', 6)</code></td></tr><tr><td>Helpers for plugins</td><td><code>Atlas.util.tween</code>, <code>lerp</code>, <code>clamp</code>, <code>randInt</code>, <code>easeInOut</code>, <code>rgba</code>, <code>color</code></td></tr></tbody></table>
+<p>They were four plugins before (Atlas_Core, Atlas_TextCodes, Atlas_Transitions and Atlas_Weather). When you open an older project, RPGAtlas takes those plugins out and the game plays as it did:</p>
+<ul><li>What was switched off stays off. The Plugin Manager shows it under the list, with a <strong>Turn on</strong> button.</li><li>If you changed the code of one of them, your copy stays in the list with the badge <strong>your version</strong> and runs in place of the engine's own. Untick it to use the engine's.</li></ul>
 <hr>
 <h2 id="how-plugins-run">How plugins run</h2>
 <p>Plugins run <strong>in order at game boot</strong>. Each plugin receives the <code>atlas</code> engine bridge (and a <code>game</code> script API). You register <strong>hooks</strong> — functions the engine calls at the right moments — rather than taking over the loop yourself.</p>
@@ -63,10 +68,10 @@
 <pre><code class="lang-js">atlas.registerCommand("shake", (cmd, interp) =&gt; {
   // cmd holds your command's data; do something dramatic here.
 });</code></pre>
-<p>Once registered, a <strong>Script</strong> command (or your own UI) can invoke it. Use the built-in plugins as working references for patterns like this.</p>
+<p>Once registered, a <strong>Script</strong> command (or your own UI) can invoke it. The example plugin shows the other hooks at work.</p>
 <hr>
 <h2 id="good-practices">Good practices</h2>
-<ul><li><strong>Wrap each plugin in an IIFE</strong> (<code>(function(){ ... })();</code>) so it doesn't leak variables.</li><li><strong>Use <code>Atlas_Core</code> helpers</strong> instead of reinventing easing, tweens, and RNG.</li><li><strong>Keep plugins focused</strong> — one feature per plugin is easier to enable/disable and debug.</li><li><strong>Plugins are saved in your project</strong>, so they export with your game automatically. Players need nothing extra.</li></ul>
+<ul><li><strong>Wrap each plugin in an IIFE</strong> (<code>(function(){ ... })();</code>) so it doesn't leak variables.</li><li><strong>Use the <code>Atlas.util</code> helpers</strong> instead of reinventing easing, tweens, and RNG.</li><li><strong>Keep plugins focused</strong> — one feature per plugin is easier to enable/disable and debug.</li><li><strong>Plugins are saved in your project</strong>, so they export with your game automatically. Players need nothing extra.</li></ul>
 <p><strong>Next:</strong> <a href="Publishing-Your-Game.html">Publishing Your Game →</a></p>
 <footer><p>RPGAtlas is free software under the <strong>GNU GPL v3.0 or later</strong>. Your games are yours. · <a href="index.html">Home</a> · <a href="Troubleshooting-and-FAQ.html">Troubleshooting</a> · <a href="Resources-and-Glossary.html">Glossary</a></p>
 <p>Generated from the <a href="https://github.com/DriftwoodGaming/RPGAtlas/tree/main/wiki">project wiki</a> by <code>scripts/build-docs-site.mjs</code>.</p></footer>

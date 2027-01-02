@@ -683,7 +683,7 @@ import { partChoice } from "../database/part-choice";
         toOpts.stringValues = true;
         const form = h("div", { class: "showtext" },
           h("div", { class: "showtext-who" }, row(field("Speaker name (optional)", tIn(w, "name")), field("Face (optional)", faceSel(w, "face", () => preview.refresh())))),
-          h("div", { class: "fld showtext-words" }, h("span", null, tr("Text")), textCodeBar(ta, { onCodes: preview.reloadCodes }), ta),
+          h("div", { class: "fld showtext-words" }, h("span", null, tr("Text")), textCodeBar(ta, { onCodes: preview.refresh }), ta),
           h("div", { class: "showtext-preview" }, preview.el),
           h("div", { class: "showtext-options" },
             row(field("Window", sel(w, "background", [{ v: 0, l: tr("Window") }, { v: 1, l: tr("Dim") }, { v: 2, l: tr("Transparent") }])),
@@ -1646,10 +1646,13 @@ import { partChoice } from "../database/part-choice";
       } },
     { t: "nameInput", label: tr("Name Input"), make: () => ({ t: "nameInput", actorId: S.proj.actors[0] ? S.proj.actors[0].id : 1, maxChars: 8 }),
       form(c: any, box: any) {
-        const w = { actorId: c.actorId || (S.proj.actors[0] ? S.proj.actors[0].id : 1), maxChars: c.maxChars || 8 };
+        const w = { actorId: c.actorId || (S.proj.actors[0] ? S.proj.actors[0].id : 1), maxChars: c.maxChars || 8, prompt: c.prompt || "" };
         box.appendChild(row(field("Hero", sel(w, "actorId", dbOpts(S.proj.actors))), field("Max letters (1–16)", nIn(w, "maxChars", 1, 16))));
-        box.appendChild(h("div", { class: "dim" }, tr("Opens an on-screen keyboard so the player can rename this hero.")));
-        return () => { c.actorId = Number(w.actorId); c.maxChars = Number(w.maxChars); };
+        const ask = tIn(w, "prompt");
+        ask.placeholder = tr("Enter a name");
+        box.appendChild(field("Question over the name (optional)", ask));
+        box.appendChild(h("div", { class: "dim" }, tr("The player types a new name for this hero, or picks the letters on screen with a gamepad, the mouse or touch. The hero keeps it from then on, also outside the party.")));
+        return () => { c.actorId = Number(w.actorId); c.maxChars = Number(w.maxChars); if (w.prompt) c.prompt = w.prompt; else delete c.prompt; };
       } },
     // --- Flow labels (Project Compass M2·C) ---
     { t: "label", label: tr("Label"), make: () => ({ t: "label", name: "Start" }),

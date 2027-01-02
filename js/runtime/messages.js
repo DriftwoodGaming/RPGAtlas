@@ -6,9 +6,9 @@
    inline gold badge (\$), the treasure codes (\item \weapon \armor \skill \gold:
    the icon and the name of something), the MZ position/size extras (\px \py \fs), and the
    pacing/flow codes (\. \| \! \> \< \^) which the typewriter honours as it types.
-   Colour (\c), icons (\i) and the [b]/[i]/[color]/[size] tags still come from the
-   Atlas_TextCodes plugin, and \input[..] from the engine input module — this file
-   owns everything else plus the window position/background options.
+   Color (\c), icons (\i) and the [b]/[i]/[u]/[s]/[color]/[size] tags are drawn here
+   too; \input[..] comes from the engine input module. The window's position and
+   background options are at the end.
    GPL-3.0-or-later (see LICENSE). */
 
 function createMessageSystem(deps) {
@@ -23,6 +23,8 @@ function createMessageSystem(deps) {
     getUiLayer,
     pushUI,
     removeUI,
+    colorOfCode, // ("3") => the color behind \c[3]
+    drawsLooks, // optional: () => false while \c, \i and the tags are switched off in this game
     voiceFor, // optional: (opts) => a function told what has just appeared, or null (text-sound.ts)
   } = deps;
 
@@ -37,14 +39,26 @@ function createMessageSystem(deps) {
   const MSG_BASE_SIZE = 18;
   const SIZE_STEP = 6;
 
+  // Stand-ins for a backslash and a bracket that are only themselves, while the
+  // codes are worked out. Control characters that never appear in real text.
+  const BSLASH = String.fromCharCode(1);
+  const BRACKET = String.fromCharCode(3);
+  /** A name is never a code, whatever its player typed: "\c[2]" stays as it is. */
+  const literal = (text) => String(text).split("\\").join(BSLASH).split("[").join(BRACKET);
+
   // --- Text substitution codes (\v \n \p \g) → plain text ------------------
-  function partyMemberName(n) {
+  /** What a hero is called now: in the party, or since they were last renamed. */
+  function heroName(id) {
     const state = getState();
-    const member = (state.party || [])[n - 1];
-    if (!member) return "";
-    if (member.name) return member.name;
-    const actor = getProject().actors.find((a) => a.id === member.actorId);
+    const member = (state.party || []).find((a) => a.actorId === id);
+    if (member && member.name) return member.name;
+    if (state.heroNames && state.heroNames[id]) return state.heroNames[id];
+    const actor = getProject().actors.find((a) => a.id === id);
     return actor ? actor.name : "";
+  }
+  function partyMemberName(n) {
+    const member = (getState().party || [])[n - 1];
+    return member ? member.name || heroName(member.actorId) : "";
   }
   // --- Treasure codes: \item[n] \weapon[n] \armor[n] \skill[n] and \gold[n] -------
   // The picture and the name of something from the Database, or a coin and an amount.
@@ -61,36 +75,36 @@ function createMessageSystem(deps) {
   }
   const drawPictures = (html) => html.replace(new RegExp(PIC + "(\\d+)" + PIC, "g"), (_, n) => Assets.iconHtml(+n, "msg-icon"));
 
-  function convertText(s) {
+  function convertCodes(s, name) {
     const project = getProject();
     const state = getState();
-    return String(s)
-      .replace(/\\v\[(\d+)\]/gi, (_, n) => String(state.vars[+n] || 0))
+    let text = String(s);
+    // \v[\v[1]] reads the variable whose number is in variable 1.
+    for (let i = 0; i < 9 && /\\v\[\d+\]/i.test(text); i++) text = text.replace(/\\v\[(\d+)\]/gi, (_, n) => String(state.vars[+n] || 0));
+    return text
       .replace(/\\gold\[(\d+)\]/gi, (_, n) => goldText(n))
-      .replace(/\\n\[(\d+)\]/gi, (_, n) => {
-        const actor = project.actors.find((entry) => entry.id === +n);
-        return actor ? actor.name : "";
-      })
-      .replace(/\\p\[(\d+)\]/gi, (_, n) => partyMemberName(+n))
+      .replace(/\\n\[(\d+)\]/gi, (_, n) => name(heroName(+n)))
+      .replace(/\\p\[(\d+)\]/gi, (_, n) => name(partyMemberName(+n)))
       .replace(/\\g/gi, () => state.gold + " " + project.system.currency)
       .replace(/\\(item|weapon|armor|skill)\[(\d+)\]/gi, (_, kind, n) => prizeText(kind, +n));
   }
+  const convertText = (s) => convertCodes(s, String);
 
-  // --- Relative-size stack (\{ bigger / \} smaller) --------------------------
+  // --- Sizes: \fs[n] sets one, \{ and \} step up and down from it ------------
   const sizeTag = (px) => '<span style="font-size:' + Math.max(8, Math.min(40, px)) + 'px">';
   // A running level (each \{ +1, \} -1) rendered as <span>s of that font size.
   // Runs on already-esc'd text, where { and } survive untouched.
   function sizeCodes(s) {
-    let level = 0, open = false, out = "", last = 0, m;
-    const re = /\\([{}])/g;
+    let level = 0, base = 0, open = false, out = "", last = 0, m;
+    const re = /\\(?:([{}])|fs\[(\d+)\])/gi;
     while ((m = re.exec(s))) {
       out += s.slice(last, m.index);
       last = re.lastIndex;
       if (open) { out += "</span>"; open = false; }
-      level += m[1] === "{" ? 1 : -1;
-      level = Math.max(-2, Math.min(4, level));
-      if (level !== 0) {
-        out += sizeTag(MSG_BASE_SIZE + level * SIZE_STEP);
+      if (m[1]) level = Math.max(-2, Math.min(4, level + (m[1] === "{" ? 1 : -1)));
+      else { base = +m[2]; level = 0; }
+      if (level !== 0 || base) {
+        out += sizeTag((base || MSG_BASE_SIZE) + level * SIZE_STEP);
         open = true;
       }
     }
@@ -104,10 +118,7 @@ function createMessageSystem(deps) {
   // \$ inline gold · pacing markers (\. \| \! \> \< \^) the typewriter reads.
   // Note esc() turned \> \< into \&gt; \&lt;, so match those forms.
   function applyMsgControls(html) {
-    html = html
-      .replace(/\\fs\[(\d+)\]/gi, (_, n) => sizeTag(+n))
-      .replace(/\\p[xy]\[-?\d+\]/gi, "");
-    html = sizeCodes(html);
+    html = sizeCodes(html.replace(/\\p[xy]\[-?\d+\]/gi, ""));
     html = html.replace(/\\\$/g, () => {
       const state = getState(), project = getProject();
       return '<span class="msg-gold">' + esc(state.gold + " " + project.system.currency) + "</span>";
@@ -121,14 +132,110 @@ function createMessageSystem(deps) {
       .replace(/\\\^/g, '<span class="msg-ctl" data-nowait="1"></span>');
   }
 
-  // Sentinel standing in for an escaped backslash (a literal "\\" in the source
-  // text) while the codes below run, so none of them consume it; restored last.
-  // A control char that never appears in real message text.
-  const BSLASH = String.fromCharCode(1);
+  // --- Looks: \c[..], [color], [size], [b], [i], [u], [s] ---------------------
+  // The codes may overlap in any order: each one ends only what it started.
+  const CODE = /\\c\[([^\]]*)\]|\[(\/?)(b|i|u|s|color|size)(?:=([^\]]*))?\]/i;
+  const TAG = /<(\/?)([a-z][\w-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/i;
+  const ANY = new RegExp(CODE.source + "|" + TAG.source, "gi");
+  const EMPTY_TAG = /^(?:img|br|hr|wbr|input)$/i;
+
+  // "3" is a palette colour, "#f80" and "f80" a hex one, "gold" a name.
+  function colorOf(code) {
+    code = code.trim();
+    if (/^\d{1,2}$/.test(code)) return colorOfCode(code);
+    if (/^#?(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(code)) return code[0] === "#" ? code : "#" + code;
+    return /^[a-z]+$/i.test(code) ? code : "";
+  }
+  // Where the tag that opened just before "from" ends, or -1.
+  function endOfTag(s, from, name) {
+    const tags = new RegExp(TAG.source, "gi");
+    tags.lastIndex = from;
+    for (let m, depth = 1; (m = tags.exec(s)); ) {
+      if (m[2].toLowerCase() !== name.toLowerCase() || /\/$/.test(m[3])) continue;
+      depth += m[1] ? -1 : 1;
+      if (!depth) return tags.lastIndex;
+    }
+    return -1;
+  }
+
+  // Walks through the text and remembers which looks are on. Every stretch of
+  // text gets one <span> with all of them, so the tags always nest properly
+  // and [/b] can never end a colour.
+  function looks(s) {
+    const on = []; // {kind, value}, the newest last
+    const codes = new RegExp(ANY.source, "gi");
+    let out = "", run = "", last = 0, m;
+    function style() {
+      let color = "", size = "", bold = "", italic = "", under = "", strike = "";
+      for (const look of on) {
+        if (look.kind === "c" || look.kind === "color") color = look.value || color;
+        else if (look.kind === "size") size = look.value;
+        else if (look.kind === "b") bold = "font-weight:700";
+        else if (look.kind === "i") italic = "font-style:italic";
+        else if (look.kind === "u") under = " underline";
+        else if (look.kind === "s") strike = " line-through";
+        else { // a tag from somewhere else, opened later: its own size and colour count
+          if (/font-size/i.test(look.value)) size = "";
+          if (/(?:^|[;"'\s])color\s*:/i.test(look.value)) color = "";
+        }
+      }
+      return [color && "color:" + color, size && "font-size:" + size, bold, italic,
+        (under || strike) && "text-decoration:" + (under + strike).trim()].filter(Boolean).join(";");
+    }
+    function flush() {
+      const css = run && style();
+      out += css ? '<span style="' + css + '">' + run + "</span>" : run;
+      run = "";
+    }
+    function end(kind) {
+      for (let i = on.length - 1; i >= 0; i--) if (on[i].kind === kind) { on.splice(i, 1); return; }
+    }
+    while ((m = codes.exec(s))) {
+      run += s.slice(last, m.index);
+      last = codes.lastIndex;
+      const kind = (m[3] || "").toLowerCase(), value = m[4];
+      if (m[1] != null) { // \c[..]
+        flush();
+        end("c");
+        const color = m[1] === "0" ? "" : colorOf(m[1]);
+        if (color) on.push({ kind: "c", value: color });
+      } else if (kind) {
+        const needsValue = kind === "color" || kind === "size";
+        if (m[2] && value == null) { flush(); end(kind); }
+        else if (m[2] || needsValue !== (value != null) || (kind === "size" && !/^\d+$/.test(value))
+          // "Press [S]" is a key, not a code: these two need their other half.
+          || ((kind === "u" || kind === "s") && s.toLowerCase().indexOf("[/" + kind + "]", last) < 0)) run += m[0];
+        else {
+          flush();
+          on.push({ kind: kind, value: kind === "color" ? colorOf(value) : kind === "size" ? Math.max(8, Math.min(40, +value)) + "px" : "" });
+        }
+      } else { // a tag that was in the text already
+        const close = m[5], name = m[6], rest = m[7];
+        if (!close && (EMPTY_TAG.test(name) || /\/$/.test(rest))) { run += m[0]; continue; }
+        const stop = close ? -1 : endOfTag(s, last, name);
+        if (stop > 0 && !CODE.test(s.slice(last, stop))) { // nothing of ours inside: keep it in one piece
+          run += s.slice(m.index, stop);
+          codes.lastIndex = last = stop;
+          continue;
+        }
+        flush();
+        if (close) end("tag"); else on.push({ kind: "tag", value: rest });
+        out += m[0];
+      }
+    }
+    run += s.slice(last);
+    flush();
+    return out;
+  }
+  const iconCodes = (html) => html.replace(/\\i\[(\d+)\]/gi, (_, n) => Assets.iconHtml(n, "msg-icon"));
+
+  // "\\" is a backslash and "\[" a bracket, and neither starts a code. They are
+  // put back last, when nothing looks for codes any more.
   function richText(s) {
-    const protectedStr = String(s).split("\\\\").join(BSLASH);
-    let html = esc(convertText(protectedStr));
+    const protectedStr = String(s).split("\\\\").join(BSLASH).split("\\[").join(BRACKET);
+    let html = esc(convertCodes(protectedStr, literal));
     html = applyMsgControls(html);
+    if (!drawsLooks || drawsLooks()) html = iconCodes(looks(html));
     for (const fn of getPlugins().textProcessors) {
       try {
         html = fn(html);
@@ -136,7 +243,7 @@ function createMessageSystem(deps) {
         console.error("Text processor failed:", error);
       }
     }
-    return drawPictures(html).split(BSLASH).join("\\");
+    return drawPictures(html).split(BSLASH).join("\\").split(BRACKET).join("[");
   }
 
   // Build the typewriter over `html`. Text characters and \i / \input icons are
@@ -178,6 +285,8 @@ function createMessageSystem(deps) {
     })(container);
 
     function type(entry, n) {
+      // Never half of a character that takes two places, like an emoji.
+      if (n && n < entry.full.length && /[\ud800-\udbff]/.test(entry.full[n - 1])) n--;
       if (entry.shown === n) return;
       entry.shown = n;
       entry.node.nodeValue = entry.full.slice(0, n);
@@ -379,7 +488,7 @@ function createMessageSystem(deps) {
     });
   }
 
-  return { convertText, richText, makeTypewriter, buildMessage, showMessage, setTextSpeed };
+  return { convertText, richText, makeTypewriter, buildMessage, showMessage, setTextSpeed, textCodes: { iconCodes, colorCodes: looks, bbcode: looks } };
 }
 
 window.createMessageSystem = createMessageSystem;

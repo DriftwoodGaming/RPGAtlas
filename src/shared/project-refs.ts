@@ -207,7 +207,8 @@ export function collectRefs(p: any): ProjectRef[] {
       case "changeEnemyState": add("state", c.stateId, "Change Enemy State"); break;
       case "enemyTransform": add("enemy", c.enemyId, "Enemy Transform"); break;
       case "forceAction": add("skill", c.skillId, "Force Action"); break;
-      case "nameInput": case "changeExp": case "changeLevel": case "changeParam": case "changeName":
+      case "nameInput": add("actor", c.actorId, "Name Input"); text(c.prompt, "Name Input"); break;
+      case "changeExp": case "changeLevel": case "changeParam": case "changeName":
       case "partyLead": case "changeActorImage": case "changeNickname": case "changeProfile": case "changeTp":
         add("actor", c.actorId, "Change Actor"); break;
       case "script": case "mzScript": code(c.code, "Script"); break;

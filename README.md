@@ -235,13 +235,11 @@ Return to Title · Script (JS)
 
 Projects embed plain-JavaScript plugins that run at game boot. Each plugin receives the `atlas`
 engine bridge (`atlas.onMapLoad`, `atlas.onRender`, `atlas.onMessageText`, `atlas.setTransition`,
-`atlas.registerCommand`, `atlas.startBattle`, …) and the `game` script API. Four built-ins ship with
-every new project:
+`atlas.registerCommand`, `atlas.startBattle`, …) and the `game` script API. Every project has one
+plugin, **Example: Fireflies**: it is switched off, and its code explains every step.
 
-- **Atlas_Core** — shared plugin registry and helpers (colors, easing, tweens, RNG)
-- **Atlas_TextCodes** — inline icons with `\i[n]`, `\c[n]` color codes, and BBCode (`[b]`, `[i]`, `[color]`, `[size]`) in messages
-- **Atlas_Transitions** — transfer effects: fade, iris, curtain, slide (`Atlas.transition = 'iris'`)
-- **Atlas_Weather** — rain, storm, snow and fog overlays, per-map or scripted (`Atlas.weather('rain', 6)`)
+Text codes, transfer effects (`Atlas.transition = 'iris'`), weather (`Atlas.weather('rain', 6)`) and the
+`Atlas.util` helpers are part of the engine and need no plugin.
 
 ## Developing the engine
 

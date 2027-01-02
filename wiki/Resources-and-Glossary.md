@@ -100,7 +100,7 @@ The full text is in the project's `LICENSE` file. (This page is a friendly summa
 
 ## Going further
 
-- **Read the built-in plugins** (Plugin Manager) to learn the engine API by example.
+- **Read the example plugin** (Plugin Manager) to learn the engine API by example.
 - **Study the sample games, _Atlas Quest_ and _Thornwood_**, that come with RPGAtlas — play one, then open its maps and
   events to see how a complete little game is wired together.
 - **The project `README.md`** and the per-folder `img/README.md` cover formats and lower-level detail.

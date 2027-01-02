@@ -1,20 +1,20 @@
 /* RPGAtlas — src/engine/scenes/input-scenes.ts
-   Project Compass M2·B: the three RPG Maker player-input scenes that live
-   alongside Show Text — Input Number (103), Select Item (104), and Name Input
-   (303). Each is a self-contained UI-stack scene that resolves a value the
-   interpreter command handler stores (a variable, or the actor's name), so it
-   plugs into the same await-a-scene seam the message system uses.
+   Project Compass M2·B: RPG Maker player-input scenes that live alongside Show
+   Text — Input Number (103) and Select Item (104); Name Input (303) is in
+   name-input.ts. Each is a self-contained UI-stack scene that resolves a value
+   the interpreter command handler stores, so it plugs into the same
+   await-a-scene seam the message system uses.
 
    They are driven through the named-action input system (UIStack onKey), so
-   keyboard and gamepad both work, and every digit, letter and button can be
-   clicked too. GPL-3.0-or-later (see LICENSE). */
+   keyboard and gamepad both work, every digit and button can be clicked, and a
+   number can simply be typed. GPL-3.0-or-later (see LICENSE). */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { say } from "../../shared/words.js";
 import { Assets } from "../../shared/deps.js";
 import { el, esc, sysSe } from "../util.js";
-import { pushUI, removeUI, showList } from "../ui-stack.js";
+import { pushUI, removeUI, showList, UIStack } from "../ui-stack.js";
 import { ctx } from "../state/engine-context.js";
 import { baseIdOf } from "../state/made-gear.js";
 import { G } from "../state/game-state.js";
@@ -25,7 +25,7 @@ const clampi = (v: number, a: number, b: number): number => (v < a ? a : v > b ?
 // Input Number (RM 103) — a fixed-width column of digits the player dials in.
 // Up/Down change the selected digit, Left/Right move columns, OK confirms and
 // Cancel puts the first number back. The mouse has an arrow over and under each
-// digit, and the wheel.
+// digit, and the wheel. Typed digits come in from the right, like on a calculator.
 // ---------------------------------------------------------------------------
 export function numberInputScene(digits: number, initial: number): Promise<number> {
   const n = clampi(Math.floor(digits) || 1, 1, 8);
@@ -47,7 +47,8 @@ export function numberInputScene(digits: number, initial: number): Promise<numbe
     okBtn.tabIndex = -1;
     okBtn.addEventListener("click", () => ui.onKey("ok"));
     win.appendChild(okBtn);
-    win.appendChild(el("div", "win-help", say("◄ ► pick a digit · ▲ ▼ change it · Cancel starts over")));
+    const typing = !ctx.Input || ctx.Input.activeDevice() === "keyboard";
+    win.appendChild(el("div", "win-help", typing ? say("Type the number, or use the arrows · Cancel starts over") : say("◄ ► pick a digit · ▲ ▼ change it · Cancel starts over")));
 
     function turn(i: number, by: number) {
       sel = i;
@@ -73,20 +74,53 @@ export function numberInputScene(digits: number, initial: number): Promise<numbe
       }
     }
     function value(): number { return cells.reduce((a, d) => a * 10 + d, 0); }
-    function finish() { removeUI(ui); resolve(value()); }
+    function close(answer: number) {
+      window.removeEventListener("keydown", onDown, true);
+      ui.onClose = null;
+      removeUI(ui);
+      resolve(answer);
+    }
 
-    const ui = {
+    let typed = false; // the first digit typed starts a new number
+    /** Digits and Backspace, before the game can take them for quick slots. */
+    function onDown(e: KeyboardEvent) {
+      const at = e.target as HTMLElement | null;
+      if (UIStack[UIStack.length - 1] !== ui || e.ctrlKey || e.altKey || e.metaKey || (at && /^(?:INPUT|TEXTAREA|SELECT)$/.test(at.tagName || ""))) return;
+      const digit = /^[0-9]$/.exec(e.key) || /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
+      if (!digit && e.key !== "Backspace" && e.code !== "NumpadEnter") return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.repeat && !digit && e.key !== "Backspace") return;
+      if (e.code === "NumpadEnter" && !digit) { ui.onKey("ok"); return; }
+      if (digit) {
+        if (!typed) cells.fill(0);
+        cells.shift();
+        cells.push(Number(digit[digit.length - 1]));
+      } else {
+        cells.pop();
+        cells.unshift(0);
+      }
+      typed = true;
+      sel = n - 1;
+      sysSe("cursor");
+      redraw();
+    }
+
+    const ui: { el: HTMLElement; onKey(k: string): void; onClose: (() => void) | null } = {
       el: win,
+      // Torn down from outside (back to the title): whoever waits still gets an answer.
+      onClose() { window.removeEventListener("keydown", onDown, true); resolve(v); },
       onKey(k: string) {
         if (k === "up") turn(sel, 1);
         else if (k === "down") turn(sel, -1);
         else if (k === "left") { sel = (sel - 1 + n) % n; sysSe("cursor"); redraw(); }
         else if (k === "right") { sel = (sel + 1) % n; sysSe("cursor"); redraw(); }
-        else if (k === "ok") { sysSe("ok"); finish(); }
-        else if (k === "cancel") { reset(); sysSe("cancel"); redraw(); }
+        else if (k === "ok") { sysSe("ok"); close(value()); }
+        else if (k === "cancel") { reset(); typed = false; sel = n - 1; sysSe("cancel"); redraw(); }
       },
     };
     redraw();
+    window.addEventListener("keydown", onDown, true);
     ctx.uiLayer.appendChild(win);
     pushUI(ui);
   });
@@ -117,90 +151,4 @@ export async function selectItemScene(): Promise<number> {
   }));
   const idx = await showList(items, { title: say("Select an item"), className: "selitemwin", cancellable: true });
   return idx >= 0 ? baseIdOf(owned[idx].e.id) : 0; // a Strong Potion is a Potion to the event
-}
-
-// ---------------------------------------------------------------------------
-// Name Input (RM 303) — an on-screen keyboard so the player renames an actor.
-// All navigation is through named actions (works on pad + keyboard). Returns
-// the typed name (empty string keeps the current name; the caller decides).
-// ---------------------------------------------------------------------------
-const KEY_ROWS: string[][] = [
-  "ABCDEFGHIJKLM".split(""),
-  "NOPQRSTUVWXYZ".split(""),
-  "abcdefghijklm".split(""),
-  "nopqrstuvwxyz".split(""),
-  "0123456789 -.".split(""),
-];
-const ctrlRow = (): { a: string; l: string }[] => [{ a: "back", l: say("⌫ Back") }, { a: "ok", l: say("✓ OK") }];
-
-export function nameInputScene(initialName: string, maxChars: number): Promise<string> {
-  const cap = clampi(Math.floor(maxChars) || 1, 1, 16);
-  return new Promise((resolve) => {
-    if (typeof document === "undefined" || !ctx.uiLayer) { resolve(""); return; }
-    let name = String(initialName || "").slice(0, cap);
-    let r = 0, c = 0; // grid cursor: rows 0..KEY_ROWS.length (last = control row)
-    const ctrlRowIdx = KEY_ROWS.length;
-
-    const win = el("div", "win nameinputwin");
-    win.appendChild(el("div", "win-title", say("Enter a name")));
-    const nameEl = el("div", "name-field");
-    win.appendChild(nameEl);
-    const gridEl = el("div", "name-grid");
-    win.appendChild(gridEl);
-    win.appendChild(el("div", "win-help", say("Arrows or mouse to pick · OK to type · Cancel to erase")));
-
-    const CTRL_ROW = ctrlRow();
-
-    function rowLen(row: number): number { return row === ctrlRowIdx ? CTRL_ROW.length : KEY_ROWS[row].length; }
-    /** A key at row `ri`, column `ci`; a click presses it. */
-    function keyEl(ri: number, ci: number, cls: string, label: string): HTMLElement {
-      const k = el("span", (ri === r && ci === c ? "name-key" + cls + " sel" : "name-key" + cls + ""), label);
-      k.addEventListener("click", () => { r = ri; c = ci; activate(); });
-      return k;
-    }
-    function redraw() {
-      nameEl.textContent = name + "_";
-      gridEl.innerHTML = "";
-      KEY_ROWS.forEach((row, ri) => {
-        const rEl = el("div", "name-row");
-        row.forEach((ch, ci) => {
-          rEl.appendChild(keyEl(ri, ci, "", ch === " " ? "␣" : ch));
-        });
-        gridEl.appendChild(rEl);
-      });
-      const cEl = el("div", "name-row name-ctrl");
-      CTRL_ROW.forEach((k, ci) => {
-        cEl.appendChild(keyEl(ctrlRowIdx, ci, " wide", k.l));
-      });
-      gridEl.appendChild(cEl);
-    }
-    function finish() { removeUI(ui); resolve(name); }
-    function activate() {
-      if (r === ctrlRowIdx) {
-        const k = CTRL_ROW[c];
-        if (k.a === "ok") { sysSe("ok"); finish(); return; }
-        if (k.a === "back") { name = name.slice(0, -1); sysSe("cancel"); redraw(); return; }
-      } else {
-        const ch = KEY_ROWS[r][c];
-        if (name.length < cap) { name += ch; sysSe("ok"); }
-        else sysSe("buzzer");
-        redraw();
-      }
-    }
-
-    const ui = {
-      el: win,
-      onKey(k: string) {
-        if (k === "up") { r = (r - 1 + (ctrlRowIdx + 1)) % (ctrlRowIdx + 1); c = Math.min(c, rowLen(r) - 1); sysSe("cursor"); redraw(); }
-        else if (k === "down") { r = (r + 1) % (ctrlRowIdx + 1); c = Math.min(c, rowLen(r) - 1); sysSe("cursor"); redraw(); }
-        else if (k === "left") { c = (c - 1 + rowLen(r)) % rowLen(r); sysSe("cursor"); redraw(); }
-        else if (k === "right") { c = (c + 1) % rowLen(r); sysSe("cursor"); redraw(); }
-        else if (k === "ok") activate();
-        else if (k === "cancel") { name = name.slice(0, -1); sysSe("cancel"); redraw(); }
-      },
-    };
-    redraw();
-    ctx.uiLayer.appendChild(win);
-    pushUI(ui);
-  });
 }

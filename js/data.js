@@ -1894,46 +1894,13 @@ const RA = {
         }
       }
     }
-    // Pre-rebrand projects carry Drift_* built-ins: rename them to Atlas_* and
-    // refresh their engine-maintained code (Atlas_Core keeps a window.Drift
-    // alias so old Script commands keep working).
-    if (typeof AtlasBuiltins !== "undefined") {
-      for (const pl of p.plugins) {
-        if (!pl || typeof pl.key !== "string" || pl.key.indexOf("Drift_") !== 0) continue;
-        const spec = AtlasBuiltins.specByKey(pl.key.replace("Drift_", "Atlas_"));
-        if (!spec) continue;
-        if (pl.name === pl.key) pl.name = spec.key;
-        pl.key = spec.key;
-        if (pl.builtin) pl.code = AtlasBuiltins.bodyOf(spec.fn);
-      }
-    }
     for (const pl of p.plugins) {
       if (!pl || typeof pl !== "object") continue;
-      const spec = typeof AtlasBuiltins !== "undefined" && pl.key ? AtlasBuiltins.specByKey(pl.key) : null;
-      if (spec) {
-        pl.pluginId = spec.pluginId;
-        pl.version = spec.version;
-        pl.author = spec.author;
-        pl.description = spec.desc || "";
-        pl.dependencies = (spec.dependencies || []).slice();
-        if (pl.builtin) pl.code = AtlasBuiltins.bodyOf(spec.fn);
-      } else {
-        pl.pluginId = String(pl.pluginId || pl.key || ("plugin." + (pl.id || "legacy"))).trim();
-        pl.version = String(pl.version || "1.0.0").trim();
-        pl.author = String(pl.author || "").trim();
-        pl.description = String(pl.description || "").trim();
-        pl.dependencies = Array.isArray(pl.dependencies) ? pl.dependencies.map((dep) => String(dep).trim()).filter(Boolean) : [];
-      }
-    }
-    // Install the engine's bundled plugins once, so existing projects gain them
-    // too. We only seed missing ones, and only the first time — a deliberately
-    // removed built-in stays removed.
-    if (!p.meta.builtinsSeeded && typeof AtlasBuiltins !== "undefined") {
-      let nextId = (p.plugins.reduce((mx, pl) => Math.max(mx, pl.id || 0), 0) || 0) + 1;
-      for (const spec of AtlasBuiltins.missingFor(p.plugins)) {
-        p.plugins.push(AtlasBuiltins.make(spec.key, nextId++));
-      }
-      p.meta.builtinsSeeded = true;
+      pl.pluginId = String(pl.pluginId || pl.key || ("plugin." + (pl.id || "legacy"))).trim();
+      pl.version = String(pl.version || "1.0.0").trim();
+      pl.author = String(pl.author || "").trim();
+      pl.description = String(pl.description || "").trim();
+      pl.dependencies = Array.isArray(pl.dependencies) ? pl.dependencies.map((dep) => String(dep).trim()).filter(Boolean) : [];
     }
   },
   // The built-in battle animations. `at` is in ticks (60/s), durations in ms.
@@ -2187,6 +2154,8 @@ const RA = {
       if (step.version > current) step.migrate(p);
     }
     RA.upgradeStockAnimations(p);
+    // Text codes, transfer effects and weather were plugins until January 2027.
+    if (typeof AtlasBuiltins !== "undefined") AtlasBuiltins.convert(p, current < 2);
     // Backfill every map's tile/plane arrays. The version-gated steps above only
     // fire for OLDER projects; an already-current (v2) project — every MZ/MV
     // import, or a project holding a map some tool left partial — would otherwise
@@ -2315,6 +2284,7 @@ const DataDefaults = (() => {
   // ---------- sample maps ----------
   function buildVillage() {
     const W = 28, m = newMap(1, "Meridian Village", W, 17, T.grass); // fills a widescreen game
+    m.weather = { kind: "none", power: 5 }; // clears the cave's fog on the way back
     m.music = "town";
     m.ambience = [{ key: "builtin:forest", vol: 0.3 }]; // birds
     // scattered flora
@@ -2504,6 +2474,7 @@ const DataDefaults = (() => {
     fillRect(m, "ground", 1, 9, 3, 10, T.lava);
     set(m, "ground", 6, 2, T.mushroom); set(m, "ground", 10, 9, T.mushroom);
 
+    m.weather = { kind: "fog", power: 5 };
     // HD-2D showcase (Phase 2): the cave demos the new renderer features —
     // point-light shadows off the rock formations, auto materials (the lava
     // pool and crystal glow in the dark), dust motes, vignette + night grade.
@@ -2555,6 +2526,7 @@ const DataDefaults = (() => {
 
   function buildInterior() {
     const m = newMap(3, "Cottage", 10, 8, T.woodfloor);
+    m.weather = { kind: "none", power: 5 };
     m.music = "town";
     fillRect(m, "decor", 0, 0, 9, 1, T.wall_wood);
     fillRect(m, "decor", 0, 2, 0, 7, T.wall_wood);
@@ -2616,7 +2588,7 @@ const DataDefaults = (() => {
   // ---------- default database ----------
   function newProject() {
     const proj = {
-      meta: { engine: "rpgatlas", version: 3, builtinsSeeded: true, animLibrary: RA.stockAnimations().length, stateLibrary: RA.defaultStates().length, formatVersion: RA.FORMAT_VERSION },
+      meta: { engine: "rpgatlas", version: 3, builtinsSeeded: true, builtinsInEngine: true, animLibrary: RA.stockAnimations().length, stateLibrary: RA.defaultStates().length, formatVersion: RA.FORMAT_VERSION },
       plugins: typeof AtlasBuiltins !== "undefined" ? AtlasBuiltins.seed(1) : [],
       quests: [
         {

@@ -31,7 +31,8 @@ import { ctx } from "../state/engine-context.js";
 import { invCount } from "../state/game-state.js";
 import { removeUI, showList, UIStack } from "../ui-stack.js";
 import { openCmdSession, SUPERSEDED, type CmdSession } from "./battle-cmd-session.js";
-import { numberInputScene, nameInputScene, selectItemScene } from "./input-scenes.js";
+import { numberInputScene, selectItemScene } from "./input-scenes.js";
+import { nameInputScene } from "./name-input.js";
 import { buildLoadout } from "./battle-coop.js";
 import { barHtml, barMode } from "./battle-bars.js";
 import { carriedChoice, carryChoice, openAt, remembersChoices, type CarriedChoice } from "./battle-memory.js";
@@ -83,7 +84,7 @@ export async function renderDirective(d: Directive): Promise<DirectiveReplyValue
     case "numberInput":
       return { kind: "numberInput", value: await numberInputScene(d.digits, d.initial ?? 0) };
     case "nameInput":
-      return { kind: "nameInput", value: await nameInputScene(d.initial ?? "", d.maxLen) };
+      return { kind: "nameInput", value: await nameInputScene(d.initial ?? "", d.maxLen, { actorId: d.actorId, prompt: d.prompt }) };
     case "shop": {
       // The shop UI runs its whole session against the local view (loopback:
       // the world itself — its live buy/sell lines ARE the solo mutations,

@@ -23,6 +23,14 @@ function forEachActor(state: any, actorId: any, fn: (a: any) => void): void {
   if (a) fn(a);
 }
 
+/** Give a hero a name for good: they keep it while they are out of the party,
+ *  and \n[id] says it from then on. */
+export function renameHero(state: any, actorId: number, name: string): void {
+  const member = (state.party || []).find((a: any) => a.actorId === actorId);
+  if (member) member.name = name;
+  (state.heroNames = state.heroNames || {})[actorId] = name;
+}
+
 /** Re-clamp current HP/MP after a stat/level/equip/class change so they never
  *  exceed the new maxima (RM keeps current values, only capping them). */
 function clampVitals(a: any, services: any): void {
@@ -143,7 +151,8 @@ export function registerActorCommands(): void {
   // ---- 320 Change Name ----
   registerCommand("changeName", (c: any, { state }: InterpContext) => {
     if (c.name == null) return;
-    forEachActor(state, c.actorId, (a: any) => { a.name = String(c.name); });
+    if (Number(c.actorId)) renameHero(state, Number(c.actorId), String(c.name));
+    else for (const a of [...(state.party || [])]) renameHero(state, a.actorId, String(c.name));
   });
 
   // ---- 321 Change Class ----

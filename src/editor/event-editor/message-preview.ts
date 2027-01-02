@@ -14,10 +14,10 @@ import { drawLayerCell } from "../../shared/autotile-draw";
 import { inputActionKey, promptGlyph } from "../../shared/input-prompt";
 import { talker, voiceOf, type MessageVoice } from "../../shared/text-sound";
 import { styleStage } from "../../shared/stage-style";
-import { gameTextProcessors } from "./text-codes";
+import { textCodesOn, textPalette } from "./text-codes";
 
 /** The stylesheet play.html loads (tests-unit/show-text.test.ts keeps them equal). */
-export const PLAY_CSS = "css/play.css?v=48";
+export const PLAY_CSS = "css/play.css?v=49";
 
 export interface MessageLook extends Omit<MessageVoice, "voicePitch" | "voiceVary"> {
   voicePitch?: number | null; voiceVary?: number | null;
@@ -47,12 +47,11 @@ function drawScene(canvas: HTMLCanvasElement, width: number, height: number): vo
   }
 }
 
-export function messagePreview(look: () => MessageLook): { el: HTMLElement; refresh(): void; reloadCodes(): void } {
+export function messagePreview(look: () => MessageLook): { el: HTMLElement; refresh(): void } {
   const system: any = S.proj.system;
   let whole = false;                 // whole screen, or close up on the window
   let queued = 0;
   let playing: any = null;           // the ui-stack entry of a message being played
-  let processors = gameTextProcessors();
 
   // ---- a small copy of play.html ----
   const view = h("div", { class: "msgprev-view" });
@@ -78,10 +77,12 @@ export function messagePreview(look: () => MessageLook): { el: HTMLElement; refr
   const messages = createMessageSystem({
     Assets, RA, esc,
     el: (tag: string, cls?: string) => h(tag, cls ? { class: cls } : null),
-    getPlugins: () => ({ textProcessors: [showInputs, ...processors] }),
+    getPlugins: () => ({ textProcessors: [showInputs] }),
     getProject: () => S.proj,
     getState: () => ({ vars: {}, gold: system.startGold || 0, party }),
     getUiLayer: () => layer,
+    colorOfCode: (code: string) => { const colors = textPalette(); return colors[+code] || colors[0]; },
+    drawsLooks: textCodesOn,
     voiceFor: (opts: any) => talker(voiceOf(system, opts), (se, vol, rate) => Sfx.playAt(se, 0, vol, rate)),
     pushUI: (ui: any) => { playing = ui; },
     removeUI: (ui: any) => { ui.el.remove(); playing = null; },
@@ -151,5 +152,5 @@ export function messagePreview(look: () => MessageLook): { el: HTMLElement; refr
         onclick(e: any) { e.preventDefault(); play(); } }, "▶ " + t("Play")), zoom),
     view);
   new ResizeObserver(() => { if (!playing) place(layer.firstElementChild); }).observe(view);
-  return { el, refresh, reloadCodes() { processors = gameTextProcessors(); refresh(); } };
+  return { el, refresh, };
 }
