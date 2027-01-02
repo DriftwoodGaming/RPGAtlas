@@ -114,7 +114,8 @@ per player, no authoring needed):
 - **Picture Size** (Automatic / Fill Screen / Sharp Pixels / Original) — how big the game is in its
   window. *Automatic* is what the author chose in Database ▸ System ▸ Screen.
 - **3D Detail** (Automatic / High / Low) — how finely 3D maps are drawn in a big window. *Automatic*
-  follows the screen and lowers itself on a computer that can't keep up.
+  follows the screen and lowers itself on a computer that can't keep up. After a short slowdown it gets
+  sharp again by itself, in less than a minute.
 - **Window Color** and **Window Transparency** — the player's own look for message boxes and menus.
   *Back to the Game's Own Look* undoes both.
 - **Remember Last Choice** (Off / On) — battle lists open on the last command, skill, item and target.

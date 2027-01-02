@@ -7,7 +7,7 @@
 <p align="center"><i>Chart your world. Tell your story.</i></p>
 
 <p align="center">
-  <img alt="Version 2.16.2" src="https://img.shields.io/badge/version-2.16.2-ffd86a.svg">
+  <img alt="Version 2.17.0" src="https://img.shields.io/badge/version-2.17.0-ffd86a.svg">
   <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/License-GPLv3-blue.svg"></a>
   <img alt="Zero-install runtime" src="https://img.shields.io/badge/runtime-zero--install-brightgreen.svg">
   <img alt="Self-contained exports" src="https://img.shields.io/badge/exports-self--contained-brightgreen.svg">
@@ -140,7 +140,7 @@ plus an icon toolbar with everything one click away.
 | **States** | 128 ready-made battle effects under headings, with a gallery: damage or healing each turn, losing control, barriers, looks, own messages and more; skills and items give or cure them |
 | **Plugin Manager** | Project-embedded JavaScript with boot, map-load and per-frame hooks |
 | **Audio Manager** | Listen to every built-in song, sound effect and background sound |
-| **Edit Game Text** | Read, search and change every word of your game in one window: dialogue, choices, quests, names, descriptions, and the words inside scripts and plugins |
+| **Edit Game Text** | Read, search and change every word of your game in one window, and add or remove lines of dialogue: dialogue, choices, quests, names, descriptions, and the words inside scripts and plugins |
 | **Event Searcher** | Find message text or event names, or see everywhere a switch, variable, item, map… is used |
 | **Check My Project** | Find deleted maps, stuck events, and other mistakes, with a click to go and fix each one |
 | **Playtest Inspector** | Watch and change switches and variables while your game is running |
@@ -235,13 +235,11 @@ Return to Title · Script (JS)
 
 Projects embed plain-JavaScript plugins that run at game boot. Each plugin receives the `atlas`
 engine bridge (`atlas.onMapLoad`, `atlas.onRender`, `atlas.onMessageText`, `atlas.setTransition`,
-`atlas.registerCommand`, `atlas.startBattle`, …) and the `game` script API. Four built-ins ship with
-every new project:
+`atlas.registerCommand`, `atlas.startBattle`, …) and the `game` script API. Every project has one
+plugin, **Example: Fireflies**: it is switched off, and its code explains every step.
 
-- **Atlas_Core** — shared plugin registry and helpers (colors, easing, tweens, RNG)
-- **Atlas_TextCodes** — inline icons with `\i[n]`, `\c[n]` color codes, and BBCode (`[b]`, `[i]`, `[color]`, `[size]`) in messages
-- **Atlas_Transitions** — transfer effects: fade, iris, curtain, slide (`Atlas.transition = 'iris'`)
-- **Atlas_Weather** — rain, storm, snow and fog overlays, per-map or scripted (`Atlas.weather('rain', 6)`)
+Text codes, transfer effects (`Atlas.transition = 'iris'`), weather (`Atlas.weather('rain', 6)`) and the
+`Atlas.util` helpers are part of the engine and need no plugin.
 
 ## Developing the engine
 

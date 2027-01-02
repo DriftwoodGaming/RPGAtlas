@@ -12,18 +12,34 @@ curious or comfortable with a little code, they're powerful and self-contained.
 
 ---
 
-## The four built-in plugins
+## Start with the example
 
-Every new project starts with these enabled (manage them in **Tools ▸ Plugin Manager**):
+Every project has one plugin in **Tools ▸ Plugin Manager**: **Example: Fireflies**. It is switched
+off. Tick it, playtest, and small lights drift over your maps. Then read its code: every step is
+explained, and the settings at the top are there to be changed. If you deleted it, **+ Built-in…** brings
+it back.
 
-| Plugin | What it adds |
+To make your own plugin, click **+ New**, or copy the example's code into a new one and change it.
+
+---
+
+## Already part of the engine
+
+These need no plugin. Events can use them, and so can your plugins and **Script** commands:
+
+| What | In a script |
 |---|---|
-| **Atlas_Core** | Shared registry and helpers (colors, easing, tweens, RNG) that other plugins build on |
-| **Atlas_TextCodes** | Inline icons `\i[n]`, color codes `\c[n]`, and BBCode in messages — see [Text Codes](Message-Text-Codes) |
-| **Atlas_Transitions** | Transfer effects: fade, iris, curtain, slide (e.g. `Atlas.transition = 'iris'`) |
-| **Atlas_Weather** | Rain, storm, snow, and fog overlays, per-map or scripted (e.g. `Atlas.weather('rain', 6)`) |
+| Colors, icons and tags in messages, see [Text Codes](Message-Text-Codes) | the codes themselves |
+| Screen effect when the player changes maps: fade, iris, curtain or slide | `Atlas.transition = 'iris'` |
+| Weather: none, rain, storm, snow or fog, with a power from 1 to 9. Each map can also start one: **Map Properties ▸ Weather on arrival** | `Atlas.weather('rain', 6)` |
+| Helpers for plugins | `Atlas.util.tween`, `lerp`, `clamp`, `randInt`, `easeInOut`, `rgba`, `color` |
 
-Reading their source in the Plugin Manager is the best way to learn the API by example.
+They were four plugins before (Atlas_Core, Atlas_TextCodes, Atlas_Transitions and Atlas_Weather). When you
+open an older project, RPGAtlas takes those plugins out and the game plays as it did:
+
+- What was switched off stays off. The Plugin Manager shows it under the list, with a **Turn on** button.
+- If you changed the code of one of them, your copy stays in the list with the badge **your version** and runs
+  in place of the engine's own. Untick it to use the engine's.
 
 ---
 
@@ -96,15 +112,15 @@ atlas.registerCommand("shake", (cmd, interp) => {
 });
 ```
 
-Once registered, a **Script** command (or your own UI) can invoke it. Use the built-in plugins as
-working references for patterns like this.
+Once registered, a **Script** command (or your own UI) can invoke it. The example plugin shows
+the other hooks at work.
 
 ---
 
 ## Good practices
 
 - **Wrap each plugin in an IIFE** (`(function(){ ... })();`) so it doesn't leak variables.
-- **Use `Atlas_Core` helpers** instead of reinventing easing, tweens, and RNG.
+- **Use the `Atlas.util` helpers** instead of reinventing easing, tweens, and RNG.
 - **Keep plugins focused** — one feature per plugin is easier to enable/disable and debug.
 - **Plugins are saved in your project**, so they export with your game automatically. Players need
   nothing extra.

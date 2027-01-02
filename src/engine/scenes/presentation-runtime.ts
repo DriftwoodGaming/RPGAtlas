@@ -14,7 +14,7 @@
    like the existing screen flash. The one exception is the screen tint: a 3D map
    lies on its own canvas underneath, so the renderer tints that one itself.
 
-   Pictures, the screen tint, and the timer are persistent state that rides
+   Pictures, the screen tint, a fade, cinema bars, and the timer are persistent state that rides
    save/load (serializePresentation/restorePresentation). The scroll offset and
    balloons are transient (reset on map load / not saved), matching RM.
 
@@ -240,8 +240,82 @@ export function scrollOffsetPx(): { x: number; y: number } {
   const TILE = Assets.TILE;
   return { x: scroll.x * TILE, y: scroll.y * TILE };
 }
-/** Clear the transient scroll offset (called on map transfer). */
-export function resetScroll(): void { scroll.x = scroll.y = 0; defaultWorld.scrollTween = null; }
+/** Put the camera back on the player at once (called on map transfer). */
+export function resetScroll(): void { scroll.x = scroll.y = 0; defaultWorld.scrollTween = null; defaultWorld.look = null; }
+
+// ---------------------------------------------------------------------------
+// Move Camera To: the camera looks at a spot, or goes along with an event
+// ---------------------------------------------------------------------------
+/** null = the player · {ev} = that event, wherever it walks · {x, y} = a tile. */
+type Spot = { x: number; y: number } | { ev: number } | null;
+interface Look { at: Spot; was: Spot; left: number; total: number; }
+
+/** Where a spot is right now, for a player standing at (px, py). An event is
+ *  found between two steps, as it is drawn (render-glue.ts). */
+function spotAt(spot: Spot, px: number, py: number): { x: number; y: number } {
+  if (!spot) return { x: px, y: py };
+  if (!("ev" in spot)) return spot;
+  const rt = (ctx.evRTs || []).find((e: any) => e && e.ev && e.ev.id === spot.ev);
+  if (!rt) return { x: px, y: py };
+  const part = clamp((Number(ctx.loopAcc) || 0) / (1000 / 60), 0, 1);
+  const between = (was: any, now: number) => (was == null ? now : was + (now - was) * part);
+  return { x: between(rt.prx, rt.rx), y: between(rt.pry, rt.ry) };
+}
+const lookPart = (l: Look): number => (l.total > 0 ? ease((l.total - l.left) / l.total) : 1);
+
+/** What the camera looks at: from `a` to `b`, `t` of the way. Null = the player. */
+export function cameraLook(px: number, py: number): { a: { x: number; y: number }; b: { x: number; y: number }; t: number } | null {
+  const look = defaultWorld.look as Look | null;
+  return look ? { a: spotAt(look.was, px, py), b: spotAt(look.at, px, py), t: lookPart(look) } : null;
+}
+
+/** The spot in focus of a 3D map's camera: the player, unless it was sent away. */
+export function cameraFocus(px: number, py: number): { rx: number; ry: number } {
+  const look = cameraLook(px, py);
+  return look ? { rx: look.a.x + (look.b.x - look.a.x) * look.t, ry: look.a.y + (look.b.y - look.a.y) * look.t } : { rx: px, ry: py };
+}
+
+/** Send the camera to a spot. A Scroll Map from before is taken back on the way. */
+export function moveCamera(at: Spot, ticks: number): void {
+  const p = G.player || { rx: 0, ry: 0 };
+  const before = defaultWorld.look as Look | null;
+  const total = Math.max(0, Math.floor(num(ticks)));
+  let was: Spot = before ? before.at : null;
+  if (before && before.left > 0) {
+    // Called back half way: go on from here.
+    const a = spotAt(before.was, p.rx, p.ry), b = spotAt(before.at, p.rx, p.ry), t = lookPart(before);
+    was = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+  }
+  defaultWorld.look = total ? { at, was, left: total, total } : at ? { at, was: at, left: 0, total: 0 } : null;
+  if (!scroll.x && !scroll.y) defaultWorld.scrollTween = null;
+  else if (total) defaultWorld.scrollTween = { from: { x: scroll.x, y: scroll.y }, to: { x: 0, y: 0 }, left: total, total };
+  else { scroll.x = scroll.y = 0; defaultWorld.scrollTween = null; }
+}
+export function cameraBusy(): boolean { return !!defaultWorld.look && defaultWorld.look.left > 0; }
+
+// ---------------------------------------------------------------------------
+// Fade-Out / Fade-In Screen (221 / 222) and Cinema Bars. Both are drawn as
+// plain elements over the picture (../screen-cover.ts).
+// ---------------------------------------------------------------------------
+export function fadeScreen(level: number, frames: number, color?: string): void {
+  const fade = defaultWorld.fade;
+  if (color) fade.color = /^#[0-9a-f]{6}$/i.test(color) ? color : "#000000";
+  const total = Math.max(0, Math.floor(num(frames)));
+  if (total) defaultWorld.fadeTween = { from: { v: fade.level }, to: { v: level }, left: total, total };
+  else { fade.level = level; defaultWorld.fadeTween = null; }
+}
+export function fadeBusy(): boolean { return !!defaultWorld.fadeTween; }
+/** Is the screen all covered by a Fade-Out? */
+export const fadedOut = (): boolean => defaultWorld.fade.level >= 1;
+export function moveBars(show: boolean, frames: number): void {
+  const total = Math.max(0, Math.floor(num(frames))), to = show ? 1 : 0;
+  if (total) defaultWorld.barsTween = { from: { v: defaultWorld.bars }, to: { v: to }, left: total, total };
+  else { defaultWorld.bars = to; defaultWorld.barsTween = null; }
+}
+export function barsBusy(): boolean { return !!defaultWorld.barsTween; }
+/** The screen is clear again at once: a battle starts, or the title screen. */
+export function clearFade(): void { defaultWorld.fade = { level: 0, color: "#000000" }; defaultWorld.fadeTween = null; }
+export function clearCover(): void { clearFade(); defaultWorld.bars = 0; defaultWorld.barsTween = null; }
 
 // ---------------------------------------------------------------------------
 // Balloon icons (213) — transient state parked on the target entity runtime
@@ -347,6 +421,13 @@ export function updatePresentation(): void {
     const done = stepTween(tw, (v) => { scroll.x = v.x; scroll.y = v.y; });
     if (done) { scroll.x = tw.to.x; scroll.y = tw.to.y; defaultWorld.scrollTween = null; }
   }
+  const look = defaultWorld.look as Look | null;
+  if (look && look.left > 0 && --look.left <= 0) {
+    if (look.at) look.was = look.at;
+    else defaultWorld.look = null; // back with the player
+  }
+  if (defaultWorld.fadeTween && stepTween(defaultWorld.fadeTween as Tween<{ v: number }>, (x) => { defaultWorld.fade.level = x.v; })) defaultWorld.fadeTween = null;
+  if (defaultWorld.barsTween && stepTween(defaultWorld.barsTween as Tween<{ v: number }>, (x) => { defaultWorld.bars = x.v; })) defaultWorld.barsTween = null;
 }
 
 // ---------------------------------------------------------------------------
@@ -515,6 +596,7 @@ export function resetPresentation(): void {
   defaultWorld.tint = [...NORMAL_TONE] as Tone;
   defaultWorld.tintTween = null;
   defaultWorld.timer = { running: false, frames: 0, common: 0 };
+  clearCover();
   resetScroll();
 }
 
@@ -529,8 +611,13 @@ export function serializePresentation(): any {
     })),
     tint: [...defaultWorld.tint],
     timer: { running: defaultWorld.timer.running, frames: defaultWorld.timer.frames, common: defaultWorld.timer.common },
+    // A game saved on a dark screen comes back dark (only then is it written).
+    ...(endOf(defaultWorld.fadeTween, defaultWorld.fade.level) ? { fade: { level: endOf(defaultWorld.fadeTween, defaultWorld.fade.level), color: defaultWorld.fade.color } } : {}),
+    ...(endOf(defaultWorld.barsTween, defaultWorld.bars) ? { bars: 1 } : {}),
   };
 }
+/** Where a fade or a bar on its way is going to end. */
+const endOf = (tween: any, now: number): number => (tween ? tween.to.v : now);
 
 /** Restore persistent screen state from a save slot (missing = fresh). */
 export function restorePresentation(d: any): void {
@@ -550,6 +637,8 @@ export function restorePresentation(d: any): void {
   }
   if (Array.isArray(d.tint)) defaultWorld.tint = normTone(d.tint);
   if (d.timer) defaultWorld.timer = { running: !!d.timer.running, frames: Math.max(0, num(d.timer.frames)), common: num(d.timer.common) };
+  if (d.fade) fadeScreen(clamp(num(d.fade.level), 0, 1), 0, String(d.fade.color || ""));
+  if (d.bars) moveBars(true, 0);
 }
 
 // Test-only inspection (vitest) — reading module state without a DOM.

@@ -142,10 +142,12 @@ async function showStatus(hero: number, canEquip: boolean): Promise<void> {
   }
 }
 
-export async function openMenu(): Promise<void> {
-  if (ctx.menuOpen || ctx.blockingRun) return;
+/** `byEvent`: the Open Menu command, which runs inside an event and may open
+ *  what the player can't open alone (a save point's menu). */
+export async function openMenu(byEvent = false): Promise<void> {
+  if (ctx.menuOpen || (ctx.blockingRun && !byEvent)) return;
   // Change Menu Access (M2·C) locks the pause menu entirely.
-  if (G.menuDisabled) return;
+  if (G.menuDisabled && !byEvent) return;
   ctx.menuOpen = true;
   sysSe("menu");
   const shade = el("div", "menu-shade");
@@ -267,7 +269,7 @@ export async function openMenu(): Promise<void> {
   }
 }
 // The map scene's cancel-press opens the pause menu through fns.
-fns.openMenu = openMenu;
+fns.openMenu = () => openMenu();
 
 // In-game Options: rebind keyboard / gamepad per action (editable list — add / replace
 // / remove), audio mixer + game settings, reset. Built on showList/UIStack; capture uses

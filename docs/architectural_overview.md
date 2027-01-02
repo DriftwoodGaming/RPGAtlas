@@ -133,7 +133,8 @@ Main file:
 
 #### Plugin System
 
-Provides built-in plugin definitions and runtime plugin hook integration.
+Provides the example plugin, the conversion of projects that still carry the old built-in ones, and runtime
+plugin hook integration. What those did is now in `src/engine/atlas-library.ts` and `js/runtime/messages.js`.
 
 Main files:
 - `js/plugins.js`

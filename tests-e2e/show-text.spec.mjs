@@ -197,7 +197,7 @@ test("Play types the message out with its pauses, then the finished picture come
   await expect(box.locator(".msgprev-view .msg-done")).toHaveCount(1);
 });
 
-test("with the text-code plugin off, the preview shows what players would see, and one click turns it on", async ({ page }) => {
+test("in a game with the text codes off, the preview shows what players would see, and one click turns it on", async ({ page }) => {
   await openEvent(page, [{ t: "text", text: "[b]Hey[/b]", ...FIT }], (p) => {
     p.plugins.find((pl) => pl.key === "Atlas_TextCodes").on = false;
   });
@@ -205,7 +205,7 @@ test("with the text-code plugin off, the preview shows what players would see, a
   const box = dialog(page), words = box.locator(".msgprev-view .msg-text");
   await expect(words).toHaveText("[b]Hey[/b]");
   await expect(box.getByRole("button", { name: "Bold" })).toHaveCount(0);
-  await box.getByRole("button", { name: "Turn on the Atlas Text Codes plugin" }).click();
+  await box.getByRole("button", { name: "Turn on" }).click();
   await expect(words).toHaveText("Hey");
   await expect(box.getByRole("button", { name: "Bold" })).toBeVisible();
 });

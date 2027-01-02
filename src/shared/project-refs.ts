@@ -21,6 +21,8 @@ export interface Place {
   label: string;
   mapId?: number;
   eventId?: number;
+  /** The event's page, counted from 0. */
+  page?: number;
   dialogueId?: number;
   nodeId?: number;
   /** Database tab, by its caption, and the entry on it. */
@@ -86,7 +88,7 @@ export function eachCommandList(p: any, visit: (commands: any[], place: Place, p
 function eventPlace(m: any, ev: any, page: number): Place {
   return {
     label: m.name + " → " + (ev.name || say("Event") + " " + ev.id) + (arr(ev.pages).length > 1 ? " " + say("(page {n})", { n: page + 1 }) : ""),
-    mapId: m.id, eventId: ev.id,
+    mapId: m.id, eventId: ev.id, page,
   };
 }
 function dbPlace(kind: Exclude<RefKind, "switch" | "var">, entry: any): Place {
@@ -161,7 +163,20 @@ export function collectRefs(p: any): ProjectRef[] {
         break;
       case "if": condition(c.cond, "Conditional Branch"); break;
       case "switch": add("switch", c.id, "Control Switch", { writes: true }); break;
-      case "var": add("var", c.id, "Control Variable", { writes: true }); break;
+      case "var":
+        add("var", c.id, "Control Variable", { writes: true });
+        add("var", c.valVarId, "Control Variable");
+        break;
+      case "getData":
+        add("var", c.varId, "Get Game Data", { writes: true });
+        if (c.what === "item") goods(c.kind, c.id, "Get Game Data");
+        if (c.what === "hero") add("actor", c.actorId, "Get Game Data");
+        break;
+      case "banner": text(c.title, "Show Banner"); text(c.sub, "Show Banner"); break;
+      case "eventPlace": if (c.byVar) for (const v of [c.x, c.y]) add("var", v, "Set Event Location"); break;
+      case "changeHp": case "changeMp":
+        add("actor", c.actorId, "Change Actor"); add("var", c.valVarId, "Change Actor"); break;
+      case "heal": add("actor", c.actorId, "Heal Party"); break;
       case "inputNumber": add("var", c.varId, "Input Number", { writes: true }); break;
       case "selectItem": add("var", c.varId, "Select Item", { writes: true }); break;
       case "getLocationInfo": add("var", c.varId, "Get Location Info", { writes: true }); break;
@@ -192,8 +207,9 @@ export function collectRefs(p: any): ProjectRef[] {
       case "changeEnemyState": add("state", c.stateId, "Change Enemy State"); break;
       case "enemyTransform": add("enemy", c.enemyId, "Enemy Transform"); break;
       case "forceAction": add("skill", c.skillId, "Force Action"); break;
-      case "nameInput": case "changeExp": case "changeLevel": case "changeParam": case "changeName":
-      case "changeActorImage": case "changeNickname": case "changeProfile": case "changeTp":
+      case "nameInput": add("actor", c.actorId, "Name Input"); text(c.prompt, "Name Input"); break;
+      case "changeExp": case "changeLevel": case "changeParam": case "changeName":
+      case "partyLead": case "changeActorImage": case "changeNickname": case "changeProfile": case "changeTp":
         add("actor", c.actorId, "Change Actor"); break;
       case "script": case "mzScript": code(c.code, "Script"); break;
       case "move":

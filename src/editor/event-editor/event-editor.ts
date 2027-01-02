@@ -22,7 +22,7 @@ import { touch } from "../persistence";
 import { renderMap } from "../map-editor/map-render";
 import { pushUndo } from "../map-editor/history";
 import { flashStatus } from "../map-editor/status";
-import { buildCmdRows, cmdListWidget } from "./command-list";
+import { buildCmdRows, cmdListWidget, commandNumber, nthCommand } from "./command-list";
 import { cmdSummary, mountForm } from "./command-defs";
 import { graphEditorWidget } from "./graph-editor";
 import { compileGraph, decompileCommands } from "../../shared/event-graph";
@@ -38,9 +38,11 @@ import { fitPicture } from "../picture-fit";
   // ============================ event editor ============================
   // onCommitNew (optional): for a brand-new, not-yet-inserted event, called on OK after the edited
   // clone is written back — inserts it into the map. Omitted when editing an existing event.
-  export function openEventEditor(evOriginal: any, onCommitNew?: any) {
+  // at (optional): the page to open on, and one of its commands to select in the list.
+  export function openEventEditor(evOriginal: any, onCommitNew?: any, at: { page?: number; cmd?: any } = {}) {
     const ev = RA.clone(evOriginal);
-    let pageIdx = 0;
+    let pageIdx = ev.pages[at.page || 0] ? at.page || 0 : 0;
+    let pageList: any = null; // the command list (or graph) on screen
 
     // Per-page command undo/redo, keyed by page object; discarded with `ev` when the editor closes.
     const cmdHist = new Map();                 // page -> { undo, redo }
@@ -442,6 +444,7 @@ import { fitPicture } from "../picture-fit";
         ? graphEditorWidget(() => ev.pages[pageIdx], undoApi, onSelect)
         : pg.graph ? compiledPreview()
         : cmdListWidget(() => ev.pages[pageIdx].commands, undoApi, onSelect, pg.combat.enabled && pg.combat.runs ? tr("run when it is beaten") : "");
+      pageList = cw;
       // The host keeps the "center column has no intrinsic height" contract:
       // the widget absolute-fills it, the view bar sits above in normal flow.
       const center = h("div", { class: "event-ide-col event-ide-center" },
@@ -492,6 +495,7 @@ import { fitPicture } from "../picture-fit";
       touch(); renderMap(); evModal.close();
     };
     cancelBtn.onclick = () => evModal.close();
+    if (at.cmd && pageList.show) pageList.show(nthCommand(curPage().commands, commandNumber(evOriginal.pages[pageIdx].commands, at.cmd)));
     evOverlay = evModal.el.parentElement;
     closeX.onclick = () => evModal.close();   // ✕ in the header = Cancel (discard the working clone)
   }

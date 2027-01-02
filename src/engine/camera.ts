@@ -12,7 +12,7 @@ import { clampTilt, edgeClamp, FAR_LENS, fillZoom, HD_FOV, keepInView, makeCam, 
 import { slant } from "../shared/float-lanes.js";
 import { billboardOf } from "./billboards.js";
 import { ctx, seenScene } from "./state/engine-context.js";
-import { scrollOffsetPx } from "./scenes/presentation-runtime.js";
+import { cameraLook, scrollOffsetPx } from "./scenes/presentation-runtime.js";
 
 export interface CameraView {
   camX: number;
@@ -47,6 +47,18 @@ function viewZoom(hdLive: boolean): number {
  *  while walking. Looping axes (Canvas-2D path only) keep the player centered;
  *  everything else stops at the map edge (edgeClamp). */
 export function cameraView(px: number, py: number, hdLive: boolean): CameraView {
+  // Move Camera To: on its way the camera goes from one stop to the next, so it
+  // never waits at the edge of the map for a spot that lies outside its reach.
+  const look = seenScene() === "map" ? cameraLook(px, py) : null;
+  if (!look) return viewOn(px, py, hdLive);
+  const b = viewOn(look.b.x, look.b.y, hdLive);
+  if (look.t >= 1) return b;
+  const a = viewOn(look.a.x, look.a.y, hdLive);
+  return { ...b, camX: a.camX + (b.camX - a.camX) * look.t, camY: a.camY + (b.camY - a.camY) * look.t };
+}
+
+/** The camera for somebody at (px, py): the player, or what the camera was sent to. */
+function viewOn(px: number, py: number, hdLive: boolean): CameraView {
   const TILE = Assets.TILE;
   const map: any = ctx.map;
   const zoom = viewZoom(hdLive), fills = fillsScreen(hdLive);

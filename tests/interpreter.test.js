@@ -147,6 +147,22 @@ async function loadRegistry() {
     assert.equal(nameArgs.d.maxLen, 6, "nameInput sends the max length");
     assert.equal(nameArgs.d.initial, "Old", "nameInput sends the current name as the initial value");
 
+    assert.ok(!("prompt" in nameArgs.d), "no question of its own, none sent");
+    await mrun({ t: "nameInput", actorId: 5, maxChars: 6, prompt: "Who are you?" });
+    assert.equal(nameArgs.d.prompt, "Who are you?", "nameInput sends the maker's question");
+
+    // A hero who is not in the party can be named too, and brings the name along.
+    msvc.getProj = () => ({ actors: [{ id: 5, name: "Old" }, { id: 7, name: "Vale" }] });
+    msvc.makeActor = (id) => ({ actorId: id, name: "Vale" });
+    await mrun({ t: "nameInput", actorId: 7, maxChars: 6 });
+    assert.equal(nameArgs.d.initial, "Vale", "nameInput opens on the name from the Database");
+    await mrun({ t: "party", op: "add", actorId: 7 });
+    assert.equal(mstate.party[1].name, "Zed", "a hero joins with the name they were given");
+    await mrun({ t: "changeName", actorId: 7, name: "Ivy" });
+    await mrun({ t: "party", op: "remove", actorId: 7 });
+    await mrun({ t: "party", op: "add", actorId: 7 });
+    assert.equal(mstate.party[1].name, "Ivy", "and keeps it when they leave and come back");
+
     // Empty reply keeps the old name (the `&& name` guard).
     port.nameInput = async () => "";
     await mrun({ t: "nameInput", actorId: 5, maxChars: 6 });

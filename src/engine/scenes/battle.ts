@@ -58,7 +58,7 @@ import { EFFECTS, effectForSkill, effectForWeapon, flies, hitMs, isMelee, warmPi
 import { playMe } from "../../shared/audio-deck.js";
 import { resolvePlaybackSheet } from "../../shared/asset-library.js";
 import { Interp } from "../interpreter/interp.js";
-import { resolvePictureSrc } from "./presentation-runtime.js";
+import { clearFade, resolvePictureSrc } from "./presentation-runtime.js";
 import {
   rowOf,
   scaleDamage,
@@ -150,9 +150,13 @@ export const Battle: any = {
       prevMusic = Music.current,
       prevMusicAt = Music.position ? Music.position() : null;
     // The screen effects on the way in and out (./battle-cut.ts).
-    const crossing = battleCrossing(prevScene === "map", troop.transition);
+    // From a screen an event has faded out there is no map to break apart, and the
+    // map after the battle is to be seen again.
+    const dark = defaultWorld.fade.level > 0;
+    const crossing = battleCrossing(prevScene === "map" && !dark, troop.transition);
     ctx.scene = "battle";
-    Music.play(troop.music || sysBgm("battle"));
+    clearFade();
+    Music.play(troop.music || G.battleMusic || sysBgm("battle"));
 
     // Project Beacon MP6·A: a partied trigger opens a SHARED battle — the
     // world core coordinates participants over battleJoin/battleCmd

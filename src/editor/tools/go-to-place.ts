@@ -19,7 +19,8 @@ export function canGoTo(place: Place): boolean {
   return place.mapId != null || place.dialogueId != null || !!place.tab;
 }
 
-export function goToPlace(place: Place): void {
+/** `cmd`: a command of that page, to be selected in the event's list. */
+export function goToPlace(place: Place, cmd?: any): void {
   closeDatabase(); // its edit scope must end before another editor opens one
   if (place.dialogueId != null) return openDialogueWorkspace(place.dialogueId, place.nodeId);
   if (place.tab) return openDatabase(place.tab, place.entryId);
@@ -34,5 +35,5 @@ export function goToPlace(place: Place): void {
   const sc = $("mapscroll");
   sc.scrollLeft = ev.x * TILE * S.zoom - sc.clientWidth / 2;
   sc.scrollTop = ev.y * TILE * S.zoom - sc.clientHeight / 2;
-  openEventEditor(ev);
+  openEventEditor(ev, undefined, { page: place.page, cmd });
 }

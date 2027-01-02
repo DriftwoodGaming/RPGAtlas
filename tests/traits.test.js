@@ -30,7 +30,7 @@ assert.equal(migrated.meta.engine, "rpgatlas");
 assert.deepEqual(Array.from(migrated.classes[0].traits), []);
 assert.equal(migrated.skills[0].element, "fire");
 
-// pre-rebrand projects: Drift_* built-ins are renamed and their code refreshed
+// pre-rebrand projects: Drift_* built-ins become part of the engine
 const legacyPlugins = evaluate(`RA.migrateProject({
   meta: { engine: "driftwood", version: 2, builtinsSeeded: true },
   plugins: [
@@ -40,21 +40,13 @@ const legacyPlugins = evaluate(`RA.migrateProject({
   ],
   assets: {}, system: {}, states: [], skills: [], classes: [], maps: []
 })`);
-assert.equal(legacyPlugins.plugins[0].key, "Atlas_Core");
-assert.equal(legacyPlugins.plugins[0].name, "Atlas_Core");
-assert.equal(legacyPlugins.plugins[0].pluginId, "atlas.core");
+assert.equal(legacyPlugins.plugins.length, 2);             // the engine does the work of ours itself
+assert.deepEqual([legacyPlugins.plugins[1].key, legacyPlugins.plugins[1].on], ["Example_Fireflies", false]);
+assert.ok(Array.from(legacyPlugins.system.builtinsOff).includes("weather")); // disabled stays disabled
+assert.equal(legacyPlugins.plugins[0].code, "/*user code*/");
+assert.equal(legacyPlugins.plugins[0].pluginId, "plugin.3");
 assert.equal(legacyPlugins.plugins[0].version, "1.0.0");
-assert.ok(legacyPlugins.plugins[0].code.includes("window.Atlas"));
-assert.equal(legacyPlugins.plugins[1].key, "Atlas_Weather");
-assert.equal(legacyPlugins.plugins[1].name, "My Weather"); // custom names survive
-assert.equal(legacyPlugins.plugins[1].pluginId, "atlas.weather");
-assert.deepEqual(Array.from(legacyPlugins.plugins[1].dependencies), ["atlas.core"]);
-assert.equal(legacyPlugins.plugins[1].on, false);          // disabled stays disabled
-assert.equal(legacyPlugins.plugins[2].code, "/*user code*/");
-assert.equal(legacyPlugins.plugins[2].pluginId, "plugin.3");
-assert.equal(legacyPlugins.plugins[2].version, "1.0.0");
-assert.deepEqual(Array.from(legacyPlugins.plugins[2].dependencies), []);
-assert.equal(legacyPlugins.plugins.length, 3);             // seeded once already — no dupes
+assert.deepEqual(Array.from(legacyPlugins.plugins[0].dependencies), []);
 
 evaluate(`globalThis.testClass = {
   traits: [

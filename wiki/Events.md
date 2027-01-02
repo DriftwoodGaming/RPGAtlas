@@ -196,13 +196,20 @@ Use **Play Dialogue** in an event list or Atlas Graph to run the asset. See the 
 
 ## Command reference
 
-Add commands with **+** inside a page. Each picker page holds up to 24 command buttons; use the
-numbered page tabs across the top to jump directly between pages. Commands run top to bottom, and a
-new command goes right below the selected one.
+Add commands with **+** inside a page. Commands run top to bottom, and a new command goes right below
+the selected one. The **Add Command** window helps you find the right one:
 
-The final picker page includes **+Add New**. It creates a named, project-saved JavaScript button for
-tasks you reuse across many events. Clicking a saved button inserts its script command; right-click
-the button to edit or delete it.
+- **Search:** just start typing. It looks at the names, at what the commands do, and at everyday words:
+  *dark* finds **Fade-Out Screen**, *teleport* finds **Transfer Player**. Small typing mistakes are fine, and the
+  command names of RPG Maker work too.
+- **Groups** on the left: Messages, Flow, Party & Items, Screen & Camera and more. Every command has a
+  picture and one line that says what it does.
+- **Favorites:** click the star on a command, and it is at the top of the window from then on. The
+  commands you **used last** are there as well.
+- **Keyboard:** the arrow keys choose, **Enter** adds the command, **Esc** empties the search and then closes
+  the window.
+- **My Buttons:** make a button with your own JavaScript for something you do in many events. It is saved
+  with the project. The pencil on the button changes or deletes it.
 
 ### Messages & flow
 | Command | What it does |
@@ -210,13 +217,18 @@ the button to edit or delete it.
 | **Show Text** | Display a message window. Optional speaker **name** and **face** portrait. Buttons add colors, icons and other [text codes](Message-Text-Codes), a preview shows the result, [auto-shrink](Message-Text-Codes#auto-shrink) fits the window to its words, and **Text sound** gives the speaker a [voice](Audio#text-sounds). |
 | **Call Common Event** | Run a reusable command sequence from Database ▸ Common Events. |
 | **Play Dialogue** | Run a reusable conversation or cutscene from Tools ▸ Dialogue & Cutscenes. |
+| **Show Banner** | A big title over the map that goes away by itself: a place, a chapter, a day. Leave the title empty to show the name of the map. |
 | **Show Choices** | Offer the player options, each branching to its own sub-list of commands. Any choice can carry its own **Only if…** condition — it's hidden unless the condition is met (if every choice is hidden the command is skipped) — and **Player can cancel** lets Esc close the window with no branch run. |
 | **Conditional Branch** | Run commands only **if** a condition is true (switch, self-switch, variable — against a number **or another variable**, quest, item — owned at all **or a counted amount**, gold, actor, [player region](Maps-and-Tiles#regions--numbered-zone-tags), time-of-day clock window…), with an optional **else**. Add a second condition to combine them — see [Combining conditions](#combining-conditions). |
-| **Loop** | Repeat its body until a **Break Loop** command runs inside it. |
+| **Loop** | Repeat its body until a **Break Loop** command runs inside it, or a number of times. |
 | **Break Loop** | Exit the innermost enclosing Loop and continue after it. |
 | **Label** | Mark a named spot in this command list. |
 | **Jump to Label** | Leap to the matching **Label** in this list (great for building your own loops and skips). |
 | **Wait** | Pause for a number of frames. |
+| **Wait for OK Button** | Pause until the player presses OK. |
+| **Wait for Movement** | Pause until somebody (or everybody) has finished their move route. Lets several people walk at the same time. |
+| **Exit Event** | End the event here. |
+| **Note** | A reminder for yourself. It does nothing in the game. |
 | **Script** | Run raw JavaScript for anything the commands don't cover (advanced — see [Plugins](Plugins)). |
 
 ### Game state
@@ -224,7 +236,8 @@ the button to edit or delete it.
 |---|---|
 | **Control Switch** | Turn a named on/off flag ON or OFF (affects the whole game). |
 | **Control Self-Switch** | Turn this event's local A/B/C/D flag ON or OFF. |
-| **Control Variable** | Set, add, subtract, or randomize a named number. In a game with [Custom Values](The-Database#custom-values), it can read one of those too. |
+| **Control Variable** | Set, add, subtract, multiply, divide or randomize a named number, with a fixed value or the value of another variable. In a game with [Custom Values](The-Database#custom-values), it can read one of those too. |
+| **Get Game Data** | Write a number of the game into a variable: gold, how many of an item, a hero's level or stat, steps, a position, the time played and more. |
 | **Set Time of Day** | Move the game's clock to an hour. Pages with a **time of day** condition change at once: great for beds, inns and bells. See [a day that really passes](Building-in-3D#light-moods-and-night). |
 
 ### Party, items & money
@@ -233,12 +246,14 @@ the button to edit or delete it.
 | **Gain/Lose Item** | Give or take an item, weapon, or armor — a fixed quantity, or a quantity read from a [variable](#switches-vs-variables-vs-self-switches) when the command runs. |
 | **Change Gold** | Give or take currency — a fixed amount, or an amount read from a [variable](#switches-vs-variables-vs-self-switches) when the command runs. |
 | **Change Party** | Add or remove an actor from the party. |
-| **Heal / Recover** | Restore HP/MP by an amount, or fully recover the party. |
+| **Change Leader** | Another hero walks in front. |
+| **Heal Party** | Restore HP/MP by an amount, or completely, for everybody or for one hero. |
 
 ### Actors & progression
 Each of these targets one hero or the **Entire Party**.
 | Command | What it does |
 |---|---|
+| **Change HP** / **Change MP** | Hurt or heal by a fixed amount, or by the value of a variable. You choose if a hero may fall. |
 | **Change EXP** | Add or subtract experience (levels rise as EXP crosses each threshold). |
 | **Change Level** | Add or subtract levels directly. |
 | **Change Parameters** | Add a permanent bonus to a base stat (Max HP/MP, Attack, Defense, M.Attack, M.Defense, Agility). |
@@ -254,12 +269,26 @@ Each of these targets one hero or the **Entire Party**.
 |---|---|
 | **Transfer Player** | Move the player to a tile on any map (with a facing direction). |
 | **Set Move Route** | Make the player, this event, **or any other event on the map** play a sequenced pattern — see [Move routes](#move-routes) below. |
+| **Set Event Location** | Put an event somewhere else at once: a place on the map, a place from two variables, or where another event is. Two events can change places. |
+| **Turn to Face** | Somebody turns to look at somebody else. |
 | **Camera Zoom** | Zoom the map camera out or in over a chosen number of frames. `1.0` is normal, lower values zoom out, and higher values zoom in. |
 | **Change Transparency** | Hide or show the player sprite (the player still moves and triggers events). |
 | **Change Followers** | Show or hide the party members trailing behind the leader. |
 | **Get Location Info** | Read a map tile's region id, event id, or tile id into a variable. |
 | **Open or Close Event** | Play an event's pictures once: open, open and disappear, close, or fade away. Can wait until it is done. |
-| **Erase Event** | Remove this event for the rest of the play session. |
+| **Erase Event** | Take away this event, or another one, until the player comes back to the map. |
+| **Bring Back Event** | Show an event again that **Erase Event** took away. |
+
+### Screen & camera
+| Command | What it does |
+|---|---|
+| **Fade-Out Screen** | The picture turns black, white or a color you choose. It stays like that, even on another map, until a **Fade-In Screen**. Messages can still be read. |
+| **Fade-In Screen** | The picture comes back. |
+| **Move Camera To** | The camera glides to an event or a place and stays there. Choose **Player** to bring it back. |
+| **Scroll Map** | Slide the view some tiles away. |
+| **Cinema Bars** | Black bars above and below, as in a film. |
+| **Show or Hide the HUD** | Hide what lies over the map (hearts, quests, the clock), or show it again. |
+| **Tint Screen**, **Flash Screen**, **Shake Screen**, **Set Weather** | Color the picture, a flash of light, a tremble, rain or snow. |
 
 ### Battle, shops & audio
 | Command | What it does |
@@ -269,6 +298,8 @@ Each of these targets one hero or the **Entire Party**.
 | **Open Blacksmith** | The player pays to have the prefix or suffix of a weapon or armor made anew, or to add one. You choose the price and what the blacksmith can do. |
 | **Play Sound** | Play one of the built-in sound effects, or your own. Volume, pitch, pan, and **Positional** (louder up close) work for both. |
 | **Change Music** | Crossfade to another song. |
+| **Fade-Out Music** | The music, the background sounds or both slowly go quiet. |
+| **Change Battle Music** | The song of every battle from now on. A troop with its own music keeps it. |
 | **Background Sound** | Start or stop a sound that loops under the music, such as rain or waves. |
 | **Play Jingle** | Play a short tune, such as *Quest complete*. The music steps back until it ends. |
 | **Play Animation** | Play a [battle animation](The-Database#animations) over the player, this event, or the screen center. |
@@ -276,7 +307,10 @@ Each of these targets one hero or the **Entire Party**.
 ### Scene control
 | Command | What it does |
 |---|---|
-| **Save Screen** | Open the save menu. |
+| **Open Save Screen** | The player can save the game. |
+| **Autosave** | Save the game without asking. |
+| **Open Load Screen** | The player can load a saved game. |
+| **Open Menu** | Open the menu of the game. |
 | **Game Over** | Send the player to the game-over screen. |
 | **Return to Title** | Go back to the title screen. |
 

@@ -204,20 +204,34 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
 
 /* ---------- Name Input scene (M2·B) ---------- */
 .nameinputwin { left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 360px; text-align: center; }
+.name-line { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; position: relative; }
+.name-face { flex: none; width: 64px; height: 64px; border: 1px solid rgba(170,190,240,0.35); border-radius: 8px; background: rgba(10,16,32,0.55); overflow: hidden; }
+.name-face canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 .name-field {
-  font-size: 22px; font-weight: 700; letter-spacing: 2px; color: #ffe8a8;
-  min-height: 30px; margin: 6px 0 12px; padding: 6px 10px;
-  background: rgba(10,16,32,0.55); border-radius: 8px;
+  flex: 1; min-width: 0; box-sizing: border-box; height: 46px; padding: 6px 58px;
+  font: inherit; font-size: 22px; font-weight: 700; letter-spacing: 2px; text-align: center;
+  color: #ffe8a8; caret-color: #ffe8a8; background: rgba(10,16,32,0.55);
+  border: 2px solid rgba(170,190,240,0.35); border-radius: 8px; outline: none;
+  user-select: text; cursor: text;
 }
+.name-field:focus { border-color: #9ab8f0; }
+.name-field::selection { background: rgba(90,130,220,0.8); color: #fff; }
+.name-count { position: absolute; right: 14px; font-size: 14px; color: #b9c4e4; font-variant-numeric: tabular-nums; pointer-events: none; }
+.name-count.full { color: #ffe8a8; }
 .name-grid { display: inline-flex; flex-direction: column; gap: 5px; }
 .name-row { display: flex; gap: 5px; justify-content: center; }
+.name-row.name-pages { margin-bottom: 5px; }
 .name-row.name-ctrl { margin-top: 8px; }
+.name-row.name-gap { height: 30px; }
 .name-key {
   width: 30px; height: 30px; line-height: 30px; border-radius: 6px;
   color: #dbe4ff; background: rgba(20,28,52,0.55);
 }
-.name-key:hover { background: rgba(90,130,220,0.35); }
+.nameinputwin:not(.steering) .name-key:hover { background: rgba(90,130,220,0.35); } /* a resting mouse is not a second lit key */
 .name-key.wide { width: auto; padding: 0 14px; }
+.name-key.page { min-width: 34px; }
+.name-key.page.on { background: rgba(90,130,220,0.4); color: #fff; font-weight: 700; }
+.nameinputwin .win-help { min-height: 2.9em; } /* room for the gamepad's second line */
 .name-key.sel { background: rgba(90,130,220,0.55); outline: 1px solid #9ab8f0; color: #fff; }
 
 /* ---------- options / controls (centered, inherits .listwin positioning) ---------- */
@@ -782,6 +796,27 @@ body { position: relative; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; col
   text-align: center; color: #fff; font-size: 22px; line-height: 1.6;
   white-space: pre-wrap; text-shadow: 0 2px 6px rgba(0,0,0,0.8); will-change: transform;
 }
+/* ---------- what an event lays over the picture (src/engine/screen-cover.ts) ---------- */
+.screen-fade { position: absolute; inset: 0; z-index: 11; pointer-events: none; }
+.cinema-bars { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; }
+.cinema-bars > div { position: absolute; left: 0; right: 0; height: 12%; background: #000; top: calc((var(--in, 0) - 1) * 12%); }
+.cinema-bars > div + div { top: auto; bottom: calc((var(--in, 0) - 1) * 12%); }
+.place-banner {
+  position: absolute; left: 0; right: 0; z-index: 14; pointer-events: none;
+  display: flex; justify-content: center; text-align: center; padding: 22px 8%;
+  background: linear-gradient(90deg, rgba(6,8,18,0), rgba(6,8,18,0.72) 25%, rgba(6,8,18,0.72) 75%, rgba(6,8,18,0));
+  color: #fff; font-family: var(--font-menu, inherit); text-shadow: 0 2px 8px rgba(0,0,0,0.85);
+}
+.place-banner.at-top { top: 9%; }
+.place-banner.at-middle { top: 50%; transform: translateY(-50%); }
+.place-banner.at-bottom { bottom: 14%; }
+.pb-words { max-width: 100%; }
+.pb-title { font-size: calc(38px * var(--ui-scale, 1)); font-weight: 700; line-height: 1.2; letter-spacing: 1px; overflow-wrap: anywhere; }
+.pb-line { height: 2px; margin: 10px auto; width: calc(var(--spread, 1) * 100%); background: linear-gradient(90deg, transparent, var(--ui-accent, #ffd86a), transparent); }
+.pb-sub { font-size: calc(19px * var(--ui-scale, 1)); line-height: 1.4; color: #e6eaf6; overflow-wrap: anywhere; }
+.wait-ok { position: absolute; inset: 0; z-index: 19; cursor: pointer; }
+.wait-ok span { position: absolute; right: 26px; bottom: 18px; font-size: 18px; color: #fff; text-shadow: 0 1px 5px #000; animation: wait-ok 1s ease-in-out infinite alternate; }
+@keyframes wait-ok { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
 .titlewin { position: absolute; top: 70px; left: 0; right: 0; text-align: center; z-index: 10; pointer-events: none; }
 .title-name {
   font-size: 52px; font-weight: 800; letter-spacing: 2px; color: #fff;

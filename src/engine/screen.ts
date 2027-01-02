@@ -71,8 +71,11 @@ export function hdDetail(): number {
   if (want === "low") return 1;
   return pictureDetail(scale, dpr(), ctx.SCREEN_W, ctx.SCREEN_H, want === "high" ? 1 : keeper.share);
 }
-/** The loop reports how long each frame took. */
+/** The loop reports how long each frame took. Only Automatic listens: frames drawn
+ *  at High or Low say nothing about the step it would pick. */
 export function watchFrame(ms: number): void {
+  const want = ctx.playerOptions.pictureDetail;
+  if (want === "high" || want === "low") return;
   if (ctx.scene === "map" && ctx.hdActive && screenDetail() > 1 && !document.hidden) keeper.frame(ms);
 }
 

@@ -23,6 +23,14 @@ function forEachActor(state: any, actorId: any, fn: (a: any) => void): void {
   if (a) fn(a);
 }
 
+/** Give a hero a name for good: they keep it while they are out of the party,
+ *  and \n[id] says it from then on. */
+export function renameHero(state: any, actorId: number, name: string): void {
+  const member = (state.party || []).find((a: any) => a.actorId === actorId);
+  if (member) member.name = name;
+  (state.heroNames = state.heroNames || {})[actorId] = name;
+}
+
 /** Re-clamp current HP/MP after a stat/level/equip/class change so they never
  *  exceed the new maxima (RM keeps current values, only capping them). */
 function clampVitals(a: any, services: any): void {
@@ -50,6 +58,35 @@ export function registerActorCommands(): void {
         clampVitals(a, services);
       }
     });
+  });
+
+  // ---- 311 / 312 Change HP and MP ----
+  // `valVarId` ≥ 1 takes the amount from that variable. Without `allowKo` a hero
+  // keeps 1 HP. Whoever has fallen stays down: that is for Heal Party or an item.
+  const amountOf = (c: any, state: any): number =>
+    (c.op === "sub" ? -1 : 1) * (Number(c.valVarId) >= 1 ? Number(state.vars[c.valVarId]) || 0 : Number(c.value) || 0);
+  registerCommand("changeHp", (c: any, { interp, state, services }: InterpContext) => {
+    const delta = amountOf(c, state);
+    // In a room with friends nobody's event may end the game for all of them.
+    const mayFall = !!c.allowKo && !(services.mpOnline && services.mpOnline());
+    forEachActor(state, c.actorId, (a: any) => {
+      if (a.hp > 0) a.hp = services.clamp(a.hp + delta, mayFall ? 0 : 1, services.param(a, "mhp"));
+    });
+    if (mayFall && services.ctx.scene === "map" && state.party.length && state.party.every((a: any) => a.hp <= 0))
+      services.requestGameOver(interp);
+  });
+  registerCommand("changeMp", (c: any, { state, services }: InterpContext) => {
+    const delta = amountOf(c, state);
+    forEachActor(state, c.actorId, (a: any) => { a.mp = services.clamp(a.mp + delta, 0, services.param(a, "mmp")); });
+  });
+
+  // ---- Change Leader: this hero walks in front ----
+  registerCommand("partyLead", (c: any, { state, services }: InterpContext) => {
+    const at = state.party.findIndex((a: any) => a.actorId === Number(c.actorId));
+    if (at < 1) return;
+    state.party.unshift(state.party.splice(at, 1)[0]);
+    if (services.refreshPlayerCharset) services.refreshPlayerCharset();
+    if (services.syncFollowers) services.syncFollowers(false);
   });
 
   // ---- 316 Change Level ----
@@ -114,7 +151,8 @@ export function registerActorCommands(): void {
   // ---- 320 Change Name ----
   registerCommand("changeName", (c: any, { state }: InterpContext) => {
     if (c.name == null) return;
-    forEachActor(state, c.actorId, (a: any) => { a.name = String(c.name); });
+    if (Number(c.actorId)) renameHero(state, Number(c.actorId), String(c.name));
+    else for (const a of [...(state.party || [])]) renameHero(state, a.actorId, String(c.name));
   });
 
   // ---- 321 Change Class ----

@@ -71,6 +71,7 @@ export function soundsUsedBy(project: any): string[] {
     if (Array.isArray(node)) { if (typeof node[0] !== "number") node.forEach(walk); return; }
     if (node.t === "se" || node.k === "se") add(node.name);
     if (node.t === "me" || node.t === "jingle") add(node.key);
+    if (node.t === "battleMusic") add(node.theme);
     if (node.type === "sound") add(node.se);
     if (node.voice !== "off") add(node.voice);
     for (const key of Object.keys(node)) if (node[key] && typeof node[key] === "object") walk(node[key]);

@@ -68,12 +68,15 @@ export function recolor(text: string, start: number, end: number, code: string):
   return { from, to, insert: open + words + close, selStart: at, selEnd: at + words.length };
 }
 
-// An escaped backslash comes first so the code after it is left alone.
-const LOOKS = /\\\\|\\c\[[^\]]*\]|\\fs\[\d+\]|\\[{}.|!><^]|\[\/?(?:b|i|color|size)(?:=[^\]]*)?\]/gi;
-const LOOK_BEFORE = /(?:\\c\[[^\]]*\]|\\fs\[\d+\]|\\[{}]|\[(?:b|i|color|size)(?:=[^\]]*)?\])$/i;
-const LOOK_AFTER = /^(?:\\c\[[^\]]*\]|\\[{}]|\[\/(?:b|i|color|size)\])/i;
+// An escaped backslash or bracket comes first so the code after it is left alone.
+const LOOKS = /\\[\\[]|\\c\[[^\]]*\]|\\fs\[\d+\]|\\[{}.|!><^]|\[\/?(?:b|i|u|s|color|size)(?:=[^\]]*)?\]/gi;
+const LOOK_BEFORE = /(?:\\c\[[^\]]*\]|\\fs\[\d+\]|\\[{}]|\[(?:b|i|u|s|color|size)(?:=[^\]]*)?\])$/i;
+const LOOK_AFTER = /^(?:\\c\[[^\]]*\]|\\[{}]|\[\/(?:b|i|u|s|color|size)\])/i;
+/** "Press [S]" names a key: these two are codes only with their other half. */
+const KEEPS = (m: string, text: string): boolean =>
+  /^\\[\\[]$/.test(m) || (/^\[[us]\]$/i.test(m) && !text.toLowerCase().includes("[/" + m[1].toLowerCase() + "]"));
 
-/** Take colours, sizes, bold, italic and pauses out of the selection, or out of
+/** Take colours, sizes, bold, lines and pauses out of the selection, or out of
  *  the whole message when nothing is selected. Names, numbers and icons stay. */
 export function clearLooks(text: string, start: number, end: number): TextEdit {
   const picked = end > start;
@@ -82,6 +85,6 @@ export function clearLooks(text: string, start: number, end: number): TextEdit {
     start -= m[0].length;
     end += LOOK_AFTER.exec(text.slice(end))![0].length;
   }
-  const insert = text.slice(start, end).replace(LOOKS, (m) => (m === "\\\\" ? m : ""));
+  const insert = text.slice(start, end).replace(LOOKS, (m) => (KEEPS(m, text) ? m : ""));
   return { from: start, to: end, insert, selStart: start, selEnd: picked ? start + insert.length : start };
 }

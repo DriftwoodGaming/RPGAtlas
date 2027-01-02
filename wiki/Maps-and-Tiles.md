@@ -14,6 +14,7 @@ passability, shadows, map properties, encounters, and the optional HD-2D height 
 - **Map Properties** (the **Map** menu, or right-click a map in the list and choose **Edit Map**) lets you:
   - Rename and **resize** the map.
   - Set the map's **music**.
+  - Choose the **weather on arrival**: rain, storm, snow, fog, none, or whatever the weather was before.
   - Configure **random encounters** (troops + rate).
   - Set **rules**: **No running here** makes everybody walk, and **No saving here** turns off Save in the menu.
   - Enable **HD-2D** rendering and its options (camera tilt, bloom, depth of field, fog, lights).

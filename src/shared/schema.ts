@@ -79,6 +79,9 @@ export interface ProjectMeta {
   version?: number;
   /** True once the engine's bundled plugins have been seeded (one-time). */
   builtinsSeeded?: boolean;
+  /** True once our old plugins were taken out of this project, because the engine does
+   *  their work itself (AtlasBuiltins.convert, js/plugins.js). */
+  builtinsInEngine?: boolean;
   /** Integer schema version; missing == 0. Stamped to RA.FORMAT_VERSION. */
   formatVersion?: number;
 }
@@ -254,6 +257,8 @@ export interface SystemData {
   /** false = rain, storms and snow are silent; absent = they are heard on maps
    *  with no background sound of their own. */
   weatherSound?: boolean;
+  /** Switched off in this game, because it was off when these were plugins. */
+  builtinsOff?: BuiltinFeature[];
   /** The sound letters make while a message is typed. Absent = none. Percent. */
   textSound?: { se?: string; pitch?: number; vary?: number; vol?: number };
   /** Real minutes in one full day of the game's clock; 0/absent = the clock
@@ -1143,13 +1148,19 @@ export interface CmdSelfSw {
   t: "selfsw";
   key: string;
   val: boolean;
+  /** Another event of this map. Absent/0 = this event. */
+  eventId?: number;
 }
 export interface CmdVar {
   t: "var";
   id: number;
-  op: "set" | "add" | "sub" | "rnd";
+  /** "div" and "mod" (the rest of a division) leave the variable alone when the
+   *  number is 0. Results are whole numbers, as in RPG Maker. */
+  op: "set" | "add" | "sub" | "mul" | "div" | "mod" | "rnd";
   val: number;
   val2?: number;
+  /** ≥ 1: take the number from this variable instead of `val` (not for "rnd"). */
+  valVarId?: number;
   /** Read this Custom Value instead of `val`, of this hero (0 = the highest in the party). */
   customId?: number;
   customActor?: number;
@@ -1193,6 +1204,8 @@ export interface CmdParty {
 }
 export interface CmdHeal {
   t: "heal";
+  /** Only this hero. Absent/0 = the whole party. */
+  actorId?: number;
   full?: boolean;
   hp?: number;
   mp?: number;
@@ -1363,6 +1376,8 @@ export interface CmdTime {
 }
 export interface CmdErase {
   t: "erase";
+  /** Another event of this map. Absent/0 = this event. */
+  eventId?: number;
 }
 export interface CmdSave {
   t: "save";
@@ -1394,6 +1409,8 @@ export interface CmdMzScript {
 export interface CmdLoop {
   t: "loop";
   body: AnyCommand[];
+  /** How often. Absent = until a Break Loop. */
+  times?: number;
 }
 /** Breaks out of the innermost enclosing loop (Phase 4). Outside a loop it
  *  ends the current command-list run (editor validation flags this). */
@@ -1585,11 +1602,13 @@ export interface CmdSelectItem {
   itemType?: number;
 }
 /** Open the on-screen keyboard so the player renames party actor `actorId`
- *  (RM Name Input Processing). `maxChars` caps the length (1–16). */
+ *  (RM Name Input Processing). `maxChars` caps the length (1–16). `prompt` is
+ *  the question over the name; absent = "Enter a name". */
 export interface CmdNameInput {
   t: "nameInput";
   actorId: number;
   maxChars: number;
+  prompt?: string;
 }
 
 // --- Actor/party data, flow labels, system toggles (Project Compass, M2·C) ---
@@ -1678,6 +1697,60 @@ export interface CmdWindowTone { t: "windowTone"; tone: [number, number, number]
 /** Read map info at a tile into a variable (RM Get Location Info). `infoType`:
  *  region / terrain tag / event id at the tile / tile id (best-effort). */
 export interface CmdGetLocationInfo { t: "getLocationInfo"; varId: number; infoType: "terrain" | "eventId" | "tileId" | "region"; x: number; y: number; }
+
+// --- Staging a scene (interpreter/commands/staging.ts) ---
+// `frames` is in 1/60 s. A target is "player", "this" (the running event) or the
+// number of an event on the map.
+export type SceneTarget = "player" | "this" | number;
+
+/** Cover the whole picture with a color. It stays so, through Transfer Player and
+ *  saved games too, until a Fade-In Screen or a battle. Messages stay readable. */
+export interface CmdFadeOut { t: "fadeOut"; color?: string; frames?: number; wait?: boolean; }
+export interface CmdFadeIn { t: "fadeIn"; frames?: number; wait?: boolean; }
+/** The black stripes of a film, above and below. The on-screen display makes way. */
+export interface CmdBars { t: "bars"; show: boolean; frames?: number; wait?: boolean; }
+/** A title over the map for a moment. An empty `title` is the map's name. */
+export interface CmdBanner { t: "banner"; title?: string; sub?: string; at?: "top" | "middle" | "bottom"; frames?: number; wait?: boolean; }
+/** Send the camera to the player, an event (it goes along with it) or a tile. */
+export interface CmdCamera { t: "camera"; to: SceneTarget | "spot"; x?: number; y?: number; frames?: number; wait?: boolean; }
+/** Show or hide the on-screen display (HUD). Saved with the game. */
+export interface CmdHud { t: "hud"; show: boolean; }
+/** Wait until the player presses OK. */
+export interface CmdWaitKey { t: "waitKey"; }
+/** Wait until somebody has walked their Set Move Route ("all" = everybody). */
+export interface CmdWaitMove { t: "waitMove"; target: SceneTarget | "all"; }
+/** Turn somebody to look at somebody else. */
+export interface CmdFace { t: "face"; target: SceneTarget; toward: SceneTarget; }
+/** Put an event somewhere at once (RM Set Event Location). `byVar`: x and y are
+ *  the numbers of variables. `swapId`: it changes places with that event. */
+export interface CmdEventPlace { t: "eventPlace"; eventId?: number; x?: number; y?: number; byVar?: boolean; swapId?: number; dir?: Dir; }
+/** Undo Erase Event. */
+export interface CmdUnerase { t: "unerase"; eventId: number; }
+/** End this event here (RM Exit Event Processing); in a common event, that one. */
+export interface CmdExitEvent { t: "exitEvent"; }
+/** A note for the author. It does nothing in the game. */
+export interface CmdNote { t: "note"; text: string; }
+/** Add to or take from HP or MP (RM 311 / 312). `actorId` 0 = the whole party. */
+export interface CmdChangeHp { t: "changeHp"; actorId: number; op: "add" | "sub"; value: number; valVarId?: number; allowKo?: boolean; }
+export interface CmdChangeMp { t: "changeMp"; actorId: number; op: "add" | "sub"; value: number; valVarId?: number; }
+/** This hero of the party walks in front. */
+export interface CmdPartyLead { t: "partyLead"; actorId: number; }
+/** Read a number of the game into a variable. */
+export interface CmdGetData {
+  t: "getData"; varId: number;
+  what: "gold" | "item" | "hero" | "partySize" | "steps" | "playTime" | "timer" | "hour" | "mapId" | "playerX" | "playerY" | "playerDir" | "eventX" | "eventY";
+  currencyId?: number; kind?: ItemKind; id?: number; actorId?: number;
+  /** "level", "exp", "hp", "mp", "tp" or a stat ("atk"…). */
+  stat?: string; eventId?: number;
+}
+export interface CmdOpenMenu { t: "openMenu"; }
+export interface CmdOpenLoad { t: "openLoad"; }
+/** Write the Autosave slot now, whatever the System settings say. */
+export interface CmdAutosave { t: "autosave"; }
+/** Let the music, the background sounds or both die away, in `ms`. */
+export interface CmdFadeAudio { t: "fadeAudio"; what: "music" | "bgs" | "all"; ms?: number; }
+/** The song of every battle without one of its own. "" = the game's again. */
+export interface CmdBattleMusic { t: "battleMusic"; theme: string; }
 
 /** Every built-in event command, discriminated on `t`. Plugin commands add
  *  further `t` values at runtime via the interpreter registry; those aren't in
@@ -1776,6 +1849,28 @@ export type AnyCommand =
   | CmdFollowers
   | CmdWindowTone
   | CmdGetLocationInfo
+  | CmdFadeOut
+  | CmdFadeIn
+  | CmdBars
+  | CmdBanner
+  | CmdCamera
+  | CmdHud
+  | CmdWaitKey
+  | CmdWaitMove
+  | CmdFace
+  | CmdEventPlace
+  | CmdUnerase
+  | CmdExitEvent
+  | CmdNote
+  | CmdChangeHp
+  | CmdChangeMp
+  | CmdPartyLead
+  | CmdGetData
+  | CmdOpenMenu
+  | CmdOpenLoad
+  | CmdAutosave
+  | CmdFadeAudio
+  | CmdBattleMusic
   | CmdMzTodo;
 
 /** The `t` discriminant of any built-in command. */
@@ -2240,6 +2335,8 @@ export interface GameMap {
   /** Hide the corner minimap on this map (Phase 5): false = hidden;
    *  absent/true = shown when system.minimap is on. */
   minimap?: boolean;
+  /** The weather on entering this map. Absent = whatever it was before. */
+  weather?: { kind: string; power: number };
   /** Everybody walks on this map, whatever the Dash option says. */
   noRunning?: boolean;
   /** The menu's Save is off and autosaves wait on this map. A Save Game event
@@ -2428,8 +2525,10 @@ export interface Autotile {
   props?: TypedProps;
 }
 
-/** A project plugin entry (Database ▸ Plugins). Built-ins carry engine
- *  metadata refreshed by the migration; user plugins keep author fields. */
+/** What the engine does itself and older projects had as plugins. */
+export type BuiltinFeature = "textCodes" | "transitions" | "weather";
+
+/** A project plugin entry (Tools ▸ Plugin Manager). */
 export interface PluginEntry {
   id: number;
   key?: string;

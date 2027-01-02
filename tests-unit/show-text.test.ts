@@ -60,6 +60,11 @@ describe("text-code buttons", () => {
     expect(press("a \\c[2][b]|word|[/b]\\c[0] b", clearLooks)).toBe("a |word| b");
   });
 
+  it("clear takes lines under and through words out, but leaves key names and real brackets", () => {
+    expect(press("|[u]a[/u] [s]b[/s] \\[b]", clearLooks)).toBe("||a b \\[b]");
+    expect(press("|Press [S], [b]now[/b]", clearLooks)).toBe("||Press [S], now");
+  });
+
   it("clear leaves a code behind a doubled backslash alone", () => {
     expect(press("|type \\\\c[2] to color", clearLooks)).toBe("||type \\\\c[2] to color");
   });

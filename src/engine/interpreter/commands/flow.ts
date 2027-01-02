@@ -7,6 +7,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { registerCommand, type InterpContext } from "../registry.js";
+import { renameHero } from "./actors.js";
 import { runMzScript, mzGlobalsFromState } from "../../../shared/mz-script.js";
 import { MESSAGE_BG_NAMES, MESSAGE_POS_NAMES } from "../../../shared/net/protocol.js";
 
@@ -86,7 +87,8 @@ export function registerFlowCommands(): void {
 
   registerCommand("nameInput", async (c: any, { interp, state, services }: InterpContext) => {
     const member = (state.party || []).find((a: any) => a.actorId === c.actorId);
-    const current = member ? member.name : "";
+    const actor = ((services.getProj && services.getProj().actors) || []).find((a: any) => a.id === c.actorId);
+    const current = member ? member.name : (state.heroNames && state.heroNames[c.actorId]) || (actor ? actor.name : "");
     // The world computes the current name and sends it as the initial value;
     // the renderer's on-screen keyboard opens on it, exactly as before. Empty
     // reply keeps the old name (the `&& name` guard, unchanged).
@@ -94,8 +96,9 @@ export function registerFlowCommands(): void {
       maxLen: Number(c.maxChars) || 8,
       initial: current,
       actorId: c.actorId,
+      ...(c.prompt ? { prompt: String(c.prompt) } : {}),
     });
-    if (member && name) member.name = name;
+    if (name && (member || actor)) renameHero(state, c.actorId, name);
   });
 
   registerCommand("if", async (c: any, { interp }: InterpContext) => {
@@ -110,12 +113,13 @@ export function registerFlowCommands(): void {
   // loop degrades to ~60k iterations/s instead of freezing the tab.
   registerCommand("loop", async (c: any, { interp, services }: InterpContext) => {
     let spins = 0;
-    for (;;) {
+    const times = Number(c.times) >= 1 ? Math.floor(Number(c.times)) : Infinity; // absent = until Break Loop
+    while (spins < times) {
       await interp.runList(c.body || []);
       // The run's world is gone (a Game Over or Return to Title inside the
       // body): runList now returns instantly forever, so without this the loop
       // would spin a core at full speed behind the title screen.
-      if (interp.stale) return;
+      if (interp.stale || interp.exiting) return;
       if (interp.breakLoop) {
         interp.breakLoop = false;
         return;
@@ -130,6 +134,13 @@ export function registerFlowCommands(): void {
   registerCommand("breakLoop", (_c: any, { interp }: InterpContext) => {
     interp.breakLoop = true;
   });
+
+  registerCommand("exitEvent", (_c: any, { interp }: InterpContext) => {
+    interp.exiting = true;
+  });
+
+  // A note the author left for themselves: nothing happens.
+  registerCommand("note", () => {});
 
   // ---- Jump labels (Project Compass M2·C, RM 118/119) ----
   // `label` is a passive marker; `jump` sets interp.jumpLabel and runList

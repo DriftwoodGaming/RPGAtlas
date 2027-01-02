@@ -596,6 +596,7 @@ export function createZoneEventRuntime(rtx: ZoneRuntimeContext): ZoneRuntime {
     clamp, rnd: (n: number) => world.rnd(n),
     getProj: () => world.proj,
     ownsItem: (kind: string, id: number) => invCount(kind, id) > 0,
+    ownedCount: (kind: string, id: number) => invCount(kind, id),
     // routing / world (the seam wiring of D-8-0)
     transferPlayer: async (toMapId: number, x?: number, y?: number, dir?: number) => {
       const pid = currentActorPid;

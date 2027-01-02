@@ -53,12 +53,12 @@ const SPEC: Row[] = [
   { code: 103, name: "Input Number", list: [c(103, [1, 2])], expect: { first: "inputNumber" } },
   { code: 104, name: "Select Item", list: [c(104, [1, 2])], expect: { first: "selectItem" } },
   { code: 105, name: "Scrolling Text", list: [c(105, [2, false]), c(405, ["scroll"])], expect: { first: "scrollText" } },
-  { code: 108, name: "Comment", list: [c(108, ["note"]), c(408, ["more"])], expect: { drop: true } },
+  { code: 108, name: "Comment", list: [c(108, ["note"]), c(408, ["more"])], expect: { first: "note" } },
   // §8.2 flow control
   { code: 111, name: "Conditional Branch", list: [c(111, [0, 1, 0])], expect: { first: "if" } },
   { code: 112, name: "Loop", list: [c(112), c(413)], expect: { first: "loop" } },
   { code: 113, name: "Break Loop", list: [c(113)], expect: { first: "breakLoop" } },
-  { code: 115, name: "Exit Event", list: [c(115)], expect: { todo: 115 } },
+  { code: 115, name: "Exit Event", list: [c(115)], expect: { first: "exitEvent" } },
   { code: 117, name: "Common Event", list: [c(117, [1])], expect: { first: "commonEvent" } },
   { code: 118, name: "Label", list: [c(118, ["x"])], expect: { first: "label" } },
   { code: 119, name: "Jump to Label", list: [c(119, ["x"])], expect: { first: "jump" } },
@@ -73,7 +73,7 @@ const SPEC: Row[] = [
   { code: 128, name: "Change Armors", list: [c(128, [1, 0, 0, 1])], expect: { first: "item" } },
   { code: 129, name: "Change Party Member", list: [c(129, [1, 0, 0])], expect: { first: "party" } },
   // §8.4 system settings → all M2·C / M4·B / report placeholders
-  { code: 132, name: "Change Battle BGM", list: [c(132, [{ name: "B" }])], expect: { todo: 132 } },
+  { code: 132, name: "Change Battle BGM", list: [c(132, [{ name: "B" }])], expect: { first: "battleMusic" } },
   { code: 133, name: "Change Victory ME", list: [c(133, [{ name: "V" }])], expect: { first: "jingle" } }, // M4·B
   { code: 134, name: "Change Save Access", list: [c(134, [0])], expect: { first: "access" } },
   { code: 135, name: "Change Menu Access", list: [c(135, [0])], expect: { first: "access" } },
@@ -85,7 +85,7 @@ const SPEC: Row[] = [
   // §8.5 movement & map
   { code: 201, name: "Transfer Player", list: [c(201, [0, 2, 4, 4, 2, 0])], expect: { first: "transfer" } },
   { code: 202, name: "Set Vehicle Location", list: [c(202, [0, 0, 1, 1])], expect: { first: "setVehiclePos" } }, // M4·A
-  { code: 203, name: "Set Event Location", list: [c(203, [1, 0, 2, 2])], expect: { todo: 203 } },
+  { code: 203, name: "Set Event Location", list: [c(203, [1, 0, 2, 2])], expect: { first: "eventPlace" } },
   { code: 204, name: "Scroll Map", list: [c(204, [2, 3, 4])], expect: { first: "scrollMap" } },
   { code: 205, name: "Set Movement Route", list: [c(205, [-1, { list: [c(1), c(0)], wait: true }])], expect: { first: "move" } },
   { code: 206, name: "Get on/off Vehicle", list: [c(206)], expect: { first: "vehicle" } }, // M4·A
@@ -101,8 +101,8 @@ const SPEC: Row[] = [
   { code: 284, name: "Change Parallax", list: [c(284, ["p"])], expect: { first: "parallax" } }, // M4·A
   { code: 285, name: "Get Location Info", list: [c(285, [1, 5, 0, 0, 0])], expect: { first: "getLocationInfo" } },
   // §8.6 screen effects
-  { code: 221, name: "Fadeout Screen", list: [c(221)], expect: { first: "tint" } },
-  { code: 222, name: "Fadein Screen", list: [c(222)], expect: { first: "tint" } },
+  { code: 221, name: "Fadeout Screen", list: [c(221)], expect: { first: "fadeOut" } },
+  { code: 222, name: "Fadein Screen", list: [c(222)], expect: { first: "fadeIn" } },
   { code: 223, name: "Tint Screen", list: [c(223, [[0, 0, 0, 0], 60, false])], expect: { first: "tint" } },
   { code: 224, name: "Flash Screen", list: [c(224, [[255, 255, 255, 170], 15, false])], expect: { first: "flash" } },
   { code: 225, name: "Shake Screen", list: [c(225, [5, 5, 30, true])], expect: { first: "shake" } },
@@ -130,13 +130,13 @@ const SPEC: Row[] = [
   { code: 301, name: "Battle Processing", list: [c(301, [0, 1, true, true])], expect: { first: "battle" } },
   { code: 302, name: "Shop Processing", list: [c(302, [0, 1, 0, 0])], expect: { first: "shop" } },
   { code: 303, name: "Name Input", list: [c(303, [1, 8])], expect: { first: "nameInput" } },
-  { code: 351, name: "Open Menu Screen", list: [c(351)], expect: { drop: true } },
+  { code: 351, name: "Open Menu Screen", list: [c(351)], expect: { first: "openMenu" } },
   { code: 352, name: "Open Save Screen", list: [c(352)], expect: { first: "save" } },
   { code: 353, name: "Game Over", list: [c(353)], expect: { first: "gameover" } },
   { code: 354, name: "Return to Title", list: [c(354)], expect: { first: "totitle" } },
   // §8.11 actor/party data
-  { code: 311, name: "Change HP (party+const)", list: [c(311, [0, 0, 0, 0, 50, false])], expect: { first: "heal" } },
-  { code: 312, name: "Change MP (party+const)", list: [c(312, [0, 0, 0, 0, 20])], expect: { first: "heal" } },
+  { code: 311, name: "Change HP (party+const)", list: [c(311, [0, 0, 0, 0, 50, false])], expect: { first: "changeHp" } },
+  { code: 312, name: "Change MP (party+const)", list: [c(312, [0, 0, 0, 0, 20])], expect: { first: "changeMp" } },
   { code: 313, name: "Change State", list: [c(313, [0, 0, 0, 1])], expect: { first: "changeState" } },
   { code: 314, name: "Recover All", list: [c(314, [0, 0])], expect: { first: "heal" } },
   { code: 315, name: "Change EXP", list: [c(315, [0, 1, 0, 0, 100])], expect: { first: "changeExp" } },
@@ -270,11 +270,22 @@ describe("real translations carry their fields (matrix §8)", () => {
     expect(cmds.map((x) => x.id)).toEqual([2, 3, 4]);
     expect(cmds.every((x) => x.t === "switch" && x.val === true)).toBe(true);
   });
-  it("122 Control Variables: const set/add + random, else mzTodo", () => {
+  it("122 Control Variables: numbers, other variables, random and game data, else mzTodo", () => {
     expect(t0([c(122, [1, 1, 0, 0, 7])])).toMatchObject({ t: "var", op: "set", val: 7 });
     expect(t0([c(122, [1, 1, 1, 0, 3])])).toMatchObject({ t: "var", op: "add", val: 3 });
     expect(t0([c(122, [1, 1, 0, 2, 1, 6])])).toMatchObject({ t: "var", op: "rnd", val: 1, val2: 6 });
-    expect((t0([c(122, [1, 1, 0, 3, 0, 0])]) as any).t).toBe("mzTodo"); // game-data operand
+    expect(t0([c(122, [1, 1, 3, 0, 4])])).toEqual({ t: "var", id: 1, op: "mul", val: 4 });
+    expect(t0([c(122, [1, 1, 5, 1, 9])])).toEqual({ t: "var", id: 1, op: "mod", val: 0, valVarId: 9 });
+    const data = (type: number, a: number, b: number) => t0([c(122, [1, 1, 0, 3, type, a, b])]);
+    expect(data(1, 7, 0)).toEqual({ t: "getData", varId: 1, what: "item", kind: "weapon", id: 7 });
+    expect(data(3, 2, 0)).toEqual({ t: "getData", varId: 1, what: "hero", actorId: 2, stat: "level" });
+    expect(data(3, 2, 6)).toEqual({ t: "getData", varId: 1, what: "hero", actorId: 2, stat: "atk" });
+    expect(data(5, -1, 1)).toEqual({ t: "getData", varId: 1, what: "playerY" });
+    expect(data(5, 4, 0)).toEqual({ t: "getData", varId: 1, what: "eventX", eventId: 4 });
+    expect(data(7, 2, 0)).toEqual({ t: "getData", varId: 1, what: "gold" });
+    expect((data(5, 4, 3) as any).t).toBe("mzTodo"); // a place on the screen
+    expect((t0([c(122, [1, 1, 1, 3, 7, 2, 0])]) as any).t).toBe("mzTodo"); // added to what is there
+    expect((t0([c(122, [1, 1, 0, 4, "Math.PI"])]) as any).t).toBe("mzTodo"); // a script
   });
   it("201 Transfer maps coords + RM facing → Atlas Dir", () => {
     expect(t0([c(201, [0, 2, 5, 6, 4, 0])])).toEqual({ t: "transfer", mapId: 2, x: 5, y: 6, dir: 1 });
@@ -331,10 +342,22 @@ describe("real translations carry their fields (matrix §8)", () => {
     expect(cmd.t).toBe("shop");
     expect(cmd.goods).toEqual([{ kind: "item", id: 1 }, { kind: "weapon", id: 2 }, { kind: "armor", id: 3 }]);
   });
-  it("311/312 only party-wide constant heals map; targeted → mzTodo", () => {
-    expect(t0([c(311, [0, 0, 0, 0, 50, false])])).toMatchObject({ t: "heal", hp: 50 });
-    expect(t0([c(312, [0, 0, 0, 0, 20])])).toMatchObject({ t: "heal", mp: 20 });
-    expect((t0([c(311, [0, 3, 0, 0, 50, false])]) as any).t).toBe("mzTodo"); // single actor
+  it("311/312/314 change one hero or everybody, by a number or a variable", () => {
+    expect(t0([c(311, [0, 0, 0, 0, 50, false])])).toEqual({ t: "changeHp", actorId: 0, op: "add", value: 50, allowKo: false });
+    expect(t0([c(311, [0, 3, 1, 1, 8, true])])).toEqual({ t: "changeHp", actorId: 3, op: "sub", value: 0, valVarId: 8, allowKo: true });
+    expect(t0([c(312, [0, 0, 0, 0, 20])])).toEqual({ t: "changeMp", actorId: 0, op: "add", value: 20 });
+    expect((t0([c(311, [1, 3, 0, 0, 50, false])]) as any).t).toBe("mzTodo"); // the hero a variable names
+    expect(t0([c(314, [0, 0])])).toEqual({ t: "heal", full: true });
+    expect(t0([c(314, [0, 2])])).toEqual({ t: "heal", full: true, actorId: 2 });
+  });
+  it("203 Set Event Location: a place, a place from variables, or a swap", () => {
+    expect(t0([c(203, [1, 0, 2, 3, 8])])).toEqual({ t: "eventPlace", eventId: 1, x: 2, y: 3, dir: 3 });
+    expect(t0([c(203, [0, 1, 5, 6, 0])])).toEqual({ t: "eventPlace", eventId: 0, x: 5, y: 6, byVar: true });
+    expect(t0([c(203, [1, 2, 4, 0, 0])])).toEqual({ t: "eventPlace", eventId: 1, swapId: 4 });
+  });
+  it("111 compares a variable with another variable", () => {
+    const list = [c(111, [1, 3, 1, 4, 0]), c(0, [], 1), c(412)];
+    expect((t0(list) as any).cond).toEqual({ kind: "var", id: 3, cmp: "==", val: 0, valVarId: 4 });
   });
   it("355 Script folds 655 lines into one preserved placeholder (out-of-scope stays mzTodo)", () => {
     const { cmds } = tr([c(355, ["if (a) {"]), c(655, ["  b();"]), c(655, ["}"])]);
@@ -400,9 +423,9 @@ describe("real translations carry their fields (matrix §8)", () => {
     expect(t0([c(213, [0, 1, true])])).toMatchObject({ target: "this", wait: true });
     expect((t0([c(213, [7, 2, false])]) as any).target).toBe(7); // a specific event id
   });
-  it("221/222/223 all map to a screen tint (fade = tone→black/normal)", () => {
-    expect(t0([c(221)])).toEqual({ t: "tint", tone: [-255, -255, -255, 0], frames: 24, wait: true });
-    expect(t0([c(222)])).toEqual({ t: "tint", tone: [0, 0, 0, 0], frames: 24, wait: true });
+  it("221/222 fade the screen, 223 tints it", () => {
+    expect(t0([c(221)])).toEqual({ t: "fadeOut", color: "#000000", frames: 24, wait: true });
+    expect(t0([c(222)])).toEqual({ t: "fadeIn", frames: 24, wait: true });
     expect(t0([c(223, [[-68, -68, 0, 68], 90, true])])).toEqual({ t: "tint", tone: [-68, -68, 0, 68], frames: 90, wait: true });
   });
   it("231 Show Picture carries slot/position/scale/opacity + an asset key", () => {
@@ -585,21 +608,17 @@ describe("message escape codes pass through verbatim (matrix §13)", () => {
 // mzTodo shape (decision D3).
 // ============================================================================
 describe("mzTodo placeholder shape (D3)", () => {
-  // Code 203 (Set Event Location) stays mzTodo, so it still exercises the
-  // shape (202/206/283/284/323 flipped to real commands in M4·A, 331–340 in
-  // M3·C, 313/315–325 in M2·C).
+  // Code 140 (Change Vehicle BGM) stays mzTodo, so it still exercises the shape.
   it("preserves the raw code + params and carries a friendly label", () => {
-    const cmd = t0([c(203, [1, 0, 2, 2])]) as any;
-    expect(cmd).toMatchObject({ t: "mzTodo", code: 203 });
+    const cmd = t0([c(140, [1, 0, 2, 2])]) as any;
+    expect(cmd).toMatchObject({ t: "mzTodo", code: 140 });
     expect(cmd.params).toEqual([1, 0, 2, 2]);
     expect(typeof cmd.label).toBe("string");
     expect(cmd.label.length).toBeGreaterThan(0);
   });
   it("aggregates repeats into one report line (D11) with the raw code", () => {
-    // 243 flipped to a real command in M4·B; 140 (Change Vehicle BGM) is
-    // still a todo row, so it stands in as the second placeholder.
-    const { report } = tr([c(203, []), c(203, []), c(140, [0, { name: "V" }])]);
-    const state = report.lines.find((l) => l.code === 203);
+    const { report } = tr([c(357, []), c(357, []), c(140, [0, { name: "V" }])]);
+    const state = report.lines.find((l) => l.code === 357);
     expect(state?.count).toBe(2);
     expect(report.lines.find((l) => l.code === 140)?.count).toBe(1);
   });

@@ -59,6 +59,11 @@ const HOLD_TICKS: Record<string, (c: any) => number> = {
   balloon: (c) => (c.wait ? 64 : 0),
   openEvent: (c) => (c.wait !== false ? playTicks(c.ticks) : 0),
   cameraZoom: frames,
+  fadeOut: (c) => (c.wait !== false ? (defaultWorld.fadeTween ? defaultWorld.fadeTween.total : 0) : 0),
+  fadeIn: (c) => (c.wait !== false ? (defaultWorld.fadeTween ? defaultWorld.fadeTween.total : 0) : 0),
+  bars: (c) => (c.wait && defaultWorld.barsTween ? defaultWorld.barsTween.total : 0),
+  banner: (c) => (c.wait ? Math.max(30, c.frames == null ? 180 : frames(c)) : 0),
+  camera: (c) => (c.wait !== false && defaultWorld.look ? defaultWorld.look.total : 0),
   // In a battle ("enemy") the server resolves each round at once and the client
   // paces it, so there is nothing to wait for.
   playAnim(c) {

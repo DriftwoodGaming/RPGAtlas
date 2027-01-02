@@ -50,17 +50,30 @@ test.describe("built-in plugins", () => {
   // (src/engine/plugin-runtime.ts). Plugins.status is published to
   // window.AtlasPluginStatus after loadAll(); "loaded" means the plugin's
   // fn executed and its hooks registered without error.
-  test("all four built-in plugins report loaded", async ({ page }) => {
-    await gotoWithAtlasQuest(page, "/play.html");
+  test("the engine does the work of the four old plugins, and other plugins can build on it", async ({ page }) => {
+    await gotoWithAtlasQuest(page, "/play.html", { transformProject(p) {
+      p.plugins.push({ id: 90, name: "Mine", pluginId: "mine", on: true, dependencies: ["atlas.core", "atlas.weather"], code: "Atlas.weather('snow', 9); window.mine = Atlas.has('Atlas_Transitions');" });
+      return p;
+    } });
     await expect(page.locator(".titlewin .title-name")).toHaveText("Atlas Quest");
 
     const status = await page.evaluate(() =>
       (window.AtlasPluginStatus || []).map((p) => ({ pluginId: p.pluginId, status: p.status })),
     );
-    const byId = Object.fromEntries(status.map((p) => [p.pluginId, p.status]));
-    for (const id of ["atlas.core", "atlas.text-codes", "atlas.transitions", "atlas.weather"]) {
-      expect(byId[id], `plugin ${id} should load (got: ${JSON.stringify(status)})`).toBe("loaded");
-    }
+    expect(status).toEqual([{ pluginId: "mine", status: "loaded" }, { pluginId: "example.fireflies", status: "disabled" }]);
+    expect(await page.evaluate(() => [window.mine, window.Atlas.state.weather, window.Atlas.state.weatherPower])).toEqual([true, "snow", 9]);
+  });
+
+  test("a copy of an old plugin that somebody changed still runs in place of the engine's own", async ({ page }) => {
+    await gotoWithAtlasQuest(page, "/play.html", { transformProject(p) {
+      const core = p.plugins.find((pl) => pl.key === "Atlas_Core"), weather = p.plugins.find((pl) => pl.key === "Atlas_Weather");
+      core.code = core.code.replace('"#7ac8ff"', '"#123456"');
+      weather.code = weather.code.replace('start: "none"', 'start: "rain"');
+      return p;
+    } });
+    await expect(page.locator(".titlewin .title-name")).toHaveText("Atlas Quest");
+    expect(await page.evaluate(() => window.AtlasPluginStatus.map((p) => [p.pluginId, p.status]))).toEqual([["atlas.core", "loaded"], ["atlas.weather", "loaded"], ["example.fireflies", "disabled"]]);
+    expect(await page.evaluate(() => [window.Atlas.util.color(1), window.Atlas.state.weather, window.Atlas.has("Atlas_Transitions")])).toEqual(["#123456", "rain", true]);
   });
 });
 

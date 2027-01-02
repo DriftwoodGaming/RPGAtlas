@@ -20,6 +20,10 @@ honest todo to a real translation — `CmdGold.valVarId` reads the amount from a
 run time (engine + editor + importer). Same day, the **126–128 Change Items/Weapons/Armors
 variable operands** followed with the identical contract (`CmdItem.valVarId`, all three layers).
 The 122-game-data/201/301 variable-operand forms remain honest todos.
+**Amendment (2027-01-01):** new event commands gave **108** (notes), **115**, **132**, **203**, **221/222** and
+**351** a real match, and **122** reads most game data, other variables, and multiplies and divides.
+**311/312/314** reach a single hero and take their amount from a variable, and **111** compares two
+variables. What is left as a todo: 140, 201/301 from variables, and a hero named by a variable.
 **Contract:** this file is the signed scope for Project Compass. Every `+` row below names
 the phase (M2/M3/M4/M5) that ships the feature AND flips the corresponding
 `translate-commands.ts` / DB-converter entry from `mzTodo` to a real translation. Phases
@@ -392,7 +396,7 @@ Mn ships.
 | 104 | Select Item | — | `+` | **M2·B** |
 | 105 | Show Scrolling Text | — | `+` | **M2·A** |
 | 405 | Scrolling Text line | (folds into 105) | `+` | M2·A |
-| 108 | Comment | (editor comment node / dropped) | `≈` | M1·C — becomes a graph comment or dropped; not report-worthy. |
+| 108 | Comment | `CmdNote` | `=` | after 2.16 |
 | 408 | Comment line | (folds into 108) | `≈` | M1·C |
 
 ### 8.2 Flow control
@@ -404,7 +408,7 @@ Mn ships.
 | 112 | Loop | `CmdLoop` | `=` | M1·C |
 | 413 | Repeat Above (loop end) | (structural) | `=` | M1·C |
 | 113 | Break Loop | `CmdBreakLoop` | `=` | M1·C |
-| 115 | Exit Event Processing | end current list (empty `breakLoop`-like) | `≈` | M1·C — translate to a terminal marker; report if mid-branch. |
+| 115 | Exit Event Processing | `CmdExitEvent` | `=` | after 2.16 |
 | 117 | Common Event | `CmdCommonEvent` | `=` | M1·C |
 | 118 | Label | — | `+` | **M2·C** (if matrix keeps labels as real; else flatten) — **decision: real support in M2·C.** |
 | 119 | Jump to Label | — | `+` | **M2·C** |
@@ -413,7 +417,7 @@ Mn ships.
 | Code | Command | Atlas | Disp. | Phase |
 |:--:|---|---|:--:|---|
 | 121 | Control Switches | `CmdSwitch` (×range) | `= ` | M1·C — a range expands to N `CmdSwitch`. |
-| 122 | Control Variables | `CmdVar` | `≈` | M1·C for const/rnd/var ops; **game-data operands** (item count, actor param, map x/y…) → `+ M2·C`/report. |
+| 122 | Control Variables | `CmdVar` / `CmdGetData` | `≈` | numbers, other variables, random and most game data; scripts, screen positions and game data added to a value → report. |
 | 123 | Control Self Switch | `CmdSelfSw` | `=` | M1·C |
 | 124 | Control Timer | — | `+` | **M2·A** |
 | 125 | Change Gold | `CmdGold` | `=` | M1·C. *(post-1.1, 2026-07-19)* the **variable operand** is now a real translation too — `CmdGold.valVarId` reads the amount from that variable at run time; 125 no longer emits an mzTodo. |
@@ -425,7 +429,7 @@ Mn ships.
 ### 8.4 System settings
 | Code | Command | Atlas | Disp. | Phase |
 |:--:|---|---|:--:|---|
-| 132 | Change Battle BGM | `system.music.battle` set | `≈` | M2·C (or report) |
+| 132 | Change Battle BGM | `CmdBattleMusic` | `=` | after 2.16 |
 | 133 | Change Victory ME | music set | `≈ M4·B` | |
 | 134 | Change Save Access | — | `+` | **M2·C** |
 | 135 | Change Menu Access | — | `+` | **M2·C** |
@@ -440,7 +444,7 @@ Mn ships.
 |:--:|---|---|:--:|---|
 | 201 | Transfer Player | `CmdTransfer` | `= ` | M1·C — direct/variable-designated; variable form → resolve or report. |
 | 202 | Set Vehicle Location | — | `+` | **M4·A** (vehicle exists; the command → M4·A/report) |
-| 203 | Set Event Location | `CmdMove`-ish / — | `≈` | M1·C best-effort teleport; swap-with-event → report. |
+| 203 | Set Event Location | `CmdEventPlace` | `=` | after 2.16; also from variables and swapped. |
 | 204 | Scroll Map | — | `+` | **M2·A** |
 | 205 | Set Movement Route | `CmdMove` | `≈` | M1·C — route steps per §9. |
 | 505 | (move-route step payload) | (folds into 205) | `=` | M1·C |
@@ -460,8 +464,8 @@ Mn ships.
 ### 8.6 Screen effects
 | Code | Command | Atlas | Disp. | Phase |
 |:--:|---|---|:--:|---|
-| 221 | Fadeout Screen | `CmdFlash`-ish / — | `≈` | M2·A — fade to black; map to a tint/flash or `+ M2·A` tint. |
-| 222 | Fadein Screen | — | `≈` | M2·A |
+| 221 | Fadeout Screen | `CmdFadeOut` | `=` | after 2.16 |
+| 222 | Fadein Screen | `CmdFadeIn` | `=` | after 2.16 |
 | 223 | Tint Screen | — | `+` | **M2·A** |
 | 224 | Flash Screen | `CmdFlash` | `= ` | M1·C — color+duration map; MZ intensity → opacity. |
 | 225 | Shake Screen | `CmdShake` | `= ` | M1·C — power/speed/duration map 1:1. |
@@ -506,7 +510,7 @@ Mn ships.
 | 302 | Shop Processing | `CmdShop` | `≈` | M1·C — goods list; **purchase-only / price override** → report. |
 | 605 | (shop goods continuation) | folds into 302 | `=` | M1·C |
 | 303 | Name Input Processing | — | `+` | **M2·B** |
-| 351 | Open Menu Screen | — | `≈` | report (Atlas opens its own menu) |
+| 351 | Open Menu Screen | `CmdOpenMenu` | `=` | after 2.16 |
 | 352 | Open Save Screen | `CmdSave` | `=` | M1·C |
 | 353 | Game Over | `CmdGameover` | `=` | M1·C |
 | 354 | Return to Title | `CmdToTitle` | `=` | M1·C |
@@ -515,8 +519,8 @@ Mn ships.
 All `+ M2·C` unless an Atlas command already exists.
 | Code | Command | Atlas | Disp. | Phase |
 |:--:|---|---|:--:|---|
-| 311 | Change HP | `CmdHeal` (partial) / — | `≈` | M1·C for +HP party heal; targeted/var → M2·C. |
-| 312 | Change MP | `CmdHeal` (mp) | `≈` | M1·C / M2·C |
+| 311 | Change HP | `CmdChangeHp` | `≈` | after 2.16; a hero named by a variable → report. |
+| 312 | Change MP | `CmdChangeMp` | `≈` | after 2.16; a hero named by a variable → report. |
 | 313 | Change State | — | `+` | **M2·C** (out-of-battle state) |
 | 314 | Recover All | `CmdHeal{full:true}` | `=` | M1·C |
 | 315 | Change EXP | — | `+` | **M2·C** |
@@ -673,7 +677,7 @@ the ugly cases (peninsulas, single-tile islands, diagonal junctions).
 
 ## 13. Message escape codes
 
-Atlas renders escape codes via the **Atlas_TextCodes** plugin (on by default); supported today:
+Atlas renders escape codes itself (js/runtime/messages.js; a plugin until January 2027); supported today:
 `\v[n]`, `\n[n]`, `\g`, `\i[n]`, `\c[n]`/`\c[#hex]`, `\input[action]`, plus `[b]/[i]/[color]/[size]`
 tags (see `command-defs.ts textCodesHelp`). Escape-code **parity** (the full MZ set) is **M2·B**.
 

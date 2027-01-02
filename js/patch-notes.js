@@ -5,6 +5,91 @@
 export const PATCH_NOTES = [
   {
     date: "January 1, 2027",
+    version: "2.17.0",
+    title: "RPGAtlas 2.17.0: write your dialogue in one place, and find any command",
+    summary:
+      "Edit Game Text can write new lines now, Add Command has a search and 22 new commands, and players type their names on the keyboard.",
+    items: [
+      "Edit Game Text adds, removes and hands over lines of dialogue, stays open under other windows, and has Redo and Only what I changed.",
+      "Fixed: Undo in Edit Game Text could take a text box out of the list, or move texts into another box. Now the list stays as it is while you work, and the box shows its old words again.",
+      "Add Command: search, groups, favorites, and new commands for fades, cinema bars, banners and the camera.",
+      "Name Input types like any text field, text codes can overlap, and every map can have its weather.",
+      "3D maps get sharp again after a slowdown. The entries below tell you more about all of this.",
+      "Projects from older versions open as before.",
+    ],
+  },
+  {
+    date: "January 1, 2027",
+    title: "Text codes, weather and screen effects need no plugin any more",
+    summary:
+      "The four plugins every project came with are now part of RPGAtlas itself, so every game always has the newest version. One small example plugin shows you how to make your own.",
+    items: [
+      "Open an older project and the example is in the Plugin Manager instead of the four Atlas plugins. The game plays as before, and Script commands like Atlas.weather('rain', 6) and Atlas.transition = 'iris' still work.",
+      "What you had switched off stays off, with a Turn on button in the Plugin Manager. If you changed the code of one of the four, your version stays in the list and keeps working.",
+      "New plugin to learn from: Example: Fireflies. Tick it and small lights drift over your maps. Its code explains every step.",
+      "New in Map Properties: Weather on arrival. Choose rain, storm, snow or fog for a map, or clear the sky. In new projects your second map is no longer foggy for no reason.",
+      "Fixed: storms and snow with a power over 5, and rain over 7, stopped the weather completely.",
+    ],
+  },
+  {
+    date: "January 1, 2027",
+    title: "Type names on your keyboard, and text codes that mix properly",
+    summary:
+      "When a game asks for a name, players can now simply type it. And text codes like bold and color can overlap in any order without mixing each other up.",
+    items: [
+      "Name Input: the keyboard types, Backspace erases and Enter is done. Copy and paste, accents and Japanese, Korean or Chinese typing work too. Esc brings the old name back.",
+      "With a gamepad, the mouse or touch you still pick letters one by one. New pages have accents and signs (ÀÉÑ and &!★), and games in Russian or Japanese get their own letters. Turn the page with the shoulder buttons.",
+      "The window shows the hero's face and how many letters are left. In the Name Input command you can write your own question, like \"Who are you?\".",
+      "A renamed hero keeps the name for good: \\n[1] in a message now says the new name, and it stays when the hero leaves the party and comes back. Heroes who have not joined yet can be named too.",
+      "Input Number: type the number on the keyboard.",
+      "Fixed: [b]\\c[18]Renamer[/b] slime\\c[0] made the wrong word bold. Now each code ends only what it started.",
+      "New text codes: [u]underline[/u] and [s]strikethrough[/s], with U and S buttons above the text box. \\[ shows a real bracket.",
+      "Also fixed: capital \\C[2] works, \\{ makes text bigger than a size set with \\fs, and a code typed into a name is just part of the name.",
+    ],
+  },
+  {
+    date: "January 1, 2027",
+    title: "Find any event command in seconds, and 22 new ones",
+    summary:
+      "The Add Command window is all new: type what you want to happen and the command is there. And events can do a lot more, starting with Fade-Out Screen and Fade-In Screen.",
+    items: [
+      "Search: start typing. Names, everyday words (dark, teleport, shop) and RPG Maker's names all work, and small typing mistakes are fine.",
+      "Every command has a picture and one line that says what it does, in groups on the left. Click the star to keep a command in your Favorites. The ones you used last are there too.",
+      "Arrow keys, Enter and Esc do everything. Your own script buttons are in My Buttons, with a pencil to change them.",
+      "New for scenes: Fade-Out Screen, Fade-In Screen, Cinema Bars, Show Banner, Move Camera To, Show or Hide the HUD, Turn to Face, Fade-Out Music, Change Battle Music.",
+      "New for events: Wait for OK Button, Wait for Movement, Set Event Location, Bring Back Event, Exit Event, Note.",
+      "New for heroes and the game: Change HP, Change MP, Change Leader, Get Game Data, Open Menu, Open Load Screen, Autosave.",
+      "Commands that can do more: Loop can repeat a number of times, Control Variable can multiply and divide and use another variable, Heal Party can heal one hero, Erase Event can take away another event.",
+      "Import from RPG Maker turns these commands into the real thing now, instead of leaving a note.",
+    ],
+  },
+  {
+    date: "January 1, 2027",
+    title: "3D maps are sharp again after a slowdown",
+    summary:
+      "With 3D Detail on Automatic, one busy moment of the computer left 3D maps grainy until the window changed size. Now the picture gets sharp again by itself.",
+    items: [
+      "3D Detail: Automatic tries a sharper picture again after about 12 smooth seconds, one step at a time, until it is fully sharp.",
+      "On a computer that is too slow for the sharper picture, it goes back down and tries less and less often, so the picture does not keep changing.",
+      "High and Low in the game's Options work as before. Games you already exported get this when you export them again.",
+    ],
+  },
+  {
+    date: "January 1, 2027",
+    title: "Edit Game Text: write new lines, and never lose your place",
+    summary:
+      "Edit Game Text now stays open under the event, dialogue or Database you open from it, and you can add, remove and hand over lines of dialogue right in the list.",
+    items: [
+      "Open event, Open dialogue and Open in Database open on top. Close them and you are back at the same line, with your changes shown. Open event goes straight to the right page and line.",
+      "Three new buttons after every line of dialogue: Add a line above, Add a line below, and Remove the line (it asks first). Ctrl+Enter adds a line below while you type.",
+      "Click the name beside a line to change who says it.",
+      "Undo takes back every step, also added and removed lines and what you changed in a window opened from here. There is a Redo button too, and Ctrl+Z and Ctrl+Y work.",
+      "Only what I changed shows just the texts you changed since you opened the window. Empty lines of dialogue are listed now, so you can find and fill them.",
+      "Edit Game Text opens again where you left it, and typing no longer stutters in games with many thousands of lines.",
+    ],
+  },
+  {
+    date: "January 1, 2027",
     version: "2.16.2",
     title: "RPGAtlas 2.16.2: pictures in My pieces and stamps are safe",
     summary:

@@ -2839,7 +2839,7 @@ dependencies = [
 
 [[package]]
 name = "rpgatlas"
-version = "2.16.2"
+version = "2.17.0"
 dependencies = [
  "base64 0.22.1",
  "dunce",

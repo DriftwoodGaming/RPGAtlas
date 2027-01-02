@@ -21,7 +21,8 @@ import { clearTickTimers } from "../../shared/sim/timers.js";
 import { setPlayTime } from "../state/play-time.js";
 import { applyWindowTone } from "../state/window-tone.js";
 import { loadMap, initPlayer, syncFollowers } from "./map-runtime.js";
-import { resetPresentation } from "./presentation-runtime.js";
+import { clearCover, resetPresentation } from "./presentation-runtime.js";
+import { clearBanner } from "../screen-cover.js";
 import { startHour } from "../../shared/day-clock.js";
 import { seedZonePresence } from "./zone-runtime.js";
 import { optionsMenu } from "./menus.js";
@@ -51,6 +52,7 @@ export async function newGame(start?: { mapId: number; x: number; y: number }): 
   G.inv = { item: {}, weapon: {}, armor: {} };
   restoreMade();
   G.shopStock = null;
+  G.heroNames = null; // everyone has the name they started with
   G.party = (ctx.proj.system.party || [])
     .slice(0, 4)
     .map(makeActor)
@@ -68,6 +70,8 @@ export async function newGame(start?: { mapId: number; x: number; y: number }): 
   G.bgs = null;
   G.savedBgm = null;
   G.jingles = null;
+  G.battleMusic = null;
+  G.hudHidden = false;
   ctx.cameraZoom = 1;
   resetPresentation(); // clear pictures/tint/timer/scroll (Project Compass M2·A)
   // System toggles (Project Compass M2·C): fresh game re-enables everything and
@@ -94,6 +98,8 @@ export async function newGame(start?: { mapId: number; x: number; y: number }): 
 export async function toTitle(): Promise<void> {
   await fadeTo(1, 350);
   ctx.scene = "title";
+  clearCover(); // no fade, cinema bars or banner over the title picture
+  clearBanner();
   // The world these runs were talking to is gone. Bumping the epoch stops
   // every interpreter mid-list — a lost battle used to hand control back to
   // the event, which then painted its remaining text boxes over the title

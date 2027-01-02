@@ -5,46 +5,35 @@
    GPL-3.0-or-later (see LICENSE). */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { Assets, AtlasBuiltins, RA, t, editorState as S } from "../editor-state";
+import { RA, t, editorState as S } from "../editor-state";
 import { h } from "../dom";
 import { openIconPicker } from "../database/shared";
 import { touch } from "../persistence";
+import { FEATURE_PLUGIN, LIBRARY_PLUGIN, TEXT_PALETTE, featureOff, ownCopy } from "../../shared/builtin-features";
+import type { BuiltinFeature } from "../../shared/schema";
 import { clearLooks, insertCode, recolor, resize, toggleWrap, type TextEdit } from "./text-code-edit";
 
-// ---- the Atlas_TextCodes plugin: colours, icons, bold and italic ----
-const CODE_PLUGINS = ["Atlas_Core", "Atlas_TextCodes"];
-const pluginAt = (key: string): number => (S.proj.plugins || []).findIndex((p: any) => p.key === key);
-
-/** Will the game understand \c, \i and [b]? Both plugins on, in that order. */
+/** Are \c, \i and [b] switched on in this game? A copy of the old plugin that somebody
+ *  changed counts too: it runs in place of the engine's own. */
 export function textCodesOn(): boolean {
-  const [core, codes] = CODE_PLUGINS.map(pluginAt);
-  const on = (i: number) => i >= 0 && !!(S.proj.plugins[i] as any).on;
-  return on(core) && on(codes) && core < codes;
+  return !featureOff(S.proj, "textCodes") || !!ownCopy(S.proj, FEATURE_PLUGIN.textCodes);
 }
 
-function turnTextCodesOn(): void {
-  const list: any[] = S.proj.plugins || (S.proj.plugins = []);
-  const found = CODE_PLUGINS.map((key) => {
-    const i = pluginAt(key);
-    return i < 0 ? AtlasBuiltins.make(key, RA.nextId(list)) : list.splice(i, 1)[0];
-  });
-  // Two missing plugins would both be offered the same next number.
-  if (found[0].id === found[1].id) found[1].id++;
-  for (const p of found) p.on = true;
-  list.unshift(...found);
+/** Switch something back on that was off in this game when it was still a plugin. */
+export function turnFeatureOn(feature: BuiltinFeature): void {
+  const left = (S.proj.system.builtinsOff || []).filter((f: string) => f !== feature);
+  if (left.length) S.proj.system.builtinsOff = left;
+  else delete S.proj.system.builtinsOff;
   touch();
 }
 
-/** The colours behind \c[n]. A project may have edited the list in its own copy
- *  of Atlas_Core; it is read as text, never run. */
+/** The colors behind \c[n]. A project may have its own list in a changed copy of the old
+ *  Atlas_Core plugin; that is read as text, never run. */
 export function textPalette(): string[] {
-  const colors = (code: string) => {
-    const list = /palette:\s*\[([^\]]*)\]/.exec(code || "");
-    return list ? list[1].match(/#[0-9a-f]{3,8}\b/gi) || [] : [];
-  };
-  const own = (S.proj.plugins || []).find((p: any) => p.key === "Atlas_Core") as any;
-  const mine = colors(own && own.code);
-  return mine.length ? mine : colors(AtlasBuiltins.bodyOf(AtlasBuiltins.specByKey("Atlas_Core").fn));
+  const own = ownCopy(S.proj, LIBRARY_PLUGIN);
+  const list = /palette:\s*\[([^\]]*)\]/.exec((own && own.code) || "");
+  const mine = list ? list[1].match(/#[0-9a-f]{3,8}\b/gi) || [] : [];
+  return mine.length ? mine : TEXT_PALETTE;
 }
 
 // ---- the buttons ----
@@ -70,7 +59,7 @@ const PAUSES: [string, string, string][] = [
 ];
 
 /** `pacing: false` leaves out the pauses, for text that is not typed out.
- *  `onCodes` runs when the plugin behind most codes was turned on from here. */
+ *  `onCodes` runs when colors, icons and the like were turned on from here. */
 export function textCodeBar(ta: HTMLTextAreaElement, opts: { pacing?: boolean; onCodes?: () => void } = {}): HTMLElement {
   const bar = h("div", { class: "tc-bar" });
   const tray = h("div", { class: "tc-tray", hidden: "" });
@@ -157,6 +146,8 @@ export function textCodeBar(ta: HTMLTextAreaElement, opts: { pacing?: boolean; o
       bar.append(
         button(h("b", null, "B"), t("Bold"), wrap("b")),
         button(h("i", null, "I"), t("Italic"), wrap("i")),
+        button(h("u", null, "U"), t("Underline"), wrap("u")),
+        button(h("s", null, "S"), t("Strikethrough"), wrap("s")),
         trayButton("color", t("Color"), t("Color the selected words"), colours),
         button(t("Icon…"), t("Put an icon in the text"), () => openIconPicker(-1, (i) => insert("\\i[" + i + "]"))),
       );
@@ -164,8 +155,8 @@ export function textCodeBar(ta: HTMLTextAreaElement, opts: { pacing?: boolean; o
       tray.hidden = false;
       tray.replaceChildren(h("div", { class: "tc-line" },
         h("span", null, t("Colors, icons, bold and italic are switched off in this game.")),
-        button(t("Turn on"), t("Turn on the Atlas Text Codes plugin"), () => {
-          turnTextCodesOn();
+        button(t("Turn on"), t("Turn on"), () => {
+          turnFeatureOn("textCodes");
           tray.hidden = true;
           redraw();
           if (opts.onCodes) opts.onCodes();
@@ -204,7 +195,9 @@ export function textCodesHelp() {
     ["\\> … \\<", t("type the rest instantly / back to normal")],
     ["\\^", t("close without waiting for input")],
     ["[b]…[/b] · [i]…[/i]", t("bold / italic")],
+    ["[u]…[/u] · [s]…[/s]", t("underlined / crossed out")],
     [t("[color=#hex]…[/color] · [size=n]…[/size]"), t("color / size")],
+    ["\\\\ · \\[", t("a real backslash / bracket, not the start of a code")],
   ];
   return h("details", { class: "code-legend" },
     h("summary", null, t("Text codes")),
@@ -212,21 +205,5 @@ export function textCodesHelp() {
       ...rows.map(([code, desc]) =>
         h("li", null, h("code", null, code), h("span", { class: "cl-desc" }, " — " + desc)))),
     h("div", { class: "cl-note" },
-      t("The buttons above the text box put these in for you. \\i, \\c and the [b]/[i]/[color]/[size] tags need the Atlas_TextCodes plugin (on by default).")));
-}
-
-/** The text processors the game would run on a message, built from the same
- *  plugin code and the same button pictures. */
-export function gameTextProcessors(): ((html: string) => string)[] {
-  const out: ((html: string) => string)[] = [];
-  if (textCodesOn()) {
-    const win: any = {};
-    const atlas = { Assets, onMapLoad() {}, onMessageText(fn: any) { out.push(fn); } };
-    for (const key of CODE_PLUGINS) {
-      // Our own shipped plugins, run against a stand-in window so the editor's stays clean.
-      new Function("window", "atlas", "game", "console", AtlasBuiltins.bodyOf(AtlasBuiltins.specByKey(key).fn))(win, atlas, {}, { log() {}, warn() {} });
-    }
-    win.Atlas.config.palette = textPalette();
-  }
-  return out;
+      t("The buttons above the text box put these in for you. Codes can overlap in any order.")));
 }

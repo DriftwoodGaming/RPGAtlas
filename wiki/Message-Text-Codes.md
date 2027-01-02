@@ -12,7 +12,7 @@ Open a **Show Text** command. Above the text box is a row of buttons:
 
 | Button | What it does |
 |---|---|
-| **B** and *I* | Make the selected words **bold** or *italic*. Press again to undo it. |
+| **B**, *I*, **U** and **S** | Make the selected words **bold** or *italic*, underline them or cross them out. Press again to undo it. |
 | **Color** | Pick a color for the selected words, or choose your own. |
 | **Icon…** | Put a small picture in the text. |
 | **A+** and **A−** | Make the selected words bigger or smaller. |
@@ -39,7 +39,7 @@ These work out of the box:
 | Code | Inserts |
 |---|---|
 | `\v[n]` | The current value of **variable** number `n` |
-| `\n[id]` | The **name** of actor `id` (so dialogue can say the hero's name) |
+| `\n[id]` | The **name** of actor `id`, as it is now (also after the player renamed them) |
 | `\p[n]` | The **name of the nth party member** (1 = the leader) |
 | `\g` | The **currency/gold** amount (or label) |
 | `\$` | Shows the **current gold** right where the code sits |
@@ -72,6 +72,8 @@ These shape *how* the text looks and types out:
 | `\!` | **Wait for a button press** before continuing |
 | `\>` … `\<` | Type the rest of the line **instantly** (`\>`) until `\<` turns it back off |
 | `\^` | **Close without waiting** for input at the end of the message |
+| `\fs[n]` | Set the **text size** to `n` (8 to 40). `\{` and `\}` then step from that size |
+| `\\` and `\[` | Show a real **backslash** or **bracket** that does not start a code |
 
 These are handy for dramatic timing — `That was\| ...unexpected.` pauses a beat before the reveal.
 (Coming from RPG Maker? These are the same `\{ \} \. \| \! \> \< \^` codes, and MZ's `\PX`/`\PY`/`\FS`
@@ -109,17 +111,17 @@ to shrink it. Messages imported from RPG Maker also keep their full size.
 
 ---
 
-## Rich text from the Atlas_TextCodes plugin
-
-Every new project ships with the **Atlas_TextCodes** plugin enabled, which adds inline icons, color
-codes, and BBCode-style formatting:
+## Colors, icons and bold text
 
 | Code | Effect |
 |---|---|
 | `\i[n]` | Inline **icon** number `n` from the icon sheet |
-| `\c[n]` | Switch text **color** to palette color `n` |
+| `\c[n]` | Switch text **color** to palette color `n`, until the next `\c[…]`. `\c[0]` goes back to normal |
+| `\c[#ff8800]` · `\c[gold]` | Switch to **your own color**, or to one by its English name |
 | `[b]…[/b]` | **Bold** |
 | `[i]…[/i]` | *Italic* |
+| `[u]…[/u]` | Underline |
+| `[s]…[/s]` | ~~Strikethrough~~ |
 | `[color=#ff8800]…[/color]` | Custom **color** |
 | `[size=20]…[/size]` | Custom **font size** |
 
@@ -129,24 +131,39 @@ codes, and BBCode-style formatting:
 You received \i[12] [b]Mythril Sword[/b]! [color=#7fd]Its edge gleams.[/color]
 ```
 
-> Because this is a plugin, it's also a great model for [writing your own](Plugins). If you ever
-> disable Atlas_TextCodes in the Plugin Manager, the `\i`, `\c`, and BBCode features turn off (the
-> built-in `\v`, `\n`, `\p`, `\g`, `\$` and the size/pacing codes keep working). The Show Text window
-> then offers a **Turn on** button to bring them back.
+Codes can overlap in any order, because each one ends only what it started. In
+`[b]\c[18]Renamer[/b] slime\c[0]`, "Renamer" is bold and green, and "slime" is only green.
+
+`[u]` and `[s]` need their closing half, so `Press [S] to save` still shows the name of a key.
+
+> In an older project that had the **Atlas_TextCodes** plugin switched off, these codes stay off (the others
+> keep working). The Show Text window then offers a **Turn on** button to bring them back.
 
 ---
 
 ## Asking the player for input
 
-Three commands (under **Add Command**, near the bottom of the list) pause the game and let the player
+Three commands (under **Add Command ▸ Messages**) pause the game and let the player
 answer back:
 
-- **Input Number** — pops up a little number pad the player dials in with the arrow keys or the mouse;
-  the number is saved to a **variable**. Great for "enter the code" locks.
+- **Input Number** — pops up a little number pad. The player types the number, or dials it in with the
+  arrow keys, the mouse or a gamepad; the number is saved to a **variable**. Great for "enter the code" locks.
 - **Select Item** — shows the items the player is carrying and stores the **id** of the one they pick in
   a variable (0 if they cancel).
-- **Name Input** — opens an on-screen keyboard so the player can **rename a hero**. Works with the
-  keyboard, the mouse and a gamepad.
+- **Name Input** — lets the player **rename a hero**. You choose the hero, the longest name (1 to 16
+  letters) and, if you like, your own question over the name. The question can use text codes.
+
+In the Name Input window:
+
+- **Keyboard:** just type. Backspace erases, Enter is done, Esc brings the old name back. Paste, accents
+  and Japanese, Korean or Chinese typing work as in any other program.
+- **Gamepad, mouse or touch:** pick the letters on screen. The pages over the letters have accents
+  (**ÀÉÑ**) and signs (**&!★**); the shoulder buttons turn them. Games in Russian or Japanese also have
+  a page with those letters.
+
+An empty name brings the old one back. The hero keeps the new name from then on, also after leaving and
+rejoining the party, and `\n[id]` says it in every message. Codes that a player types into a name are
+shown as they are.
 
 ---
 
